@@ -57,8 +57,11 @@ home-screen shortcut:
 - Links that open a new window: to the same site, another screen of the app; to another site, a
   pop-up over it (sign-in through other sites works), with its own pull to refresh and an
   **Open in browser** button.
-- Links to the site from other apps open in its app (**Open links in this app**), and so do the
-  site's own kinds of links (for example Telegram's `tg:` links).
+- Links to the site from other apps open in its app (**Link handling**), and so do the
+  site's own kinds of links (for example Telegram's `tg:` links). The app also takes the other
+  addresses its site names, and ones you add; a switch per address, and a note when Android's
+  own setting differs.
+- Touch and hold an app's icon for **Settings**, straight to its settings in Wrappli.
 - File uploads (Android's picker), downloads (saved to Downloads).
 - Full-screen video, and optionally a floating video window (picture-in-picture) when you leave
   the app during a full-screen video.

@@ -1,0 +1,1 @@
+Link handling: each app also opens the other addresses its site names, and ones you add, with a switch per address and a note when Android's setting differs. Touch and hold an app's icon for "Settings". Fixes: a new app for a site you already have no longer replaces the existing one, it becomes a copy.
