@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oal_menu">他のアプリでのリンク…</string>
+    <string name="oal_title">他のアプリでのリンク</string>
+    <string name="oal_intro">アプリ内で別のサイトへのリンクをタップしたとき、そのサイトを開くアプリ（地図、動画、別の Wrappli アプリなど、ブラウザ以外）がスマートフォンにある場合:</string>
+    <string name="oal_mode_ask">毎回確認する</string>
+    <string name="oal_mode_open">常に他のアプリで開く</string>
+    <string name="oal_mode_stay">常に Wrappli にとどまる</string>
+    <string name="oal_apps">設定済みのアプリ</string>
+    <string name="oal_apps_none">まだありません。アプリで確認されたときに「常にこうする」にチェックすると、ここに追加されます。</string>
+    <string name="oal_app_open">そのアプリで開く</string>
+    <string name="oal_app_stay">Wrappli にとどまる</string>
+    <string name="oal_change">変更</string>
+    <string name="oal_forget">%1$s を削除</string>
+    <string name="oal_mode_note">特定のアプリへの設定は全体の設定より優先されます。</string>
+    <string name="oal_note_50">スマートフォンのアプリ（地図、動画など）が開く別サイトへのリンクを、そのアプリで開けるようになりました。最初に確認します。変更: Wrappli → 他のアプリでのリンク。</string>
+</resources>

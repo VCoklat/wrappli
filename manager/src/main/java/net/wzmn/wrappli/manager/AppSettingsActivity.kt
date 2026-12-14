@@ -31,6 +31,8 @@ class AppSettingsActivity : ComponentActivity() {
     companion object {
         const val EXTRA_PKG = "net.wzmn.wrappli.extra.PKG"
         const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
+        /** Opened from the app's greyed "Block ads": Wrappli's ad blocking screen first. */
+        const val EXTRA_AD_BLOCK = "net.wzmn.wrappli.extra.AD_BLOCK"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +43,8 @@ class AppSettingsActivity : ComponentActivity() {
         val record = pkg?.let { AppStore.get(this, it) }
         if (pkg == null || record == null) { finish(); return }
         val url = intent.getStringExtra(EXTRA_URL)
+        val fromAdBlock = intent.getBooleanExtra(EXTRA_AD_BLOCK, false)
+        AdBlockNav.open = fromAdBlock
         val controller = ManagerController(applicationContext, lifecycleScope)
         controller.refresh()
         controller.startEdit(record)
@@ -59,7 +63,9 @@ class AppSettingsActivity : ComponentActivity() {
                         }
                     }
                     val e = controller.edit
-                    if (e != null) {
+                    if (AdBlockNav.open) {
+                        AdBlockScreen { if (fromAdBlock) finish() else AdBlockNav.open = false }
+                    } else if (e != null) {
                         EditScreen(controller, e, onBack = ::finish)
                     } else if (controller.busy) {
                         // Saved what needs the app built again: wait for the install, then the app opens.

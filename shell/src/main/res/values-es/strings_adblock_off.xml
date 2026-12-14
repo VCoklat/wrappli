@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">El bloqueo de anuncios está desactivado en Wrappli</string>
+    <string name="ab_off_text">Los anuncios solo se bloquean después de activar el bloqueo de anuncios en Wrappli y elegir sus listas. Entonces esta app bloqueará anuncios.</string>
+    <string name="ab_off_open">Abrir bloqueo de anuncios</string>
+</resources>

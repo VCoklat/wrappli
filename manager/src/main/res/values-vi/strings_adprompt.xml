@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Chặn quảng cáo đang tắt trong Wrappli</string>
+    <string name="ab_ask_text">Quảng cáo chỉ bị chặn sau khi bạn bật chặn quảng cáo trong Wrappli và chọn danh sách. Khi đó ứng dụng này sẽ chặn quảng cáo.</string>
+    <string name="ab_ask_turn_on">Mở chặn quảng cáo</string>
+    <string name="ab_idle">Đang tắt trong Wrappli nên không có quảng cáo nào bị chặn. Nhấn để mở chặn quảng cáo.</string>
+    <string name="ab_note_49">\"Chặn quảng cáo\" vẫn ở trong menu ứng dụng khi chặn quảng cáo tắt trong Wrappli, mờ đi cùng lựa chọn của bạn; nhấn vào sẽ mở chặn quảng cáo của Wrappli.</string>
+    <string name="main_view_grid">Xem dạng lưới</string>
+    <string name="main_view_list">Xem dạng danh sách</string>
+</resources>

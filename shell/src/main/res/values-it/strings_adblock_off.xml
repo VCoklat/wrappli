@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Il blocco degli annunci è disattivato in Wrappli</string>
+    <string name="ab_off_text">Gli annunci vengono bloccati solo dopo aver attivato il blocco degli annunci in Wrappli e scelto i suoi elenchi. Allora questa app bloccherà gli annunci.</string>
+    <string name="ab_off_open">Apri blocco annunci</string>
+</resources>

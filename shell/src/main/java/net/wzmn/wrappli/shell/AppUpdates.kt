@@ -52,6 +52,7 @@ class AppUpdates(
             val b = link.call("status", localSettings())
             // Settings changed in Wrappli that need no new APK (an app updated before this has none).
             b?.getString("config")?.let { ShellConfig.storeLive(activity, it) }
+            OtherApps.store(activity, b)
             if (ShellConfig.liveText(activity) != config.live) { main.post { if (!activity.isFinishing && !activity.isDestroyed) onConfigChanged() }; return@thread }
             val info = b?.getString("kind")?.let { kind ->
                 Info(
@@ -217,10 +218,10 @@ class AppUpdates(
      * "Settings" in the menu: Wrappli's settings screen for this app, opened over it (in this
      * app's task, so Back returns here). False if Wrappli cannot open it (an older Wrappli).
      */
-    fun openSettings(onUnavailable: () -> Unit) {
+    fun openSettings(onUnavailable: () -> Unit, adBlock: Boolean = false) {
         val url = currentUrl()?.takeIf { it.startsWith("https://") }
         thread(name = "wrappli-settings") {
-            val b = link.call("prepareSettings", Bundle().apply { putString("url", url) })
+            val b = link.call("prepareSettings", Bundle().apply { putString("url", url); if (adBlock) putBoolean("adBlock", true) })
             val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 b?.getParcelable("intent", PendingIntent::class.java)
             } else {

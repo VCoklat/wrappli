@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">חסימת הפרסומות כבויה ב־Wrappli</string>
+    <string name="ab_off_text">פרסומות נחסמות רק אחרי שמפעילים את חסימת הפרסומות ב־Wrappli ובוחרים שם את הרשימות. אז האפליקציה הזו תחסום פרסומות.</string>
+    <string name="ab_off_open">פתיחת חסימת הפרסומות</string>
+</resources>

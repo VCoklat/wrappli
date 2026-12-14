@@ -211,6 +211,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** The Notifications screen is open. */
     var showNotifications by mutableStateOf(false)
     var showAdBlock by mutableStateOf(false)
+    var showOtherApps by mutableStateOf(false)
     /** A shared link an existing app can open: asks which (or a new app). */
     var sharedLink by mutableStateOf<SharedLink?>(null)
         private set
@@ -345,6 +346,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         if (uri == null) { message = ctx.getString(R.string.core_enter_address); return }
         val typedHttp = input.trim().startsWith("http://", ignoreCase = true)
         val d = Draft(uri.toString())
+        // On only when Wrappli blocks ads at all; turning it on asks to turn that on too.
+        d.blockAds = AdBlock.isOn(ctx)
         draft = d
         message = ""
         scope.launch {

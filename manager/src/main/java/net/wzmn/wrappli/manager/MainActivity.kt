@@ -1,5 +1,16 @@
 package net.wzmn.wrappli.manager
 
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.composed
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableFloatStateOf
@@ -33,6 +44,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.activity.compose.setContent
@@ -132,6 +144,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         ThemeSetting.load(applicationContext)
         controller = ManagerController(applicationContext, lifecycleScope)
+        runCatching { AdBlock.clearIdleSwitches(applicationContext) }
         handleShare(intent)
         setContent {
             val context = LocalContext.current
@@ -143,8 +156,10 @@ class MainActivity : ComponentActivity() {
                     val edit = controller.edit
                     if (controller.showNotifications) {
                         NotificationsScreen(controller) { controller.showNotifications = false }
-                    } else if (controller.showAdBlock) {
-                        AdBlockScreen { controller.showAdBlock = false }
+                    } else if (controller.showOtherApps) {
+                        OtherAppLinksScreen { controller.showOtherApps = false }
+                    } else if (controller.showAdBlock || AdBlockNav.open) {
+                        AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
                     } else if (draft != null) {
                         BackHandler { controller.cancelDraft() }
                         DraftScreen(controller, draft)
@@ -286,6 +301,9 @@ private fun HomeScreen(c: ManagerController) {
     }
 
     val drag = remember { AppDrag() }
+    // Home as rows (the default) or a grid of icons, from ⋮; kept in Wrappli's settings.
+    val homeCtx = LocalContext.current
+    var grid by remember { mutableStateOf(homeCtx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).getBoolean("homeGrid", false)) }
     // "Reorder apps" (⋮): every app card can be dragged until Done (or Back).
     var arranging by rememberSaveable { mutableStateOf(false) }
     if (arranging) BackHandler { arranging = false }
@@ -293,7 +311,7 @@ private fun HomeScreen(c: ManagerController) {
     Box(Modifier.fillMaxSize()) {
         val pushApps = livePushApps(c)
         LazyColumn(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp),
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp).onGloballyPositioned { drag.viewport = it.boundsInRoot() },
             state = list,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -317,6 +335,8 @@ private fun HomeScreen(c: ManagerController) {
                                     onClick = { menu = false; c.showNotifications = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_ad_blocking)) }, leadingIcon = { Icon(UiIcons.Shield, null) },
                                     onClick = { menu = false; c.showAdBlock = true })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.oal_menu)) }, leadingIcon = { Icon(UiIcons.Link, null) },
+                                    onClick = { menu = false; c.showOtherApps = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_theme)) }, leadingIcon = { Icon(UiIcons.Theme, null) },
                                     onClick = { menu = false; themeDialog = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.lang_menu)) }, leadingIcon = { Icon(UiIcons.Language, null) },
@@ -401,26 +421,43 @@ private fun HomeScreen(c: ManagerController) {
                             Text(stringResource(R.string.main_reorder_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(onClick = { arranging = false }) { Text(stringResource(R.string.main_done)) }
-                    } else Text(stringResource(R.string.main_your_apps), style = MaterialTheme.typography.titleMedium)
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.main_your_apps), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        // Rows or a grid of icons; the one shown is highlighted.
+                        fun show(asGrid: Boolean) {
+                            grid = asGrid
+                            homeCtx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("homeGrid", asGrid).apply()
+                        }
+                        for ((asGrid, icon, label) in listOf(Triple(false, UiIcons.ListView, R.string.main_view_list), Triple(true, UiIcons.Grid, R.string.main_view_grid))) {
+                            val on = grid == asGrid
+                            IconButton(
+                                onClick = { show(asGrid) },
+                                colors = if (on) androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors() else androidx.compose.material3.IconButtonDefaults.iconButtonColors(),
+                            ) { Icon(icon, contentDescription = stringResource(label), tint = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                    }
                 }
-                items(c.apps, key = { it.record.packageName }) { row ->
+                // A long press and a move past a small distance drags an app: in the grid at once (the
+                // others make room as it moves, and it ends when let go); in the rows it also starts
+                // "Reorder apps", which stays until Done. A long press without moving opens its menu.
+                // "Reorder apps" from ⋮ drags rows without the long press.
+                val gesture: Modifier.(String, (Boolean) -> Unit) -> Modifier = { key, setMenu ->
+                    appDragGesture(key, drag, list, c, haptics, { grid && !arranging }, { arranging && !grid }, onStart = { setMenu(false); if (!grid) arranging = true }, onLongPress = { setMenu(true) })
+                }
+                if (grid && !arranging) {
+                    item(key = "grid") { AppGrid(c, drag, gesture) }
+                } else items(c.apps, key = { it.record.packageName }) { row ->
                     val key = row.record.packageName
                     val dragging = drag.key == key
+                    DisposableEffect(key) { onDispose { drag.rects.remove(key) } }
                     AppCard(
                         c, row, arranging,
                         Modifier
                             .zIndex(if (dragging) 1f else 0f)
-                            .graphicsLayer { if (dragging) { translationY = drag.offset; scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 16f } }
-                            .let { if (dragging) it else it.animateItem() }
-                            .pointerInput(key, arranging) {
-                                if (!arranging) return@pointerInput
-                                detectDragGestures(
-                                    onDragStart = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); drag.key = key; drag.offset = 0f },
-                                    onDrag = { change, amount -> change.consume(); drag.by(amount.y, list, c) },
-                                    onDragEnd = { drag.key = null; drag.offset = 0f; c.saveOrder() },
-                                    onDragCancel = { drag.key = null; drag.offset = 0f; c.saveOrder() },
-                                )
-                            },
+                            .onGloballyPositioned { drag.rects[key] = it.boundsInRoot() }
+                            .graphicsLayer { if (dragging) { translationX = drag.offset.x; translationY = drag.offset.y; scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 16f } }
+                            .let { if (dragging) it else it.animateItem() },
+                        gesture = { setMenu -> gesture(key, setMenu) },
                     )
                 }
                 // Room so the last card is not hidden behind the add button.
@@ -608,12 +645,13 @@ internal fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
 
 /** Tapping the card opens the app; everything else is in its ⋮ menu. */
 @Composable
-private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modifier: Modifier = Modifier) {
+private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modifier: Modifier = Modifier, gesture: Modifier.((Boolean) -> Unit) -> Modifier = { this }) {
     val r = row.record
     var menu by remember { mutableStateOf(false) }
     Card(
         modifier.fillMaxWidth().clip(CardDefaults.shape)
-            .clickable(enabled = !arranging && (row.installed || !c.busy)) { if (row.installed) c.open(r.packageName) else c.reinstall(r) },
+            .clickable(enabled = !arranging && (row.installed || !c.busy)) { if (row.installed) c.open(r.packageName) else c.reinstall(r) }
+            .gesture { menu = it },
     ) {
         Row(
             Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
@@ -637,31 +675,69 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
                 IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
                 // An update waits: a dot on ⋮, and "Update the app" first in its menu.
                 if (outdated) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                AppMenu(c, row, outdated, menu) { menu = false }
+            }
+        }
+    }
+}
+
+/** An app's actions: from ⋮ on its card, or a long press on its icon in the grid. */
+@Composable
+private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expanded: Boolean, close: () -> Unit) {
+    val r = row.record
+    DropdownMenu(expanded = expanded, onDismissRequest = close) {
                     if (outdated) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_update_the_app)) }, leadingIcon = { Icon(UiIcons.Download, null) },
-                            enabled = !c.busy, onClick = { menu = false; c.reinstall(r) })
+                            enabled = !c.busy, onClick = { close(); c.reinstall(r) })
                     }
                     if (row.installed) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_settings)) }, leadingIcon = { Icon(UiIcons.Edit, null) },
-                            enabled = !c.busy, onClick = { menu = false; c.startEdit(r) })
+                            enabled = !c.busy, onClick = { close(); c.startEdit(r) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_make_copy)) }, leadingIcon = { Icon(UiIcons.Copy, null) },
-                            enabled = !c.busy, onClick = { menu = false; c.startCopy(r) })
+                            enabled = !c.busy, onClick = { close(); c.startCopy(r) })
                         if (c.homeScreenSupported) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.main_add_to_home_screen)) }, leadingIcon = { Icon(UiIcons.Home, null) },
-                                onClick = { menu = false; c.addToHomeScreen(r) })
+                                onClick = { close(); c.addToHomeScreen(r) })
                         }
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_remove)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
-                            enabled = !c.busy, onClick = { menu = false; c.remove(r.packageName) })
+                            enabled = !c.busy, onClick = { close(); c.remove(r.packageName) })
                     } else {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_install)) }, leadingIcon = { Icon(UiIcons.Download, null) },
-                            enabled = !c.busy, onClick = { menu = false; c.reinstall(r) })
+                            enabled = !c.busy, onClick = { close(); c.reinstall(r) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_forget)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
-                            onClick = { menu = false; c.forget(r.packageName) })
+                            onClick = { close(); c.forget(r.packageName) })
                     }
-                }
+    }
+}
+
+/** The grid's app: its icon and name. Tap opens it; a long press shows its actions. */
+@Composable
+private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modifier, gesture: Modifier.((Boolean) -> Unit) -> Modifier = { this }) {
+    val r = row.record
+    var menu by remember { mutableStateOf(false) }
+    val outdated = row.installed && c.outdated.any { it.packageName == r.packageName }
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName) else c.reinstall(r) }
+                .gesture { menu = it }
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box {
+                Box(Modifier.graphicsLayer { alpha = if (row.installed) 1f else 0.4f }) { AppIcon(row.icon, size = 56) }
+                // An update waits, as the dot on ⋮ in the rows.
+                if (outdated) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
             }
+            Text(
+                r.label, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                color = if (row.installed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+            )
         }
+        AppMenu(c, row, outdated, menu) { menu = false }
     }
 }
 
@@ -965,7 +1041,7 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
         val blocked = PRIVACY_KINDS.filter { it.first in s.blockedPermissions }.map { stringResource(it.second).lowercase() }
         listOfNotNull(
             if (blocked.isEmpty()) stringResource(R.string.main_summary_privacy_default) else stringResource(R.string.main_summary_blocked, blocked.joinToString(", ")),
-            if (s.blockAds) stringResource(R.string.main_summary_blocks_ads) else null,
+            if (s.blockAds && AdBlock.state.collectAsState().value.enabled) stringResource(R.string.main_summary_blocks_ads) else null,
             if (s.safeBrowsing) stringResource(R.string.main_summary_safe_browsing) else null,
             if (s.appLock) stringResource(R.string.lock_summary) else null,
             if (s.plainHttp != PlainHttp.OFF) stringResource(R.string.main_summary_allows_http) else null,
@@ -1076,9 +1152,7 @@ private fun SettingsGroup(
             }
             SectionLabel(stringResource(R.string.main_ads))
             Gated(g, "blockAds", stringResource(R.string.main_block_ads)) {
-                val ctx = LocalContext.current
-                val on = remember { ctx.getSharedPreferences("adblock", android.content.Context.MODE_PRIVATE).getBoolean("enabled", false) }
-                SwitchRow(stringResource(R.string.main_block_ads), stringResource(if (on) R.string.main_block_ads_on else R.string.main_block_ads_off), s.blockAds) { s.blockAds = it; changed("blockAds") }
+                BlockAdsRow(s.blockAds) { s.blockAds = it; changed("blockAds") }
             }
             SectionLabel(stringResource(R.string.main_dangerous_sites))
             Gated(g, "safeBrowsing", stringResource(R.string.main_safe_browsing)) {
@@ -1648,6 +1722,44 @@ internal fun SectionLabel(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
 }
 
+/**
+ * The app's "Block ads" switch. While ad blocking is off in Wrappli, turning it on explains that
+ * it is turned on (and its lists chosen) in Wrappli's ad blocking screen, and opens it; an app
+ * whose switch is on then says it blocks nothing, and a tap asks the same.
+ */
+@Composable
+private fun BlockAdsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { AdBlock.load(ctx) }
+    val ab by AdBlock.state.collectAsState()
+    var asking by remember { mutableStateOf(false) }
+    val idle = checked && !ab.enabled
+    Row(
+        Modifier.fillMaxWidth().clickable { if (!ab.enabled && (idle || !checked)) asking = true else onChange(!checked) }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(stringResource(R.string.main_block_ads), style = MaterialTheme.typography.bodyLarge)
+            if (idle) Text(stringResource(R.string.ab_idle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            else Text(stringResource(R.string.main_block_ads_on), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = { on -> if (on && !ab.enabled) asking = true else onChange(on) })
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.ab_ask_title)) },
+        text = { Text(stringResource(R.string.ab_ask_text)) },
+        confirmButton = {
+            TextButton(onClick = {
+                asking = false
+                if (!checked) onChange(true)
+                AdBlockNav.open = true
+            }) { Text(stringResource(R.string.ab_ask_turn_on)) }
+        },
+        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
 @Composable
 internal fun SwitchRow(label: String, supporting: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
@@ -2108,16 +2220,32 @@ private fun IconShapeChoice(value: String, onChange: (String) -> Unit) {
  */
 private class AppDrag {
     var key by mutableStateOf<String?>(null)
-    var offset by mutableFloatStateOf(0f)
+    var offset by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+    /** Where each app's card or icon is laid out (before the dragged one's shift), in the window. */
+    val rects = mutableMapOf<String, androidx.compose.ui.geometry.Rect>()
+    var viewport = androidx.compose.ui.geometry.Rect.Zero
+    /** After a move, the dragged app's old place, until it is laid out at its new one. */
+    private var movedFrom: androidx.compose.ui.geometry.Rect? = null
 
-    fun by(dy: Float, list: LazyListState, c: ManagerController) {
-        offset += dy
+    fun start(k: String) { key = k; offset = androidx.compose.ui.geometry.Offset.Zero; movedFrom = null }
+
+    fun end(c: ManagerController) {
+        if (key == null) return
+        key = null
+        offset = androidx.compose.ui.geometry.Offset.Zero
+        c.saveOrder()
+    }
+
+    /**
+     * Rows: by the list's own layout (where each row is going, not where its move animation shows
+     * it: a neighbor sliding past under the finger swapped the rows back, 2026-12-14).
+     */
+    fun byRow(dy: Float, list: LazyListState, c: ManagerController) {
+        offset += androidx.compose.ui.geometry.Offset(0f, dy)
         val k = key ?: return
         val items = list.layoutInfo.visibleItemsInfo
         val me = items.firstOrNull { it.key == k } ?: return
-        val middle = me.offset + offset + me.size / 2f
-        // Near the top or bottom edge the list scrolls along (cards fill it, so it cannot be
-        // scrolled by hand while reordering).
+        val middle = me.offset + offset.y + me.size / 2f
         val edge = me.size / 2f
         val info = list.layoutInfo
         val scroll = when {
@@ -2125,14 +2253,138 @@ private class AppDrag {
             middle < info.viewportStartOffset + edge -> dy.coerceAtMost(0f) - 8f
             else -> 0f
         }
-        if (scroll != 0f) offset += list.dispatchRawDelta(scroll)
+        if (scroll != 0f) offset += androidx.compose.ui.geometry.Offset(0f, list.dispatchRawDelta(scroll))
         val target = items.firstOrNull { it.key != k && it.key is String && c.apps.any { a -> a.record.packageName == it.key } &&
             middle > it.offset && middle < it.offset + it.size } ?: return
         val from = c.apps.indexOfFirst { it.record.packageName == k }
         val to = c.apps.indexOfFirst { it.record.packageName == target.key }
         if (from < 0 || to < 0) return
-        // The card is now laid out at the target's place: keep it under the finger.
-        offset += me.offset - target.offset
+        offset += androidx.compose.ui.geometry.Offset(0f, (me.offset - target.offset).toFloat())
         c.moveApp(from, to)
+    }
+
+    /** The grid: by where each icon's place is ([rects], before its move animation). */
+    fun by(d: androidx.compose.ui.geometry.Offset, list: LazyListState, c: ManagerController) {
+        offset += d
+        val k = key ?: return
+        val me = rects[k] ?: return
+        if (movedFrom != null && me == movedFrom) return
+        movedFrom = null
+        val center = me.center + offset
+        // Near the top or bottom edge the list scrolls along.
+        val edge = minOf(me.height / 2f, viewport.height / 6f)
+        val scroll = when {
+            center.y > viewport.bottom - edge -> d.y.coerceAtLeast(0f) + 8f
+            center.y < viewport.top + edge -> d.y.coerceAtMost(0f) - 8f
+            else -> 0f
+        }
+        if (scroll != 0f) offset += androidx.compose.ui.geometry.Offset(0f, list.dispatchRawDelta(scroll))
+        val keys = c.apps.map { it.record.packageName }
+        val target = rects.entries.firstOrNull { (other, r) -> other != k && other in keys && r.contains(center) } ?: return
+        val from = keys.indexOf(k)
+        val to = keys.indexOf(target.key)
+        if (from < 0 || to < 0) return
+        // Laid out at the target's place next: keep it under the finger.
+        offset += me.topLeft - target.value.topLeft
+        movedFrom = me
+        c.moveApp(from, to)
+    }
+}
+
+/**
+ * Long press, then a move past a small distance: drags the app ([onStart] first). A long press
+ * without moving: [onLongPress]. While [dragAtOnce] (reordering), a move drags without the long press.
+ */
+private fun Modifier.appDragGesture(
+    key: String, drag: AppDrag, list: LazyListState, c: ManagerController,
+    haptics: androidx.compose.ui.hapticfeedback.HapticFeedback,
+    grid: () -> Boolean, dragAtOnce: () -> Boolean, onStart: () -> Unit, onLongPress: () -> Unit,
+): Modifier = pointerInput(key) {
+    val threshold = 12.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val atOnce = dragAtOnce()
+        val pointer = if (atOnce) down else awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+        if (!atOnce) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            // The menu shows at once; moving on closes it and drags.
+            onLongPress()
+        }
+        val inGrid = grid()
+        fun move(d: androidx.compose.ui.geometry.Offset) = if (inGrid) drag.by(d, list, c) else drag.byRow(d.y, list, c)
+        var moved = androidx.compose.ui.geometry.Offset.Zero
+        var dragging = false
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == pointer.id } ?: break
+            if (!change.pressed) { if (dragging || !atOnce) change.consume(); break }
+            val d = change.position - change.previousPosition
+            moved += d
+            if (!dragging && moved.getDistance() > threshold) {
+                dragging = true
+                if (atOnce) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onStart()
+                drag.start(key)
+                move(moved)
+            } else if (dragging) {
+                move(d)
+            }
+            if (dragging || !atOnce) change.consume()
+        }
+        if (dragging) drag.end(c)
+    }
+}
+
+/**
+ * Slides to a new place in its parent instead of jumping (the grid's icons as one is dragged
+ * among them). Placed inside the modifiers that report where the icon's place is.
+ */
+private fun Modifier.slideToPlace(): Modifier = composed {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var target by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
+    val anim = remember { mutableStateOf<androidx.compose.animation.core.Animatable<androidx.compose.ui.unit.IntOffset, androidx.compose.animation.core.AnimationVector2D>?>(null) }
+    this
+        .onPlaced { target = it.positionInParent().let { p -> androidx.compose.ui.unit.IntOffset(p.x.toInt(), p.y.toInt()) } }
+        .absoluteOffset {
+            val t = target ?: return@absoluteOffset androidx.compose.ui.unit.IntOffset.Zero
+            val a = anim.value ?: androidx.compose.animation.core.Animatable(t, androidx.compose.ui.unit.IntOffset.VectorConverter).also { anim.value = it }
+            if (a.targetValue != t) scope.launch { a.animateTo(t, androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)) }
+            a.value - t
+        }
+}
+
+/** The apps as a grid of icons, all in one layout so a dragged icon keeps its gesture as it moves. */
+@Composable
+private fun AppGrid(c: ManagerController, drag: AppDrag, gesture: Modifier.(String, (Boolean) -> Unit) -> Modifier) {
+    val columns = 4
+    androidx.compose.ui.layout.Layout(content = {
+        for (row in c.apps) {
+            val key = row.record.packageName
+            androidx.compose.runtime.key(key) {
+                val dragging = drag.key == key
+                DisposableEffect(key) { onDispose { drag.rects.remove(key) } }
+                AppTile(
+                    c, row,
+                    Modifier
+                        .zIndex(if (dragging) 1f else 0f)
+                        .onGloballyPositioned { drag.rects[key] = it.boundsInRoot() }
+                        .graphicsLayer { if (dragging) { translationX = drag.offset.x; translationY = drag.offset.y; scaleX = 1.1f; scaleY = 1.1f } }
+                        .let { if (dragging) it else it.slideToPlace() },
+                    gesture = { setMenu -> gesture(key, setMenu) },
+                )
+            }
+        }
+    }) { measurables, constraints ->
+        val w = constraints.maxWidth / columns
+        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w)) }
+        val lines = placeables.chunked(columns)
+        val heights = lines.map { line -> line.maxOf { it.height } }
+        layout(constraints.maxWidth, heights.sum()) {
+            var y = 0
+            lines.forEachIndexed { i, line ->
+                line.forEachIndexed { j, p -> p.placeRelative(j * w, y) }
+                y += heights[i]
+            }
+        }
     }
 }

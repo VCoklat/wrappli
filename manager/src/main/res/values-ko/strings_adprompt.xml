@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Wrappli에서 광고 차단이 꺼져 있습니다</string>
+    <string name="ab_ask_text">광고는 Wrappli에서 광고 차단을 켜고 목록을 고른 뒤에만 차단됩니다. 그러면 이 앱에서 광고가 차단됩니다.</string>
+    <string name="ab_ask_turn_on">광고 차단 열기</string>
+    <string name="ab_idle">Wrappli에서 꺼져 있어 광고가 차단되지 않습니다. 탭하여 광고 차단을 여세요.</string>
+    <string name="ab_note_49">Wrappli에서 광고 차단이 꺼져 있어도 \'광고 차단\'이 앱 메뉴에 선택 상태와 함께 흐리게 남아 있으며, 탭하면 Wrappli의 광고 차단으로 이동합니다.</string>
+    <string name="main_view_grid">격자로 보기</string>
+    <string name="main_view_list">목록으로 보기</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Wrappli 中的廣告封鎖已關閉</string>
+    <string name="ab_off_text">只有在 Wrappli 中開啟廣告封鎖並選擇清單後，廣告才會被封鎖。之後此應用程式會封鎖廣告。</string>
+    <string name="ab_off_open">開啟廣告封鎖</string>
+</resources>

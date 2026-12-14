@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">مسدودسازی تبلیغات در Wrappli خاموش است</string>
+    <string name="ab_off_text">تبلیغات فقط پس از روشن کردن مسدودسازی تبلیغات در Wrappli و انتخاب فهرست‌های آن مسدود می‌شوند. سپس این برنامه تبلیغات را مسدود می‌کند.</string>
+    <string name="ab_off_open">باز کردن مسدودسازی تبلیغات</string>
+</resources>

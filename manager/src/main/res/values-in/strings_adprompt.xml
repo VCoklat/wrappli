@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Pemblokir iklan nonaktif di Wrappli</string>
+    <string name="ab_ask_text">Iklan baru diblokir setelah Anda mengaktifkan pemblokir iklan di Wrappli dan memilih daftarnya. Setelah itu aplikasi ini akan memblokir iklan.</string>
+    <string name="ab_ask_turn_on">Buka pemblokir iklan</string>
+    <string name="ab_idle">Nonaktif di Wrappli, jadi tidak ada iklan yang diblokir. Ketuk untuk membuka pemblokir iklan.</string>
+    <string name="ab_note_49">\"Blokir iklan\" tetap ada di menu aplikasi saat pemblokir iklan nonaktif di Wrappli, berwarna abu-abu dengan pilihan Anda; mengetuknya membuka pemblokir iklan Wrappli.</string>
+    <string name="main_view_grid">Tampilkan sebagai kisi</string>
+    <string name="main_view_list">Tampilkan sebagai daftar</string>
+</resources>

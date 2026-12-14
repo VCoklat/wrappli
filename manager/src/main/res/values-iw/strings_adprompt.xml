@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">חסימת הפרסומות כבויה ב־Wrappli</string>
+    <string name="ab_ask_text">פרסומות נחסמות רק אחרי שמפעילים את חסימת הפרסומות ב־Wrappli ובוחרים שם את הרשימות. אז האפליקציה הזו תחסום פרסומות.</string>
+    <string name="ab_ask_turn_on">פתיחת חסימת הפרסומות</string>
+    <string name="ab_idle">כבויה ב־Wrappli, ולכן שום פרסומת לא נחסמת. אפשר להקיש כדי לפתוח את חסימת הפרסומות.</string>
+    <string name="ab_note_49">\"חסימת פרסומות\" נשארת בתפריט של האפליקציה גם כשחסימת הפרסומות כבויה ב־Wrappli, באפור ועם הבחירה שלך; הקשה עליה מובילה לחסימת הפרסומות ב־Wrappli.</string>
+    <string name="main_view_grid">תצוגת רשת</string>
+    <string name="main_view_list">תצוגת רשימה</string>
+</resources>

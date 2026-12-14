@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Le blocage des pubs est désactivé dans Wrappli</string>
+    <string name="ab_ask_text">Les pubs ne sont bloquées qu\'après avoir activé le blocage des pubs dans Wrappli et choisi ses listes. Cette app bloquera alors les pubs.</string>
+    <string name="ab_ask_turn_on">Ouvrir le blocage des pubs</string>
+    <string name="ab_idle">Désactivé dans Wrappli, aucune pub n\'est donc bloquée. Touchez pour ouvrir le blocage des pubs.</string>
+    <string name="ab_note_49">« Bloquer les pubs » reste dans le menu de l\'app quand le blocage est désactivé dans Wrappli, grisé avec votre choix ; le toucher mène au blocage des pubs de Wrappli.</string>
+    <string name="main_view_grid">Afficher en grille</string>
+    <string name="main_view_list">Afficher en liste</string>
+</resources>

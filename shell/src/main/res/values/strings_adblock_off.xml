@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Ad blocking is off in Wrappli</string>
+    <string name="ab_off_text">Ads are blocked only after you turn on ad blocking in Wrappli and choose its lists. This app will then block ads.</string>
+    <string name="ab_off_open">Open ad blocking</string>
+</resources>

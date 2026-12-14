@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Wrappli 中的廣告封鎖已關閉</string>
+    <string name="ab_ask_text">只有在 Wrappli 中開啟廣告封鎖並選擇清單後，廣告才會被封鎖。之後此應用程式會封鎖廣告。</string>
+    <string name="ab_ask_turn_on">開啟廣告封鎖</string>
+    <string name="ab_idle">Wrappli 中已關閉，因此不會封鎖任何廣告。輕觸可開啟廣告封鎖。</string>
+    <string name="ab_note_49">Wrappli 中的廣告封鎖關閉時，「封鎖廣告」仍留在應用程式選單中，以灰色顯示你的選擇；輕觸會前往 Wrappli 的廣告封鎖。</string>
+    <string name="main_view_grid">以格狀顯示</string>
+    <string name="main_view_list">以清單顯示</string>
+</resources>

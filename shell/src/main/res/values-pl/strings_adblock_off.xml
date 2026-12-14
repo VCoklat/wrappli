@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Blokowanie reklam jest wyłączone w Wrappli</string>
+    <string name="ab_off_text">Reklamy są blokowane dopiero po włączeniu blokowania reklam w Wrappli i wybraniu list. Wtedy ta aplikacja będzie blokować reklamy.</string>
+    <string name="ab_off_open">Otwórz blokowanie reklam</string>
+</resources>

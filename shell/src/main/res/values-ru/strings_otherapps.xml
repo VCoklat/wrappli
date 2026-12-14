@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="other_app_title">Открыть в %1$s?</string>
+    <string name="other_app_open">Открыть в %1$s</string>
+    <string name="other_app_stay">Остаться здесь</string>
+    <string name="other_app_always">Всегда так делать для %1$s</string>
+    <string name="other_app_title_many">Открыть ссылку в приложении?</string>
+    <string name="other_app_remember">Запомнить выбор</string>
+</resources>

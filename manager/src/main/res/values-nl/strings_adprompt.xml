@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Advertentieblokkering staat uit in Wrappli</string>
+    <string name="ab_ask_text">Advertenties worden pas geblokkeerd nadat je advertentieblokkering in Wrappli aanzet en de lijsten kiest. Daarna blokkeert deze app advertenties.</string>
+    <string name="ab_ask_turn_on">Advertentieblokkering openen</string>
+    <string name="ab_idle">Uit in Wrappli, dus er worden geen advertenties geblokkeerd. Tik om advertentieblokkering te openen.</string>
+    <string name="ab_note_49">\'Advertenties blokkeren\' blijft in het menu van de app staan als blokkering uit staat in Wrappli, grijs met je keuze; tikken opent de advertentieblokkering van Wrappli.</string>
+    <string name="main_view_grid">Als raster tonen</string>
+    <string name="main_view_list">Als lijst tonen</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Der Werbeblocker ist in Wrappli aus</string>
+    <string name="ab_off_text">Werbung wird erst blockiert, wenn du den Werbeblocker in Wrappli einschaltest und seine Listen auswählst. Dann blockiert diese App Werbung.</string>
+    <string name="ab_off_open">Werbeblocker öffnen</string>
+</resources>

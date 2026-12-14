@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Wrappli में विज्ञापन ब्लॉक करना बंद है</string>
+    <string name="ab_ask_text">विज्ञापन तभी ब्लॉक होते हैं जब आप Wrappli में विज्ञापन ब्लॉक करना चालू करें और उसकी सूचियाँ चुनें। फिर यह ऐप विज्ञापन ब्लॉक करेगा।</string>
+    <string name="ab_ask_turn_on">विज्ञापन ब्लॉक करना खोलें</string>
+    <string name="ab_idle">Wrappli में बंद है, इसलिए कोई विज्ञापन ब्लॉक नहीं होता। विज्ञापन ब्लॉक करना खोलने के लिए टैप करें।</string>
+    <string name="ab_note_49">Wrappli में विज्ञापन ब्लॉक करना बंद होने पर भी \"विज्ञापन ब्लॉक करें\" ऐप के मेन्यू में रहता है, धुंधला और आपकी पसंद के साथ; टैप करने पर Wrappli का विज्ञापन ब्लॉक करना खुलता है।</string>
+    <string name="main_view_grid">ग्रिड में दिखाएँ</string>
+    <string name="main_view_list">सूची में दिखाएँ</string>
+</resources>

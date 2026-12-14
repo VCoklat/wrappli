@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="other_app_title">在 %1$s 中打开？</string>
+    <string name="other_app_open">在 %1$s 中打开</string>
+    <string name="other_app_stay">留在这里</string>
+    <string name="other_app_always">对 %1$s 始终这样做</string>
+    <string name="other_app_title_many">要在应用中打开此链接吗？</string>
+    <string name="other_app_remember">记住我的选择</string>
+</resources>

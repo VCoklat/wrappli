@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Wrappli में विज्ञापन ब्लॉक करना बंद है</string>
+    <string name="ab_off_text">विज्ञापन तभी ब्लॉक होते हैं जब आप Wrappli में विज्ञापन ब्लॉक करना चालू करें और उसकी सूचियाँ चुनें। फिर यह ऐप विज्ञापन ब्लॉक करेगा।</string>
+    <string name="ab_off_open">विज्ञापन ब्लॉक करना खोलें</string>
+</resources>

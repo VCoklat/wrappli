@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">El bloqueo de anuncios está desactivado en Wrappli</string>
+    <string name="ab_ask_text">Los anuncios solo se bloquean después de activar el bloqueo de anuncios en Wrappli y elegir sus listas. Entonces esta app bloqueará anuncios.</string>
+    <string name="ab_ask_turn_on">Abrir bloqueo de anuncios</string>
+    <string name="ab_idle">Desactivado en Wrappli, así que no se bloquea ningún anuncio. Toca para abrir el bloqueo de anuncios.</string>
+    <string name="ab_note_49">«Bloquear anuncios» sigue en el menú de la app mientras el bloqueo está desactivado en Wrappli, atenuado y con tu elección; al tocarlo se abre el bloqueo de anuncios de Wrappli.</string>
+    <string name="main_view_grid">Ver como cuadrícula</string>
+    <string name="main_view_list">Ver como lista</string>
+</resources>

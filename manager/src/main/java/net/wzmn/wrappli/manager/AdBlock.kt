@@ -97,10 +97,37 @@ object AdBlock {
         return if (p.getBoolean("enabled", false) && any) p.getLong("updatedAt", 0) else 0
     }
 
+    fun isOn(ctx: Context) = prefs(ctx).getBoolean("enabled", false)
+
+    /**
+     * Once: apps' "Block ads" switches used to be on by default even while ad blocking was off in
+     * Wrappli, so they blocked nothing. With it off, turn them off, so turning one on (which asks to
+     * turn on ad blocking in Wrappli) means something.
+     */
+    fun clearIdleSwitches(ctx: Context) {
+        val p = prefs(ctx)
+        if (p.getBoolean("idleSwitchesCleared", false)) return
+        if (!isOn(ctx)) for (r in AppStore.all(ctx)) if (r.blockAds != false) AppStore.save(ctx, r.copy(blockAds = false))
+        p.edit().putBoolean("idleSwitchesCleared", true).apply()
+    }
+
     fun setEnabled(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("enabled", on).apply()
         load(ctx)
-        if (on && version(ctx) == 0L) update(ctx)
+        if (on && version(ctx) == 0L) update(ctx) else tellApps(ctx)
+    }
+
+    /**
+     * Tells the installed apps that ad blocking changed (turned on or off, new lists), so an app
+     * open meanwhile picks it up at once rather than on its next return to the front.
+     */
+    private fun tellApps(ctx: Context) {
+        val app = ctx.applicationContext
+        Thread {
+            for (r in runCatching { AppStore.all(app) }.getOrDefault(emptyList())) runCatching {
+                app.sendBroadcast(android.content.Intent(SiteReports.ACTION_CONFIG).setClassName(r.packageName, SiteReports.READ_SITE_RECEIVER))
+            }
+        }.start()
     }
 
     fun setChosen(ctx: Context, names: Set<String>) {
@@ -194,6 +221,7 @@ object AdBlock {
         _state.value = _state.value.let { State(catalog = it.catalog) }
         load(ctx)
         _state.value = _state.value.let { State(it.enabled, it.pageRules, it.chosen, it.updatedAt, it.domains, it.rules, null, error, it.catalog, it.stale) }
+        tellApps(ctx)
     }
 
     private fun describe(ctx: Context, t: Throwable) = when (t) {

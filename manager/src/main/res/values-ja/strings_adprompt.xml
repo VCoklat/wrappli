@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Wrappli の広告ブロックはオフです</string>
+    <string name="ab_ask_text">広告は、Wrappli で広告ブロックをオンにしてリストを選んだ後にだけブロックされます。その後、このアプリで広告がブロックされます。</string>
+    <string name="ab_ask_turn_on">広告ブロックを開く</string>
+    <string name="ab_idle">Wrappli でオフのため、広告はブロックされていません。タップして広告ブロックを開きます。</string>
+    <string name="ab_note_49">Wrappli の広告ブロックがオフでも、「広告をブロック」はアプリのメニューに残り、選択内容とともにグレー表示されます。タップすると Wrappli の広告ブロックが開きます。</string>
+    <string name="main_view_grid">グリッド表示</string>
+    <string name="main_view_list">リスト表示</string>
+</resources>

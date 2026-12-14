@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Advertentieblokkering staat uit in Wrappli</string>
+    <string name="ab_off_text">Advertenties worden pas geblokkeerd nadat je advertentieblokkering in Wrappli aanzet en de lijsten kiest. Daarna blokkeert deze app advertenties.</string>
+    <string name="ab_off_open">Advertentieblokkering openen</string>
+</resources>

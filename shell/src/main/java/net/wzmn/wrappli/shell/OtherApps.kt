@@ -1,0 +1,209 @@
+package net.wzmn.wrappli.shell
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.TypedValue
+import android.graphics.drawable.Drawable
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlin.concurrent.thread
+
+/**
+ * A tapped link to another site that an app on the phone opens (a maps app, a video app, another
+ * Wrappli app), not only browsers: open it there, or stay here. Asked once per link unless the
+ * user ticked "Always" for that app. The choices are Wrappli's, for every app at once (the
+ * decision is about the other app, not about this site): a general mode (ask / always open in
+ * the other app / always stay) and a list of apps decided. The app keeps a copy, refreshed on
+ * every resume ([store]); a choice made here goes to Wrappli ([ShellLinkProvider] "otherAppChoice").
+ * Without an app for the link, nothing changes: it opens here as always.
+ */
+class OtherApps(private val activity: Activity, private val link: ManagerLink) {
+    private val prefs = activity.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+    private var dialog: AlertDialog? = null
+
+    /**
+     * For a tapped link to [url], leaving [fromHost]'s site. True when it was taken here: opened
+     * in the other app ([left] runs) or being asked about ([stay] runs if the user stays).
+     * False: load it as usual. [cancel]: the question was closed without an answer.
+     */
+    fun handle(url: Uri, fromHost: String?, stay: () -> Unit, left: () -> Unit = {}, cancel: () -> Unit = {}): Boolean {
+        if (url.scheme != "https") return false
+        val host = url.host ?: return false
+        if (fromHost != null && sameSite(host, fromHost)) return false
+        val apps = handlers(url).ifEmpty { return false }
+        // The user's choice for those apps first (one chosen to open; all chosen to stay), then the general one.
+        val opens = prefs.getStringSet(KEY_OPEN, emptySet())!!
+        val stays = prefs.getStringSet(KEY_STAY, emptySet())!!
+        apps.firstOrNull { it.pkg in opens }?.let { a ->
+            if (!open(url, a.pkg)) return false
+            left()
+            return true
+        }
+        if (apps.all { it.pkg in stays }) return false
+        when (prefs.getString(KEY_MODE, MODE_ASK)) {
+            MODE_STAY -> return false
+            // Several apps: which one is still the user's to say.
+            MODE_OPEN -> if (apps.size == 1) {
+                if (!open(url, apps[0].pkg)) return false
+                left()
+                return true
+            }
+        }
+        if (dialog?.isShowing == true) return true
+        ask(url, apps, stay, left, cancel)
+        return true
+    }
+
+    private class App(val pkg: String, val label: String, val icon: Drawable?)
+
+    /** One row per app, then "Stay here", and "Always" under them: a tap on a row answers. */
+    private fun ask(url: Uri, apps: List<App>, stay: () -> Unit, left: () -> Unit, cancel: () -> Unit) {
+        val d = activity.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val one = apps.singleOrNull()
+        val always = CheckBox(activity).apply {
+            text = if (one != null) activity.getString(R.string.other_app_always, one.label) else activity.getString(R.string.other_app_remember)
+        }
+        val textColor = activity.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary))
+            .let { a -> try { a.getColorStateList(0) } finally { a.recycle() } }
+        lateinit var shown: AlertDialog
+        var answered = false
+        fun row(label: String, icon: Drawable?, onPick: () -> Unit) = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            setPadding(dp(4), 0, dp(4), 0)
+            background = activity.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                .let { a -> try { a.getDrawable(0) } finally { a.recycle() } }
+            addView(ImageView(activity).apply {
+                setImageDrawable(icon)
+                if (icon == null) visibility = View.INVISIBLE
+            }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(16) })
+            addView(TextView(activity).apply {
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                textColor?.let(::setTextColor)
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            setOnClickListener { answered = true; shown.dismiss(); onPick() }
+        }
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(4), dp(20), dp(20))
+            addView(TextView(activity).apply {
+                text = url.host
+                // An address is left-to-right, but it lines up with the dialog's side.
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                alpha = 0.7f
+                setPadding(dp(4), 0, dp(4), dp(8))
+            })
+            for (a in apps) addView(row(if (one != null) activity.getString(R.string.other_app_open, a.label) else a.label, a.icon) {
+                if (always.isChecked) remember(listOf(a), open = true)
+                if (open(url, a.pkg)) left() else stay()
+            })
+            addView(row(activity.getString(R.string.other_app_stay), activity.applicationInfo.loadIcon(activity.packageManager)) {
+                if (always.isChecked) remember(apps, open = false)
+                stay()
+            })
+            addView(always, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        }
+        shown = AlertDialog.Builder(activity)
+            .setTitle(if (one != null) activity.getString(R.string.other_app_title, one.label) else activity.getString(R.string.other_app_title_many))
+            .setView(android.widget.ScrollView(activity).apply { addView(box) })
+            .setOnDismissListener { if (!answered) { answered = true; cancel() } }
+            .create()
+        dialog = shown
+        shown.show()
+    }
+
+    /** The apps other than browsers (and this app) that open [url]. */
+    private fun handlers(url: Uri): List<App> {
+        val pm = activity.packageManager
+        fun query(u: Uri) = try {
+            pm.queryIntentActivities(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val browsers = query(Uri.parse(ANY_SITE)).map { it.activityInfo.packageName }.toSet()
+        val own = activity.packageName
+        return query(url).map { it.activityInfo }
+            .filter { it.packageName != own && it.packageName !in browsers }
+            .distinctBy { it.packageName }
+            .map { App(it.packageName, it.applicationInfo.loadLabel(pm).toString(), runCatching { it.applicationInfo.loadIcon(pm) }.getOrNull()) }
+    }
+
+    private fun open(url: Uri, pkg: String): Boolean {
+        var flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) flags = flags or Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER
+        return try {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(pkg).addFlags(flags))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun remember(apps: List<App>, open: Boolean) {
+        val add = if (open) KEY_OPEN else KEY_STAY
+        val drop = if (open) KEY_STAY else KEY_OPEN
+        val pkgs = apps.map { it.pkg }.toSet()
+        prefs.edit()
+            .putStringSet(add, prefs.getStringSet(add, emptySet())!! + pkgs)
+            .putStringSet(drop, prefs.getStringSet(drop, emptySet())!! - pkgs)
+            .apply()
+        thread(name = "wrappli-other-app") {
+            for (a in apps) link.call("otherAppChoice", Bundle().apply {
+                putString("package", a.pkg)
+                putString("label", a.label)
+                putBoolean("open", open)
+            })
+        }
+    }
+
+    companion object {
+        const val MODE_ASK = "ask"
+        const val MODE_OPEN = "open"
+        const val MODE_STAY = "stay"
+        private const val KEY_MODE = "otherApps.mode"
+        private const val KEY_OPEN = "otherApps.open"
+        private const val KEY_STAY = "otherApps.stay"
+        /** A site no app claims: whatever opens it is a browser. */
+        private const val ANY_SITE = "https://any-site.wrappli.invalid/"
+
+        /** Wrappli's choices, from its status answer (a Wrappli without this sends none: kept as is). */
+        fun store(context: Context, b: Bundle?) {
+            val mode = b?.getString("otherAppsMode") ?: return
+            context.getSharedPreferences("wrappli", Context.MODE_PRIVATE).edit()
+                .putString(KEY_MODE, mode)
+                .putStringSet(KEY_OPEN, b.getStringArrayList("otherAppsOpen").orEmpty().toSet())
+                .putStringSet(KEY_STAY, b.getStringArrayList("otherAppsStay").orEmpty().toSet())
+                .apply()
+        }
+
+        /** Same site: equal hosts, or one under the other's registrable part (m.example.com, example.com). */
+        fun sameSite(a: String, b: String): Boolean = site(a) == site(b)
+
+        private fun site(host: String): String {
+            val parts = host.lowercase().trimEnd('.').split('.')
+            if (parts.size <= 2) return parts.joinToString(".")
+            // example.co.il, example.com.au: a short second level under a country code.
+            val keep = if (parts.last().length == 2 && parts[parts.size - 2].length <= 3) 3 else 2
+            return parts.takeLast(keep).joinToString(".")
+        }
+    }
+}

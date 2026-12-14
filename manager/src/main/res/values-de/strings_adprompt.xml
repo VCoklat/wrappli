@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Der Werbeblocker ist in Wrappli aus</string>
+    <string name="ab_ask_text">Werbung wird erst blockiert, wenn du den Werbeblocker in Wrappli einschaltest und seine Listen auswählst. Dann blockiert diese App Werbung.</string>
+    <string name="ab_ask_turn_on">Werbeblocker öffnen</string>
+    <string name="ab_idle">In Wrappli aus, daher wird keine Werbung blockiert. Tippen, um den Werbeblocker zu öffnen.</string>
+    <string name="ab_note_49">„Werbung blockieren“ bleibt im Menü der App, solange der Werbeblocker in Wrappli aus ist, ausgegraut mit deiner Wahl; ein Tippen führt zum Werbeblocker in Wrappli.</string>
+    <string name="main_view_grid">Als Raster anzeigen</string>
+    <string name="main_view_list">Als Liste anzeigen</string>
+</resources>

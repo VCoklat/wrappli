@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oal_menu">الروابط في تطبيقات أخرى…</string>
+    <string name="oal_title">الروابط في تطبيقات أخرى</string>
+    <string name="oal_intro">عند النقر في أحد تطبيقاتك على رابط لموقع آخر، ويوجد على الهاتف تطبيق يفتح ذلك الموقع (خرائط أو فيديو أو تطبيق Wrappli آخر)، وليس متصفحًا فقط:</string>
+    <string name="oal_mode_ask">السؤال في كل مرة</string>
+    <string name="oal_mode_open">الفتح دائمًا في التطبيق الآخر</string>
+    <string name="oal_mode_stay">البقاء دائمًا في Wrappli</string>
+    <string name="oal_apps">التطبيقات التي قررت بشأنها</string>
+    <string name="oal_apps_none">لا شيء بعد. عندما يسألك تطبيق، حدّد \"افعل هذا دائمًا\" وسيُضاف التطبيق هنا.</string>
+    <string name="oal_app_open">يُفتح في ذلك التطبيق</string>
+    <string name="oal_app_stay">يبقى في Wrappli</string>
+    <string name="oal_change">تغيير</string>
+    <string name="oal_forget">نسيان %1$s</string>
+    <string name="oal_mode_note">الاختيار لتطبيق محدد يسبق الاختيار العام.</string>
+    <string name="oal_note_50">يمكن فتح رابط لموقع آخر يفتحه تطبيق على هاتفك (خرائط، فيديو…) في ذلك التطبيق، بعد سؤالك أولًا. للتغيير: Wrappli ← الروابط في تطبيقات أخرى.</string>
+</resources>

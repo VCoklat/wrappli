@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Блокування реклами вимкнене у Wrappli</string>
+    <string name="ab_ask_text">Реклама блокується лише після того, як ви ввімкнете блокування реклами у Wrappli й виберете його списки. Тоді цей застосунок блокуватиме рекламу.</string>
+    <string name="ab_ask_turn_on">Відкрити блокування реклами</string>
+    <string name="ab_idle">Вимкнено у Wrappli, тому реклама не блокується. Торкніться, щоб відкрити блокування реклами.</string>
+    <string name="ab_note_49">«Блокувати рекламу» лишається в меню застосунку, коли блокування вимкнене у Wrappli, — сірим і з вашим вибором; дотик веде до блокування реклами у Wrappli.</string>
+    <string name="main_view_grid">Показати сіткою</string>
+    <string name="main_view_list">Показати списком</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Le blocage des pubs est désactivé dans Wrappli</string>
+    <string name="ab_off_text">Les pubs ne sont bloquées qu\'après avoir activé le blocage des pubs dans Wrappli et choisi ses listes. Cette app bloquera alors les pubs.</string>
+    <string name="ab_off_open">Ouvrir le blocage des pubs</string>
+</resources>

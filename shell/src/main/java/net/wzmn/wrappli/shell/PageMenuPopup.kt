@@ -39,6 +39,8 @@ class PageMenuPopup(private val activity: Activity) {
         anchor: View, rows: List<PageMenu.Item?>, isOn: (PageMenu.Item) -> Boolean, alignEnd: Boolean,
         top: List<PageMenu.Item> = emptyList(), enabled: (PageMenu.Item) -> Boolean = { true },
         overAnchor: Boolean = false, quick: (PageMenu.Item) -> PageMenu.Quick? = { null },
+        /** Shown greyed but still tappable (it then explains why). */
+        dimmed: (PageMenu.Item) -> Boolean = { false },
         onPick: (PageMenu.Item) -> Unit,
     ) {
         val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -64,6 +66,7 @@ class PageMenuPopup(private val activity: Activity) {
                     gravity = Gravity.CENTER_VERTICAL
                     layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
                     setPaddingRelative(dp(12), 0, dp(12), 0)
+                    alpha = if (dimmed(item)) 0.38f else 1f
                     addView(ImageView(activity).apply {
                         setImageResource(item.icon)
                         imageTintList = ColorStateList.valueOf(iconTint)

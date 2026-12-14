@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="other_app_title">Ouvrir dans %1$s ?</string>
+    <string name="other_app_open">Ouvrir dans %1$s</string>
+    <string name="other_app_stay">Rester ici</string>
+    <string name="other_app_always">Toujours faire ainsi pour %1$s</string>
+    <string name="other_app_title_many">Ouvrir ce lien dans une appli ?</string>
+    <string name="other_app_remember">Mémoriser mon choix</string>
+</resources>

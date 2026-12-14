@@ -25,6 +25,10 @@ internal object AdBlocker {
     @Volatile private var filters: Lists? = null
     @Volatile private var siteOn = true
     private var started = false
+    @Volatile private var loadedVersion = 0L
+    /** Set by the open screen: Wrappli said something changed (see [recheck]). */
+    var changed: (() -> Unit)? = null
+    private var checking = false
     private var hideScript: String? = null
     private val waiting = mutableListOf<() -> Unit>()
     private val scripts = java.util.WeakHashMap<WebView, ScriptHandler>()
@@ -34,6 +38,8 @@ internal object AdBlocker {
 
     /** Ads are blocked in this app (the list is there and the user did not turn it off here). */
     val active: Boolean get() = filters != null && siteOn
+    /** What the user chose for this app, whether or not Wrappli blocks ads now. */
+    val wanted: Boolean get() = siteOn
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
 
@@ -55,6 +61,43 @@ internal object AdBlocker {
                 hideScript = script
                 if (f != null) waiting.forEach { it() }
                 waiting.clear()
+                // Off in Wrappli (or unreadable): asked again on the next start.
+                if (f == null) started = false
+            }
+        }.start()
+    }
+
+    /**
+     * On return to the app: ad blocking may have been turned on or off in Wrappli, or its lists
+     * updated, while the app was away. [onChange] runs on the main thread when the app's lists
+     * changed (the page should load again).
+     */
+    fun recheck(ctx: Context, config: ShellConfig, link: ManagerLink, onChange: () -> Unit) {
+        if (checking || (started && filters == null)) { Log.i(TAG, "ad blocking: recheck skipped (checking $checking, loading ${started && filters == null})"); return }
+        checking = true
+        val app = ctx.applicationContext
+        Thread {
+            val answer = runCatching { link.call("adblock") }.getOrNull()
+            val version = answer?.getLong("version", 0) ?: 0L
+            // Only the version is wanted here: close what was handed over.
+            @Suppress("DEPRECATION")
+            for (key in listOf("domains", "filters")) runCatching { answer?.getParcelable<ParcelFileDescriptor>(key)?.close() }
+            Handler(Looper.getMainLooper()).post {
+                checking = false
+                Log.i(TAG, "ad blocking: Wrappli has version $version (answer ${answer != null}), the app has $loadedVersion, lists ${filters != null}")
+                if (answer == null) return@post
+                if (version == 0L && filters != null) {
+                    filters = null
+                    hideScript = null
+                    loadedVersion = 0
+                    started = false
+                    onChange()
+                } else if (version != 0L && version != loadedVersion) {
+                    filters = null
+                    hideScript = null
+                    started = false
+                    start(app, config, link, onChange)
+                }
             }
         }.start()
     }
@@ -63,6 +106,7 @@ internal object AdBlocker {
     private fun load(link: ManagerLink, appHost: String?): Lists? {
         val answer = link.call("adblock") ?: return null
         if (answer.getLong("version", 0) == 0L) return null
+        loadedVersion = answer.getLong("version", 0)
         val t = System.currentTimeMillis()
         @Suppress("DEPRECATION")
         val domains = answer.getParcelable<ParcelFileDescriptor>("domains")?.let { fd ->

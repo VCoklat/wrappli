@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Ad blocking is off in Wrappli</string>
+    <string name="ab_ask_text">Ads are blocked only after you turn on ad blocking in Wrappli and choose its lists. This app will then block ads.</string>
+    <string name="ab_ask_turn_on">Open ad blocking</string>
+    <string name="ab_idle">Off in Wrappli, so no ads are blocked. Tap to open ad blocking.</string>
+    <string name="ab_note_49">Block ads stays in the app\'s menu while ad blocking is off in Wrappli, greyed out with your choice; tapping it leads to Wrappli\'s ad blocking.</string>
+    <string name="main_view_grid">Show as grid</string>
+    <string name="main_view_list">Show as list</string>
+</resources>

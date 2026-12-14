@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Wrappli에서 광고 차단이 꺼져 있습니다</string>
+    <string name="ab_off_text">광고는 Wrappli에서 광고 차단을 켜고 목록을 고른 뒤에만 차단됩니다. 그러면 이 앱에서 광고가 차단됩니다.</string>
+    <string name="ab_off_open">광고 차단 열기</string>
+</resources>

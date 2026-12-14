@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Blokowanie reklam jest wyłączone w Wrappli</string>
+    <string name="ab_ask_text">Reklamy są blokowane dopiero po włączeniu blokowania reklam w Wrappli i wybraniu list. Wtedy ta aplikacja będzie blokować reklamy.</string>
+    <string name="ab_ask_turn_on">Otwórz blokowanie reklam</string>
+    <string name="ab_idle">Wyłączone w Wrappli, więc żadne reklamy nie są blokowane. Dotknij, aby otworzyć blokowanie reklam.</string>
+    <string name="ab_note_49">„Blokuj reklamy” zostaje w menu aplikacji, gdy blokowanie jest wyłączone w Wrappli, wyszarzone z Twoim wyborem; dotknięcie prowadzi do blokowania reklam w Wrappli.</string>
+    <string name="main_view_grid">Pokaż jako siatkę</string>
+    <string name="main_view_list">Pokaż jako listę</string>
+</resources>

@@ -34,9 +34,9 @@ class ShellLinkProvider : ContentProvider() {
             "status" -> {
                 AppUsage.opened(ctx, record.packageName)
                 val r = takeLocalSettings(ctx, record, extras)
-                status(ctx, r).apply { putString("config", AppFactory.liveConfig(ctx, r)) }
+                status(ctx, r).apply { putString("config", AppFactory.liveConfig(ctx, r)); OtherAppLinks.putInto(ctx, this) }
             }
-            "prepareSettings" -> prepareSettings(ctx, record, extras?.getString("url"))
+            "prepareSettings" -> prepareSettings(ctx, record, extras?.getString("url"), extras?.getBoolean("adBlock") == true)
             "setSetting" -> setSetting(ctx, record, extras)
             // Settings that need no new APK, after Wrappli told the app they changed.
             "config" -> Bundle().apply { putString("config", AppFactory.liveConfig(ctx, record)) }
@@ -50,6 +50,7 @@ class ShellLinkProvider : ContentProvider() {
             }
             "otherAddresses" -> otherAddresses(ctx, record, extras)
             "linkPattern" -> linkPattern(ctx, record, extras)
+            "otherAppChoice" -> OtherAppLinks.fromApp(ctx, extras)
             else -> null
         }
     }
@@ -204,8 +205,9 @@ class ShellLinkProvider : ContentProvider() {
      * A one-time key to Wrappli's settings screen for this app only, opened over the app (not in
      * a new task: Back returns to it). The screen is not exported; this is the only way in.
      */
-    private fun prepareSettings(ctx: Context, record: AppRecord, url: String?): Bundle {
+    private fun prepareSettings(ctx: Context, record: AppRecord, url: String?, adBlock: Boolean = false): Bundle {
         val intent = Intent(ctx, AppSettingsActivity::class.java).putExtra(AppSettingsActivity.EXTRA_PKG, record.packageName)
+            .putExtra(AppSettingsActivity.EXTRA_AD_BLOCK, adBlock)
             .putExtra(AppSettingsActivity.EXTRA_URL, url?.takeIf { it.startsWith("https://") && it.length < 8192 })
         val pi = PendingIntent.getActivity(
             ctx, record.packageName.hashCode() xor 0x5e77, intent,

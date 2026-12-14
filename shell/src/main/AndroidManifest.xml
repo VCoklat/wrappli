@@ -42,6 +42,13 @@
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
         </intent>
+        <!-- A tapped link to another site: whether an app on the phone (not only browsers) opens
+             it, to offer opening it there (OtherApps). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
         <!-- The menu's quick share button: the icon and name of the app last shared to. -->
         <intent>
             <action android:name="android.intent.action.SEND" />

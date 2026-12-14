@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Wrappli 中的广告拦截已关闭</string>
+    <string name="ab_off_text">只有在 Wrappli 中开启广告拦截并选择列表后，广告才会被拦截。之后此应用会拦截广告。</string>
+    <string name="ab_off_open">打开广告拦截</string>
+</resources>

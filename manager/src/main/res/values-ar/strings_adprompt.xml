@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">حظر الإعلانات متوقف في Wrappli</string>
+    <string name="ab_ask_text">لا تُحظر الإعلانات إلا بعد تشغيل حظر الإعلانات في Wrappli واختيار قوائمه. عندها سيحظر هذا التطبيق الإعلانات.</string>
+    <string name="ab_ask_turn_on">فتح حظر الإعلانات</string>
+    <string name="ab_idle">متوقف في Wrappli، لذا لا تُحظر أي إعلانات. انقر لفتح حظر الإعلانات.</string>
+    <string name="ab_note_49">يبقى «حظر الإعلانات» في قائمة التطبيق عندما يكون متوقفًا في Wrappli، باهتًا مع اختيارك؛ والنقر عليه يفتح حظر الإعلانات في Wrappli.</string>
+    <string name="main_view_grid">عرض كشبكة</string>
+    <string name="main_view_list">عرض كقائمة</string>
+</resources>

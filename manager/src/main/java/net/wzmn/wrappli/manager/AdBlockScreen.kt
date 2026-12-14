@@ -45,6 +45,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
+/** Asks for the ad blocking screen from an app's settings (its switch, while off in Wrappli). */
+internal object AdBlockNav {
+    var open by androidx.compose.runtime.mutableStateOf(false)
+}
+
 /** Ad and tracker blocking for all apps: the switch, the lists (RethinkDNS's), and page rules. */
 @Composable
 internal fun AdBlockScreen(onBack: () -> Unit) {

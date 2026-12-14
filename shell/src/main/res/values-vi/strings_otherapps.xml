@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="other_app_title">Mở trong %1$s?</string>
+    <string name="other_app_open">Mở trong %1$s</string>
+    <string name="other_app_stay">Ở lại đây</string>
+    <string name="other_app_always">Luôn làm vậy với %1$s</string>
+    <string name="other_app_title_many">Mở liên kết này trong ứng dụng?</string>
+    <string name="other_app_remember">Ghi nhớ lựa chọn của tôi</string>
+</resources>

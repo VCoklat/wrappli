@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="other_app_title">در %1$s باز شود؟</string>
+    <string name="other_app_open">باز کردن در %1$s</string>
+    <string name="other_app_stay">همین‌جا بمان</string>
+    <string name="other_app_always">با %1$s همیشه همین کار را بکن</string>
+    <string name="other_app_title_many">این پیوند در یک برنامه باز شود؟</string>
+    <string name="other_app_remember">انتخابم را به خاطر بسپار</string>
+</resources>

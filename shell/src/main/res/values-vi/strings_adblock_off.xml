@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Chặn quảng cáo đang tắt trong Wrappli</string>
+    <string name="ab_off_text">Quảng cáo chỉ bị chặn sau khi bạn bật chặn quảng cáo trong Wrappli và chọn danh sách. Khi đó ứng dụng này sẽ chặn quảng cáo.</string>
+    <string name="ab_off_open">Mở chặn quảng cáo</string>
+</resources>

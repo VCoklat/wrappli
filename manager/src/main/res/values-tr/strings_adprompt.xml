@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Wrappli\'de reklam engelleme kapalı</string>
+    <string name="ab_ask_text">Reklamlar ancak Wrappli\'de reklam engellemeyi açıp listelerini seçtikten sonra engellenir. Ardından bu uygulama reklamları engeller.</string>
+    <string name="ab_ask_turn_on">Reklam engellemeyi aç</string>
+    <string name="ab_idle">Wrappli\'de kapalı, bu yüzden hiçbir reklam engellenmiyor. Reklam engellemeyi açmak için dokunun.</string>
+    <string name="ab_note_49">Wrappli\'de reklam engelleme kapalıyken \"Reklamları engelle\" uygulamanın menüsünde seçiminizle birlikte soluk olarak kalır; dokunmak Wrappli\'nin reklam engellemesine götürür.</string>
+    <string name="main_view_grid">Izgara olarak göster</string>
+    <string name="main_view_list">Liste olarak göster</string>
+</resources>

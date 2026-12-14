@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">Il blocco degli annunci è disattivato in Wrappli</string>
+    <string name="ab_ask_text">Gli annunci vengono bloccati solo dopo aver attivato il blocco degli annunci in Wrappli e scelto i suoi elenchi. Allora questa app bloccherà gli annunci.</string>
+    <string name="ab_ask_turn_on">Apri blocco annunci</string>
+    <string name="ab_idle">Disattivato in Wrappli, quindi nessun annuncio viene bloccato. Tocca per aprire il blocco degli annunci.</string>
+    <string name="ab_note_49">«Blocca annunci» resta nel menu dell\'app quando il blocco è disattivato in Wrappli, in grigio con la tua scelta; toccandolo si apre il blocco degli annunci di Wrappli.</string>
+    <string name="main_view_grid">Mostra come griglia</string>
+    <string name="main_view_list">Mostra come elenco</string>
+</resources>

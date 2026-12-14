@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oal_menu">Ссылки в других приложениях…</string>
+    <string name="oal_title">Ссылки в других приложениях</string>
+    <string name="oal_intro">Когда в одном из ваших приложений вы нажимаете ссылку на другой сайт, а на телефоне есть приложение, которое открывает этот сайт (карты, видео или другое приложение Wrappli), а не только браузер:</string>
+    <string name="oal_mode_ask">Спрашивать каждый раз</string>
+    <string name="oal_mode_open">Всегда открывать в другом приложении</string>
+    <string name="oal_mode_stay">Всегда оставаться в Wrappli</string>
+    <string name="oal_apps">Приложения, для которых вы решили</string>
+    <string name="oal_apps_none">Пока нет. Когда приложение спросит, отметьте «Всегда так делать», и оно появится здесь.</string>
+    <string name="oal_app_open">Открывается в этом приложении</string>
+    <string name="oal_app_stay">Остаётся в Wrappli</string>
+    <string name="oal_change">Изменить</string>
+    <string name="oal_forget">Забыть %1$s</string>
+    <string name="oal_mode_note">Выбор для конкретного приложения важнее общего выбора.</string>
+    <string name="oal_note_50">Ссылка на другой сайт, который открывает приложение на телефоне (карты, видео…), может открыться в нём; сначала вас спросят. Изменить: Wrappli → Ссылки в других приложениях.</string>
+</resources>

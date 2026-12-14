@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_ask_title">مسدودسازی تبلیغات در Wrappli خاموش است</string>
+    <string name="ab_ask_text">تبلیغات فقط پس از روشن کردن مسدودسازی تبلیغات در Wrappli و انتخاب فهرست‌های آن مسدود می‌شوند. سپس این برنامه تبلیغات را مسدود می‌کند.</string>
+    <string name="ab_ask_turn_on">باز کردن مسدودسازی تبلیغات</string>
+    <string name="ab_idle">در Wrappli خاموش است، پس هیچ تبلیغی مسدود نمی‌شود. برای باز کردن مسدودسازی تبلیغات ضربه بزنید.</string>
+    <string name="ab_note_49">«مسدود کردن تبلیغات» وقتی در Wrappli خاموش است در منوی برنامه می‌ماند، کم‌رنگ و با انتخاب شما؛ ضربه زدن روی آن به مسدودسازی تبلیغات Wrappli می‌برد.</string>
+    <string name="main_view_grid">نمایش شبکه‌ای</string>
+    <string name="main_view_list">نمایش فهرستی</string>
+</resources>

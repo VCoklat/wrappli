@@ -56,6 +56,11 @@ class PopupHost(
     private val showMenu: (View) -> Unit = {},
     /** The pop-up's page went somewhere else (null: a page start), or the pop-up closed. */
     private val onNavigated: (WebView, String?) -> Unit = { _, _ -> },
+    /**
+     * A tapped link that an app on the phone opens ([OtherApps.handle]): address, the site it
+     * leaves (null: the main page's), stay, left, cancel. True when taken.
+     */
+    private val otherApp: (Uri, String?, () -> Unit, () -> Unit, () -> Unit) -> Boolean = { _, _, _, _, _ -> false },
 ) {
     private var container: View? = null
     private var popup: WebView? = null
@@ -140,6 +145,12 @@ class PopupHost(
                 // Not from inside the WebView's own callback.
                 root.post { if (popup === web) close() }
                 return true
+            }
+            if (url.scheme == "https" && (if (decided) tapped else mayBeScreen)) {
+                val first = !decided
+                val drop = { root.post { if (popup === web) close() }; Unit }
+                if (otherApp(url, if (first) null else view.url?.let { Uri.parse(it).host },
+                        { view.loadUrl(url.toString()) }, { if (first) drop() }, { if (first) drop() })) return true
             }
             reveal()
             if (url.scheme == "http" || url.scheme == "https") {
@@ -253,9 +264,11 @@ class PopupHost(
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(bg)
             val pad = dp(12)
-            setPadding(pad, 0, 0, 0)
-            addView(title, LinearLayout.LayoutParams(0, dp(48), 1f).apply { gravity = Gravity.CENTER_VERTICAL })
-            title.gravity = Gravity.CENTER_VERTICAL
+            // At the start side: in a right-to-left language that is the right edge.
+            setPaddingRelative(pad, 0, 0, 0)
+            addView(title, LinearLayout.LayoutParams(0, dp(48), 1f).apply { gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(4) })
+            title.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            title.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             addView(button(R.drawable.ic_open_in_new, fg, activity.getString(R.string.open_in_browser)) {
                 (web.url?.takeIf { it.startsWith("http") }?.let(Uri::parse) ?: upgradedFrom ?: requested)?.let(openExternally)
             })

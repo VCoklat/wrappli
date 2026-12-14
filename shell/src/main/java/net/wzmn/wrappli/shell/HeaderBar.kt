@@ -42,7 +42,7 @@ class HeaderBar(
     /** "Show address" is in the menu (only while Wrappli's settings cannot be opened). */
     private val addressInMenu: Boolean = false,
 ) {
-    class Toggle(val item: PageMenu.Item, val isOn: () -> Boolean, val set: (Boolean) -> Unit)
+    class Toggle(val item: PageMenu.Item, val isOn: () -> Boolean, val dimmed: () -> Boolean = { false }, val set: (Boolean) -> Unit)
 
     val view: Toolbar = Toolbar(activity)
     private val density = activity.resources.displayMetrics.density
@@ -140,6 +140,7 @@ class HeaderBar(
             alignEnd = true,
             top = PageMenu.TOP, enabled = { it.label != R.string.forward || canGoForward() },
             overAnchor = true, quick = quick,
+            dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
         ) { item ->
             val toggle = toggles.firstOrNull { it.item === item }
             if (item === PageMenu.SHOW_ADDRESS) {

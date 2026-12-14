@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oal_menu">Посилання в інших застосунках…</string>
+    <string name="oal_title">Посилання в інших застосунках</string>
+    <string name="oal_intro">Коли в одному з ваших застосунків ви торкаєтеся посилання на інший сайт, а на телефоні є застосунок, що відкриває цей сайт (карти, відео або інший застосунок Wrappli), а не лише браузер:</string>
+    <string name="oal_mode_ask">Питати щоразу</string>
+    <string name="oal_mode_open">Завжди відкривати в іншому застосунку</string>
+    <string name="oal_mode_stay">Завжди залишатися у Wrappli</string>
+    <string name="oal_apps">Застосунки, щодо яких ви вирішили</string>
+    <string name="oal_apps_none">Поки немає. Коли застосунок запитає, позначте «Завжди так робити», і він з’явиться тут.</string>
+    <string name="oal_app_open">Відкривається в цьому застосунку</string>
+    <string name="oal_app_stay">Залишається у Wrappli</string>
+    <string name="oal_change">Змінити</string>
+    <string name="oal_forget">Забути %1$s</string>
+    <string name="oal_mode_note">Вибір для конкретного застосунку важливіший за загальний.</string>
+    <string name="oal_note_50">Посилання на інший сайт, який відкриває застосунок на телефоні (карти, відео…), може відкритися в ньому; спершу вас запитають. Змінити: Wrappli → Посилання в інших застосунках.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Блокировка рекламы выключена в Wrappli</string>
+    <string name="ab_off_text">Реклама блокируется только после того, как вы включите блокировку рекламы в Wrappli и выберете её списки. Тогда это приложение будет блокировать рекламу.</string>
+    <string name="ab_off_open">Открыть блокировку рекламы</string>
+</resources>

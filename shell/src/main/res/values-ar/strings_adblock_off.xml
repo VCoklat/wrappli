@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">حظر الإعلانات متوقف في Wrappli</string>
+    <string name="ab_off_text">لا تُحظر الإعلانات إلا بعد تشغيل حظر الإعلانات في Wrappli واختيار قوائمه. عندها سيحظر هذا التطبيق الإعلانات.</string>
+    <string name="ab_off_open">فتح حظر الإعلانات</string>
+</resources>

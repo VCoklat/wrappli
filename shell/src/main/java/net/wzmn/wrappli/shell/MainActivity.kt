@@ -74,6 +74,7 @@ open class MainActivity : Activity() {
     private lateinit var popups: PopupHost
     private lateinit var updates: AppUpdates
     private lateinit var link: ManagerLink
+    private lateinit var otherApps: OtherApps
     private var header: HeaderBar? = null
     /** The floating menu button, shown while the header bar is hidden. */
     private var tab: MenuTab? = null
@@ -123,6 +124,7 @@ open class MainActivity : Activity() {
         getSystemService(android.content.pm.ShortcutManager::class.java)
             ?.removeDynamicShortcuts(listOf(ACTION_COPY, ACTION_SHARE, ACTION_BROWSER))
         link = ManagerLink(applicationContext, config)
+        otherApps = OtherApps(this, link)
         // Before the first page: the user scripts added in Wrappli (fetched only when they changed).
         UserScriptRunner.sync(applicationContext, config, link)
         // A report that changed something means the manager now has an update to offer.
@@ -166,7 +168,10 @@ open class MainActivity : Activity() {
         val fullToggle = HeaderBar.Toggle(PageMenu.FULL_SCREEN, { config.fullScreen }) { on ->
             keepInWrappli("fullScreen", on) { applyScreen() }
         }
-        val adsToggle = HeaderBar.Toggle(PageMenu.BLOCK_ADS, { AdBlocker.active }) { on ->
+        // Checked here but off in Wrappli: greyed, so the check mark is not mistaken for working.
+        // While off in Wrappli any tap explains and leads to its ad blocking screen (lists chosen there).
+        val adsToggle = HeaderBar.Toggle(PageMenu.BLOCK_ADS, { AdBlocker.wanted }, { AdBlocker.wanted && !AdBlocker.available }) { on ->
+            if (!AdBlocker.available) { adBlockingOff(); return@Toggle }
             AdBlocker.setSiteOn(this, on)
             AdBlocker.install(web)
             web.reload()
@@ -179,7 +184,7 @@ open class MainActivity : Activity() {
                 listOfNotNull(web, popups.webView).forEach { applyDesktop(it); it.reload() }
             }
         }
-        val toggles = { listOfNotNull(headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available }, desktopToggle.takeIf { !localToggles }) }
+        val toggles = { listOfNotNull(headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
@@ -199,6 +204,7 @@ open class MainActivity : Activity() {
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
+                dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
                 alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = PageMenu.TOP, enabled = ::menuEnabled, quick = ::quickShare) { item ->
                 val toggle = toggles.firstOrNull { it.item === item }
                 if (toggle != null) toggle.set(!toggle.isOn()) else onPageMenu(item.label)
@@ -235,6 +241,7 @@ open class MainActivity : Activity() {
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> if (findOpen) find.onNavigated(v, url) },
+            otherApp = { u, from, stay, left, cancel -> !leavesForOwn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
@@ -243,6 +250,7 @@ open class MainActivity : Activity() {
         WebPush.installServiceWorkerClient(this, config)
         configureWebView()
         registerForContextMenu(web)
+        AdBlocker.changed = { if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() } }
         AdBlocker.start(this, config, link) {
             AdBlocker.install(web)
             popups.webView?.let(AdBlocker::install)
@@ -601,6 +609,21 @@ open class MainActivity : Activity() {
      * app's settings as they are now: kept without making the screen again, since the change is
      * already on screen. With pulling down turned on, Wrappli also says what it does.
      */
+    /** "Block ads" while ad blocking is off in Wrappli: say so, and offer Wrappli's ad blocking screen. */
+    private fun adBlockingOff() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.ab_off_title)
+            .setMessage(R.string.ab_off_text)
+            .setPositiveButton(R.string.ab_off_open) { _, _ ->
+                // The user wants it here: kept, so it works as soon as it is on in Wrappli.
+                AdBlocker.setSiteOn(this, true)
+                keepInWrappli("blockAds", true)
+                updates.openSettings(::openManager, adBlock = true)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun keepInWrappli(key: String, on: Boolean, then: () -> Unit = {}) {
         val app = applicationContext
         kotlin.concurrent.thread(name = "wrappli-setting") {
@@ -796,7 +819,11 @@ open class MainActivity : Activity() {
                 // another site ("Login with GitHub") must keep its cookies here, and the browser
                 // may not be on this app's VPN. Outside the scope, the header shows the address.
                 // The menu's "Open in browser" is the way out.
-                "https" -> return false
+                "https" -> {
+                    // A tapped link to another site that an app on the phone opens: ask (OtherApps).
+                    if (!request.hasGesture() || leavesForOwn(url)) return false
+                    return otherApps.handle(url, pageHost, stay = { view.loadUrl(url.toString()) })
+                }
                 // Cleartext is not allowed; try the same page over https.
                 // Plain http: as is where the app allows unencrypted connections; otherwise its
                 // secure version, and a clear message if that fails too.
@@ -871,6 +898,12 @@ open class MainActivity : Activity() {
             window.decorView.systemUiVisibility = if (light) window.decorView.systemUiVisibility or flags
             else window.decorView.systemUiVisibility and flags.inv()
         }
+    }
+
+    /** A link to this app's own site (its hosts, or the start page's site): never another app's. */
+    private fun leavesForOwn(url: Uri): Boolean {
+        val host = url.host ?: return true
+        return appHosts.isOwn(host) || config.startUrl.host?.let { OtherApps.sameSite(host, it) } == true
     }
 
     private fun openExternally(url: Uri) {
@@ -986,6 +1019,8 @@ open class MainActivity : Activity() {
             listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
         }
         updates.check()
+        // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
+        AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
     }
 
     override fun onPause() {
@@ -1064,6 +1099,7 @@ open class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        AdBlocker.changed = null
         if (::errors.isInitialized) errors.hide()
         if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
         if (media != null) MediaService.stop(this)

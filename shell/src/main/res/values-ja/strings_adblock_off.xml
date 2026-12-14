@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_off_title">Wrappli の広告ブロックはオフです</string>
+    <string name="ab_off_text">広告は、Wrappli で広告ブロックをオンにしてリストを選んだ後にだけブロックされます。その後、このアプリで広告がブロックされます。</string>
+    <string name="ab_off_open">広告ブロックを開く</string>
+</resources>
