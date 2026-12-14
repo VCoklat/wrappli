@@ -232,7 +232,7 @@
     <string name="main_link_on">オン: このアプリで開く</string>
     <string name="main_link_off">オフ: ブラウザで開く</string>
     <string name="main_link_not_in_app">アプリの次回の更新で対応</string>
-    <string name="main_addresses_help">これらのアドレスへのリンクをこのアプリで開けます。サイト自身のほかに、Wrappli は他のアドレスも自動で見つけます。各アドレスは、同じアプリに属することを独自のファイルで示しています。Android の設定でそれぞれオン/オフを切り替えてください。</string>
+    <string name="main_addresses_help">これらのアドレスへのリンクは、他のアプリ（チャット、メール）でタップしたときにこのアプリで開けます。開きたいものをここでオンにしてください。Android でもそれぞれ許可が必要です。</string>
     <string name="main_desktop_desc">サイトにはスマートフォンではなくパソコンとして認識されます</string>
     <string name="main_ua_webview">Android WebView 本来のままです。サイトによっては簡易版が表示されたり、Android アプリへのリンクが送られたりします。</string>
     <string name="main_ua_custom">入力したとおりに送信されます。</string>

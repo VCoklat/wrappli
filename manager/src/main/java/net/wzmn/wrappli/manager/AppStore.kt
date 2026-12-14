@@ -159,6 +159,15 @@ data class AppRecord(
      * the app only once the user turns them on in its "Open by default" page: that is the approval.
      */
     val extraHosts: List<String> = emptyList(),
+    /** Addresses the user added for the app to open as its own: hosts or `*.domain` ([net.wzmn.wrappli.webmanifest.HostPatterns]). */
+    val userHosts: List<String> = emptyList(),
+    /**
+     * Addresses the site says are part of its app (manifest `scope_extensions`), as last reported.
+     * The app opens one as its own only after that host's own file names the app.
+     */
+    val siteHosts: List<String> = emptyList(),
+    /** The hosts written into the installed build's link filter ([filterHosts] at its build); null before this existed. */
+    val builtHosts: List<String>? = null,
     /** App links learned from approved addresses ([LinkPattern]): tg://resolve?domain={} ↔ https://t.me/{}. */
     val linkPatterns: List<net.wzmn.wrappli.webmanifest.LinkPattern> = emptyList(),
     val versionCode: Int,
@@ -355,7 +364,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -403,6 +412,9 @@ object AppStore {
         linkHandlers = LinkHandler.fromJson(m["linkHandlers"]),
         // "suggestedHosts": kept for a day of builds that asked first (2026-12-01); now all are in.
         extraHosts = ((m["extraHosts"] as? List<*>).orEmpty() + (m["suggestedHosts"] as? List<*>).orEmpty()).filterIsInstance<String>().distinct(),
+        userHosts = (m["userHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        siteHosts = (m["siteHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        builtHosts = (m["builtHosts"] as? List<*>)?.filterIsInstance<String>(),
         linkPatterns = net.wzmn.wrappli.webmanifest.LinkPattern.fromJson(m["linkPatterns"]),
         versionCode = (m["versionCode"] as Double).toInt(),
         needsMetadata = m["needsMetadata"] == true,
@@ -434,10 +446,21 @@ val AppRecord.effectivePull: String?
         else -> pullAction ?: PullAction.REFRESH
     }
 
+/**
+ * The hosts written into the app's link filter: the user's addresses, the site's own
+ * (`scope_extensions`), then the other addresses found ([AppRecord.extraHosts]), as many as fit.
+ */
+val AppRecord.filterHosts: List<String>
+    get() = (userHosts + siteHosts + extraHosts).distinct().take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS)
+
+/** The installed build's link filter lacks addresses the app now has (the site's or the user's): a new build is due. */
+val AppRecord.hostsUnbuilt: Boolean
+    get() = (builtHosts ?: extraHosts.take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS)) != filterHosts
+
 /** Learned app links on approved addresses, whose schemes fit in the app's places next to its own. */
 val AppRecord.registeredPatterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>
     get() {
-        val hosts = extraHosts.take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS).toSet()
+        val hosts = filterHosts.toSet()
         val own = linkHandlers.map { it.scheme }.toSet()
         val schemes = (own + linkPatterns.filter { it.host in hosts && it.valid() }.map { it.scheme }).toList()
             .take(net.wzmn.wrappli.apkengine.ApkEngine.SCHEME_SLOTS).toSet()

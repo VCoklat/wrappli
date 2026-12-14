@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">Named by the site</string>
+    <string name="hosts_added_by_you">Added by you</string>
+    <string name="hosts_remove">Remove %1$s</string>
+    <string name="hosts_add">Add an address</string>
+    <string name="hosts_address">Address</string>
+    <string name="hosts_help">A host such as cal.example.com, or *.example.com for every address under it.</string>
+    <string name="hosts_note_47">Other addresses: the app opens the addresses its site names, and ones you add in Wrappli (Settings → Link handling), as its own, also when tapped in other apps.</string>
+    <string name="shortcut_note_48">Settings from the app icon: touch and hold the app\'s icon and choose \"Settings\" to open its settings.</string>
+    <string name="links_mismatch">Android does not open some addresses the way you chose here (marked in red). Only Android\'s settings can change that.</string>
+    <string name="links_open_android">Open Android\'s settings</string>
+    <string name="links_turn_on_there">Off in Android: turn it on there</string>
+    <string name="links_turn_off_there">On in Android: turn it off there</string>
+    <string name="hosts_found">Found by Wrappli</string>
+</resources>

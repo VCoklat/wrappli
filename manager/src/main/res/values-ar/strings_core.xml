@@ -30,16 +30,16 @@
     <string name="core_restoring">جارٍ الاستعادة…</string>
     <plurals name="core_restored_apps">
         <item quantity="zero">تمت استعادة %1$d تطبيق.</item>
-        <item quantity="one">تمت استعادة %1$d تطبيق.</item>
-        <item quantity="two">تمت استعادة %1$d تطبيقين.</item>
+        <item quantity="one">تمت استعادة تطبيق واحد.</item>
+        <item quantity="two">تمت استعادة تطبيقين.</item>
         <item quantity="few">تمت استعادة %1$d تطبيقات.</item>
         <item quantity="many">تمت استعادة %1$d تطبيقًا.</item>
         <item quantity="other">تمت استعادة %1$d تطبيق.</item>
     </plurals>
     <plurals name="core_restored_missing">
         <item quantity="zero">ولا واحد منها على هذا الهاتف (%1$d).</item>
-        <item quantity="one">%1$d منها ليس على هذا الهاتف.</item>
-        <item quantity="two">%1$d منها ليسا على هذا الهاتف.</item>
+        <item quantity="one">واحد منها ليس على هذا الهاتف.</item>
+        <item quantity="two">اثنان منها ليسا على هذا الهاتف.</item>
         <item quantity="few">%1$d منها ليست على هذا الهاتف.</item>
         <item quantity="many">%1$d منها ليست على هذا الهاتف.</item>
         <item quantity="other">%1$d منها ليست على هذا الهاتف.</item>
@@ -76,8 +76,8 @@
     <string name="core_listen_channel_desc">يظهر أثناء استماع Wrappli إلى إشعارات مواقعك. يمكنك إخفاؤه هنا؛ ويستمر الاستماع.</string>
     <plurals name="core_listen_for_apps">
         <item quantity="zero">لأجل %1$d تطبيق</item>
-        <item quantity="one">لأجل %1$d تطبيق</item>
-        <item quantity="two">لأجل %1$d تطبيقين</item>
+        <item quantity="one">لأجل تطبيق واحد</item>
+        <item quantity="two">لأجل تطبيقين</item>
         <item quantity="few">لأجل %1$d تطبيقات</item>
         <item quantity="many">لأجل %1$d تطبيقًا</item>
         <item quantity="other">لأجل %1$d تطبيق</item>

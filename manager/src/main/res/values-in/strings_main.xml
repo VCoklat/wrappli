@@ -232,7 +232,7 @@
     <string name="main_link_on">Aktif: terbuka di aplikasi ini</string>
     <string name="main_link_off">Mati: terbuka di browser</string>
     <string name="main_link_not_in_app">Hadir bersama pembaruan aplikasi berikutnya</string>
-    <string name="main_addresses_help">Tautan ke alamat-alamat ini dapat terbuka di aplikasi ini. Selain alamat situs itu sendiri, Wrappli menemukan alamat lainnya secara otomatis: masing-masing menyatakan, dalam filenya sendiri, bahwa alamat itu milik aplikasi yang sama. Nyalakan atau matikan masing-masing di setelan Android.</string>
+    <string name="main_addresses_help">Link ke alamat ini, saat diketuk di aplikasi lain (chat, email), dapat terbuka di aplikasi ini. Aktifkan di sini yang Anda inginkan; Android juga harus mengizinkan masing-masing.</string>
     <string name="main_desktop_desc">Situs melihat komputer, bukan ponsel</string>
     <string name="main_ua_webview">Bawaan Android WebView, tanpa perubahan. Beberapa situs lalu menampilkan versi yang lebih sederhana, atau mengarahkan tautan ke aplikasi Android-nya.</string>
     <string name="main_ua_custom">Dikirim persis seperti yang Anda tulis.</string>

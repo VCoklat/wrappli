@@ -112,6 +112,8 @@ data class WebManifest(
     val shortcuts: List<ManifestShortcut> = emptyList(),
     val shareTarget: ShareTarget? = null,
     val protocolHandlers: List<LinkHandler> = emptyList(),
+    /** Other hosts the site says are part of its app (`scope_extensions`, [HostPatterns]). */
+    val scopeExtensions: List<String> = emptyList(),
 )
 
 /** The final answer for one site: everything needed to build its app. */
@@ -128,11 +130,13 @@ data class SiteMetadata(
     val hasManifest: Boolean,
     /** Link schemes the site takes (manifest `protocol_handlers`). */
     val linkHandlers: List<LinkHandler> = emptyList(),
+    /** Other hosts the site says are part of its app (manifest `scope_extensions`, [HostPatterns]). */
+    val scopeHosts: List<String> = emptyList(),
 ) {
     fun toJson(): Map<String, Any?> = mapOf(
         "label" to label, "startUrl" to startUrl, "scope" to scope, "display" to display,
         "themeColor" to themeColor?.let(CssColor::toHex), "backgroundColor" to backgroundColor?.let(CssColor::toHex),
-        "hasManifest" to hasManifest,
+        "hasManifest" to hasManifest, "scopeHosts" to scopeHosts,
     )
 
     companion object {
@@ -146,6 +150,7 @@ data class SiteMetadata(
             backgroundColor = CssColor.parse(m["backgroundColor"] as? String),
             icons = emptyList(),
             hasManifest = m["hasManifest"] == true,
+            scopeHosts = (m["scopeHosts"] as? List<*>).orEmpty().filterIsInstance<String>().mapNotNull(HostPatterns::normalize).distinct().take(HostPatterns.MAX),
         )
     }
 }

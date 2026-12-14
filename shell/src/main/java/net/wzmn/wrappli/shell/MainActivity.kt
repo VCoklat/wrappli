@@ -69,6 +69,7 @@ open class MainActivity : Activity() {
     }
     private lateinit var reporter: MetadataReporter
     private lateinit var otherAddresses: OtherAddresses
+    private lateinit var appHosts: AppHosts
     private lateinit var actions: SiteActions
     private lateinit var popups: PopupHost
     private lateinit var updates: AppUpdates
@@ -127,6 +128,7 @@ open class MainActivity : Activity() {
         // A report that changed something means the manager now has an update to offer.
         reporter = MetadataReporter(applicationContext, config, actions, link) { updates.check() }
         otherAddresses = OtherAddresses(applicationContext, config, link)
+        appHosts = AppHosts(applicationContext) { config }
         config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
 
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
@@ -258,7 +260,8 @@ open class MainActivity : Activity() {
         if (!config.permissionAllowed("notifications")) WebPush.unsubscribeAll(this)
         WebPush.openWindow = ::openFromServiceWorker
         val opened = linkFrom(intent) ?: notificationClick(intent)
-        if (intent?.action == SiteActions.ACTION_MANAGE_SELF) openManager()
+        // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
+        if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
         if (handleShare(intent)) {
             // Loaded by handleShare.
         } else if (opened != null && otherAddresses.isOther(opened)) {
@@ -272,7 +275,7 @@ open class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == SiteActions.ACTION_MANAGE_SELF) { openManager(); return }
+        if (intent.action == SiteActions.ACTION_MANAGE_SELF) { updates.openSettings(::openManager); return }
         if (handleShare(intent)) return
         if (intent.action == WebPush.ACTION_NOTIFICATION_CLICK) {
             val target = notificationClick(intent)
@@ -360,7 +363,7 @@ open class MainActivity : Activity() {
         // Just a link to this site or one of its other addresses (t.me/x shared to Telegram from
         // the browser): the user may want to open it here, not send it in a chat. Asked.
         val own = text?.trim()?.takeIf { it.startsWith("https://") && it.none(Char::isWhitespace) }?.let(Uri::parse)
-            ?.takeIf { it.host.equals(config.startUrl.host, true) || otherAddresses.isOther(it) }
+            ?.takeIf { it.host.equals(config.startUrl.host, true) || otherAddresses.isOther(it) || appHosts.named(it.host) }
         if (own == null) { share(); return true }
         if (web.url == null) web.loadUrl(config.startUrl.toString())
         ChoiceDialog.show(this, null, android.text.Html.escapeHtml(own.toString()), listOf(
@@ -430,7 +433,7 @@ open class MainActivity : Activity() {
                 ?.let(Uri::parse)?.takeIf { it.scheme == "https" && config.extraHosts.any { h -> h.equals(it.host, true) } }
             Uri.parse(handler.target(link))
         }
-        if (scheme == "https" && config.extraHosts.any { it.equals(url.host, true) }) return url
+        if (scheme == "https" && (config.extraHosts.any { it.equals(url.host, true) } || appHosts.named(url.host))) return url
         if (!target.scheme.equals("https", true) || !target.host.equals(config.startUrl.host, true)) return null
         return target
     }
@@ -536,7 +539,7 @@ open class MainActivity : Activity() {
     private fun openWindowScreen(url: Uri, anyHost: Boolean = false): Boolean {
         val u = if (url.scheme.equals("http", true)) url.buildUpon().scheme("https").build() else url
         if (!u.scheme.equals("https", true)) return false
-        if (!anyHost && !u.host.equals(config.startUrl.host, true)) return false
+        if (!anyHost && !appHosts.isOwn(u.host)) return false
         startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u.toString()))
         return true
     }
@@ -836,6 +839,7 @@ open class MainActivity : Activity() {
             tab?.onScroll(up = true)
             scrollWatch?.attach(view)
             mediaWatch.attach(view)
+            appHosts.visited(url?.let { Uri.parse(it).host })
             if (url != null && !isWindow) reporter.maybeReport(view, url)
             if (url != null && !isWindow) otherAddresses.maybeCheck(view, url)
             if (url != null && !isWindow && config.inScope(Uri.parse(url))) dispatchPendingClick()

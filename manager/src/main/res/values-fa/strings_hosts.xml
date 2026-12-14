@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">اعلام‌شده توسط سایت</string>
+    <string name="hosts_added_by_you">افزوده‌شده توسط شما</string>
+    <string name="hosts_remove">حذف %1$s</string>
+    <string name="hosts_add">افزودن نشانی</string>
+    <string name="hosts_address">نشانی</string>
+    <string name="hosts_help">میزبانی مانند cal.example.com، یا ‎*.example.com برای همهٔ نشانی‌های زیر آن.</string>
+    <string name="hosts_note_47">نشانی‌های دیگر: برنامه نشانی‌هایی را که سایتش اعلام می‌کند و نشانی‌هایی را که در Wrappli می‌افزایید (تنظیمات ← مدیریت پیوندها) مانند نشانی‌های خودش باز می‌کند، حتی وقتی در برنامه‌های دیگر لمس شوند.</string>
+    <string name="shortcut_note_48">تنظیمات از نماد برنامه: نماد برنامه را لمس کنید و نگه دارید و «تنظیمات» را انتخاب کنید.</string>
+    <string name="links_mismatch">Android برخی نشانی‌ها را آن‌طور که اینجا انتخاب کرده‌اید باز نمی‌کند (با رنگ قرمز). فقط در تنظیمات Android می‌توان آن را تغییر داد.</string>
+    <string name="links_open_android">باز کردن تنظیمات Android</string>
+    <string name="links_turn_on_there">در Android خاموش است: آنجا روشنش کنید</string>
+    <string name="links_turn_off_there">در Android روشن است: آنجا خاموشش کنید</string>
+    <string name="hosts_found">یافته‌شده توسط Wrappli</string>
+</resources>

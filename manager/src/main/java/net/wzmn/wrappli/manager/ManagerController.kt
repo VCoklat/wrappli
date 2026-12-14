@@ -64,11 +64,17 @@ interface AppSettingsState {
     var blockAds: Boolean
     /** The site's other addresses ([AppRecord.extraHosts]). */
     var extraHosts: List<String>
+    /** Addresses the user added ([AppRecord.userHosts]). */
+    var userHosts: List<String>
+    /** Addresses the site names in its manifest ([AppRecord.siteHosts]). */
+    var siteHosts: List<String>
 }
 
 class Draft(val inputUrl: String) : AppSettingsState {
     /** Filled in the background after the site was read. */
     override var extraHosts by mutableStateOf<List<String>>(emptyList())
+    override var userHosts by mutableStateOf<List<String>>(emptyList())
+    override var siteHosts by mutableStateOf<List<String>>(emptyList())
     var fetching by mutableStateOf(true)
     /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
     var step by mutableStateOf<SiteFetcher.Step?>(null)
@@ -156,6 +162,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var language by mutableStateOf(record.language)
     override var linkHandlers by mutableStateOf(record.linkHandlers)
     override var extraHosts by mutableStateOf(record.extraHosts)
+    override var userHosts by mutableStateOf(record.userHosts)
+    override var siteHosts by mutableStateOf(record.siteHosts)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
     // and kept only once changed here ([touched]).
     override var headerShown by mutableStateOf(record.headerShown ?: (record.menuStyle == MenuStyle.HEADER))
@@ -253,7 +261,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode), changes)
                 }
                 val current = AppFactory.templateVersion(ctx)
-                Triple(rows, pend, rows.filter { it.installed && it.record.templateVersion != current }.map { it.record })
+                Triple(rows, pend, rows.filter { it.installed && (it.record.templateVersion != current || it.record.hostsUnbuilt) }.map { it.record })
             }.let { (rows, pend, old) -> outdated = old; rows to pend }
             apps = a
             pending = p
@@ -361,6 +369,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 // The address the sign-in page returns to is the site itself.
                 site.realStart?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
                 d.linkHandlers = m.linkHandlers
+                d.siteHosts = m.scopeHosts
                 // The site's other addresses (t.me…), checked while the user looks at the form.
                 val siteHost = Uri.parse(d.startUrl).host
                 if (siteHost != null && !site.redirectedAway) launch {
@@ -431,7 +440,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val d = draft ?: return
         val start = UrlInput.normalize(d.startUrl, d.plainHttp) ?: run { message = ctx.getString(R.string.core_enter_address); return }
         if (!ensureInstallPermission()) return
-        val pkg = PackageNames.forHost(start.host!!)
+        // Another app of a site that already has one installed is a new copy (`.c2`, `.c3`…), not
+        // a replacement: a second page of the same site used to overwrite the first app. A record
+        // whose app is gone is made again under its own name (same data).
+        val base = PackageNames.forHost(start.host!!)
+        val taken = AppStore.all(ctx).map { it.packageName }.toSet()
+        val pkg = (1..99).map { if (it == 1) base else "$base.c$it" }
+            .firstOrNull { it !in taken || !isInstalled(it) } ?: base
         val existing = AppStore.get(ctx, pkg)
         val now = System.currentTimeMillis()
         val theme = CssColor.parse(d.themeHex)
@@ -439,7 +454,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             // A start URL outside the edited scope would open the app straight into the browser.
             if (start.toString().startsWith(s)) s else UrlInput.siteRoot(start)
         }
-        val label = d.label.trim().ifEmpty { start.host!!.removePrefix("www.") }
+        val label0 = d.label.trim().ifEmpty { start.host!!.removePrefix("www.") }
+        // Two apps with one name on the home screen cannot be told apart: a copy gets its number.
+        val copyNumber = Regex("""\.c(\d+)$""").find(pkg)?.groupValues?.get(1)
+        val label = if (copyNumber != null && AppStore.all(ctx).any { it.label == label0 }) "$label0 $copyNumber" else label0
         val overrides = buildSet {
             if (label != (d.siteLabel ?: start.host!!.removePrefix("www."))) add(Field.LABEL)
             if (d.siteStart != null && start.toString() != d.siteStart) add(Field.START)
@@ -464,6 +482,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             desktop = d.desktop,
             linkHandlers = d.linkHandlers,
             extraHosts = d.extraHosts,
+            userHosts = d.userHosts,
+            siteHosts = d.siteHosts,
             plainHttp = d.plainHttp,
             theme = d.theme,
             darkenSites = d.darkenSites,
@@ -675,6 +695,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         // New kinds of links from the site; the user's own stay as they are.
         val have = e.linkHandlers.map { it.scheme }.toSet()
         e.linkHandlers = (e.linkHandlers + m.linkHandlers.filter { it.scheme !in have }).take(LinkHandler.MAX)
+        if (m.hasManifest) e.siteHosts = m.scopeHosts
         val own = e.record.overrides - e.reset
         if (Field.LABEL !in own) { e.label = m.label; e.reset += Field.LABEL }
         if (Field.COLOR !in own) { e.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty(); e.reset += Field.COLOR }
@@ -798,6 +819,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             pullOn = if ("pullOn" in e.touched || r.pullOn != null || e.isNewCopy) e.pullOn else null,
             blockAds = if ("blockAds" in e.touched || r.blockAds != null || e.isNewCopy) e.blockAds else null,
             linkHandlers = e.linkHandlers,
+            userHosts = e.userHosts,
+            // Another site: the old one's addresses are not its own.
+            siteHosts = if (start.host.equals(oldStart.host, true)) e.siteHosts else emptyList(),
             versionCode = r.versionCode + 1,
             overrides = overrides,
             site = e.site,
@@ -841,7 +865,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val r = e.record
         if (e.isNewCopy || installedVersionCode(r.packageName) == 0L) return true
         if (r.templateVersion != AppFactory.templateVersion(ctx)) return true
-        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.extraHosts != r.extraHosts) return true
+        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.filterHosts != r.filterHosts) return true
         if (!Uri.parse(record.startUrl).host.equals(Uri.parse(r.startUrl).host, ignoreCase = true)) return true
         if (record.iconMaskable != r.iconMaskable || record.iconBackground != r.iconBackground || record.iconShape != r.iconShape ||
             record.iconScale != r.iconScale || record.iconCutout != r.iconCutout || record.iconTint != r.iconTint ||
@@ -1074,6 +1098,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val record = record0.copy(
             templateVersion = AppFactory.templateVersion(ctx),
             notesSeen = TemplateNotes.latest,
+            builtHosts = record0.filterHosts,
             versionCode = if (record0.versionCode <= installed) installed.toInt() + 1 else record0.versionCode,
         )
         lastError = null

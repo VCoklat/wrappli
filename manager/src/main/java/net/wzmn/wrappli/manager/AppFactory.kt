@@ -52,7 +52,7 @@ object AppFactory {
             configJson = Json.write(config).toByteArray(),
             linkHost = android.net.Uri.parse(record.startUrl).host!!,
             linkSchemes = record.linkSchemes,
-            extraHosts = record.extraHosts,
+            extraHosts = record.filterHosts,
             cleartext = record.plainHttp != PlainHttp.OFF,
             icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale, record.iconCutout, record.iconTint, record.iconTintMode) },
         )
@@ -98,7 +98,10 @@ object AppFactory {
         "blockAds" to record.blockAds,
         "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
         // The hosts written into this build's manifest (the app opens their links).
-        "extraHosts" to record.extraHosts.take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS),
+        "extraHosts" to record.extraHosts.filter { it in record.filterHosts },
+        // Addresses opened as the app's own (the user's, and the site's once each host confirms it).
+        "userHosts" to record.userHosts,
+        "siteHosts" to record.siteHosts,
         // Only patterns this build registered the scheme of, on hosts it opens.
         "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(record.registeredPatterns),
     )

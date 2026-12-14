@@ -232,7 +232,7 @@
     <string name="main_link_on">चालू: इस ऐप में खुलता है</string>
     <string name="main_link_off">बंद: ब्राउज़र में खुलता है</string>
     <string name="main_link_not_in_app">ऐप के अगले अपडेट के साथ आएगा</string>
-    <string name="main_addresses_help">इन पतों के लिंक इस ऐप में खुल सकते हैं। साइट के अपने पते के अलावा, Wrappli उसके दूसरे पते खुद ढूँढ लेता है: हर पता अपनी एक फ़ाइल में बताता है कि वह उसी ऐप का है। हर एक को Android की सेटिंग में चालू या बंद करें।</string>
+    <string name="main_addresses_help">इन पतों के लिंक, दूसरे ऐप्स (चैट, मेल) में टैप करने पर, इस ऐप में खुल सकते हैं। जो चाहिए उन्हें यहाँ चालू करें; Android को भी हर एक की अनुमति देनी होगी।</string>
     <string name="main_desktop_desc">साइट को फ़ोन की जगह कंप्यूटर दिखता है</string>
     <string name="main_ua_webview">Android WebView का अपना, बिना बदला हुआ। तब कुछ साइटें सरल संस्करण देती हैं, या लिंक अपने Android ऐप पर भेज देती हैं।</string>
     <string name="main_ua_custom">ठीक वैसा ही भेजा जाता है जैसा आप लिखें।</string>

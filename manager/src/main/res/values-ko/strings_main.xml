@@ -232,7 +232,7 @@
     <string name="main_link_on">사용: 이 앱에서 열기</string>
     <string name="main_link_off">사용 안함: 브라우저에서 열기</string>
     <string name="main_link_not_in_app">앱의 다음 업데이트부터 지원</string>
-    <string name="main_addresses_help">이 주소로 연결되는 링크를 이 앱에서 열 수 있습니다. 사이트 자체 주소 외에도 Wrappli가 다른 주소를 스스로 찾습니다. 각 주소는 자체 파일에서 같은 앱에 속한다고 밝힙니다. Android 설정에서 각각 켜거나 끌 수 있습니다.</string>
+    <string name="main_addresses_help">이 주소들의 링크를 다른 앱(채팅, 메일)에서 탭하면 이 앱에서 열 수 있습니다. 원하는 주소를 여기서 켜세요. Android에서도 각각 허용해야 합니다.</string>
     <string name="main_desktop_desc">사이트가 휴대전화가 아닌 컴퓨터로 인식합니다</string>
     <string name="main_ua_webview">Android WebView 기본값 그대로입니다. 일부 사이트는 단순한 버전을 보여 주거나 Android 앱으로 링크를 보냅니다.</string>
     <string name="main_ua_custom">입력한 그대로 전송됩니다.</string>

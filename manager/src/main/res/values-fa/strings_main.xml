@@ -232,7 +232,7 @@
     <string name="main_link_on">روشن: در این برنامه باز می‌شود</string>
     <string name="main_link_off">خاموش: در مرورگر باز می‌شود</string>
     <string name="main_link_not_in_app">با به‌روزرسانی بعدی برنامه می‌آید</string>
-    <string name="main_addresses_help">پیوند به این نشانی‌ها می‌تواند در این برنامه باز شود. جز نشانی خود سایت، Wrappli نشانی‌های دیگر آن را خودش پیدا می‌کند: هر کدام در فایلی جداگانه می‌گوید که به همین برنامه تعلق دارد. هر کدام را در تنظیمات Android روشن یا خاموش کنید.</string>
+    <string name="main_addresses_help">پیوندهای این نشانی‌ها، وقتی در برنامه‌های دیگر (گفتگوها، ایمیل) لمس شوند، می‌توانند در این برنامه باز شوند. نشانی‌های دلخواه را اینجا روشن کنید؛ Android هم باید هرکدام را مجاز کند.</string>
     <string name="main_desktop_desc">سایت یک رایانه می‌بیند، نه گوشی</string>
     <string name="main_ua_webview">همان WebView خود Android، بدون تغییر. برخی سایت‌ها آن‌گاه نسخهٔ ساده‌تری می‌دهند یا پیوندها را به برنامهٔ Android خود می‌فرستند.</string>
     <string name="main_ua_custom">دقیقاً همان‌طور که می‌نویسید ارسال می‌شود.</string>

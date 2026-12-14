@@ -40,6 +40,7 @@ object WebManifestParser {
             shortcuts = shortcuts(m["shortcuts"], manifestUrl, scope),
             shareTarget = shareTarget(m["share_target"], manifestUrl, scope),
             protocolHandlers = protocolHandlers(m["protocol_handlers"], manifestUrl),
+            scopeExtensions = HostPatterns.fromManifest(m["scope_extensions"]),
         )
     }
 

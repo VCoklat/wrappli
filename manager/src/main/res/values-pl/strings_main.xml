@@ -232,7 +232,7 @@
     <string name="main_link_on">Włączone: otwiera się w tej aplikacji</string>
     <string name="main_link_off">Wyłączone: otwiera się w przeglądarce</string>
     <string name="main_link_not_in_app">Pojawi się w następnej aktualizacji aplikacji</string>
-    <string name="main_addresses_help">Linki do tych adresów mogą otwierać się w tej aplikacji. Poza własnym adresem witryny Wrappli samodzielnie znajduje jej inne adresy: każdy zaznacza w osobnym pliku, że należy do tej samej aplikacji. Włączaj i wyłączaj każdy w ustawieniach Androida.</string>
+    <string name="main_addresses_help">Linki do tych adresów, dotknięte w innych aplikacjach (czaty, poczta), mogą otwierać się w tej aplikacji. Włącz tutaj te, które chcesz; Android też musi zezwolić na każdy.</string>
     <string name="main_desktop_desc">Witryna widzi komputer, nie telefon</string>
     <string name="main_ua_webview">Własny, niezmieniony identyfikator Android WebView. Niektóre witryny dają wtedy prostszą wersję lub wysyłają linki do swojej aplikacji na Androida.</string>
     <string name="main_ua_custom">Wysyłany dokładnie tak, jak go wpiszesz.</string>

@@ -232,7 +232,7 @@
     <string name="main_link_on">Aan: opent in deze app</string>
     <string name="main_link_off">Uit: opent in de browser</string>
     <string name="main_link_not_in_app">Komt met de volgende update van de app</string>
-    <string name="main_addresses_help">Links naar deze adressen kunnen in deze app openen. Naast het adres van de site zelf vindt Wrappli de andere adressen zelf: elk geeft in een eigen bestand aan dat het bij dezelfde app hoort. Zet ze afzonderlijk aan of uit in de instellingen van Android.</string>
+    <string name="main_addresses_help">Links naar deze adressen, aangetikt in andere apps (chats, mail), kunnen in deze app openen. Zet hier aan wat je wilt; Android moet elk adres ook toestaan.</string>
     <string name="main_desktop_desc">De site ziet een computer, geen telefoon</string>
     <string name="main_ua_webview">Het eigen, ongewijzigde Android WebView. Sommige sites geven dan een eenvoudiger versie of sturen links naar hun Android-app.</string>
     <string name="main_ua_custom">Precies verzonden zoals je het schrijft.</string>

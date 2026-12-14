@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">Disebut oleh situs</string>
+    <string name="hosts_added_by_you">Ditambahkan oleh Anda</string>
+    <string name="hosts_remove">Hapus %1$s</string>
+    <string name="hosts_add">Tambah alamat</string>
+    <string name="hosts_address">Alamat</string>
+    <string name="hosts_help">Host seperti cal.example.com, atau *.example.com untuk semua alamat di bawahnya.</string>
+    <string name="hosts_note_47">Alamat lain: aplikasi membuka alamat yang disebut situsnya dan yang Anda tambahkan di Wrappli (Setelan → Penanganan tautan) sebagai miliknya sendiri, juga saat diketuk di aplikasi lain.</string>
+    <string name="shortcut_note_48">Setelan dari ikon aplikasi: sentuh lama ikon aplikasi lalu pilih \"Setelan\".</string>
+    <string name="links_mismatch">Android tidak membuka beberapa alamat seperti yang Anda pilih di sini (ditandai merah). Hanya setelan Android yang dapat mengubahnya.</string>
+    <string name="links_open_android">Buka setelan Android</string>
+    <string name="links_turn_on_there">Mati di Android: aktifkan di sana</string>
+    <string name="links_turn_off_there">Aktif di Android: matikan di sana</string>
+    <string name="hosts_found">Ditemukan oleh Wrappli</string>
+</resources>

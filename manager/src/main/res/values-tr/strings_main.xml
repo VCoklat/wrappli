@@ -232,7 +232,7 @@
     <string name="main_link_on">Açık: bu uygulamada açılır</string>
     <string name="main_link_off">Kapalı: tarayıcıda açılır</string>
     <string name="main_link_not_in_app">Uygulamanın bir sonraki güncellemesiyle gelir</string>
-    <string name="main_addresses_help">Bu adreslere giden bağlantılar bu uygulamada açılabilir. Sitenin kendi adresinin yanı sıra Wrappli, sitenin diğer adreslerini de kendisi bulur: her biri kendi dosyasında aynı uygulamaya ait olduğunu belirtir. Her birini Android ayarlarından açıp kapatın.</string>
+    <string name="main_addresses_help">Bu adreslere giden bağlantılar, başka uygulamalarda (sohbetler, e-posta) dokunulduğunda bu uygulamada açılabilir. İstediklerinizi burada açın; Android\'in de her birine izin vermesi gerekir.</string>
     <string name="main_desktop_desc">Site bir telefon değil, bilgisayar görür</string>
     <string name="main_ua_webview">Android WebView\'in kendi değeri, değiştirilmemiş. Bazı siteler bu durumda daha basit bir sürüm verir veya bağlantıları Android uygulamasına yönlendirir.</string>
     <string name="main_ua_custom">Yazdığınız şekilde aynen gönderilir.</string>

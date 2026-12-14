@@ -23,6 +23,7 @@ object SiteMetadataResolver {
             icons = rankIcons(manifest?.icons.orEmpty() + pageIcons(page)),
             hasManifest = manifest != null,
             linkHandlers = manifest?.protocolHandlers.orEmpty(),
+            scopeHosts = manifest?.scopeExtensions.orEmpty(),
         )
     }
 

@@ -85,8 +85,8 @@
     <string name="scr_adblock_lists">רשימות</string>
     <string name="scr_adblock_recommended_lists">הרשימות המומלצות של RethinkDNS</string>
     <plurals name="scr_adblock_lists_from">
-        <item quantity="one">%d רשימה מ-RethinkDNS</item>
-        <item quantity="two">%d רשימות מ-RethinkDNS</item>
+        <item quantity="one">רשימה אחת מ-RethinkDNS</item>
+        <item quantity="two">שתי רשימות מ-RethinkDNS</item>
         <item quantity="other">%d רשימות מ-RethinkDNS</item>
     </plurals>
     <string name="scr_adblock_updated">%1$,d כתובות · עודכן %2$s</string>
@@ -111,13 +111,13 @@
     <string name="scr_adblock_choice_intro">הבחירות המוכנות של RethinkDNS, או בחירת רשימות אחת אחת. יותר רשימות חוסמות יותר, ומקלקלות יותר אתרים.</string>
     <string name="scr_adblock_search">חיפוש רשימות</string>
     <plurals name="scr_adblock_use">
-        <item quantity="one">שימוש ב-%d רשימה</item>
-        <item quantity="two">שימוש ב-%d רשימות</item>
+        <item quantity="one">שימוש ברשימה אחת</item>
+        <item quantity="two">שימוש בשתי רשימות</item>
         <item quantity="other">שימוש ב-%d רשימות</item>
     </plurals>
     <plurals name="scr_adblock_use_download">
-        <item quantity="one">שימוש ב-%d רשימה והורדה</item>
-        <item quantity="two">שימוש ב-%d רשימות והורדה</item>
+        <item quantity="one">שימוש ברשימה אחת והורדה</item>
+        <item quantity="two">שימוש בשתי רשימות והורדה</item>
         <item quantity="other">שימוש ב-%d רשימות והורדה</item>
     </plurals>
     <string name="scr_adblock_pack_light">קל</string>

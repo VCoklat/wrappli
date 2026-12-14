@@ -58,6 +58,10 @@ data class ShellConfig(
     val linkHandlers: List<LinkHandler> = emptyList(),
     /** Other hosts of the site this build opens links of ([OtherAddresses]). */
     val extraHosts: List<String> = emptyList(),
+    /** Addresses the user added in Wrappli: opened as the app's own ([AppHosts]). */
+    val userHosts: List<String> = emptyList(),
+    /** Addresses the site names in its manifest: the app's own once each confirms it ([AppHosts]). */
+    val siteHosts: List<String> = emptyList(),
     /** App links learned from those hosts' pages, each back to its web address ([OtherAddresses]). */
     val linkPatterns: List<net.wzmn.wrappli.webmanifest.LinkPattern> = emptyList(),
     /**
@@ -193,6 +197,8 @@ data class ShellConfig(
                 userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },
                 linkHandlers = LinkHandler.fromJson(json["linkHandlers"]),
                 extraHosts = (json["extraHosts"] as? List<*>).orEmpty().filterIsInstance<String>().map { it.lowercase() },
+                userHosts = (json["userHosts"] as? List<*>).orEmpty().filterIsInstance<String>().mapNotNull(net.wzmn.wrappli.webmanifest.HostPatterns::normalize),
+                siteHosts = (json["siteHosts"] as? List<*>).orEmpty().filterIsInstance<String>().mapNotNull(net.wzmn.wrappli.webmanifest.HostPatterns::normalize),
                 linkPatterns = net.wzmn.wrappli.webmanifest.LinkPattern.fromJson(json["linkPatterns"]),
                 headerShown = json["headerShown"] as? Boolean,
                 fullScreen = json["fullScreen"] == true,

@@ -86,8 +86,8 @@
     <string name="scr_adblock_recommended_lists">القوائم الموصى بها من RethinkDNS</string>
     <plurals name="scr_adblock_lists_from">
         <item quantity="zero">%d قائمة من RethinkDNS</item>
-        <item quantity="one">قائمة واحدة (%d) من RethinkDNS</item>
-        <item quantity="two">قائمتان (%d) من RethinkDNS</item>
+        <item quantity="one">قائمة واحدة من RethinkDNS</item>
+        <item quantity="two">قائمتان من RethinkDNS</item>
         <item quantity="few">%d قوائم من RethinkDNS</item>
         <item quantity="many">%d قائمة من RethinkDNS</item>
         <item quantity="other">%d قائمة من RethinkDNS</item>
@@ -115,16 +115,16 @@
     <string name="scr_adblock_search">بحث في القوائم</string>
     <plurals name="scr_adblock_use">
         <item quantity="zero">استخدام %d قائمة</item>
-        <item quantity="one">استخدام قائمة (%d)</item>
-        <item quantity="two">استخدام قائمتين (%d)</item>
+        <item quantity="one">استخدام قائمة واحدة</item>
+        <item quantity="two">استخدام قائمتين</item>
         <item quantity="few">استخدام %d قوائم</item>
         <item quantity="many">استخدام %d قائمة</item>
         <item quantity="other">استخدام %d قائمة</item>
     </plurals>
     <plurals name="scr_adblock_use_download">
         <item quantity="zero">استخدام %d قائمة وتنزيلها</item>
-        <item quantity="one">استخدام قائمة (%d) وتنزيلها</item>
-        <item quantity="two">استخدام قائمتين (%d) وتنزيلهما</item>
+        <item quantity="one">استخدام قائمة واحدة وتنزيلها</item>
+        <item quantity="two">استخدام قائمتين وتنزيلهما</item>
         <item quantity="few">استخدام %d قوائم وتنزيلها</item>
         <item quantity="many">استخدام %d قائمة وتنزيلها</item>
         <item quantity="other">استخدام %d قائمة وتنزيلها</item>

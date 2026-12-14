@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">サイトが指定</string>
+    <string name="hosts_added_by_you">あなたが追加</string>
+    <string name="hosts_remove">%1$s を削除</string>
+    <string name="hosts_add">アドレスを追加</string>
+    <string name="hosts_address">アドレス</string>
+    <string name="hosts_help">cal.example.com のようなホスト、またはその下のすべてのアドレスには *.example.com。</string>
+    <string name="hosts_note_47">その他のアドレス: アプリは、サイトが指定するアドレスと Wrappli で追加したアドレス(設定 → リンクの処理)を自分のものとして開きます。他のアプリでタップした場合も同様です。</string>
+    <string name="shortcut_note_48">アプリアイコンから設定: アプリのアイコンを長押しして「設定」を選ぶと、設定が開きます。</string>
+    <string name="links_mismatch">一部のアドレスは、ここで選んだとおりに Android で開かれません（赤で表示）。変更できるのは Android の設定だけです。</string>
+    <string name="links_open_android">Android の設定を開く</string>
+    <string name="links_turn_on_there">Android でオフ: そこでオンに</string>
+    <string name="links_turn_off_there">Android でオン: そこでオフに</string>
+    <string name="hosts_found">Wrappli が見つけた</string>
+</resources>

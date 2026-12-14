@@ -232,7 +232,7 @@
     <string name="main_link_on">Attivo: si apre in questa app</string>
     <string name="main_link_off">Disattivato: si apre nel browser</string>
     <string name="main_link_not_in_app">Arriva con il prossimo aggiornamento dell\'app</string>
-    <string name="main_addresses_help">I link a questi indirizzi possono aprirsi in questa app. Oltre a quelli del sito, Wrappli trova da sola i suoi altri indirizzi: ognuno dichiara, in un file proprio, di appartenere alla stessa app. Attiva o disattiva ciascuno nelle impostazioni di Android.</string>
+    <string name="main_addresses_help">I link a questi indirizzi, toccati in altre app (chat, email), possono aprirsi in questa app. Attiva qui quelli che vuoi; anche Android deve consentire ciascuno.</string>
     <string name="main_desktop_desc">Il sito vede un computer, non un telefono</string>
     <string name="main_ua_webview">Quello di Android WebView, invariato. Alcuni siti allora danno una versione più semplice o mandano i link alla loro app Android.</string>
     <string name="main_ua_custom">Inviato esattamente come lo scrivi.</string>

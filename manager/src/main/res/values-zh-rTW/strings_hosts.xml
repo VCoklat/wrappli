@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">由網站指定</string>
+    <string name="hosts_added_by_you">由你新增</string>
+    <string name="hosts_remove">移除 %1$s</string>
+    <string name="hosts_add">新增地址</string>
+    <string name="hosts_address">地址</string>
+    <string name="hosts_help">主機，例如 cal.example.com；或用 *.example.com 表示其下所有地址。</string>
+    <string name="hosts_note_47">其他地址：應用程式會把網站指定的地址和你在 Wrappli 中新增的地址（設定 → 連結處理）當作自己的來開啟，在其他應用程式中輕觸時也是如此。</string>
+    <string name="shortcut_note_48">從應用程式圖示進入設定：長按應用程式圖示，選擇「設定」即可開啟其設定。</string>
+    <string name="links_mismatch">Android 開啟某些地址的方式與你在此處的選擇不同（紅色標示）。只能在 Android 設定中變更。</string>
+    <string name="links_open_android">開啟 Android 設定</string>
+    <string name="links_turn_on_there">Android 中已關閉：請在那裡開啟</string>
+    <string name="links_turn_off_there">Android 中已開啟：請在那裡關閉</string>
+    <string name="hosts_found">由 Wrappli 找到</string>
+</resources>

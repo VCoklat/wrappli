@@ -232,7 +232,7 @@
     <string name="main_link_on">פועל: נפתח באפליקציה הזו</string>
     <string name="main_link_off">כבוי: נפתח בדפדפן</string>
     <string name="main_link_not_in_app">יגיע בעדכון הבא של האפליקציה</string>
-    <string name="main_addresses_help">קישורים לכתובות האלה יכולים להיפתח באפליקציה הזו. מלבד הכתובת של האתר עצמו, Wrappli מוצאת בעצמה כתובות נוספות שלו: כל אחת מצהירה, בקובץ משלה, שהיא שייכת לאותה אפליקציה. אפשר להפעיל או לכבות כל אחת בהגדרות של Android.</string>
+    <string name="main_addresses_help">קישורים לכתובות האלה, כשלוחצים עליהם באפליקציות אחרות (צ\'אטים, מייל), יכולים להיפתח באפליקציה הזו. כאן מפעילים את הכתובות הרצויות; גם Android צריך לאשר כל אחת מהן.</string>
     <string name="main_desktop_desc">האתר רואה מחשב ולא טלפון</string>
     <string name="main_ua_webview">זה של Android WebView עצמו, ללא שינוי. אתרים עשויים אז להציג גרסה פשוטה יותר, או להפנות קישורים לאפליקציית Android שלהם.</string>
     <string name="main_ua_custom">נשלח בדיוק כפי שנכתב.</string>
@@ -277,23 +277,23 @@
     <string name="main_shape_circle">עיגול</string>
     <string name="main_shape_rounded">ריבוע מעוגל</string>
     <plurals name="main_missing_apps">
-        <item quantity="one">%1$d אפליקציה ברשימה לא מותקנת בטלפון הזה.</item>
-        <item quantity="two">%1$d אפליקציות ברשימה לא מותקנות בטלפון הזה.</item>
+        <item quantity="one">אפליקציה אחת ברשימה לא מותקנת בטלפון הזה.</item>
+        <item quantity="two">שתי אפליקציות ברשימה לא מותקנות בטלפון הזה.</item>
         <item quantity="other">%1$d אפליקציות ברשימה לא מותקנות בטלפון הזה.</item>
     </plurals>
     <plurals name="main_outdated_apps">
-        <item quantity="one">%1$d אפליקציה אפשר לעדכן לגרסה החדשה של Wrappli.</item>
-        <item quantity="two">%1$d אפליקציות אפשר לעדכן לגרסה החדשה של Wrappli.</item>
+        <item quantity="one">אפשר לעדכן אפליקציה אחת לגרסה החדשה של Wrappli.</item>
+        <item quantity="two">אפשר לעדכן שתי אפליקציות לגרסה החדשה של Wrappli.</item>
         <item quantity="other">%1$d אפליקציות אפשר לעדכן לגרסה החדשה של Wrappli.</item>
     </plurals>
     <plurals name="main_notifications_from_apps">
-        <item quantity="one">התראות מ-%1$d אפליקציה</item>
-        <item quantity="two">התראות מ-%1$d אפליקציות</item>
+        <item quantity="one">התראות מאפליקציה אחת</item>
+        <item quantity="two">התראות משתי אפליקציות</item>
         <item quantity="other">התראות מ-%1$d אפליקציות</item>
     </plurals>
     <plurals name="main_addresses">
-        <item quantity="one">%1$d כתובת</item>
-        <item quantity="two">%1$d כתובות</item>
+        <item quantity="one">כתובת אחת</item>
+        <item quantity="two">שתי כתובות</item>
         <item quantity="other">%1$d כתובות</item>
     </plurals>
 </resources>

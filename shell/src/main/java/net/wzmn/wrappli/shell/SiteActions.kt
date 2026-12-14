@@ -97,18 +97,18 @@ class SiteActions(private val context: Context) {
         /** Opens MainActivity, which hands over to the manager (see MainActivity.ACTION_MANAGE_SELF). */
         const val ACTION_MANAGE_SELF = "net.wzmn.wrappli.shell.action.MANAGE_SELF"
 
-        /** "Manage in Wrappli" in the icon's long-press menu; null when no manager built this app. */
+        /** "Settings" in the icon's long-press menu (the app's settings in Wrappli); null when no manager built this app. */
         fun manageShortcut(context: Context): ShortcutInfo? {
             if (ShellConfig.load(context).managerPackage == null) return null
             return ShortcutInfo.Builder(context, MANAGE_ID)
-                .setShortLabel(context.getString(R.string.manage))
+                .setShortLabel(context.getString(R.string.app_settings))
                 .setIcon(manageIcon(context))
                 .setRank(100)
                 .setIntent(Intent(ACTION_MANAGE_SELF).setClass(context, MainActivity::class.java))
                 .build()
         }
 
-        /** Adds or refreshes "Manage in Wrappli" (also for apps whose site sent no shortcuts). */
+        /** Adds or refreshes "Settings" (also for apps whose site sent no shortcuts). */
         fun ensureManageShortcut(context: Context) {
             val sm = context.getSystemService(ShortcutManager::class.java) ?: return
             val s = manageShortcut(context) ?: return

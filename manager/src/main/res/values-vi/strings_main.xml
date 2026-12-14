@@ -232,7 +232,7 @@
     <string name="main_link_on">Bật: mở trong ứng dụng này</string>
     <string name="main_link_off">Tắt: mở trong trình duyệt</string>
     <string name="main_link_not_in_app">Sẽ có trong bản cập nhật tiếp theo của ứng dụng</string>
-    <string name="main_addresses_help">Liên kết tới các địa chỉ này có thể mở trong ứng dụng này. Ngoài địa chỉ riêng của trang web, Wrappli tự tìm các địa chỉ khác của nó: mỗi địa chỉ tự khai, trong một tệp riêng, rằng nó thuộc cùng một ứng dụng. Bật hoặc tắt từng địa chỉ trong cài đặt của Android.</string>
+    <string name="main_addresses_help">Liên kết đến các địa chỉ này, khi nhấn trong ứng dụng khác (trò chuyện, thư), có thể mở trong ứng dụng này. Bật ở đây những địa chỉ bạn muốn; Android cũng phải cho phép từng địa chỉ.</string>
     <string name="main_desktop_desc">Trang web thấy một máy tính, không phải điện thoại</string>
     <string name="main_ua_webview">Của riêng Android WebView, không thay đổi. Một số trang web khi đó sẽ cho phiên bản đơn giản hơn, hoặc chuyển liên kết sang ứng dụng Android của chúng.</string>
     <string name="main_ua_custom">Được gửi đúng như bạn viết.</string>

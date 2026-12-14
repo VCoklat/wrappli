@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">Indicato dal sito</string>
+    <string name="hosts_added_by_you">Aggiunto da te</string>
+    <string name="hosts_remove">Rimuovi %1$s</string>
+    <string name="hosts_add">Aggiungi un indirizzo</string>
+    <string name="hosts_address">Indirizzo</string>
+    <string name="hosts_help">Un host come cal.example.com, o *.example.com per tutti gli indirizzi sotto di esso.</string>
+    <string name="hosts_note_47">Altri indirizzi: l\'app apre come propri gli indirizzi indicati dal suo sito e quelli che aggiungi in Wrappli (Impostazioni → Gestione dei link), anche quando li tocchi in altre app.</string>
+    <string name="shortcut_note_48">Impostazioni dall\'icona: tieni premuta l\'icona dell\'app e scegli \"Impostazioni\".</string>
+    <string name="links_mismatch">Android non apre alcuni indirizzi come hai scelto qui (segnati in rosso). Solo le impostazioni di Android possono cambiarlo.</string>
+    <string name="links_open_android">Apri le impostazioni di Android</string>
+    <string name="links_turn_on_there">Disattivato in Android: attivalo lì</string>
+    <string name="links_turn_off_there">Attivo in Android: disattivalo lì</string>
+    <string name="hosts_found">Trovato da Wrappli</string>
+</resources>

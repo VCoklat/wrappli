@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="us_title">User scripts</string>
+    <string name="us_title">סקריפטי משתמש</string>
     <string name="us_intro">סקריפטים שרצים בדפים של האפליקציה הזו, כדי לשנות את המראה או ההתנהגות של האתר. לכל אפליקציה הסקריפטים שלה.</string>
     <string name="us_none">אין עדיין סקריפטים.</string>
     <string name="us_add_link">הוספה מקישור</string>
@@ -8,9 +8,9 @@
     <string name="us_tip">ב-Greasy Fork או באתר דומה, שתפו ל-Wrappli את דף הסקריפט (או את קישור ההתקנה שלו).</string>
     <string name="us_link_title">כתובת הסקריפט</string>
     <string name="us_add">הוספה</string>
-    <string name="us_offer_title">הוספת User script</string>
+    <string name="us_offer_title">הוספת סקריפט משתמש</string>
     <string name="us_loading">קורא את הסקריפט…</string>
-    <string name="us_error_not_script">זה לא User script (אין בו כותרת ==UserScript==).</string>
+    <string name="us_error_not_script">זה לא סקריפט משתמש (אין בו כותרת ==UserScript==).</string>
     <string name="us_error_fetch">לא ניתן להוריד את הסקריפט: %1$s</string>
     <string name="us_error_file">לא ניתן לקרוא את הקובץ.</string>
     <string name="us_error_too_big">הסקריפט גדול מדי.</string>
@@ -41,5 +41,5 @@
     <string name="us_xhr">הסקריפט מבקש לפנות לאתרים אחרים. ב-Wrappli זה עובד רק כשהאתרים האלה מרשים, ולכן חלקים ממנו אולי לא יעבדו.</string>
     <string name="us_summary">%1$d מתוך %2$d פעילים</string>
     <string name="us_summary_none">אין</string>
-    <string name="us_note_46">User scripts: אפשר להוסיף לאפליקציה סקריפטים מ-Greasy Fork או מקובץ, בהגדרות שלה ← User scripts.</string>
+    <string name="us_note_46">סקריפטי משתמש: אפשר להוסיף לאפליקציה סקריפטים מ-Greasy Fork או מקובץ, בהגדרות שלה ← סקריפטי משתמש.</string>
 </resources>

@@ -29,13 +29,13 @@
     <string name="core_backup_failed">הגיבוי נכשל: %1$s</string>
     <string name="core_restoring">משחזר…</string>
     <plurals name="core_restored_apps">
-        <item quantity="one">שוחזרה %1$d אפליקציה.</item>
-        <item quantity="two">שוחזרו %1$d אפליקציות.</item>
+        <item quantity="one">שוחזרה אפליקציה אחת.</item>
+        <item quantity="two">שוחזרו שתי אפליקציות.</item>
         <item quantity="other">שוחזרו %1$d אפליקציות.</item>
     </plurals>
     <plurals name="core_restored_missing">
-        <item quantity="one">%1$d מהן לא נמצאת בטלפון הזה.</item>
-        <item quantity="two">%1$d מהן לא נמצאות בטלפון הזה.</item>
+        <item quantity="one">אחת מהן לא נמצאת בטלפון הזה.</item>
+        <item quantity="two">שתיים מהן לא נמצאות בטלפון הזה.</item>
         <item quantity="other">%1$d מהן לא נמצאות בטלפון הזה.</item>
     </plurals>
     <string name="core_restore_key_conflict">לא שוחזר: האפליקציות האלה נוצרו בטלפון הזה עם מפתח אחר ולא היה אפשר לעדכן אותן עוד: %1$s. יש להסיר אותן קודם ואז לשחזר.</string>
@@ -69,8 +69,8 @@
     <string name="core_listen_title">מאזין להתראות</string>
     <string name="core_listen_channel_desc">מוצג כש-Wrappli מאזינה להתראות מהאתרים שלכם. אפשר להסתיר אותו כאן; ההאזנה נמשכת.</string>
     <plurals name="core_listen_for_apps">
-        <item quantity="one">עבור %1$d אפליקציה</item>
-        <item quantity="two">עבור %1$d אפליקציות</item>
+        <item quantity="one">עבור אפליקציה אחת</item>
+        <item quantity="two">עבור שתי אפליקציות</item>
         <item quantity="other">עבור %1$d אפליקציות</item>
     </plurals>
     <string name="core_a_site">אתר</string>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">Site tarafından belirtildi</string>
+    <string name="hosts_added_by_you">Sizin eklediğiniz</string>
+    <string name="hosts_remove">%1$s adresini kaldır</string>
+    <string name="hosts_add">Adres ekle</string>
+    <string name="hosts_address">Adres</string>
+    <string name="hosts_help">cal.example.com gibi bir ana makine veya altındaki tüm adresler için *.example.com.</string>
+    <string name="hosts_note_47">Diğer adresler: uygulama, sitesinin belirttiği adresleri ve Wrappli\'de eklediklerinizi (Ayarlar → Bağlantı işleme) kendi adresleri gibi açar; başka uygulamalarda dokunulduğunda da.</string>
+    <string name="shortcut_note_48">Uygulama simgesinden ayarlar: uygulamanın simgesine basılı tutun ve \"Ayarlar\"ı seçin.</string>
+    <string name="links_mismatch">Android bazı adresleri burada seçtiğiniz gibi açmıyor (kırmızıyla işaretli). Bunu yalnızca Android ayarları değiştirebilir.</string>
+    <string name="links_open_android">Android ayarlarını aç</string>
+    <string name="links_turn_on_there">Android\'de kapalı: orada açın</string>
+    <string name="links_turn_off_there">Android\'de açık: orada kapatın</string>
+    <string name="hosts_found">Wrappli buldu</string>
+</resources>

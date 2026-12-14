@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hosts_from_site">Указан сайтом</string>
+    <string name="hosts_added_by_you">Добавлен вами</string>
+    <string name="hosts_remove">Удалить %1$s</string>
+    <string name="hosts_add">Добавить адрес</string>
+    <string name="hosts_address">Адрес</string>
+    <string name="hosts_help">Хост вроде cal.example.com или *.example.com для всех адресов под ним.</string>
+    <string name="hosts_note_47">Другие адреса: приложение открывает как свои адреса, указанные его сайтом, и добавленные вами в Wrappli (Настройки → Обработка ссылок), в том числе при нажатии в других приложениях.</string>
+    <string name="shortcut_note_48">Настройки со значка приложения: нажмите и удерживайте значок приложения и выберите «Настройки».</string>
+    <string name="links_mismatch">Android открывает некоторые адреса не так, как вы выбрали здесь (отмечены красным). Изменить это можно только в настройках Android.</string>
+    <string name="links_open_android">Открыть настройки Android</string>
+    <string name="links_turn_on_there">Выкл. в Android: включите там</string>
+    <string name="links_turn_off_there">Вкл. в Android: выключите там</string>
+    <string name="hosts_found">Найден Wrappli</string>
+</resources>

@@ -249,7 +249,7 @@
     <string name="main_link_on">On: opens in this app</string>
     <string name="main_link_off">Off: opens in the browser</string>
     <string name="main_link_not_in_app">Comes with the app\'s next update</string>
-    <string name="main_addresses_help">Links to these addresses can open in this app. Besides the site\'s own, Wrappli finds its other addresses by itself: each says, in a file of its own, that it belongs to the same app. Turn each on or off in Android\'s settings.</string>
+    <string name="main_addresses_help">Links to these addresses, tapped in other apps (chats, mail), can open in this app. Turn on the ones you want here; Android has to allow each one as well.</string>
     <string name="main_desktop_desc">The site sees a computer, not a phone</string>
     <string name="main_ua_webview">Android WebView\'s own, unchanged. Some sites then give a simpler version, or send links to their Android app.</string>
     <string name="main_ua_custom">Sent exactly as you write it.</string>

@@ -143,6 +143,11 @@ class ShellLinkProvider : ContentProvider() {
                 out.putString("kind", "template")
                 out.putString("id", current)
                 out.putStringArrayList("notes", ArrayList(TemplateNotes.since(ctx, record.notesSeen)))
+            } else if (record.hostsUnbuilt) {
+                // New addresses to open (the site's or the user's): only a new build's link filter has them.
+                out.putString("kind", "template")
+                out.putString("id", current + ":" + record.filterHosts.joinToString(",").hashCode())
+                out.putStringArrayList("notes", ArrayList())
             }
         }
         return out
@@ -234,10 +239,17 @@ class ShellLinkProvider : ContentProvider() {
         return Bundle()
     }
 
-    private fun report(ctx: Context, caller: String, record: AppRecord, extras: Bundle): Bundle? {
+    private fun report(ctx: Context, caller: String, record0: AppRecord, extras: Bundle): Bundle? {
 
         val json = extras.getString("metadata")?.takeIf { it.length <= 64 * 1024 } ?: return null
         val meta = runCatching { SiteMetadata.fromJson(Json.parseObject(json)) }.getOrNull() ?: return null
+        // The site's own other addresses (manifest scope_extensions): kept as reported; the app asks
+        // to be updated when they change its link filter (status).
+        var record = record0
+        if (meta.hasManifest && meta.scopeHosts != record.siteHosts) {
+            record = record.copy(siteHosts = meta.scopeHosts)
+            AppStore.save(ctx, record)
+        }
         val icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
         val iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
         SiteReports.publish(SiteReports.Report(caller, meta, icon, iconUrl, extras.getBoolean("iconMaskable")))

@@ -89,6 +89,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -631,8 +633,15 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             }
             if (arranging) Icon(UiIcons.DragHandle, contentDescription = stringResource(R.string.main_drag_to_move), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
             else Box {
+                val outdated = row.installed && c.outdated.any { it.packageName == r.packageName }
                 IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
+                // An update waits: a dot on ⋮, and "Update the app" first in its menu.
+                if (outdated) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (outdated) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_update_the_app)) }, leadingIcon = { Icon(UiIcons.Download, null) },
+                            enabled = !c.busy, onClick = { menu = false; c.reinstall(r) })
+                    }
                     if (row.installed) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_settings)) }, leadingIcon = { Icon(UiIcons.Edit, null) },
                             enabled = !c.busy, onClick = { menu = false; c.startEdit(r) })
@@ -642,8 +651,6 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
                             DropdownMenuItem(text = { Text(stringResource(R.string.main_add_to_home_screen)) }, leadingIcon = { Icon(UiIcons.Home, null) },
                                 onClick = { menu = false; c.addToHomeScreen(r) })
                         }
-                        DropdownMenuItem(text = { Text(stringResource(R.string.main_open_links_in_app)) }, leadingIcon = { Icon(UiIcons.Link, null) },
-                            onClick = { menu = false; c.openLinkSettings(r.packageName) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_remove)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
                             enabled = !c.busy, onClick = { menu = false; c.remove(r.packageName) })
                     } else {
@@ -1304,20 +1311,26 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
         SettingsPage.OPEN_LINKS -> {
             val ctx = LocalContext.current
             var states by remember { mutableStateOf(if (installed) LinkApproval.states(ctx, r.packageName) else null) }
-            // Back from Android's page: read again.
+            // Bumped when a choice changes (kept outside Compose, in LinkChoices).
+            var choices by remember { mutableIntStateOf(0) }
+            // Back from Android's page: read again; what was changed there becomes the choice here.
             androidx.lifecycle.compose.LifecycleResumeEffect(r.packageName) {
-                if (installed) states = LinkApproval.states(ctx, r.packageName)
+                if (installed) {
+                    states = LinkApproval.states(ctx, r.packageName)
+                    val now = c.apps.firstOrNull { it.record.packageName == r.packageName }?.record ?: r
+                    states?.let { if (LinkChoices.sync(ctx, now, it)) choices++ }
+                }
                 onPauseOrDispose { }
             }
             // Deep links are part of the app itself: saved with "Save", which installs it again.
-            val dirty = live && e.linkHandlers != r.linkHandlers
+            val dirty = live && (e.linkHandlers != r.linkHandlers || e.userHosts != r.userHosts)
             var confirmLeave by remember { mutableStateOf(false) }
             if (confirmLeave) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
                     title = { Text(stringResource(R.string.main_discard_changes_title)) },
                     text = { Text(stringResource(R.string.main_discard_links_text)) },
-                    confirmButton = { TextButton(onClick = { confirmLeave = false; e.linkHandlers = r.linkHandlers; page = SettingsPage.MAIN }) { Text(stringResource(R.string.main_discard)) } },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; e.linkHandlers = r.linkHandlers; e.userHosts = r.userHosts; page = SettingsPage.MAIN }) { Text(stringResource(R.string.main_discard)) } },
                     dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.main_keep_editing)) } },
                 )
             }
@@ -1331,10 +1344,29 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 // The app's own record: addresses it found arrive while this page is open.
                 val fresh = c.apps.firstOrNull { it.record.packageName == r.packageName }?.record ?: r
                 if (fresh.extraHosts != e.extraHosts) e.extraHosts = fresh.extraHosts
-                OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, fresh.registeredPatterns) {}
+                if (fresh.siteHosts != e.siteHosts) e.siteHosts = fresh.siteHosts
+                // Android opens some address differently from the user's choice here: only Android
+                // can change that, so say so first, with the way there.
+                val shown = listOfNotNull(android.net.Uri.parse(e.startUrl).host) + fresh.filterHosts
+                val differs = choices >= 0 && installed && states != null && shown.any { LinkChoices.mismatch(ctx, fresh, states, it) != null }
+                if (differs) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.links_mismatch), color = MaterialTheme.colorScheme.onErrorContainer)
+                            Button(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.links_open_android)) }
+                        }
+                    }
+                }
+                val choice = if (installed && states != null) LinkChoiceUi(
+                    wants = { h -> choices >= 0 && LinkChoices.wants(ctx, fresh, h) },
+                    mismatch = { h -> if (choices >= 0) LinkChoices.mismatch(ctx, fresh, states, h) else null },
+                    set = { h, v -> LinkChoices.set(ctx, r.packageName, h, v); choices++ },
+                ) else null
+                OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, fresh.registeredPatterns, choice) {}
                 if (installed) {
-                    Button(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_turn_on_off_android)) }
-                    if (states != null && e.extraHosts.any { LinkApproval.of(states, it) == LinkApproval.State.NOT_IN_APP }) {
+                    if (!differs) OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_turn_on_off_android)) }
+                    val unbuilt = !dirty && fresh.hostsUnbuilt
+                    if (unbuilt || (states != null && e.extraHosts.any { LinkApproval.of(states, it) == LinkApproval.State.NOT_IN_APP })) {
                         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !c.busy, onClick = { c.reinstall(fresh) }) { Text(stringResource(R.string.main_update_app_now)) }
                     }
                 }
@@ -1434,12 +1466,10 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                         if (p == SettingsPage.USER_SCRIPTS && !live) continue
                         NavRow(p.title, if (p == SettingsPage.USER_SCRIPTS) userScriptsSummary(c.userScripts, r.packageName) else summary(p, e)) { page = p }
                     }
-                    if (installed) {
+                    // Android's "Open by default" page is reached from Link handling.
+                    if (installed && c.homeScreenSupported) {
                         SectionLabel(stringResource(R.string.main_on_this_phone))
-                        if (c.homeScreenSupported) {
-                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(r) }) { Text(stringResource(R.string.main_add_to_home_screen)) }
-                        }
-                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_open_links_in_app)) }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(r) }) { Text(stringResource(R.string.main_add_to_home_screen)) }
                     }
                 }
                 if (e.isNewCopy) {
@@ -1805,7 +1835,7 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
 /** One line for "Link handling": how many addresses. */
 @Composable
 private fun openingLinksSummary(s: AppSettingsState): String {
-    val n = 1 + s.extraHosts.size
+    val n = 1 + (s.extraHosts + s.siteHosts + s.userHosts).distinct().size
     return (if (n == 1) stringResource(R.string.main_this_site_address) else pluralStringResource(R.plurals.main_addresses, n, n)) +
         (if (s.linkHandlers.isNotEmpty()) " · " + stringResource(R.string.main_summary_deep_links) else "")
 }
@@ -1819,7 +1849,11 @@ private fun LinkStateText(state: LinkApproval.State?) {
         LinkApproval.State.NOT_IN_APP -> stringResource(R.string.main_link_not_in_app)
         null -> return
     }
-    Text(text, style = MaterialTheme.typography.bodySmall, color = if (state == LinkApproval.State.ON) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+    val color = when (state) {
+        LinkApproval.State.ON -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 }
 
 /**
@@ -1828,23 +1862,92 @@ private fun LinkStateText(state: LinkApproval.State?) {
  * address shows whether it is on in Android ([states], null when unknown), where the user turns
  * it on or off: Wrappli has no switch of its own for it.
  */
+/** The user's choice per address, where Android tells its own setting (an installed app). */
+private class LinkChoiceUi(
+    val wants: (String) -> Boolean,
+    /** null: Android agrees; true: wanted but off there; false: not wanted but on there. */
+    val mismatch: (String) -> Boolean?,
+    val set: (String, Boolean) -> Unit,
+)
+
 @Composable
 private fun OpeningLinks(
     s: AppSettingsState, host: String?, states: Map<String, LinkApproval.State>?,
-    patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, onChange: () -> Unit,
+    patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, choice: LinkChoiceUi? = null, onChange: () -> Unit,
 ) {
     SectionLabel(stringResource(R.string.main_addresses_title))
     Text(
         stringResource(R.string.main_addresses_help),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    for (h in listOfNotNull(host) + s.extraHosts) {
-        Column {
-            Text(h, style = MaterialTheme.typography.bodyLarge)
-            LinkStateText(LinkApproval.of(states, h))
+    for (h in listOfNotNull(host)) AddressRow(h, null, states, choice)
+    for (h in s.siteHosts.filter { it !in s.userHosts }) AddressRow(h, stringResource(R.string.hosts_from_site), states, choice)
+    for (h in s.extraHosts.filter { it !in s.userHosts && it !in s.siteHosts }) AddressRow(h, stringResource(R.string.hosts_found), states, choice)
+    UserHosts(s.userHosts, states, choice) { s.userHosts = it; onChange() }
+    LinkTypes(s.linkHandlers, host, patterns) { s.linkHandlers = it; onChange() }
+}
+
+/** One address: where it comes from, what Android does with its links, the user's switch, and ✕ for the user's own. */
+@Composable
+private fun AddressRow(h: String, from: String?, states: Map<String, LinkApproval.State>?, choice: LinkChoiceUi?, onRemove: (() -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The switch first, in the same place on every row (its room is kept when it is missing).
+        if (choice != null) {
+            Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
+                if (LinkApproval.of(states, h) != LinkApproval.State.NOT_IN_APP) {
+                    Switch(choice.wants(h), { choice.set(h, it) }, modifier = Modifier.semantics { contentDescription = h })
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            // An address reads left to right also in a right-to-left language ("*.int.example.net").
+            Text("\u2066$h\u2069", style = MaterialTheme.typography.bodyLarge)
+            from?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            when (choice?.mismatch?.invoke(h)) {
+                true -> Text(stringResource(R.string.links_turn_on_there), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                false -> Text(stringResource(R.string.links_turn_off_there), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                null -> LinkStateText(LinkApproval.of(states, h))
+            }
+        }
+        if (onRemove != null) IconButton(onClick = onRemove) { Icon(UiIcons.Delete, contentDescription = stringResource(R.string.hosts_remove, h)) }
+    }
+}
+
+/**
+ * Addresses the user adds for the app to open as its own (a host, or `*.domain` for every host
+ * under it): links to them from other apps open here, and inside the app as its own screens.
+ */
+@Composable
+private fun UserHosts(list: List<String>, states: Map<String, LinkApproval.State>?, choice: LinkChoiceUi?, onChange: (List<String>) -> Unit) {
+    var adding by remember { mutableStateOf(false) }
+    for (h in list) AddressRow(h, stringResource(R.string.hosts_added_by_you), states, choice) { onChange(list - h) }
+    if (list.size < net.wzmn.wrappli.webmanifest.HostPatterns.MAX) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { adding = true }) {
+            Icon(UiIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.hosts_add))
         }
     }
-    LinkTypes(s.linkHandlers, host, patterns) { s.linkHandlers = it; onChange() }
+    if (adding) {
+        var text by remember { mutableStateOf("") }
+        val h = net.wzmn.wrappli.webmanifest.HostPatterns.normalize(text)
+        val ok = h != null && h !in list
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(stringResource(R.string.hosts_add)) },
+            text = {
+                OutlinedTextField(
+                    text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.hosts_address)) },
+                    supportingText = { Text(stringResource(R.string.hosts_help)) },
+                    isError = text.isNotBlank() && h == null,
+                )
+            },
+            confirmButton = { TextButton(enabled = ok, onClick = { onChange(list + h!!); adding = false }) { Text(stringResource(R.string.main_add)) } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.main_cancel)) } },
+        )
+    }
 }
 
 /** The site sees a computer: for sites that hide features from phones. */

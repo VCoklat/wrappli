@@ -232,7 +232,7 @@
     <string name="main_link_on">Ein: öffnet in dieser App</string>
     <string name="main_link_off">Aus: öffnet im Browser</string>
     <string name="main_link_not_in_app">Kommt mit dem nächsten Update der App</string>
-    <string name="main_addresses_help">Links zu diesen Adressen können in dieser App geöffnet werden. Außer den eigenen findet Wrappli weitere Adressen der Website selbst: Jede erklärt in einer eigenen Datei, dass sie zur selben App gehört. Schalte sie in den Android-Einstellungen einzeln ein oder aus.</string>
+    <string name="main_addresses_help">Links zu diesen Adressen, in anderen Apps (Chats, Mail) angetippt, können sich in dieser App öffnen. Schalte hier die gewünschten ein; Android muss jede auch erlauben.</string>
     <string name="main_desktop_desc">Die Website sieht einen Computer, kein Smartphone</string>
     <string name="main_ua_webview">Der unveränderte User-Agent von Android WebView. Manche Websites liefern dann eine einfachere Version oder leiten Links zu ihrer Android-App weiter.</string>
     <string name="main_ua_custom">Wird genau so gesendet, wie du ihn schreibst.</string>

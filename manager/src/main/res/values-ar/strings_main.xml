@@ -232,7 +232,7 @@
     <string name="main_link_on">مفعّل: يُفتح في هذا التطبيق</string>
     <string name="main_link_off">متوقف: يُفتح في المتصفح</string>
     <string name="main_link_not_in_app">يأتي مع التحديث القادم للتطبيق</string>
-    <string name="main_addresses_help">يمكن أن تُفتح الروابط إلى هذه العناوين في هذا التطبيق. إلى جانب عناوين الموقع نفسه، يجد Wrappli عناوينه الأخرى بنفسه: يذكر كل منها، في ملف خاص به، أنه ينتمي إلى التطبيق نفسه. فعّل أو أوقف كلًّا منها في إعدادات Android.</string>
+    <string name="main_addresses_help">الروابط إلى هذه العناوين، عند النقر عليها في تطبيقات أخرى (الدردشات، البريد)، يمكن أن تُفتح في هذا التطبيق. فعّل هنا العناوين التي تريدها؛ ويجب أن يسمح Android بكل منها أيضًا.</string>
     <string name="main_desktop_desc">يرى الموقع حاسوبًا لا هاتفًا</string>
     <string name="main_ua_webview">وكيل Android WebView الخاص، دون تغيير. قد تقدّم بعض المواقع حينها نسخة أبسط، أو توجّه الروابط إلى تطبيقها لنظام Android.</string>
     <string name="main_ua_custom">يُرسل تمامًا كما تكتبه.</string>
@@ -278,32 +278,32 @@
     <string name="main_shape_rounded">مربع بحواف مدورة</string>
     <plurals name="main_missing_apps">
         <item quantity="zero">لا تطبيقات (%1$d) في القائمة غير مثبّتة على هذا الهاتف.</item>
-        <item quantity="one">تطبيق واحد (%1$d) في القائمة غير مثبّت على هذا الهاتف.</item>
-        <item quantity="two">تطبيقان (%1$d) في القائمة غير مثبّتين على هذا الهاتف.</item>
+        <item quantity="one">تطبيق واحد في القائمة غير مثبّت على هذا الهاتف.</item>
+        <item quantity="two">تطبيقان في القائمة غير مثبّتين على هذا الهاتف.</item>
         <item quantity="few">%1$d تطبيقات في القائمة غير مثبّتة على هذا الهاتف.</item>
         <item quantity="many">%1$d تطبيقًا في القائمة غير مثبّتة على هذا الهاتف.</item>
         <item quantity="other">%1$d تطبيق في القائمة غير مثبّتة على هذا الهاتف.</item>
     </plurals>
     <plurals name="main_outdated_apps">
         <item quantity="zero">لا تطبيقات (%1$d) يمكن تحديثها إلى الإصدار الجديد من Wrappli.</item>
-        <item quantity="one">تطبيق واحد (%1$d) يمكن تحديثه إلى الإصدار الجديد من Wrappli.</item>
-        <item quantity="two">تطبيقان (%1$d) يمكن تحديثهما إلى الإصدار الجديد من Wrappli.</item>
+        <item quantity="one">تطبيق واحد يمكن تحديثه إلى الإصدار الجديد من Wrappli.</item>
+        <item quantity="two">تطبيقان يمكن تحديثهما إلى الإصدار الجديد من Wrappli.</item>
         <item quantity="few">%1$d تطبيقات يمكن تحديثها إلى الإصدار الجديد من Wrappli.</item>
         <item quantity="many">%1$d تطبيقًا يمكن تحديثها إلى الإصدار الجديد من Wrappli.</item>
         <item quantity="other">%1$d تطبيق يمكن تحديثها إلى الإصدار الجديد من Wrappli.</item>
     </plurals>
     <plurals name="main_notifications_from_apps">
         <item quantity="zero">إشعارات من %1$d تطبيق</item>
-        <item quantity="one">إشعارات من %1$d تطبيق</item>
-        <item quantity="two">إشعارات من %1$d تطبيقين</item>
+        <item quantity="one">إشعارات من تطبيق واحد</item>
+        <item quantity="two">إشعارات من تطبيقين</item>
         <item quantity="few">إشعارات من %1$d تطبيقات</item>
         <item quantity="many">إشعارات من %1$d تطبيقًا</item>
         <item quantity="other">إشعارات من %1$d تطبيق</item>
     </plurals>
     <plurals name="main_addresses">
         <item quantity="zero">%1$d عنوان</item>
-        <item quantity="one">%1$d عنوان</item>
-        <item quantity="two">%1$d عنوانان</item>
+        <item quantity="one">عنوان واحد</item>
+        <item quantity="two">عنوانان</item>
         <item quantity="few">%1$d عناوين</item>
         <item quantity="many">%1$d عنوانًا</item>
         <item quantity="other">%1$d عنوان</item>

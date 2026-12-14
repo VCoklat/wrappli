@@ -232,7 +232,7 @@
     <string name="main_link_on">已开启:在此应用中打开</string>
     <string name="main_link_off">已关闭:在浏览器中打开</string>
     <string name="main_link_not_in_app">将随应用的下次更新提供</string>
-    <string name="main_addresses_help">指向这些地址的链接可以在此应用中打开。除了网站自己的地址,Wrappli 还会自动查找它的其他地址:每个地址都会在自己的文件中声明它属于同一个应用。请在 Android 设置中分别开启或关闭。</string>
+    <string name="main_addresses_help">在其他应用（聊天、邮件）中点按这些地址的链接时，可在此应用中打开。在此开启你需要的地址；Android 也必须允许每个地址。</string>
     <string name="main_desktop_desc">网站会把你的设备视为电脑,而不是手机</string>
     <string name="main_ua_webview">Android WebView 自带的标识,未作更改。有些网站会因此提供更简单的版本,或把链接转到其 Android 应用。</string>
     <string name="main_ua_custom">按你输入的内容原样发送。</string>
