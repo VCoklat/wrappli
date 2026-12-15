@@ -1,3 +1,5 @@
+<img src="docs/images/cover.webp" width="100%" alt="Wrappli: any website as its own Android app">
+
 # Wrappli
 
 Turn websites into standalone Android apps, each one a real, separate app.
