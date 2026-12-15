@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Zawsze widok czytnika</string>
+    <string name="reader_always_desc">Każda strona z artykułem otwiera się w widoku czytnika</string>
+    <string name="reader_links">Pozostań w widoku czytnika</string>
+    <string name="reader_links_desc">Link dotknięty w widoku czytnika otwiera także następną stronę w widoku czytnika</string>
+    <string name="reader_note_53">Strony mogą zawsze otwierać się w widoku czytnika, a linki w nim w nim pozostają (Ustawienia, Zachowanie).</string>
+    <string name="reader_view">Widok czytnika</string>
+    <string name="tv_links">Przeskakuj między linkami</string>
+    <string name="tv_links_on">Strzałki pilota przechodzą od linku do linku</string>
+    <string name="tv_links_off">Strzałki pilota przesuwają wskaźnik</string>
+</resources>

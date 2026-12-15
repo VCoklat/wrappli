@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">업데이트 확인</string>
+    <string name="upd_title">업데이트</string>
+    <string name="upd_switch">새 버전 확인</string>
+    <string name="upd_switch_desc">하루에 한 번 GitHub의 Wrappli 릴리스를 확인합니다. 사용자나 앱에 관한 정보는 전송되지 않습니다.</string>
+    <string name="upd_installed">설치됨: %1$s</string>
+    <string name="upd_latest">최신 버전입니다</string>
+    <string name="upd_available">Wrappli %1$s 버전이 나왔습니다</string>
+    <string name="upd_check">지금 확인</string>
+    <string name="upd_checking">확인 중…</string>
+    <string name="upd_failed">확인하지 못했습니다: %1$s</string>
+    <string name="upd_downloading">다운로드 중… %1$d%%</string>
+    <string name="upd_bad_file">다운로드한 파일이 더 새로운 Wrappli가 아니어서 설치하지 않았습니다</string>
+    <string name="upd_channel">앱 업데이트</string>
+    <string name="upd_notif_text">탭하여 새로운 기능을 보고 업데이트하세요</string>
+    <string name="upd_blocked">Android에서 새 버전 알림이 꺼져 있습니다</string>
+    <string name="upd_allow">허용</string>
+</resources>

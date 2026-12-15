@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Manager" parent="android:Theme.DeviceDefault.DayNight">
+    <!-- Android 9 (a test build for a TV only): no DayNight theme there. Android 10+ uses values-v29. -->
+    <style name="Manager" parent="android:Theme.DeviceDefault">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
     </style>

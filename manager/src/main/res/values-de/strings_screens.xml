@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Benachrichtigungen empfangen</string>
     <string name="scr_notif_battery_warning">Android beendet den Empfang möglicherweise: Wrappli darf nicht im Hintergrund laufen.</string>
     <string name="scr_notif_allow">Erlauben</string>
-    <string name="scr_notif_sites">Websites und ihre Benachrichtigungen</string>
+    <string name="scr_notif_sending">Senden dir Benachrichtigungen</string>
     <string name="scr_notif_none">Noch keine. Wenn eine Website in einer deiner Apps anfragt, Benachrichtigungen zu senden, erscheint sie hier.</string>
     <string name="scr_notif_state_last">Empfang aktiv · letzte Benachrichtigung %1$s</string>
+    <string name="scr_notif_state_message">Empfang aktiv · letzte Nachricht %1$s</string>
+    <string name="scr_notif_state_quiet">Empfang aktiv · Nachricht erhalten (%1$s), aber keine Benachrichtigung angezeigt</string>
     <string name="scr_notif_state_nothing">Empfang aktiv · noch nichts</string>
-    <string name="scr_notif_state_allowed">Erlaubt · derzeit nicht abonniert</string>
     <string name="scr_notif_state_blocked">Blockiert</string>
     <string name="scr_notif_stop">Beenden</string>
     <string name="scr_notif_change">Ändern</string>

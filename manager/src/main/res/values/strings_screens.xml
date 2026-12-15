@@ -53,12 +53,13 @@
     <string name="scr_notif_listen">Listen for notifications</string>
     <string name="scr_notif_battery_warning">Android may stop listening: Wrappli is not allowed to run in the background.</string>
     <string name="scr_notif_allow">Allow</string>
-    <string name="scr_notif_sites">Sites and their notifications</string>
+    <string name="scr_notif_sending">Sending you notifications</string>
     <string name="scr_notif_none">None yet. When a site in one of your apps asks to send notifications, it appears here.</string>
     <!-- %1$s: how long ago, e.g. "5 minutes ago" -->
     <string name="scr_notif_state_last">Receiving · last notification %1$s</string>
+    <string name="scr_notif_state_message">Receiving · last message %1$s</string>
+    <string name="scr_notif_state_quiet">Receiving · a message came %1$s, but no notification was shown</string>
     <string name="scr_notif_state_nothing">Receiving · nothing yet</string>
-    <string name="scr_notif_state_allowed">Allowed · not subscribed now</string>
     <string name="scr_notif_state_blocked">Blocked</string>
     <string name="scr_notif_stop">Stop</string>
     <string name="scr_notif_change">Change</string>

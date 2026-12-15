@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">Kiểm tra bản cập nhật</string>
+    <string name="upd_title">Cập nhật</string>
+    <string name="upd_switch">Kiểm tra phiên bản mới</string>
+    <string name="upd_switch_desc">Mỗi ngày một lần, từ các bản phát hành của Wrappli trên GitHub. Không gửi gì về bạn hay ứng dụng của bạn.</string>
+    <string name="upd_installed">Đã cài: %1$s</string>
+    <string name="upd_latest">Bạn đang dùng phiên bản mới nhất</string>
+    <string name="upd_available">Đã có Wrappli %1$s</string>
+    <string name="upd_check">Kiểm tra ngay</string>
+    <string name="upd_checking">Đang kiểm tra…</string>
+    <string name="upd_failed">Không thể kiểm tra: %1$s</string>
+    <string name="upd_downloading">Đang tải xuống… %1$d%%</string>
+    <string name="upd_bad_file">Tệp đã tải không phải là bản Wrappli mới hơn nên không được cài đặt</string>
+    <string name="upd_channel">Cập nhật ứng dụng</string>
+    <string name="upd_notif_text">Nhấn để xem có gì mới và cập nhật</string>
+    <string name="upd_blocked">Thông báo về phiên bản mới đang tắt trong Android</string>
+    <string name="upd_allow">Cho phép</string>
+</resources>

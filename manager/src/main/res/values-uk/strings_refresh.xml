@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_auto">Автооновлення</string>
+    <string name="refresh_auto_desc">Сторінка сама завантажується знову, поки застосунок відкрито. Зупинити й запустити можна в меню застосунку.</string>
+    <string name="refresh_every">Як часто</string>
+    <string name="refresh_background">І коли застосунок закрито</string>
+    <string name="refresh_background_desc">Допомагає не виходити з облікового запису на деяких сайтах. Android дозволяє це не частіше ніж раз на 15 хвилин.</string>
+    <string name="refresh_note_54">Сторінка може сама оновлюватися кожні кілька секунд або хвилин, навіть коли застосунок закрито (Налаштування, Поведінка).</string>
+</resources>

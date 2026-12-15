@@ -5,19 +5,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Html
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
@@ -34,18 +38,133 @@ internal object Reader {
 
     /** Opens the article of the page in [w] in the reader screen. */
     fun open(activity: Activity, w: WebView, requestCode: Int) {
+        find(activity, w) { a, url ->
+            if (a == null || url == null) Toast.makeText(activity, R.string.reader_failed, Toast.LENGTH_SHORT).show()
+            else show(activity, a, url, requestCode, back = false)
+        }
+    }
+
+    /** The article of the page in [w], or null. */
+    fun find(activity: Activity, w: WebView, then: (JSONObject?, String?) -> Unit) {
         val code = readability ?: asset(activity, "Readability.js").also { readability = it }
+        // links: how much of the text is links (a page that is a list of links is no article).
         val js = "(function(){$code\nvar a = new Readability(document.cloneNode(true)).parse();" +
-            "return a && a.textContent && a.textContent.trim().length > 140 && JSON.stringify({title: a.title, byline: a.byline, siteName: a.siteName, content: a.content, dir: a.dir, lang: a.lang});})()"
+            "if (!(a && a.textContent && a.textContent.trim().length > 140)) return null;" +
+            "var d = new DOMParser().parseFromString(a.content, 'text/html'), n = 0; d.querySelectorAll('a').forEach(function(l){n += l.textContent.trim().length;});" +
+            "return JSON.stringify({title: a.title, byline: a.byline, siteName: a.siteName, content: a.content, dir: a.dir, lang: a.lang, links: n / a.textContent.trim().length});})()"
         val url = w.url
         w.evaluateJavascript(js) { r ->
             val json = runCatching { JSONObject(JSONObject("{\"v\":$r}").getString("v")) }.getOrNull()
-            if (json == null || url == null) { Toast.makeText(activity, R.string.reader_failed, Toast.LENGTH_SHORT).show(); return@evaluateJavascript }
-            ReaderActivity.article = json
-            @Suppress("DEPRECATION")
-            activity.startActivityForResult(Intent(activity, ReaderActivity::class.java).putExtra(ReaderActivity.EXTRA_URL, url), requestCode)
+            if (!activity.isFinishing && !activity.isDestroyed) then(json, url)
         }
     }
+
+    /** @param back Back in the reader goes to the page before, not to this page as the site shows it. */
+    @Suppress("DEPRECATION")
+    fun show(activity: Activity, article: JSONObject, url: String, requestCode: Int, back: Boolean) {
+        ReaderActivity.article = article
+        activity.startActivityForResult(Intent(activity, ReaderActivity::class.java).putExtra(ReaderActivity.EXTRA_URL, url).putExtra(ReaderActivity.EXTRA_BACK, back), requestCode)
+    }
+}
+
+/**
+ * Pages that open in the reader by themselves: all of them ([always]; not one that is
+ * mostly links, as many start pages are), or those reached from a link in the reader ([links]). While such a page
+ * loads, a plain cover in the reader's color hides it, so the site does not flash in between.
+ * Back in the reader then goes to the page before; ✕ shows the page itself.
+ */
+internal class AutoReader(
+    private val activity: Activity,
+    private val box: FrameLayout,
+    private val web: WebView,
+    private val always: () -> Boolean,
+    private val links: () -> Boolean,
+    private val requestCode: Int,
+) {
+    /** The next page to load was reached from the reader. */
+    private var following = false
+    /** Links followed from reader to reader since it was opened by hand. */
+    private var depth = 0
+    private var load = 0
+    private var cover: View? = null
+
+    /** Opened from the menu or by pulling down. */
+    fun openedByHand() { depth = 0; following = false }
+
+    /** A link tapped in the reader; the caller loads it. */
+    fun onLink() {
+        following = links()
+        if (following) { depth++; cover() }
+    }
+
+    /** Back pressed in a reader that opened by itself. */
+    fun onBack() {
+        if (!web.canGoBack()) return
+        if (depth > 0) { depth--; following = true; cover() }
+        web.goBack()
+    }
+
+    /** The same page is loaded again: it stays as the user left it, reader or not. */
+    fun onReload() { again = true }
+    private var again = false
+
+    /** The reader was closed to see the page itself. */
+    fun onClosed() { depth = 0 }
+
+    fun onPageStarted(url: String?) {
+        val n = ++load
+        val uri = url?.let(Uri::parse) ?: return
+        if (again) { again = false; return }
+        val wanted = following || always()
+        if (!wanted || uri.scheme?.startsWith("http") != true) { uncover(); return }
+        look(n, 0)
+    }
+
+    /** Reads the page as soon as its text is there, before all its pictures and ads. */
+    private fun look(n: Int, tries: Int) {
+        box.postDelayed({
+            if (n != load || activity.isFinishing || activity.isDestroyed) return@postDelayed
+            web.evaluateJavascript("document.readyState") { state ->
+                if (n != load) return@evaluateJavascript
+                if (state?.contains("loading") != false) { if (tries < 40) look(n, tries + 1) else give(n); return@evaluateJavascript }
+                Reader.find(activity, web) { a, url ->
+                    if (n != load) return@find
+                    if (a != null && url != null && (following || a.optDouble("links", 0.0) < 0.5)) {
+                        load++
+                        val back = web.canGoBack() && (depth > 0 || always())
+                        following = false
+                        Reader.show(activity, a, url, requestCode, back)
+                        box.postDelayed(::uncover, 600)
+                    } else if (state.contains("complete") || tries >= 40) give(n)
+                    else look(n, tries + 1)
+                }
+            }
+        }, 350)
+    }
+
+    /** No article there: the page as it is. */
+    private fun give(n: Int) {
+        if (n != load) return
+        following = false; depth = 0
+        uncover()
+    }
+
+    private fun cover() {
+        if (cover != null) return
+        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val v = FrameLayout(activity).apply {
+            setBackgroundColor(ReaderActivity.background(night))
+            isClickable = true
+            val size = (40 * resources.displayMetrics.density).toInt()
+            addView(ProgressBar(activity), FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        }
+        box.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        cover = v
+        // Whatever happens to the load, the page is not hidden for long.
+        v.postDelayed({ if (cover === v) uncover() }, 15_000)
+    }
+
+    private fun uncover() { cover?.let(box::removeView); cover = null }
 }
 
 /** The reader screen: a bar (close, smaller and larger text) over the article, without scripts. */
@@ -53,7 +172,7 @@ class ReaderActivity : Activity() {
     private lateinit var web: WebView
     private val prefs by lazy { getSharedPreferences("wrappli", MODE_PRIVATE) }
 
-    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Appearance.wrap(AppLanguage.wrap(base)))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,13 +183,15 @@ class ReaderActivity : Activity() {
         val config = ShellConfig.load(this)
         Appearance.applyTheme(this, config)
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val bg = if (night) 0xff1c1b1f.toInt() else 0xfffbf9f5.toInt()
+        val bg = background(night)
         val fg = if (night) 0xffe6e1e5.toInt() else 0xff1c1b1f.toInt()
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
 
         web = WebView(this).apply {
-            settings.javaScriptEnabled = false
+            // On a TV the remote asks the page where its links are (TvRemote); the article itself
+            // still runs no script: its page forbids them ([page]).
+            settings.javaScriptEnabled = TvRemote.isTv(this@ReaderActivity)
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.safeBrowsingEnabled = false
@@ -93,6 +214,7 @@ class ReaderActivity : Activity() {
             contentDescription = getString(label)
             background = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless)).let { t -> try { t.getDrawable(0) } finally { t.recycle() } }
             setOnClickListener { onClick() }
+            TvRemote.markFocus(this, fg)
         }
         val bar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -123,7 +245,24 @@ class ReaderActivity : Activity() {
             }
         }
         setContentView(root)
+        if (TvRemote.isTv(this)) {
+            tv = TvRemote(this, { web }, openMenu = { bar.getChildAt(bar.childCount - 1).requestFocus() }, passKeys = { false }, covered = { false }, reading = true)
+        }
+        if (intent.getBooleanExtra(EXTRA_BACK, false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { toPageBefore() }
+        }
         web.loadDataWithBaseURL(url, page(a, night), "text/html", "utf-8", null)
+    }
+
+    private var tv: TvRemote? = null
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean = tv?.onKey(event) == true || super.dispatchKeyEvent(event)
+
+    private fun toPageBefore() { setResult(RESULT_BACK); finish() }
+
+    @Deprecated("Used only below Android 13")
+    override fun onBackPressed() {
+        if (intent.getBooleanExtra(EXTRA_BACK, false)) toPageBefore() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     private fun size(delta: Int) {
@@ -140,6 +279,7 @@ class ReaderActivity : Activity() {
         val meta = listOfNotNull(a.optString("siteName").takeIf { it.isNotBlank() && it != "null" }, a.optString("byline").takeIf { it.isNotBlank() && it != "null" })
             .joinToString(" · ") { esc(it) }
         return """<!doctype html><html dir="$dir" lang="$lang"><head><meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <style>
               body { margin: 0; padding: 8px 20px 48px; font: 18px/1.65 sans-serif; color: $text; background: transparent; overflow-wrap: break-word; }
@@ -165,6 +305,11 @@ class ReaderActivity : Activity() {
 
     companion object {
         const val EXTRA_URL = "net.wzmn.wrappli.extra.READER_URL"
+        /** Back goes to the page before ([AutoReader]). */
+        const val EXTRA_BACK = "net.wzmn.wrappli.extra.READER_BACK"
+        const val RESULT_BACK = RESULT_FIRST_USER
+
+        fun background(night: Boolean) = if (night) 0xff1c1b1f.toInt() else 0xfffbf9f5.toInt()
         private const val KEY_SIZE = "readerTextZoom"
         /** The article, from the page (in memory: it can be larger than an intent may carry). */
         internal var article: JSONObject? = null

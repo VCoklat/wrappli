@@ -92,6 +92,14 @@ object SiteFetcher {
         }
     }
 
+    /** The picture at [url] as an app's icon, or null when it cannot be had. */
+    suspend fun icon(context: Context, url: String): ByteArray? {
+        val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
+        return if (android.net.Uri.parse(url).path.orEmpty().endsWith(".svg", ignoreCase = true)) {
+            WebIconRasterizer.rasterize(context, url)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
+        } else withContext(Dispatchers.IO) { runCatching { get(context, url, ua, MAX_ICON)?.second?.let(Icons::normalize) }.getOrNull() }
+    }
+
     private suspend fun withIcon(context: Context, r: Read, source: Source): FetchedSite {
         val meta = r.meta
         val away = r.away || r.blocked

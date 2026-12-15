@@ -8,7 +8,6 @@
     <string name="lock_after_now">Ngay lập tức</string>
     <string name="lock_after_1m">Sau 1 phút</string>
     <string name="lock_after_5m">Sau 5 phút</string>
-    <string name="lock_summary">Đã khóa</string>
     <string name="lock_note_43">Khóa ứng dụng (Cài đặt → Quyền riêng tư): ứng dụng có thể yêu cầu vân tay, khuôn mặt hoặc khóa màn hình trước khi mở, và ẩn bản xem trước trong ứng dụng gần đây.</string>
     <string name="lock_confirm_title">Xác nhận đó là bạn</string>
     <string name="lock_confirm_desc">Để tắt khóa của ứng dụng này, hoặc để nó khóa ít thường xuyên hơn.</string>

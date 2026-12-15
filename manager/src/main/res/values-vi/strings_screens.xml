@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Lắng nghe thông báo</string>
     <string name="scr_notif_battery_warning">Android có thể dừng việc lắng nghe: Wrappli không được phép chạy trong nền.</string>
     <string name="scr_notif_allow">Cho phép</string>
-    <string name="scr_notif_sites">Các trang web và thông báo của chúng</string>
+    <string name="scr_notif_sending">Gửi thông báo cho bạn</string>
     <string name="scr_notif_none">Chưa có. Khi một trang web trong một ứng dụng của bạn xin phép gửi thông báo, nó sẽ hiện ở đây.</string>
     <string name="scr_notif_state_last">Đang nhận · thông báo gần nhất %1$s</string>
+    <string name="scr_notif_state_message">Đang nhận · tin nhắn gần nhất %1$s</string>
+    <string name="scr_notif_state_quiet">Đang nhận · có tin nhắn %1$s nhưng không hiện thông báo nào</string>
     <string name="scr_notif_state_nothing">Đang nhận · chưa có gì</string>
-    <string name="scr_notif_state_allowed">Được phép · hiện chưa đăng ký</string>
     <string name="scr_notif_state_blocked">Đã chặn</string>
     <string name="scr_notif_stop">Dừng</string>
     <string name="scr_notif_change">Thay đổi</string>

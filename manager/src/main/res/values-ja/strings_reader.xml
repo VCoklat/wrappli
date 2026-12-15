@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">常にリーダービュー</string>
+    <string name="reader_always_desc">記事のあるページはすべてリーダービューで開きます</string>
+    <string name="reader_links">リーダービューを続ける</string>
+    <string name="reader_links_desc">リーダービューでタップしたリンクは、次のページもリーダービューで開きます</string>
+    <string name="reader_note_53">ページを常にリーダービューで開けるようになり、その中のリンクもリーダービューのまま開きます（設定、動作）。</string>
+    <string name="reader_view">リーダービュー</string>
+    <string name="tv_links">リンク間を移動</string>
+    <string name="tv_links_on">リモコンの矢印でリンク間を移動します</string>
+    <string name="tv_links_off">リモコンの矢印でポインターを動かします</string>
+</resources>

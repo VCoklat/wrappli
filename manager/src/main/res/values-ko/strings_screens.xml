@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">알림 수신 대기</string>
     <string name="scr_notif_battery_warning">Android가 수신 대기를 중지할 수 있습니다. Wrappli가 백그라운드에서 실행되도록 허용되지 않았습니다.</string>
     <string name="scr_notif_allow">허용</string>
-    <string name="scr_notif_sites">사이트와 알림</string>
+    <string name="scr_notif_sending">알림을 보내는 사이트</string>
     <string name="scr_notif_none">아직 없습니다. 앱의 사이트가 알림 전송을 요청하면 여기에 표시됩니다.</string>
     <string name="scr_notif_state_last">수신 중 · 마지막 알림: %1$s</string>
+    <string name="scr_notif_state_message">수신 중 · 마지막 메시지: %1$s</string>
+    <string name="scr_notif_state_quiet">수신 중 · 메시지가 왔지만(%1$s) 알림은 표시되지 않음</string>
     <string name="scr_notif_state_nothing">수신 중 · 아직 없음</string>
-    <string name="scr_notif_state_allowed">허용됨 · 현재 구독 안 됨</string>
     <string name="scr_notif_state_blocked">차단됨</string>
     <string name="scr_notif_stop">중지</string>
     <string name="scr_notif_change">변경</string>

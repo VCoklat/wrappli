@@ -15,7 +15,8 @@ android {
         // Placeholder package. The on-device engine rewrites every manifest value that starts
         // with it, so it must not be a prefix of the namespace above.
         applicationId = "net.wzmn.wrappli.template"
-        minSdk = 29
+        // 29 (Android 10). -Pwrappli.minSdk=28 only for a local test build on an Android 9 TV; never released.
+        minSdk = (findProperty("wrappli.minSdk") as String?)?.toInt() ?: 29
         targetSdk = 36
         versionCode = 1
         versionName = "1"
@@ -35,6 +36,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // The Android 9 test build has Android 10-only calls left (local/tv-minsdk28-lint.txt).
+    if (findProperty("wrappli.minSdk") != null) lint { checkReleaseBuilds = false; abortOnError = false }
 
     dependenciesInfo {
         includeInApk = false

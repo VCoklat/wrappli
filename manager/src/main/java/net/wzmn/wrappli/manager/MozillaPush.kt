@@ -34,7 +34,27 @@ object MozillaPush {
     class Registration(
         val token: String, val app: String, val channelId: String, val endpoint: String?, val serverKey: String?,
         val site: String, val since: Long, val lastMessage: Long, val scope: String? = null,
+        /** What became of the last message, as the app told ([result]): [SHOWN], [QUIET], or "" (not told). */
+        val result: String = "", val detail: String = "",
     )
+
+    const val SHOWN = "shown"
+    const val QUIET = "quiet"
+
+    /** From an app: whether its last message became a notification, and if not, why ([detail], for the log). */
+    fun result(ctx: Context, app: String, token: String, shown: Boolean, detail: String) {
+        val r = registrations(ctx).firstOrNull { it.token == token && it.app == app } ?: return
+        Log.i(TAG, "push listener: $app ${if (shown) "showed a notification" else "showed nothing: $detail"}")
+        save(ctx, Registration(r.token, r.app, r.channelId, r.endpoint, r.serverKey, r.site, r.since, r.lastMessage, r.scope, if (shown) SHOWN else QUIET, detail.take(300)))
+    }
+
+    /** "Receiving · last notification 2 hours ago": only what is known; a message is not yet a notification. */
+    fun stateText(ctx: Context, lastMessage: Long, result: String, ago: String): String = when {
+        lastMessage <= 0 -> ctx.getString(R.string.scr_notif_state_nothing)
+        result == SHOWN -> ctx.getString(R.string.scr_notif_state_last, ago)
+        result == QUIET -> ctx.getString(R.string.scr_notif_state_quiet, ago)
+        else -> ctx.getString(R.string.scr_notif_state_message, ago)
+    }
 
     enum class Connection { OFF, CONNECTING, CONNECTED, WAITING }
 
@@ -73,7 +93,7 @@ object MozillaPush {
         Registration(
             k.removePrefix("reg:"), m["app"] as String, m["channel"] as String, m["endpoint"] as? String, m["key"] as? String,
             m["site"] as? String ?: "", (m["since"] as? Number)?.toLong() ?: 0L, (m["last"] as? Number)?.toLong() ?: 0L,
-            m["scope"] as? String,
+            m["scope"] as? String, m["result"] as? String ?: "", m["detail"] as? String ?: "",
         )
     }
 
@@ -82,7 +102,7 @@ object MozillaPush {
             "reg:${r.token}",
             Json.write(mapOf(
                 "app" to r.app, "channel" to r.channelId, "endpoint" to r.endpoint, "key" to r.serverKey,
-                "site" to r.site, "since" to r.since, "last" to r.lastMessage, "scope" to r.scope,
+                "site" to r.site, "since" to r.since, "last" to r.lastMessage, "scope" to r.scope, "result" to r.result, "detail" to r.detail,
             )),
         ).apply()
         changed()
@@ -146,7 +166,8 @@ object MozillaPush {
         prefs(ctx).edit().remove("reg:${r.token}").apply()
         socket?.let { ws -> io.execute { runCatching { ws.send(Json.write(mapOf("messageType" to "unregister", "channelID" to r.channelId, "code" to 200))) } } }
         changed()
-        if (registrations(ctx).isEmpty()) PushListenerService.stop(ctx)
+        // Started again while others are left: its notification says for how many apps it listens.
+        if (registrations(ctx).isEmpty()) PushListenerService.stop(ctx) else PushListenerService.start(ctx)
     }
 
     private fun sendRegister(ws: TinyWebSocket, r: Registration) {
@@ -216,7 +237,7 @@ object MozillaPush {
                     // The server forgot us: every address is gone. New ones are asked for below; each
                     // app then tells its site ("pushsubscriptionchange").
                     Log.w(TAG, "push listener: new user agent id, registering again")
-                    registrations(ctx).forEach { save(ctx, Registration(it.token, it.app, UUID.randomUUID().toString(), null, it.serverKey, it.site, it.since, it.lastMessage, it.scope)) }
+                    registrations(ctx).forEach { save(ctx, Registration(it.token, it.app, UUID.randomUUID().toString(), null, it.serverKey, it.site, it.since, it.lastMessage, it.scope, it.result, it.detail)) }
                 }
                 prefs(ctx).edit().putString("uaid", newUaid).apply()
                 Log.i(TAG, "push listener: connected")
@@ -264,7 +285,7 @@ object MozillaPush {
                     changed()
                     return
                 }
-                val done = Registration(r.token, r.app, r.channelId, endpoint, r.serverKey, r.site, r.since, r.lastMessage, r.scope)
+                val done = Registration(r.token, r.app, r.channelId, endpoint, r.serverKey, r.site, r.since, r.lastMessage, r.scope, r.result, r.detail)
                 save(ctx, done)
                 sendEndpoint(ctx, done)
             }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Selalu tampilan pembaca</string>
+    <string name="reader_always_desc">Setiap halaman yang berisi artikel dibuka di tampilan pembaca</string>
+    <string name="reader_links">Tetap di tampilan pembaca</string>
+    <string name="reader_links_desc">Tautan yang diketuk di tampilan pembaca juga membuka halaman berikutnya di tampilan pembaca</string>
+    <string name="reader_note_53">Halaman bisa selalu dibuka di tampilan pembaca, dan tautannya tetap di sana (Setelan, Perilaku).</string>
+    <string name="reader_view">Tampilan pembaca</string>
+    <string name="tv_links">Lompat antartautan</string>
+    <string name="tv_links_on">Panah remote berpindah dari tautan ke tautan</string>
+    <string name="tv_links_off">Panah remote menggerakkan penunjuk</string>
+</resources>

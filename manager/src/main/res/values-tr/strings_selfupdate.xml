@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">Güncellemeleri denetle</string>
+    <string name="upd_title">Güncellemeler</string>
+    <string name="upd_switch">Yeni sürümleri denetle</string>
+    <string name="upd_switch_desc">Günde bir kez, GitHub\'daki Wrappli sürümlerinden. Siz veya uygulamalarınız hakkında hiçbir şey gönderilmez.</string>
+    <string name="upd_installed">Yüklü: %1$s</string>
+    <string name="upd_latest">En son sürümü kullanıyorsunuz</string>
+    <string name="upd_available">Wrappli %1$s çıktı</string>
+    <string name="upd_check">Şimdi denetle</string>
+    <string name="upd_checking">Denetleniyor…</string>
+    <string name="upd_failed">Denetlenemedi: %1$s</string>
+    <string name="upd_downloading">İndiriliyor… %%%1$d</string>
+    <string name="upd_bad_file">İndirilen dosya daha yeni bir Wrappli olmadığı için yüklenmedi</string>
+    <string name="upd_channel">Uygulama güncellemesi</string>
+    <string name="upd_notif_text">Yenilikleri görmek ve güncellemek için dokunun</string>
+    <string name="upd_blocked">Yeni sürüm bildirimleri Android\'de kapalı</string>
+    <string name="upd_allow">İzin ver</string>
+</resources>

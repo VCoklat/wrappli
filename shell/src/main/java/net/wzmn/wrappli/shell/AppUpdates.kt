@@ -53,7 +53,9 @@ class AppUpdates(
             // Settings changed in Wrappli that need no new APK (an app updated before this has none).
             b?.getString("config")?.let { ShellConfig.storeLive(activity, it) }
             OtherApps.store(activity, b)
-            if (ShellConfig.liveText(activity) != config.live) { main.post { if (!activity.isFinishing && !activity.isDestroyed) onConfigChanged() }; return@thread }
+            // Changed settings first; then the update dot too (it was left out after every Wrappli
+            // update, which sends a new setting: the dot showed only on the next visit).
+            val configChanged = ShellConfig.liveText(activity) != config.live
             val info = b?.getString("kind")?.let { kind ->
                 Info(
                     kind, b.getString("newLabel"), b.getBoolean("newIcon"), b.getString("id").orEmpty(),
@@ -63,7 +65,10 @@ class AppUpdates(
                     if (b.containsKey("colorAfter")) b.getInt("colorAfter") else null,
                 )
             }
-            main.post { onStatus(info) }
+            main.post {
+                if (configChanged && !activity.isFinishing && !activity.isDestroyed) onConfigChanged()
+                onStatus(info)
+            }
         }
     }
 

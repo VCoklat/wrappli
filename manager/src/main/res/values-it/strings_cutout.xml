@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Spazio per la fotocamera</string>
+    <string name="main_camera_space_desc">Lo schermo intero si ferma prima della fotocamera, così la pagina non resta nascosta dietro. Colore della striscia:</string>
+    <string name="main_camera_space_off">Disattivato</string>
+    <string name="main_camera_space_page">Colore della pagina</string>
+    <string name="main_camera_space_app">Colore dell’app</string>
+    <string name="main_camera_space_black">Nero</string>
+    <string name="cut_note_52">A schermo intero, la pagina può fermarsi prima della fotocamera, con una striscia del colore della pagina (Impostazioni, Aspetto).</string>
+    <string name="main_camera_space_height">Altezza</string>
+    <string name="main_camera_space_short">Appena sotto la fotocamera</string>
+    <string name="main_camera_space_tall">Come la barra di stato</string>
+</resources>

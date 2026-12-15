@@ -8,7 +8,6 @@
     <string name="lock_after_now">Subito</string>
     <string name="lock_after_1m">Dopo 1 minuto</string>
     <string name="lock_after_5m">Dopo 5 minuti</string>
-    <string name="lock_summary">Bloccata</string>
     <string name="lock_note_43">Blocco app (Impostazioni → Privacy): un\'app può chiedere impronta, volto o blocco schermo prima di aprirsi, e nascondere la sua anteprima nelle app recenti.</string>
     <string name="lock_confirm_title">Conferma la tua identità</string>
     <string name="lock_confirm_desc">Per disattivare il blocco di questa app o farla bloccare meno spesso.</string>

@@ -76,6 +76,10 @@
     <string name="cancel">रद्द करें</string>
     <string name="update_failed">Wrappli तक नहीं पहुँच सके। इस ऐप को अपडेट करने के लिए Wrappli खोलें।</string>
     <string name="manage">Wrappli में प्रबंधित करें</string>
+    <string name="auto_refresh">अपने-आप रीफ़्रेश</string>
+    <string name="back_again_to_leave">ऐप से बाहर जाने के लिए फिर से वापस दबाएँ</string>
+    <string name="tv_links">लिंक के बीच जाएँ</string>
+    <string name="tv_hold_back">मेन्यू के लिए बैक बटन दबाए रखें</string>
     <string name="header_bar">हेडर बार</string>
     <string name="full_screen">फ़ुल स्क्रीन</string>
     <string name="open_in_new_window">नई विंडो में खोलें</string>

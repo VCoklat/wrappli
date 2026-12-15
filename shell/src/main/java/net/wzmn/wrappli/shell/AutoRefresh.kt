@@ -1,0 +1,118 @@
+package net.wzmn.wrappli.shell
+
+import android.app.Activity
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.webkit.CookieManager
+import android.webkit.WebView
+
+/**
+ * Loads the page again by itself every so often, while the app is on the screen: for pages that do
+ * not update themselves (a dashboard, a queue number). Set in Wrappli; started and stopped from the
+ * app's menu. It waits while the page is in use: touched or scrolled in the last seconds, text being
+ * typed, something playing, or [busy] (a window, search or full screen over the page).
+ */
+class AutoRefresh(
+    private val activity: Activity,
+    private val web: WebView,
+    private val config: () -> ShellConfig,
+    private val busy: () -> Boolean,
+    private val beforeReload: () -> Unit,
+) {
+    private val main = Handler(Looper.getMainLooper())
+    private var loaded = SystemClock.elapsedRealtime()
+    private var used = 0L
+    private var resumed = false
+
+    val isOn get() = isOn(activity, config())
+
+    fun setOn(on: Boolean) {
+        prefs(activity).edit().putBoolean(KEY, on).apply()
+        loaded = SystemClock.elapsedRealtime()
+        schedule(activity, config())
+        next()
+    }
+
+    fun onResume() { resumed = true; visible = true; next() }
+
+    fun onPause() { resumed = false; visible = false; main.removeCallbacks(tick) }
+
+    /** The page was touched, or a key pressed. */
+    fun onUsed() { used = SystemClock.elapsedRealtime() }
+
+    fun onPageStarted() { loaded = SystemClock.elapsedRealtime(); next() }
+
+    private fun next() {
+        main.removeCallbacks(tick)
+        if (!resumed || !isOn) return
+        val due = maxOf(loaded + config().autoRefreshEvery * 1000L, used + QUIET_MS)
+        main.postDelayed(tick, (due - SystemClock.elapsedRealtime()).coerceAtLeast(500))
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!resumed || !isOn) return
+            if (SystemClock.elapsedRealtime() < used + QUIET_MS) { next(); return }
+            if (busy()) { main.postDelayed(this, RETRY_MS); return }
+            web.evaluateJavascript(IN_USE) { r ->
+                if (!resumed || !isOn) return@evaluateJavascript
+                if (r == "true") main.postDelayed(this, RETRY_MS)
+                else { loaded = SystemClock.elapsedRealtime(); beforeReload(); web.reload(); next() }
+            }
+        }
+    }
+
+    companion object {
+        private const val KEY = "autoRefreshOn"
+        private const val QUIET_MS = 10_000L
+        private const val RETRY_MS = 5_000L
+        private const val JOB = 7301
+
+        /** The app is on the screen: no need for a refresh in the background. */
+        @Volatile internal var visible = false
+
+        private fun prefs(c: Context) = c.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+
+        fun isOn(c: Context, config: ShellConfig) = config.autoRefresh && prefs(c).getBoolean(KEY, true)
+
+        /** Asks Android for the refresh in the background, or takes it back. Android allows 15 minutes at the least. */
+        fun schedule(c: Context, config: ShellConfig) {
+            val jobs = c.getSystemService(JobScheduler::class.java) ?: return
+            if (!isOn(c, config) || !config.autoRefreshBackground) { jobs.cancel(JOB); return }
+            val every = maxOf(config.autoRefreshEvery * 1000L, JobInfo.getMinPeriodMillis())
+            // Asked again with the same time, Android would start counting from zero.
+            if (jobs.getPendingJob(JOB)?.intervalMillis == every) return
+            jobs.schedule(JobInfo.Builder(JOB, ComponentName(c, RefreshJob::class.java))
+                .setPeriodic(every).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())
+        }
+
+        /** Text is being written, or sound or video plays. */
+        private const val IN_USE = "(function(){var a=document.activeElement;" +
+            "if(a&&(a.isContentEditable||/^(TEXTAREA|INPUT)$/.test(a.tagName)&&!/^(button|submit|checkbox|radio|image|reset)$/.test(a.type)&&a.value))return true;" +
+            "return [].some.call(document.querySelectorAll('video,audio'),function(m){return !m.paused&&!m.ended&&!m.muted;});})()"
+    }
+}
+
+/**
+ * The start page loaded out of sight with the app's cookies ([BackgroundRead]), so sites that sign
+ * out after a while without use see the app in use.
+ */
+class RefreshJob : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        if (AutoRefresh.visible || !AutoRefresh.isOn(this, ShellConfig.load(this))) return false
+        BackgroundRead(applicationContext) {
+            CookieManager.getInstance().flush()
+            jobFinished(params, false)
+        }.start()
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters) = false
+}

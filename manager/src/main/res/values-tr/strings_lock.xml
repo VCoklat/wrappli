@@ -8,7 +8,6 @@
     <string name="lock_after_now">Hemen</string>
     <string name="lock_after_1m">1 dakika sonra</string>
     <string name="lock_after_5m">5 dakika sonra</string>
-    <string name="lock_summary">Kilitli</string>
     <string name="lock_note_43">Uygulama kilidi (Ayarlar → Gizlilik): bir uygulama açılmadan önce parmak izi, yüz veya ekran kilidi isteyebilir ve son uygulamalardaki önizlemesini gizleyebilir.</string>
     <string name="lock_confirm_title">Siz olduğunuzu doğrulayın</string>
     <string name="lock_confirm_desc">Bu uygulamanın kilidini kapatmak ya da daha seyrek kilitlenmesini sağlamak için.</string>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Immer Leseansicht</string>
+    <string name="reader_always_desc">Jede Seite mit einem Artikel öffnet sich in der Leseansicht</string>
+    <string name="reader_links">In der Leseansicht bleiben</string>
+    <string name="reader_links_desc">Ein in der Leseansicht angetippter Link öffnet auch die nächste Seite in der Leseansicht</string>
+    <string name="reader_note_53">Seiten können sich immer in der Leseansicht öffnen, und Links darin bleiben in ihr (Einstellungen, Verhalten).</string>
+    <string name="reader_view">Leseansicht</string>
+    <string name="tv_links">Von Link zu Link springen</string>
+    <string name="tv_links_on">Die Pfeiltasten der Fernbedienung springen von Link zu Link</string>
+    <string name="tv_links_off">Die Pfeiltasten der Fernbedienung bewegen einen Zeiger</string>
+</resources>

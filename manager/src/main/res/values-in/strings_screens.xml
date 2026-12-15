@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Pantau notifikasi</string>
     <string name="scr_notif_battery_warning">Android dapat menghentikan pemantauan: Wrappli tidak diizinkan berjalan di latar belakang.</string>
     <string name="scr_notif_allow">Izinkan</string>
-    <string name="scr_notif_sites">Situs dan notifikasinya</string>
+    <string name="scr_notif_sending">Mengirim notifikasi kepada Anda</string>
     <string name="scr_notif_none">Belum ada. Saat situs di salah satu aplikasi Anda meminta izin mengirim notifikasi, situs itu muncul di sini.</string>
     <string name="scr_notif_state_last">Menerima · notifikasi terakhir %1$s</string>
+    <string name="scr_notif_state_message">Menerima · pesan terakhir %1$s</string>
+    <string name="scr_notif_state_quiet">Menerima · pesan masuk %1$s, tetapi tidak ada notifikasi yang ditampilkan</string>
     <string name="scr_notif_state_nothing">Menerima · belum ada</string>
-    <string name="scr_notif_state_allowed">Diizinkan · belum berlangganan</string>
     <string name="scr_notif_state_blocked">Diblokir</string>
     <string name="scr_notif_stop">Hentikan</string>
     <string name="scr_notif_change">Ubah</string>

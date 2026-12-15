@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Always reader view</string>
+    <string name="reader_always_desc">Every page that has an article opens in reader view</string>
+    <string name="reader_links">Stay in reader view</string>
+    <string name="reader_links_desc">A link tapped in reader view opens the next page in reader view too</string>
+    <string name="reader_note_53">Reader view can be the way pages always open, and links in it stay in it (Settings, Behavior).</string>
+    <string name="reader_view">Reader view</string>
+    <string name="tv_links">Jump between links</string>
+    <string name="tv_links_on">The remote\'s arrows go from link to link</string>
+    <string name="tv_links_off">The remote\'s arrows move a pointer</string>
+</resources>

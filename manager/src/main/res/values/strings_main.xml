@@ -127,24 +127,11 @@
     <string name="main_perm_location">Location</string>
     <string name="main_perm_drm">Protected content (DRM)</string>
     <string name="main_summary_details">Name, address and icon</string>
-    <string name="main_summary_off">off</string>
-    <string name="main_summary_darkens">darkens sites</string>
-    <string name="main_summary_bg_play">Plays in the background</string>
-    <string name="main_summary_bg_stop">Stops in the background</string>
-    <string name="main_summary_pip">floating video</string>
-    <string name="main_summary_no_pip">no floating video</string>
-    <string name="main_summary_privacy_default">Sites ask before using the camera, location…</string>
-    <string name="main_summary_blocks_ads">blocks ads</string>
-    <string name="main_summary_safe_browsing">Safe Browsing</string>
-    <string name="main_summary_allows_http">allows http</string>
     <string name="main_summary_notif_off">Off: sites cannot ask</string>
     <string name="main_summary_notif_on">Sites may ask to send notifications</string>
     <string name="main_summary_advanced">Desktop site, browser identity</string>
     <!-- %1$s is what a pull-down does, in lower case, or "off" -->
-    <string name="main_summary_pulling">Pulling down: %1$s</string>
-    <string name="main_summary_theme">Theme: %1$s</string>
     <!-- %1$s is a list of permission names, for example camera, location -->
-    <string name="main_summary_blocked">Blocked: %1$s</string>
     <string name="main_pull_gesture">Pull-down gesture</string>
     <!-- %1$s is what pulling down does, in lower case, for example "refreshes the page" -->
     <string name="main_pull_on">On: pulling the page down from its top %1$s</string>
@@ -194,8 +181,6 @@
     <string name="main_stop_trusting">Stop trusting</string>
     <string name="main_no_site_notif">No site in this app has asked to send notifications.</string>
     <!-- %1$s is a relative time, for example "2 hours ago" -->
-    <string name="main_sends_notif_last">Sends notifications · last %1$s</string>
-    <string name="main_sends_notif_none">Sends notifications · none yet</string>
     <string name="main_allowed_subscribes">Allowed · subscribes the next time the app opens</string>
     <string name="main_not_allowed">Not allowed</string>
     <string name="main_sends_notif">Sends notifications</string>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">Buscar actualizaciones</string>
+    <string name="upd_title">Actualizaciones</string>
+    <string name="upd_switch">Buscar versiones nuevas</string>
+    <string name="upd_switch_desc">Una vez al día, en las versiones de Wrappli en GitHub. No se envía nada sobre ti ni sobre tus apps.</string>
+    <string name="upd_installed">Instalada: %1$s</string>
+    <string name="upd_latest">Tienes la última versión</string>
+    <string name="upd_available">Wrappli %1$s está disponible</string>
+    <string name="upd_check">Comprobar ahora</string>
+    <string name="upd_checking">Comprobando…</string>
+    <string name="upd_failed">No se pudo comprobar: %1$s</string>
+    <string name="upd_downloading">Descargando… %1$d%%</string>
+    <string name="upd_bad_file">El archivo descargado no es un Wrappli más nuevo, así que no se instaló</string>
+    <string name="upd_channel">Actualización de la app</string>
+    <string name="upd_notif_text">Toca para ver las novedades y actualizar</string>
+    <string name="upd_blocked">Las notificaciones de versiones nuevas están desactivadas en Android</string>
+    <string name="upd_allow">Permitir</string>
+</resources>

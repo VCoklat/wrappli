@@ -76,6 +76,10 @@
     <string name="cancel">Скасувати</string>
     <string name="update_failed">Не вдалося зв’язатися з Wrappli. Відкрийте Wrappli, щоб оновити цей застосунок.</string>
     <string name="manage">Керувати у Wrappli</string>
+    <string name="auto_refresh">Автооновлення</string>
+    <string name="back_again_to_leave">Натисніть «Назад» ще раз, щоб вийти із застосунку</string>
+    <string name="tv_links">Перехід між посиланнями</string>
+    <string name="tv_hold_back">Утримуйте «Назад», щоб відкрити меню</string>
     <string name="header_bar">Панель заголовка</string>
     <string name="full_screen">Повний екран</string>
     <string name="open_in_new_window">Відкрити в новому вікні</string>

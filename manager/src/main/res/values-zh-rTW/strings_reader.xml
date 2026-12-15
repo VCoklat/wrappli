@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">一律使用閱讀模式</string>
+    <string name="reader_always_desc">所有含有文章的網頁都以閱讀模式開啟</string>
+    <string name="reader_links">保持在閱讀模式</string>
+    <string name="reader_links_desc">在閱讀模式中點按的連結，也會以閱讀模式開啟下一頁</string>
+    <string name="reader_note_53">網頁可以一律以閱讀模式開啟，其中的連結也會保持閱讀模式（設定、行為）。</string>
+    <string name="reader_view">閱讀模式</string>
+    <string name="tv_links">在連結間跳轉</string>
+    <string name="tv_links_on">遙控器方向鍵在連結間跳轉</string>
+    <string name="tv_links_off">遙控器方向鍵移動指標</string>
+</resources>

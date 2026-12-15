@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">为摄像头留出空间</string>
+    <string name="main_camera_space_desc">全屏在摄像头前停止，页面不会被遮住。色条颜色：</string>
+    <string name="main_camera_space_off">关闭</string>
+    <string name="main_camera_space_page">页面颜色</string>
+    <string name="main_camera_space_app">应用颜色</string>
+    <string name="main_camera_space_black">黑色</string>
+    <string name="cut_note_52">全屏时，页面可以在摄像头前停止，并显示与页面同色的色条（设置 &gt; 外观）。</string>
+    <string name="main_camera_space_height">高度</string>
+    <string name="main_camera_space_short">到摄像头正下方</string>
+    <string name="main_camera_space_tall">与状态栏同高</string>
+</resources>

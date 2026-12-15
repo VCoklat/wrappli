@@ -9,7 +9,6 @@
     <string name="lock_after_1m">After 1 minute</string>
     <string name="lock_after_5m">After 5 minutes</string>
     <!-- Shown in the list of an app's privacy settings, among others joined with " · " -->
-    <string name="lock_summary">Locked</string>
     <string name="lock_note_43">App lock (Settings → Privacy): an app can ask for your fingerprint, face or screen lock before it opens, and hide its preview in recent apps.</string>
     <string name="lock_confirm_title">Confirm it\'s you</string>
     <string name="lock_confirm_desc">To turn off this app\'s lock, or make it lock less often.</string>

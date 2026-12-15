@@ -76,6 +76,10 @@
     <string name="cancel">取消</string>
     <string name="update_failed">無法連線 Wrappli。請開啟 Wrappli 來更新此應用程式。</string>
     <string name="manage">在 Wrappli 中管理</string>
+    <string name="auto_refresh">自動重新整理</string>
+    <string name="back_again_to_leave">再按一次返回鍵即可離開應用程式</string>
+    <string name="tv_links">在連結間跳轉</string>
+    <string name="tv_hold_back">長按返回鍵開啟選單</string>
     <string name="header_bar">標題列</string>
     <string name="full_screen">全螢幕</string>
     <string name="open_in_new_window">在新視窗中開啟</string>

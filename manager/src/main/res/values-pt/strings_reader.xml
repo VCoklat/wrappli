@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Sempre no modo leitura</string>
+    <string name="reader_always_desc">Cada página com um artigo abre no modo leitura</string>
+    <string name="reader_links">Continuar no modo leitura</string>
+    <string name="reader_links_desc">Um link tocado no modo leitura abre também a página seguinte no modo leitura</string>
+    <string name="reader_note_53">As páginas podem abrir sempre no modo leitura, e os links dele continuam nele (Configurações, Comportamento).</string>
+    <string name="reader_view">Modo leitura</string>
+    <string name="tv_links">Saltar entre links</string>
+    <string name="tv_links_on">As setas do controle vão de link em link</string>
+    <string name="tv_links_off">As setas do controle movem um ponteiro</string>
+</resources>

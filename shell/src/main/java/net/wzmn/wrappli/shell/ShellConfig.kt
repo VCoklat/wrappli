@@ -46,6 +46,10 @@ data class ShellConfig(
     val fullScreen: Boolean = false,
     /** In full screen, keep Android's navigation bar (only the status bar is hidden). */
     val keepNavigationBar: Boolean = false,
+    /** In full screen, a strip keeps the page clear of the camera cut-out: "" none, or its color ("page", "app", "black"). */
+    val cameraSpace: String = "",
+    /** The strip as tall as the status bar, not just past the camera. */
+    val cameraSpaceTall: Boolean = false,
     /** App lock ([AppLock]): the app opens only after the phone's biometrics or screen lock. */
     val appLock: Boolean = false,
     /** Seconds away from the app before it locks again; 0 = as soon as it is left. */
@@ -73,6 +77,15 @@ data class ShellConfig(
     val showAddress: Boolean? = null,
     val pullAction: String? = null,
     val blockAds: Boolean? = null,
+    /** Reader view by itself ([AutoReader]): on every page; on pages reached from a link in it. */
+    val readerAlways: Boolean = false,
+    val readerLinks: Boolean = true,
+    /** [TvRemote]: the arrows jump between links, or move a pointer. */
+    val tvLinks: Boolean = true,
+    /** [AutoRefresh]: every this many seconds; also while the app is closed. */
+    val autoRefresh: Boolean = false,
+    val autoRefreshEvery: Int = 60,
+    val autoRefreshBackground: Boolean = false,
     /** What pulling down does when it is on (refresh or reader), also while it is off. */
     val pullKind: String? = null,
     /** SHA-256 of the app's user scripts as Wrappli keeps them ([UserScriptRunner]); "" = none. */
@@ -120,8 +133,8 @@ data class ShellConfig(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-            "fullScreen", "safeBrowsing", "keepNavigationBar", "appLock", "appLockAfter", "language",
-            "userScripts",
+            "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
+            "userScripts", "readerAlways", "readerLinks", "tvLinks", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -204,6 +217,8 @@ data class ShellConfig(
                 fullScreen = json["fullScreen"] == true,
                 safeBrowsing = json["safeBrowsing"] == true,
                 keepNavigationBar = json["keepNavigationBar"] == true,
+                cameraSpace = json["cameraSpace"] as? String ?: "",
+                cameraSpaceTall = json["cameraSpaceTall"] == true,
                 appLock = json["appLock"] == true,
                 appLockAfter = (json["appLockAfter"] as? Number)?.toInt() ?: 0,
                 language = json["language"] as? String ?: "",
@@ -211,6 +226,12 @@ data class ShellConfig(
                 // A value this version does not know (from a newer Wrappli): as if unset.
                 pullAction = (json["pullAction"] as? String)?.takeIf { it in listOf(PULL_REFRESH, PULL_READER, PULL_NONE) },
                 blockAds = json["blockAds"] as? Boolean,
+                readerAlways = json["readerAlways"] == true,
+                readerLinks = json["readerLinks"] != false,
+                tvLinks = json["tvLinks"] != false,
+                autoRefresh = json["autoRefresh"] == true,
+                autoRefreshEvery = ((json["autoRefreshEvery"] as? Number)?.toInt() ?: 60).coerceAtLeast(10),
+                autoRefreshBackground = json["autoRefreshBackground"] == true,
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",
                 live = liveText,

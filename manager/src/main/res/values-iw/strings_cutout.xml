@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">רווח למצלמה</string>
+    <string name="main_camera_space_desc">המסך המלא נעצר לפני המצלמה, כך שהדף לא מוסתר מאחוריה. צבע הפס:</string>
+    <string name="main_camera_space_off">כבוי</string>
+    <string name="main_camera_space_page">צבע הדף</string>
+    <string name="main_camera_space_app">צבע האפליקציה</string>
+    <string name="main_camera_space_black">שחור</string>
+    <string name="cut_note_52">במסך מלא, הדף יכול להיעצר לפני המצלמה, עם פס בצבע הדף (הגדרות, מראה).</string>
+    <string name="main_camera_space_height">גובה</string>
+    <string name="main_camera_space_short">ממש מתחת למצלמה</string>
+    <string name="main_camera_space_tall">בגובה שורת הסטטוס</string>
+</resources>

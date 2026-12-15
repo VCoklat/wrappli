@@ -8,7 +8,6 @@
     <string name="lock_after_now">Sofort</string>
     <string name="lock_after_1m">Nach 1 Minute</string>
     <string name="lock_after_5m">Nach 5 Minuten</string>
-    <string name="lock_summary">Gesperrt</string>
     <string name="lock_note_43">App-Sperre (Einstellungen → Datenschutz): Eine App kann vor dem Öffnen nach Fingerabdruck, Gesicht oder Displaysperre fragen und ihre Vorschau in „Letzte Apps“ ausblenden.</string>
     <string name="lock_confirm_title">Bestätige, dass du es bist</string>
     <string name="lock_confirm_desc">Um die Sperre dieser App auszuschalten oder seltener sperren zu lassen.</string>

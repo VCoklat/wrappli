@@ -83,6 +83,7 @@ class ReadSiteReceiver : BroadcastReceiver() {
                 try {
                     val config = ShellConfig.load(app)
                     ManagerLink(app, config).call("config")?.getString("config")?.let { ShellConfig.storeLive(app, it) }
+                    AutoRefresh.schedule(app, ShellConfig.load(app))
                     // Also how Wrappli says ad blocking changed: an open app checks it now.
                     android.os.Handler(android.os.Looper.getMainLooper()).post { AdBlocker.changed?.invoke() }
                 } catch (_: Exception) {

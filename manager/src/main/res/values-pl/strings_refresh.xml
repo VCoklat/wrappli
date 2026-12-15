@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_auto">Automatyczne odświeżanie</string>
+    <string name="refresh_auto_desc">Strona wczytuje się ponownie sama, gdy aplikacja jest otwarta. Zatrzymasz je i uruchomisz w menu aplikacji.</string>
+    <string name="refresh_every">Jak często</string>
+    <string name="refresh_background">Także gdy aplikacja jest zamknięta</string>
+    <string name="refresh_background_desc">Pozwala pozostać zalogowanym w niektórych witrynach. Android pozwala na to najwyżej raz na 15 minut.</string>
+    <string name="refresh_note_54">Strona może odświeżać się sama co kilka sekund lub minut, także gdy aplikacja jest zamknięta (Ustawienia, Zachowanie).</string>
+</resources>

@@ -44,7 +44,7 @@ class UpdateActivity : ComponentActivity() {
 
         setContent {
             val ctx = LocalContext.current
-            MaterialTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
+            WrappliTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
                 LaunchedEffect(Unit) {
                     Installer.events.collect { e ->
                         controller.onInstallEvent(e)

@@ -76,7 +76,7 @@ fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestio
     val color = CssColor.parse(hex)
     Row(
         // Same height with or without the reset button, so the form does not jump.
-        Modifier.fillMaxWidth().clickable { open = true }.heightIn(min = 56.dp).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().wideRow().clickable { open = true }.padding(horizontal = ROW_INSET).heightIn(min = 56.dp).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 16.dp))
@@ -283,7 +283,7 @@ private fun ColorPickerDialog(
                             onValueChange = { t -> keepText = t; CssColor.parse(t)?.takeUnless(CssColor::isTransparent)?.let { mode = IconTintMode.keep(it) } },
                             label = { Text(stringResource(R.string.scr_color_keep_hint)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().remoteLeavesField(), keyboardOptions = remoteKeyboard(),
                         )
                     }
                 }

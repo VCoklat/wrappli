@@ -8,7 +8,6 @@
     <string name="lock_after_now">Одразу</string>
     <string name="lock_after_1m">Через 1 хвилину</string>
     <string name="lock_after_5m">Через 5 хвилин</string>
-    <string name="lock_summary">Заблоковано</string>
     <string name="lock_note_43">Блокування застосунку (Налаштування → Приватність): застосунок може запитувати відбиток пальця, обличчя або блокування екрана перед відкриттям і приховувати попередній перегляд у нещодавніх застосунках.</string>
     <string name="lock_confirm_title">Підтвердьте, що це ви</string>
     <string name="lock_confirm_desc">Щоб вимкнути блокування цього застосунку або блокувати його рідше.</string>

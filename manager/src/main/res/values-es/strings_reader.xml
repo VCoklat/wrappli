@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Siempre en vista de lectura</string>
+    <string name="reader_always_desc">Cada página con un artículo se abre en vista de lectura</string>
+    <string name="reader_links">Seguir en vista de lectura</string>
+    <string name="reader_links_desc">Un enlace tocado en la vista de lectura abre también la página siguiente en vista de lectura</string>
+    <string name="reader_note_53">Las páginas pueden abrirse siempre en vista de lectura, y sus enlaces siguen en ella (Ajustes, Comportamiento).</string>
+    <string name="reader_view">Vista de lectura</string>
+    <string name="tv_links">Saltar entre enlaces</string>
+    <string name="tv_links_on">Las flechas del mando van de enlace en enlace</string>
+    <string name="tv_links_off">Las flechas del mando mueven un puntero</string>
+</resources>

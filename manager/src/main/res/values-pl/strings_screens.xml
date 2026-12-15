@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Nasłuchuj powiadomień</string>
     <string name="scr_notif_battery_warning">Android może zatrzymać nasłuchiwanie: Wrappli nie ma pozwolenia na działanie w tle.</string>
     <string name="scr_notif_allow">Zezwól</string>
-    <string name="scr_notif_sites">Witryny i ich powiadomienia</string>
+    <string name="scr_notif_sending">Wysyłają Ci powiadomienia</string>
     <string name="scr_notif_none">Na razie brak. Gdy witryna w jednej z Twoich aplikacji poprosi o wysyłanie powiadomień, pojawi się tutaj.</string>
     <string name="scr_notif_state_last">Odbiera · ostatnie powiadomienie %1$s</string>
+    <string name="scr_notif_state_message">Odbiera · ostatnia wiadomość %1$s</string>
+    <string name="scr_notif_state_quiet">Odbiera · wiadomość przyszła %1$s, ale nie pokazano powiadomienia</string>
     <string name="scr_notif_state_nothing">Odbiera · jeszcze nic</string>
-    <string name="scr_notif_state_allowed">Dozwolone · teraz bez subskrypcji</string>
     <string name="scr_notif_state_blocked">Zablokowane</string>
     <string name="scr_notif_stop">Zatrzymaj</string>
     <string name="scr_notif_change">Zmień</string>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">检查更新</string>
+    <string name="upd_title">更新</string>
+    <string name="upd_switch">检查新版本</string>
+    <string name="upd_switch_desc">每天一次，查看 GitHub 上的 Wrappli 发布页。不会发送任何关于您或您的应用的信息。</string>
+    <string name="upd_installed">已安装：%1$s</string>
+    <string name="upd_latest">已是最新版本</string>
+    <string name="upd_available">Wrappli %1$s 已发布</string>
+    <string name="upd_check">立即检查</string>
+    <string name="upd_checking">正在检查…</string>
+    <string name="upd_failed">无法检查：%1$s</string>
+    <string name="upd_downloading">正在下载… %1$d%%</string>
+    <string name="upd_bad_file">下载的文件不是更新的 Wrappli，因此未安装</string>
+    <string name="upd_channel">应用更新</string>
+    <string name="upd_notif_text">点按查看新功能并更新</string>
+    <string name="upd_blocked">Android 中已关闭新版本通知</string>
+    <string name="upd_allow">允许</string>
+</resources>

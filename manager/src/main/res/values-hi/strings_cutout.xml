@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">कैमरे के लिए जगह</string>
+    <string name="main_camera_space_desc">फ़ुल स्क्रीन कैमरे से पहले रुक जाती है, ताकि पेज उसके पीछे न छिपे। पट्टी का रंग:</string>
+    <string name="main_camera_space_off">बंद</string>
+    <string name="main_camera_space_page">पेज का रंग</string>
+    <string name="main_camera_space_app">ऐप का रंग</string>
+    <string name="main_camera_space_black">काला</string>
+    <string name="cut_note_52">फ़ुल स्क्रीन में पेज कैमरे से पहले रुक सकता है, पेज के रंग की पट्टी के साथ (सेटिंग्स, रूप)।</string>
+    <string name="main_camera_space_height">ऊँचाई</string>
+    <string name="main_camera_space_short">कैमरे के ठीक नीचे तक</string>
+    <string name="main_camera_space_tall">स्टेटस बार जितनी</string>
+</resources>

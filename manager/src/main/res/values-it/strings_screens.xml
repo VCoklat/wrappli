@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Ascolta le notifiche</string>
     <string name="scr_notif_battery_warning">Android potrebbe interrompere l\'ascolto: Wrappli non può essere eseguita in background.</string>
     <string name="scr_notif_allow">Consenti</string>
-    <string name="scr_notif_sites">Siti e loro notifiche</string>
+    <string name="scr_notif_sending">Ti inviano notifiche</string>
     <string name="scr_notif_none">Nessuno per ora. Quando un sito in una delle tue app chiede di inviare notifiche, compare qui.</string>
     <string name="scr_notif_state_last">In ricezione · ultima notifica %1$s</string>
+    <string name="scr_notif_state_message">In ricezione · ultimo messaggio %1$s</string>
+    <string name="scr_notif_state_quiet">In ricezione · messaggio arrivato %1$s, ma nessuna notifica mostrata</string>
     <string name="scr_notif_state_nothing">In ricezione · ancora nulla</string>
-    <string name="scr_notif_state_allowed">Consentito · non iscritto ora</string>
     <string name="scr_notif_state_blocked">Bloccato</string>
     <string name="scr_notif_stop">Interrompi</string>
     <string name="scr_notif_change">Cambia</string>

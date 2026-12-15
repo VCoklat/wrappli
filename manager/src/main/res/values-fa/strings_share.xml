@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_menu">هم‌رسانی</string>
+    <string name="share_title">هم‌رسانی %1$s</string>
+    <string name="share_text">هر کس پیوند را بگیرد می‌تواند این برنامه را با تنظیمات شما در Wrappli خودش بسازد. پیوند نام، نشانی و تنظیمات را دارد، نه ورودهای شما. هر کس پیوند را داشته باشد این نشانی را می‌بیند:</string>
+    <string name="share_icon">نمادی که انتخاب کرده‌اید فرستاده نمی‌شود؛ نماد خود سایت نشان داده می‌شود.</string>
+    <string name="share_from">کسی این برنامه را با شما هم‌رسانی کرده است. مطمئن شوید این همان سایتی است که انتظار دارید: %1$s</string>
+    <string name="share_bad">این پیوند ناقص است یا پیوند Wrappli نیست</string>
+    <string name="share_scripts">اسکریپت‌های کاربر هم فرستاده شوند</string>
+    <string name="share_scripts_desc">فقط نشانی آن‌ها فرستاده می‌شود: گوشی دیگر پس از پرسیدن بارگیری‌شان می‌کند. اسکریپت‌های افزوده‌شده از فایل فرستاده نمی‌شوند.</string>
+    <string name="share_add_scripts">اسکریپت‌های کاربر پیوند هم افزوده شوند</string>
+    <string name="share_add_scripts_desc">اسکریپت می‌تواند همه چیز این سایت را بخواند و تغییر دهد، حتی وقتی وارد شده‌اید. فقط اگر به فرستندهٔ پیوند اعتماد دارید روشن کنید.</string>
+</resources>

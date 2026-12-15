@@ -2,6 +2,8 @@ package net.wzmn.wrappli.shell
 
 import android.app.Activity
 import android.app.UiModeManager
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.webkit.WebView
 import androidx.webkit.WebSettingsCompat
@@ -24,9 +26,22 @@ object Appearance {
             when (config.theme) {
                 "light" -> UiModeManager.MODE_NIGHT_NO
                 "dark" -> UiModeManager.MODE_NIGHT_YES
-                else -> UiModeManager.MODE_NIGHT_AUTO
+                else -> if (TvRemote.isTv(activity)) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_AUTO
             },
         )
+    }
+
+    /**
+     * For each screen's attachBaseContext. On a TV, dark unless the app is set to light: a TV says
+     * "light" to every app though its own screens are dark, and has no such setting to change.
+     */
+    fun wrap(base: Context): Context {
+        if (!TvRemote.isTv(base)) return base
+        val light = runCatching { ShellConfig.load(base).theme }.getOrNull() == "light"
+        val c = Configuration(base.resources.configuration)
+        c.uiMode = c.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or
+            (if (light) Configuration.UI_MODE_NIGHT_NO else Configuration.UI_MODE_NIGHT_YES)
+        return base.createConfigurationContext(c)
     }
 
     fun applyTo(w: WebView, config: ShellConfig) {

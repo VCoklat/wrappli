@@ -76,6 +76,10 @@
     <string name="cancel">İptal</string>
     <string name="update_failed">Wrappli\'ye ulaşılamadı. Bu uygulamayı güncellemek için Wrappli\'yi açın.</string>
     <string name="manage">Wrappli\'de yönet</string>
+    <string name="auto_refresh">Otomatik yenileme</string>
+    <string name="back_again_to_leave">Uygulamadan çıkmak için tekrar Geri\'ye basın</string>
+    <string name="tv_links">Bağlantılar arasında geç</string>
+    <string name="tv_hold_back">Menü için Geri tuşunu basılı tutun</string>
     <string name="header_bar">Üst çubuk</string>
     <string name="full_screen">Tam ekran</string>
     <string name="open_in_new_window">Yeni pencerede aç</string>

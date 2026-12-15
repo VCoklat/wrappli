@@ -16,7 +16,8 @@ import org.json.JSONObject
  *
  * The lists are the ones RethinkDNS offers: its public catalog (serverless-dns/blocklists on
  * GitHub, MPL-2.0) names each list and where its authors publish it, and Wrappli downloads the
- * chosen ones from there. Starts with the catalog's "recommended" lists, as RethinkDNS does.
+ * chosen ones from there. Starts with the catalog's "recommended" lists, as RethinkDNS does, plus
+ * Fanboy's Annoyance List (pop-ups and overlays, which the recommended lists leave; a user's report).
  * Besides, EasyList's page rules always come along (and its list for the phone's language), which a DNS
  * blocker cannot use: they hide the empty boxes ads leave.
  *
@@ -44,6 +45,13 @@ object AdBlock {
         val langs = android.os.LocaleList.getDefault().let { l -> (0 until l.size()).map { l[it].language } }
         return (listOf(EASYLIST) + langs.mapNotNull { REGIONAL[it] }).distinct()
     }
+
+    /** Lists chosen from the start besides the catalog's "recommended" ones, by their catalog name. */
+    private val EXTRA_DEFAULTS = setOf("Fanboy's Annoyance List")
+
+    /** The lists used until the user chooses: RethinkDNS's recommendation and [EXTRA_DEFAULTS]. */
+    fun defaults(catalog: List<Entry>): Set<String> =
+        catalog.filter { "recommended" in it.packs || it.name in EXTRA_DEFAULTS }.map { it.name }.toSet()
 
     /** One list of the catalog (some have more than one file). */
     class Entry(val name: String, val group: String, val project: String, val files: List<Pair<String, String>>, val packs: List<String>, val levels: List<Int>) {
@@ -174,8 +182,8 @@ object AdBlock {
             dir(ctx).mkdirs()
             catalogFile(ctx).writeText(text)
         }
-        // First time: RethinkDNS's own recommendation.
-        val chosenNames = p.getStringSet("chosen", null) ?: catalog.filter { "recommended" in it.packs }.map { it.name }.toSet().also {
+        // First time: the default lists.
+        val chosenNames = p.getStringSet("chosen", null) ?: defaults(catalog).also {
             p.edit().putStringSet("chosen", it).apply()
         }
         val chosen = catalog.filter { it.name in chosenNames }

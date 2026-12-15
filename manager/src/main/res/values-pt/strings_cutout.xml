@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Espaço para a câmera</string>
+    <string name="main_camera_space_desc">A tela cheia para antes da câmera, para a página não ficar escondida atrás dela. Cor da faixa:</string>
+    <string name="main_camera_space_off">Desativado</string>
+    <string name="main_camera_space_page">Cor da página</string>
+    <string name="main_camera_space_app">Cor do app</string>
+    <string name="main_camera_space_black">Preto</string>
+    <string name="cut_note_52">Em tela cheia, a página pode parar antes da câmera, com uma faixa na cor da página (Configurações, Aparência).</string>
+    <string name="main_camera_space_height">Altura</string>
+    <string name="main_camera_space_short">Logo abaixo da câmera</string>
+    <string name="main_camera_space_tall">Da altura da barra de status</string>
+</resources>

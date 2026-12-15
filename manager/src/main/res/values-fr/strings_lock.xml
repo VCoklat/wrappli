@@ -8,7 +8,6 @@
     <string name="lock_after_now">Immédiatement</string>
     <string name="lock_after_1m">Après 1 minute</string>
     <string name="lock_after_5m">Après 5 minutes</string>
-    <string name="lock_summary">Verrouillée</string>
     <string name="lock_note_43">Verrouillage de l\'application (Paramètres → Confidentialité) : une application peut demander votre empreinte, votre visage ou le verrouillage de l\'écran avant de s\'ouvrir, et masquer son aperçu dans les applis récentes.</string>
     <string name="lock_confirm_title">Confirmez votre identité</string>
     <string name="lock_confirm_desc">Pour désactiver le verrouillage de cette application, ou la verrouiller moins souvent.</string>

@@ -50,11 +50,12 @@
     <string name="scr_notif_listen">Bildirimleri dinle</string>
     <string name="scr_notif_battery_warning">Android dinlemeyi durdurabilir: Wrappli\'nin arka planda çalışmasına izin verilmiyor.</string>
     <string name="scr_notif_allow">İzin ver</string>
-    <string name="scr_notif_sites">Siteler ve bildirimleri</string>
+    <string name="scr_notif_sending">Size bildirim gönderenler</string>
     <string name="scr_notif_none">Henüz yok. Uygulamalarınızdan birindeki bir site bildirim göndermek istediğinde burada görünür.</string>
     <string name="scr_notif_state_last">Alınıyor · son bildirim %1$s</string>
+    <string name="scr_notif_state_message">Alınıyor · son ileti %1$s</string>
+    <string name="scr_notif_state_quiet">Alınıyor · ileti geldi (%1$s), ama bildirim gösterilmedi</string>
     <string name="scr_notif_state_nothing">Alınıyor · henüz yok</string>
-    <string name="scr_notif_state_allowed">İzinli · şu an abone değil</string>
     <string name="scr_notif_state_blocked">Engelli</string>
     <string name="scr_notif_stop">Durdur</string>
     <string name="scr_notif_change">Değiştir</string>

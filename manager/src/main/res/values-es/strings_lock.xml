@@ -8,7 +8,6 @@
     <string name="lock_after_now">Inmediatamente</string>
     <string name="lock_after_1m">Tras 1 minuto</string>
     <string name="lock_after_5m">Tras 5 minutos</string>
-    <string name="lock_summary">Bloqueada</string>
     <string name="lock_note_43">Bloqueo de app (Ajustes → Privacidad): una app puede pedir tu huella, tu cara o el bloqueo de pantalla antes de abrirse, y ocultar su vista previa en las apps recientes.</string>
     <string name="lock_confirm_title">Confirma que eres tú</string>
     <string name="lock_confirm_desc">Para desactivar el bloqueo de esta app o hacer que se bloquee con menos frecuencia.</string>

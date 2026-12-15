@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_auto">רענון אוטומטי</string>
+    <string name="refresh_auto_desc">הדף נטען מחדש מעצמו כשהאפליקציה פתוחה. אפשר לעצור ולהתחיל בתפריט של האפליקציה.</string>
+    <string name="refresh_every">כל כמה זמן</string>
+    <string name="refresh_background">גם כשהאפליקציה סגורה</string>
+    <string name="refresh_background_desc">עוזר להישאר מחוברים לאתרים מסוימים. אנדרואיד מרשה לכל היותר פעם ב-15 דקות.</string>
+    <string name="refresh_note_54">הדף יכול להתרענן מעצמו כל כמה שניות או דקות, גם כשהאפליקציה סגורה (הגדרות, התנהגות).</string>
+</resources>

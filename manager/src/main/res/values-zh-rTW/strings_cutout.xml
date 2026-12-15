@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">為相機留出空間</string>
+    <string name="main_camera_space_desc">全螢幕在相機前停止，頁面不會被遮住。色條顏色：</string>
+    <string name="main_camera_space_off">關閉</string>
+    <string name="main_camera_space_page">頁面顏色</string>
+    <string name="main_camera_space_app">應用程式顏色</string>
+    <string name="main_camera_space_black">黑色</string>
+    <string name="cut_note_52">全螢幕時，頁面可以在相機前停止，並顯示與頁面同色的色條（設定 &gt; 外觀）。</string>
+    <string name="main_camera_space_height">高度</string>
+    <string name="main_camera_space_short">到相機正下方</string>
+    <string name="main_camera_space_tall">與狀態列同高</string>
+</resources>

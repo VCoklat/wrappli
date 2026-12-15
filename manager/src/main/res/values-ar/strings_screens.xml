@@ -50,11 +50,12 @@
     <string name="scr_notif_listen">الاستماع للإشعارات</string>
     <string name="scr_notif_battery_warning">قد يوقف Android الاستماع: لا يُسمح لـ Wrappli بالعمل في الخلفية.</string>
     <string name="scr_notif_allow">سماح</string>
-    <string name="scr_notif_sites">المواقع وإشعاراتها</string>
+    <string name="scr_notif_sending">مواقع ترسل إليك إشعارات</string>
     <string name="scr_notif_none">لا شيء بعد. عندما يطلب موقع في أحد تطبيقاتك إرسال إشعارات، يظهر هنا.</string>
     <string name="scr_notif_state_last">يستقبل · آخر إشعار %1$s</string>
+    <string name="scr_notif_state_message">يستقبل · آخر رسالة %1$s</string>
+    <string name="scr_notif_state_quiet">يستقبل · وصلت رسالة %1$s ولم يُعرض إشعار</string>
     <string name="scr_notif_state_nothing">يستقبل · لا شيء بعد</string>
-    <string name="scr_notif_state_allowed">مسموح · غير مشترك الآن</string>
     <string name="scr_notif_state_blocked">محظور</string>
     <string name="scr_notif_stop">إيقاف</string>
     <string name="scr_notif_change">تغيير</string>

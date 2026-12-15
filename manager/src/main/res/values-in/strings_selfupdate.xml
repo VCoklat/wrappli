@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">Periksa pembaruan</string>
+    <string name="upd_title">Pembaruan</string>
+    <string name="upd_switch">Periksa versi baru</string>
+    <string name="upd_switch_desc">Sekali sehari, dari rilis Wrappli di GitHub. Tidak ada informasi tentang Anda atau aplikasi Anda yang dikirim.</string>
+    <string name="upd_installed">Terpasang: %1$s</string>
+    <string name="upd_latest">Anda memakai versi terbaru</string>
+    <string name="upd_available">Wrappli %1$s tersedia</string>
+    <string name="upd_check">Periksa sekarang</string>
+    <string name="upd_checking">Memeriksa…</string>
+    <string name="upd_failed">Tidak dapat memeriksa: %1$s</string>
+    <string name="upd_downloading">Mengunduh… %1$d%%</string>
+    <string name="upd_bad_file">File yang diunduh bukan Wrappli yang lebih baru, jadi tidak dipasang</string>
+    <string name="upd_channel">Pembaruan aplikasi</string>
+    <string name="upd_notif_text">Ketuk untuk melihat yang baru dan memperbarui</string>
+    <string name="upd_blocked">Notifikasi versi baru dimatikan di Android</string>
+    <string name="upd_allow">Izinkan</string>
+</resources>

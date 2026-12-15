@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Espace pour la caméra</string>
+    <string name="main_camera_space_desc">Le plein écran s’arrête avant la caméra, pour que la page ne soit pas cachée derrière. Couleur de la bande :</string>
+    <string name="main_camera_space_off">Désactivé</string>
+    <string name="main_camera_space_page">Couleur de la page</string>
+    <string name="main_camera_space_app">Couleur de l’app</string>
+    <string name="main_camera_space_black">Noir</string>
+    <string name="cut_note_52">En plein écran, la page peut s’arrêter avant la caméra, avec une bande de la couleur de la page (Paramètres, Apparence).</string>
+    <string name="main_camera_space_height">Hauteur</string>
+    <string name="main_camera_space_short">Juste sous la caméra</string>
+    <string name="main_camera_space_tall">Comme la barre d’état</string>
+</resources>

@@ -44,6 +44,10 @@ class UserScriptsModel(private val ctx: Context, private val scope: CoroutineSco
 
     fun list(pkg: String): List<UserScript> = AppStore.userScripts(ctx, pkg)
 
+    /** Reads a script for an app not made yet (a shared link's). Blocking. @return it, or what went wrong. */
+    fun readNow(url: String): Pair<UserScript?, String?> =
+        runCatching { read(fetch(codeUrl(url))) }.fold({ it to null }, { null to message(it) })
+
     fun offerUrl(url: String, pkg: String?) {
         offer = ScriptOffer(pkg)
         scope.launch {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_auto">Tự động làm mới</string>
+    <string name="refresh_auto_desc">Trang tự tải lại khi ứng dụng đang mở. Dừng và bắt đầu trong menu của ứng dụng.</string>
+    <string name="refresh_every">Bao lâu một lần</string>
+    <string name="refresh_background">Cả khi ứng dụng đã đóng</string>
+    <string name="refresh_background_desc">Giúp bạn vẫn đăng nhập ở một số trang. Android chỉ cho phép nhiều nhất 15 phút một lần.</string>
+    <string name="refresh_note_54">Trang có thể tự làm mới sau mỗi vài giây hoặc vài phút, cả khi ứng dụng đã đóng (Cài đặt, Hành vi).</string>
+</resources>

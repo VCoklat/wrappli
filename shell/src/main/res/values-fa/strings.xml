@@ -76,6 +76,10 @@
     <string name="cancel">لغو</string>
     <string name="update_failed">ارتباط با Wrappli برقرار نشد. برای به‌روزرسانی این برنامه، Wrappli را باز کنید.</string>
     <string name="manage">مدیریت در Wrappli</string>
+    <string name="auto_refresh">تازه‌سازی خودکار</string>
+    <string name="back_again_to_leave">برای خروج از برنامه یک بار دیگر بازگشت را بزنید</string>
+    <string name="tv_links">پرش بین پیوندها</string>
+    <string name="tv_hold_back">برای باز کردن منو، دکمهٔ بازگشت را نگه دارید</string>
     <string name="header_bar">نوار عنوان</string>
     <string name="full_screen">تمام‌صفحه</string>
     <string name="open_in_new_window">باز کردن در پنجرهٔ جدید</string>

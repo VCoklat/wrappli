@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">始终使用阅读视图</string>
+    <string name="reader_always_desc">所有包含文章的网页都以阅读视图打开</string>
+    <string name="reader_links">保持在阅读视图</string>
+    <string name="reader_links_desc">在阅读视图中点按的链接，也会以阅读视图打开下一页</string>
+    <string name="reader_note_53">网页可以始终以阅读视图打开，其中的链接也会保持阅读视图（设置、行为）。</string>
+    <string name="reader_view">阅读视图</string>
+    <string name="tv_links">在链接间跳转</string>
+    <string name="tv_links_on">遥控器方向键在链接之间跳转</string>
+    <string name="tv_links_off">遥控器方向键移动指针</string>
+</resources>

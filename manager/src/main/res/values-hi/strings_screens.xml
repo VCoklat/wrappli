@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">सूचनाएँ सुनें</string>
     <string name="scr_notif_battery_warning">Android सुनना रोक सकता है: Wrappli को बैकग्राउंड में चलने की अनुमति नहीं है।</string>
     <string name="scr_notif_allow">अनुमति दें</string>
-    <string name="scr_notif_sites">साइटें और उनकी सूचनाएँ</string>
+    <string name="scr_notif_sending">आपको सूचनाएँ भेजती हैं</string>
     <string name="scr_notif_none">अभी कोई नहीं। जब आपके किसी ऐप की साइट सूचनाएँ भेजने की अनुमति माँगेगी, वह यहाँ दिखेगी।</string>
     <string name="scr_notif_state_last">प्राप्त हो रही हैं · आख़िरी सूचना %1$s</string>
+    <string name="scr_notif_state_message">प्राप्त हो रही हैं · आख़िरी संदेश %1$s</string>
+    <string name="scr_notif_state_quiet">प्राप्त हो रही हैं · %1$s संदेश आया, पर कोई सूचना नहीं दिखी</string>
     <string name="scr_notif_state_nothing">प्राप्त हो रही हैं · अभी कुछ नहीं</string>
-    <string name="scr_notif_state_allowed">अनुमत · अभी सदस्यता नहीं</string>
     <string name="scr_notif_state_blocked">ब्लॉक</string>
     <string name="scr_notif_stop">रोकें</string>
     <string name="scr_notif_change">बदलें</string>

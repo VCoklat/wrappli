@@ -76,6 +76,10 @@
     <string name="cancel">Отмена</string>
     <string name="update_failed">Не удалось связаться с Wrappli. Откройте Wrappli, чтобы обновить это приложение.</string>
     <string name="manage">Управлять в Wrappli</string>
+    <string name="auto_refresh">Автообновление</string>
+    <string name="back_again_to_leave">Нажмите «Назад» ещё раз, чтобы выйти из приложения</string>
+    <string name="tv_links">Переход между ссылками</string>
+    <string name="tv_hold_back">Удерживайте «Назад», чтобы открыть меню</string>
     <string name="header_bar">Панель заголовка</string>
     <string name="full_screen">Полный экран</string>
     <string name="open_in_new_window">Открыть в новом окне</string>

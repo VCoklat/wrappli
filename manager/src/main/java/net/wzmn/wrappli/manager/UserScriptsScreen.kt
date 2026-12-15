@@ -83,7 +83,7 @@ internal fun UserScriptsPage(
         if (list.isEmpty()) Text(stringResource(R.string.us_none), style = MaterialTheme.typography.bodyLarge)
         for (s in list) {
             Row(
-                Modifier.fillMaxWidth().clickable { openId = s.id }.padding(vertical = 6.dp),
+                Modifier.fillMaxWidth().wideRow().clickable { openId = s.id }.padding(horizontal = ROW_INSET).padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -115,9 +115,9 @@ private fun LinkDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
         title = { Text(stringResource(R.string.us_link_title)) },
         text = {
             OutlinedTextField(
-                text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth().remoteLeavesField(),
                 placeholder = { Text(stringResource(R.string.us_link_hint)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                keyboardOptions = remoteKeyboard(KeyboardOptions(keyboardType = KeyboardType.Uri)),
             )
         },
         confirmButton = {
@@ -227,7 +227,7 @@ internal fun ScriptOfferDialog(m: UserScriptsModel, offer: ScriptOffer, apps: Li
                                 for ((pkg, name) in ordered) {
                                     val matches = startUrls[pkg]?.let { UserScripts.runsOn(s.meta, it) } == true
                                     Row(
-                                        Modifier.fillMaxWidth().selectable(selected = chosen == pkg, onClick = { chosen = pkg }),
+                                        Modifier.fillMaxWidth().wideRow().selectable(selected = chosen == pkg, onClick = { chosen = pkg }).padding(horizontal = ROW_INSET),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         RadioButton(selected = chosen == pkg, onClick = { chosen = pkg })

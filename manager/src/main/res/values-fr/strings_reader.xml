@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Toujours en mode lecture</string>
+    <string name="reader_always_desc">Chaque page contenant un article s\'ouvre en mode lecture</string>
+    <string name="reader_links">Rester en mode lecture</string>
+    <string name="reader_links_desc">Un lien touché en mode lecture ouvre aussi la page suivante en mode lecture</string>
+    <string name="reader_note_53">Les pages peuvent toujours s\'ouvrir en mode lecture, et ses liens y restent (Paramètres, Comportement).</string>
+    <string name="reader_view">Mode lecture</string>
+    <string name="tv_links">Passer d\'un lien à l\'autre</string>
+    <string name="tv_links_on">Les flèches de la télécommande passent d\'un lien à l\'autre</string>
+    <string name="tv_links_off">Les flèches de la télécommande déplacent un pointeur</string>
+</resources>

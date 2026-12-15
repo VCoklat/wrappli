@@ -76,6 +76,10 @@
     <string name="cancel">취소</string>
     <string name="update_failed">Wrappli에 연결할 수 없습니다. Wrappli를 열어 이 앱을 업데이트하세요.</string>
     <string name="manage">Wrappli에서 관리</string>
+    <string name="auto_refresh">자동 새로고침</string>
+    <string name="back_again_to_leave">앱을 나가려면 뒤로를 한 번 더 누르세요</string>
+    <string name="tv_links">링크 간 이동</string>
+    <string name="tv_hold_back">뒤로 버튼을 길게 누르면 메뉴가 열립니다</string>
     <string name="header_bar">헤더 바</string>
     <string name="full_screen">전체 화면</string>
     <string name="open_in_new_window">새 창에서 열기</string>

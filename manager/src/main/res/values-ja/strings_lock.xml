@@ -8,7 +8,6 @@
     <string name="lock_after_now">すぐに</string>
     <string name="lock_after_1m">1 分後</string>
     <string name="lock_after_5m">5 分後</string>
-    <string name="lock_summary">ロック中</string>
     <string name="lock_note_43">アプリのロック（設定 → プライバシー）：アプリを開く前に指紋、顔、または画面ロックを求め、最近のアプリでプレビューを非表示にできます。</string>
     <string name="lock_confirm_title">本人確認</string>
     <string name="lock_confirm_desc">このアプリのロックをオフにする、またはロックの頻度を下げるため。</string>

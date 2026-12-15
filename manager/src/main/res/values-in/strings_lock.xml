@@ -8,7 +8,6 @@
     <string name="lock_after_now">Segera</string>
     <string name="lock_after_1m">Setelah 1 menit</string>
     <string name="lock_after_5m">Setelah 5 menit</string>
-    <string name="lock_summary">Terkunci</string>
     <string name="lock_note_43">Kunci aplikasi (Setelan → Privasi): aplikasi dapat meminta sidik jari, wajah, atau kunci layar sebelum terbuka, dan menyembunyikan pratinjaunya di aplikasi terbaru.</string>
     <string name="lock_confirm_title">Konfirmasi bahwa ini Anda</string>
     <string name="lock_confirm_desc">Untuk mematikan kunci aplikasi ini, atau membuatnya lebih jarang terkunci.</string>

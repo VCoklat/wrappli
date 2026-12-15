@@ -105,7 +105,7 @@ internal fun AdBlockScreen(onBack: () -> Unit) {
                         if (s.updatedAt > 0) stringResource(R.string.scr_adblock_updated, s.domains, ago(s.updatedAt)) else stringResource(R.string.scr_adblock_not_downloaded),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    val names = s.chosen.ifEmpty { s.catalog.filter { "recommended" in it.packs }.map { it.name }.toSet() }.sorted()
+                    val names = s.chosen.ifEmpty { AdBlock.defaults(s.catalog) }.sorted()
                     if (names.isNotEmpty()) Text(names.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
                     if (s.stale && s.updatedAt > 0) Text(stringResource(R.string.scr_adblock_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,7 +140,7 @@ private fun ListChoice(s: AdBlock.State, onDone: () -> Unit) {
     BackHandler(onBack = onDone)
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { if (s.catalog.isEmpty()) AdBlock.fetchCatalog(ctx) }
-    val recommended = remember(s.catalog) { s.catalog.filter { "recommended" in it.packs }.map { it.name }.toSet() }
+    val recommended = remember(s.catalog) { AdBlock.defaults(s.catalog) }
     var picked by remember(s.catalog) { mutableStateOf(s.chosen.ifEmpty { recommended }) }
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(s.catalog, query) {
@@ -166,11 +166,11 @@ private fun ListChoice(s: AdBlock.State, onDone: () -> Unit) {
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in Preset.entries) {
-                        val set = s.catalog.filter { e -> e.packs.any { it in p.packs } }.map { it.name }.toSet()
+                        val set = if (p == Preset.RECOMMENDED) recommended else s.catalog.filter { e -> e.packs.any { it in p.packs } }.map { it.name }.toSet()
                         FilterChip(selected = picked == set, onClick = { picked = set }, label = { Text(stringResource(R.string.scr_adblock_preset_count, stringResource(p.label), set.size)) })
                     }
                 }
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(stringResource(R.string.scr_adblock_search)) })
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().remoteLeavesField(), singleLine = true, keyboardOptions = remoteKeyboard(), placeholder = { Text(stringResource(R.string.scr_adblock_search)) })
             }
             for ((key, labelRes) in GROUPS + listOf("" to R.string.scr_adblock_group_other)) {
                 val inGroup = shown.filter { if (key.isEmpty()) GROUPS.none { g -> g.first == it.group } else it.group == key }
@@ -182,7 +182,7 @@ private fun ListChoice(s: AdBlock.State, onDone: () -> Unit) {
                 }
                 items(inGroup, key = { it.name }) { e ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { picked = if (e.name in picked) picked - e.name else picked + e.name }.padding(vertical = 2.dp),
+                        Modifier.fillMaxWidth().wideRow().clickable { picked = if (e.name in picked) picked - e.name else picked + e.name }.padding(horizontal = ROW_INSET).padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = e.name in picked, onCheckedChange = { on -> picked = if (on) picked + e.name else picked - e.name })

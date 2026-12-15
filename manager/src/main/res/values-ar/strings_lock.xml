@@ -8,7 +8,6 @@
     <string name="lock_after_now">فورًا</string>
     <string name="lock_after_1m">بعد دقيقة واحدة</string>
     <string name="lock_after_5m">بعد 5 دقائق</string>
-    <string name="lock_summary">مقفل</string>
     <string name="lock_note_43">قفل التطبيق (الإعدادات ← الخصوصية): يمكن للتطبيق طلب بصمة الإصبع أو الوجه أو قفل الشاشة قبل فتحه، وإخفاء معاينته في التطبيقات الحديثة.</string>
     <string name="lock_confirm_title">أكّد هويتك</string>
     <string name="lock_confirm_desc">لإيقاف قفل هذا التطبيق، أو جعله يُقفل بشكل أقل.</string>

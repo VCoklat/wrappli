@@ -8,7 +8,6 @@
     <string name="lock_after_now">तुरंत</string>
     <string name="lock_after_1m">1 मिनट बाद</string>
     <string name="lock_after_5m">5 मिनट बाद</string>
-    <string name="lock_summary">लॉक किया गया</string>
     <string name="lock_note_43">ऐप लॉक (सेटिंग → निजता): कोई ऐप खुलने से पहले फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक मांग सकता है, और हाल के ऐप में अपना प्रीव्यू छिपा सकता है।</string>
     <string name="lock_confirm_title">पुष्टि करें कि यह आप हैं</string>
     <string name="lock_confirm_desc">इस ऐप का लॉक बंद करने, या उसे कम बार लॉक करने के लिए।</string>

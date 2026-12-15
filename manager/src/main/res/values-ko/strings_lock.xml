@@ -8,7 +8,6 @@
     <string name="lock_after_now">즉시</string>
     <string name="lock_after_1m">1분 후</string>
     <string name="lock_after_5m">5분 후</string>
-    <string name="lock_summary">잠김</string>
     <string name="lock_note_43">앱 잠금(설정 → 개인정보 보호): 앱이 열리기 전에 지문, 얼굴 또는 화면 잠금을 요청하고, 최근 앱에서 미리보기를 숨길 수 있습니다.</string>
     <string name="lock_confirm_title">본인 확인</string>
     <string name="lock_confirm_desc">이 앱의 잠금을 끄거나 덜 자주 잠기도록 하려면 확인하세요.</string>

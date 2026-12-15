@@ -76,6 +76,10 @@
     <string name="cancel">Annuler</string>
     <string name="update_failed">Impossible de joindre Wrappli. Ouvrez Wrappli pour mettre à jour cette application.</string>
     <string name="manage">Gérer dans Wrappli</string>
+    <string name="auto_refresh">Actualisation automatique</string>
+    <string name="back_again_to_leave">Appuyez encore sur Retour pour quitter l\'application</string>
+    <string name="tv_links">Passer d\'un lien à l\'autre</string>
+    <string name="tv_hold_back">Maintenez Retour pour ouvrir le menu</string>
     <string name="header_bar">Barre d\'en-tête</string>
     <string name="full_screen">Plein écran</string>
     <string name="open_in_new_window">Ouvrir dans une nouvelle fenêtre</string>

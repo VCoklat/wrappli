@@ -8,7 +8,6 @@
     <string name="lock_after_now">Od razu</string>
     <string name="lock_after_1m">Po 1 minucie</string>
     <string name="lock_after_5m">Po 5 minutach</string>
-    <string name="lock_summary">Zablokowana</string>
     <string name="lock_note_43">Blokada aplikacji (Ustawienia → Prywatność): aplikacja może prosić o odcisk palca, twarz lub blokadę ekranu przed otwarciem i ukrywać swój podgląd w ostatnich aplikacjach.</string>
     <string name="lock_confirm_title">Potwierdź, że to Ty</string>
     <string name="lock_confirm_desc">Aby wyłączyć blokadę tej aplikacji lub sprawić, by blokowała się rzadziej.</string>

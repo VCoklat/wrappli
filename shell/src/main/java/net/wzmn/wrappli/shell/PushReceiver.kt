@@ -46,11 +46,28 @@ class PushReceiver : BroadcastReceiver() {
                     encryption != null && cryptoKey != null -> WebPushCrypto.decryptAesgcm(body, sub.keys, encryption, cryptoKey)
                     else -> WebPushCrypto.decrypt(body, sub.keys)
                 }
-                if (plain == null) { Log.w("Wrappli", "push: a message that does not decrypt, dropped"); return }
+                if (plain == null) { Log.w("Wrappli", "push: a message that does not decrypt, dropped"); tell(context, token, false, "does not decrypt", goAsync()); return }
                 Log.i("Wrappli", "push: message for ${sub.scope}, ${plain.size} bytes")
                 val pending = goAsync()
-                PushDelivery(context.applicationContext, sub.scope, plain, onDone = { pending.finish() }).start()
+                val before = WebPush.shown.get()
+                PushDelivery(context.applicationContext, sub.scope, plain, onDone = { problem ->
+                    tell(context, token, WebPush.shown.get() != before, problem, pending)
+                }).start()
             }
+        }
+    }
+
+    /** Wrappli's Notifications screen says what became of the message. */
+    private fun tell(context: Context, token: String, shown: Boolean, detail: String, pending: PendingResult) {
+        val app = context.applicationContext
+        if (!shown) Log.w("Wrappli", "push: no notification: ${detail.ifEmpty { "the site showed none" }}")
+        kotlin.concurrent.thread(name = "push-result") {
+            runCatching {
+                ManagerLink(app, ShellConfig.load(app)).call("pushResult", android.os.Bundle().apply {
+                    putString("token", token); putBoolean("shown", shown); putString("detail", detail)
+                })
+            }
+            pending.finish()
         }
     }
 
@@ -68,13 +85,15 @@ class PushDelivery(
     private val context: Context,
     private val scope: String,
     private val data: ByteArray,
-    private val onDone: () -> Unit,
+    /** Given what went wrong, or "". */
+    private val onDone: (String) -> Unit,
     /** What is posted to the service worker, as JavaScript; null = the push message [data]. */
     private val message: String? = null,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var web: WebView? = null
     private var finished = false
+    private var problem = ""
     private var page: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -97,10 +116,11 @@ class PushDelivery(
         }
         w.webChromeClient = object : WebChromeClient() {
             override fun onReceivedTitle(view: WebView, title: String?) {
-                when (title) {
-                    "done" -> finish()
+                when {
+                    title == "done" -> finish()
+                    title?.startsWith("done: ") == true -> { problem = title.removePrefix("done: "); finish() }
                     else -> if (title != null && title.substringBefore(' ') in setOf("nosw", "noreg", "error", "timeout")) {
-                        Log.w("Wrappli", "push: service worker: $title"); fallback(config); finish()
+                        Log.w("Wrappli", "push: service worker: $title"); problem = title; fallback(config); finish()
                     }
                 }
             }
@@ -110,12 +130,12 @@ class PushDelivery(
             (function(){
               function done(t){ document.title = t; }
               if (!navigator.serviceWorker) { done('nosw'); return; }
-              navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.__wrappliPushDone) done('done'); });
+              navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.__wrappliPushDone) done(e.data.error ? 'done: ' + e.data.error : 'done'); });
               navigator.serviceWorker.startMessages();
               navigator.serviceWorker.getRegistration(${Json.write(scope)}).then(function(r){
                 var w = r && (r.active || r.waiting || r.installing);
                 if (!w) { done('noreg'); return; }
-                w.postMessage(${message ?: "{__wrappliPush: " + Json.write(b64) + "}"});
+                w.postMessage(${message ?: "{__wrappliPush: " + Json.write(b64) + ", front: " + AppFront.now + "}"});
               }).catch(function(e){ done('error ' + e); });
               setTimeout(function(){ done('timeout'); }, 20000);
             })();
@@ -123,7 +143,7 @@ class PushDelivery(
         val origin = android.net.Uri.parse(scope).let { "${it.scheme}://${it.authority}" }
         page = java.util.UUID.randomUUID().toString()
         WebPush.pushPages[page!!] = html
-        main.postDelayed({ if (!finished) { Log.w("Wrappli", "push: no answer from the service worker"); finish() } }, 30_000)
+        main.postDelayed({ if (!finished) { Log.w("Wrappli", "push: no answer from the service worker"); problem = "no answer from the service worker"; finish() } }, 30_000)
         w.loadUrl("$origin${WebPush.PUSH_PATH}?id=$page")
     }
 
@@ -140,6 +160,6 @@ class PushDelivery(
         page?.let { WebPush.pushPages.remove(it) }
         web?.destroy()
         web = null
-        onDone()
+        onDone(problem)
     }
 }

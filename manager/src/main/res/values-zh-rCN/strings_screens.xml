@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">监听通知</string>
     <string name="scr_notif_battery_warning">Android 可能会停止监听:Wrappli 未被允许在后台运行。</string>
     <string name="scr_notif_allow">允许</string>
-    <string name="scr_notif_sites">网站及其通知</string>
+    <string name="scr_notif_sending">会向您发送通知</string>
     <string name="scr_notif_none">暂无。当你应用中的网站请求发送通知时,会显示在这里。</string>
     <string name="scr_notif_state_last">正在接收 · 最近一条通知:%1$s</string>
+    <string name="scr_notif_state_message">正在接收 · 最近一条消息：%1$s</string>
+    <string name="scr_notif_state_quiet">正在接收 · 收到消息（%1$s），但未显示通知</string>
     <string name="scr_notif_state_nothing">正在接收 · 暂无通知</string>
-    <string name="scr_notif_state_allowed">已允许 · 当前未订阅</string>
     <string name="scr_notif_state_blocked">已禁止</string>
     <string name="scr_notif_stop">停止</string>
     <string name="scr_notif_change">更改</string>

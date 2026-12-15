@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Принимать уведомления</string>
     <string name="scr_notif_battery_warning">Android может остановить приём: Wrappli не разрешено работать в фоне.</string>
     <string name="scr_notif_allow">Разрешить</string>
-    <string name="scr_notif_sites">Сайты и их уведомления</string>
+    <string name="scr_notif_sending">Присылают вам уведомления</string>
     <string name="scr_notif_none">Пока нет. Когда сайт в одном из ваших приложений запросит отправку уведомлений, он появится здесь.</string>
     <string name="scr_notif_state_last">Принимает · последнее уведомление %1$s</string>
+    <string name="scr_notif_state_message">Принимает · последнее сообщение %1$s</string>
+    <string name="scr_notif_state_quiet">Принимает · сообщение пришло %1$s, но уведомление не показано</string>
     <string name="scr_notif_state_nothing">Принимает · пока ничего</string>
-    <string name="scr_notif_state_allowed">Разрешено · сейчас не подписан</string>
     <string name="scr_notif_state_blocked">Заблокировано</string>
     <string name="scr_notif_stop">Остановить</string>
     <string name="scr_notif_change">Изменить</string>

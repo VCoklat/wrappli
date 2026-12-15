@@ -50,11 +50,12 @@
     <string name="scr_notif_listen">האזנה להתראות</string>
     <string name="scr_notif_battery_warning">Android עלולה להפסיק להאזין: Wrappli לא מורשית לפעול ברקע.</string>
     <string name="scr_notif_allow">אישור</string>
-    <string name="scr_notif_sites">אתרים וההתראות שלהם</string>
+    <string name="scr_notif_sending">שולחים לך התראות</string>
     <string name="scr_notif_none">עדיין אין. כשאתר באחת האפליקציות שלכם יבקש לשלוח התראות, הוא יופיע כאן.</string>
     <string name="scr_notif_state_last">מקבל · ההתראה האחרונה %1$s</string>
+    <string name="scr_notif_state_message">מקבל · ההודעה האחרונה הגיעה %1$s</string>
+    <string name="scr_notif_state_quiet">מקבל · הגיעה הודעה %1$s, אבל לא הוצגה ממנה התראה</string>
     <string name="scr_notif_state_nothing">מקבל · עדיין כלום</string>
-    <string name="scr_notif_state_allowed">מאושר · לא רשום כרגע</string>
     <string name="scr_notif_state_blocked">חסום</string>
     <string name="scr_notif_stop">עצירה</string>
     <string name="scr_notif_change">שינוי</string>

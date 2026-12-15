@@ -106,8 +106,8 @@ internal fun OtherAppLinksScreen(onBack: () -> Unit) {
                     OtherAppLinks.STAY to R.string.oal_mode_stay,
                 )) {
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                            .selectable(selected = mode == value, role = Role.RadioButton) { mode = value; OtherAppLinks.setMode(ctx, value) },
+                        Modifier.fillMaxWidth().wideRow().heightIn(min = 52.dp)
+                            .selectable(selected = mode == value, role = Role.RadioButton) { mode = value; OtherAppLinks.setMode(ctx, value) }.padding(horizontal = ROW_INSET),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = mode == value, onClick = null)

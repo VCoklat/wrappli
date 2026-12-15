@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Her zaman okuyucu görünümü</string>
+    <string name="reader_always_desc">Makale içeren her sayfa okuyucu görünümünde açılır</string>
+    <string name="reader_links">Okuyucu görünümünde kal</string>
+    <string name="reader_links_desc">Okuyucu görünümünde dokunulan bağlantı sonraki sayfayı da okuyucu görünümünde açar</string>
+    <string name="reader_note_53">Sayfalar her zaman okuyucu görünümünde açılabilir ve içindeki bağlantılar orada kalır (Ayarlar, Davranış).</string>
+    <string name="reader_view">Okuyucu görünümü</string>
+    <string name="tv_links">Bağlantılar arasında geç</string>
+    <string name="tv_links_on">Kumandanın okları bağlantıdan bağlantıya geçer</string>
+    <string name="tv_links_off">Kumandanın okları bir imleci hareket ettirir</string>
+</resources>

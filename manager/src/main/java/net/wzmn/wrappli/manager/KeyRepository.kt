@@ -3,10 +3,11 @@ package net.wzmn.wrappli.manager
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import net.wzmn.wrappli.apkengine.SigningKey
 import java.io.File
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -108,8 +109,16 @@ object KeyRepository {
     }
 
     private fun encrypt(plain: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, wrapKey(create = true))
+        fun start() = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, wrapKey(create = true)) }
+        // Some phones make the Keystore key in their separate security chip and then refuse to use it
+        // ("Keystore operation failed"). The file is written anew here anyway, so a new Keystore key,
+        // in the phone's ordinary secure hardware, loses nothing.
+        val cipher = try { start() } catch (e: GeneralSecurityException) {
+            android.util.Log.w("Wrappli", "Keystore key refused, making another", e)
+            KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(WRAP_ALIAS)
+            generate(strongBox = false)
+            start()
+        }
         val iv = cipher.iv
         check(iv.size == IV_LENGTH)
         return MAGIC + iv + cipher.doFinal(plain)
@@ -128,20 +137,22 @@ object KeyRepository {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (ks.getKey(WRAP_ALIAS, null) as? SecretKey)?.let { return it }
         if (!create) return null
-        fun generate(strongBox: Boolean): SecretKey {
-            val spec = KeyGenParameterSpec.Builder(WRAP_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setRandomizedEncryptionRequired(true)
-                .setIsStrongBoxBacked(strongBox)
-                .build()
-            return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).apply { init(spec) }.generateKey()
-        }
         return try {
             generate(strongBox = true)
-        } catch (_: StrongBoxUnavailableException) {
+        } catch (_: ProviderException) {
+            // No such chip (StrongBoxUnavailableException), or it failed.
             generate(strongBox = false)
         }
+    }
+
+    private fun generate(strongBox: Boolean): SecretKey {
+        val spec = KeyGenParameterSpec.Builder(WRAP_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setRandomizedEncryptionRequired(true)
+            .setIsStrongBoxBacked(strongBox)
+            .build()
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).apply { init(spec) }.generateKey()
     }
 }

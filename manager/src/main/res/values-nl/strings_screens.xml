@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Luisteren naar meldingen</string>
     <string name="scr_notif_battery_warning">Android kan het luisteren stoppen: Wrappli mag niet op de achtergrond draaien.</string>
     <string name="scr_notif_allow">Toestaan</string>
-    <string name="scr_notif_sites">Sites en hun meldingen</string>
+    <string name="scr_notif_sending">Sturen je meldingen</string>
     <string name="scr_notif_none">Nog geen. Als een site in een van je apps vraagt om meldingen te sturen, verschijnt die hier.</string>
     <string name="scr_notif_state_last">Ontvangt · laatste melding %1$s</string>
+    <string name="scr_notif_state_message">Ontvangt · laatste bericht %1$s</string>
+    <string name="scr_notif_state_quiet">Ontvangt · bericht ontvangen (%1$s), maar geen melding getoond</string>
     <string name="scr_notif_state_nothing">Ontvangt · nog niets</string>
-    <string name="scr_notif_state_allowed">Toegestaan · nu niet geabonneerd</string>
     <string name="scr_notif_state_blocked">Geblokkeerd</string>
     <string name="scr_notif_stop">Stoppen</string>
     <string name="scr_notif_change">Wijzigen</string>

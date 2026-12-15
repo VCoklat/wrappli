@@ -51,6 +51,14 @@ interface AppSettingsState {
     var fullScreen: Boolean
     var safeBrowsing: Boolean
     var keepNavigationBar: Boolean
+    var readerAlways: Boolean
+    var autoRefresh: Boolean
+    var autoRefreshBackground: Boolean
+    var autoRefreshEvery: Int
+    var readerLinks: Boolean
+    var tvLinks: Boolean
+    var cameraSpace: String
+    var cameraSpaceTall: Boolean
     var appLock: Boolean
     var appLockAfter: Int
     var language: String
@@ -83,6 +91,13 @@ class Draft(val inputUrl: String) : AppSettingsState {
     var fetchError by mutableStateOf<String?>(null)
     /** The site sent the manager to another host (a sign-in page); the app reads it itself. */
     var redirectedAway by mutableStateOf(false)
+    /** Came as a link someone shared ([ShareLink]). */
+    var fromLink = false
+    var scriptAddresses: List<String> = emptyList()
+    var addScripts by mutableStateOf(false)
+    var scriptsLoading by mutableStateOf(false)
+    var scripts by mutableStateOf<List<net.wzmn.wrappli.webmanifest.UserScript>>(emptyList())
+    var scriptError by mutableStateOf<String?>(null)
     var label by mutableStateOf("")
     var startUrl by mutableStateOf(inputUrl)
     var scope by mutableStateOf("")
@@ -114,6 +129,14 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var fullScreen by mutableStateOf(false)
     override var safeBrowsing by mutableStateOf(false)
     override var keepNavigationBar by mutableStateOf(false)
+    override var readerAlways by mutableStateOf(false)
+    override var autoRefresh by mutableStateOf(false)
+    override var autoRefreshBackground by mutableStateOf(false)
+    override var autoRefreshEvery by mutableStateOf(60)
+    override var readerLinks by mutableStateOf(true)
+    override var tvLinks by mutableStateOf(true)
+    override var cameraSpace by mutableStateOf(CameraSpace.OFF)
+    override var cameraSpaceTall by mutableStateOf(false)
     override var appLock by mutableStateOf(false)
     override var appLockAfter by mutableStateOf(0)
     override var language by mutableStateOf("")
@@ -157,6 +180,14 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var fullScreen by mutableStateOf(record.fullScreen)
     override var safeBrowsing by mutableStateOf(record.safeBrowsing)
     override var keepNavigationBar by mutableStateOf(record.keepNavigationBar)
+    override var readerAlways by mutableStateOf(record.readerAlways)
+    override var autoRefresh by mutableStateOf(record.autoRefresh)
+    override var autoRefreshBackground by mutableStateOf(record.autoRefreshBackground)
+    override var autoRefreshEvery by mutableStateOf(record.autoRefreshEvery)
+    override var readerLinks by mutableStateOf(record.readerLinks)
+    override var tvLinks by mutableStateOf(record.tvLinks)
+    override var cameraSpace by mutableStateOf(record.cameraSpace)
+    override var cameraSpaceTall by mutableStateOf(record.cameraSpaceTall)
     override var appLock by mutableStateOf(record.appLock)
     override var appLockAfter by mutableStateOf(record.appLockAfter)
     override var language by mutableStateOf(record.language)
@@ -212,6 +243,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var showNotifications by mutableStateOf(false)
     var showAdBlock by mutableStateOf(false)
     var showOtherApps by mutableStateOf(false)
+    var showUpdates by mutableStateOf(false)
     /** A shared link an existing app can open: asks which (or a new app). */
     var sharedLink by mutableStateOf<SharedLink?>(null)
         private set
@@ -340,7 +372,33 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     // ---- new app ----
 
-    fun startDraft(input: String, shared: Shared? = null) {
+    /** An app someone shared as a link ([ShareLink]): the new-app form, with their settings. */
+    fun startFromLink(link: String) {
+        val r = ShareLink.read(link)
+        if (r == null) message = ctx.getString(R.string.share_bad) else {
+            startDraft(r.startUrl, preset = r, presetIcon = ShareLink.icon(link))
+            draft?.scriptAddresses = ShareLink.scripts(link)
+        }
+    }
+
+    /** The link's user scripts, downloaded when the user asks for them and added as the app is made. */
+    fun setSharedScripts(d: Draft, on: Boolean) {
+        d.addScripts = on
+        d.scriptError = null
+        d.scripts = emptyList()
+        if (!on) return
+        d.scriptsLoading = true
+        scope.launch {
+            val got = withContext(Dispatchers.IO) { d.scriptAddresses.map { userScripts.readNow(it) } }
+            d.scriptsLoading = false
+            if (!d.addScripts) return@launch
+            d.scripts = got.mapNotNull { it.first }
+            d.scriptError = got.firstNotNullOfOrNull { it.second }
+        }
+    }
+
+    fun startDraft(input: String, shared: Shared? = null, preset: AppRecord? = null, presetIcon: Pair<String, Boolean>? = null) {
+        if (preset == null && ShareLink.isOne(input)) { startFromLink(input); return }
         // Always tried as https first, even when typed as http.
         val uri = UrlInput.normalize(input)
         if (uri == null) { message = ctx.getString(R.string.core_enter_address); return }
@@ -348,6 +406,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val d = Draft(uri.toString())
         // On only when Wrappli blocks ads at all; turning it on asks to turn that on too.
         d.blockAds = AdBlock.isOn(ctx)
+        d.fromLink = preset != null
         draft = d
         message = ""
         scope.launch {
@@ -398,6 +457,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 }
                 sharedIcon(shared)?.let { d.iconPng = it; d.iconMaskable = false; updateDraftPreview(d) }
             } finally {
+                presetIcon?.let { (url, maskable) ->
+                    SiteFetcher.icon(ctx, url)?.let { d.iconPng = it; d.iconUrl = url; d.iconMaskable = maskable }
+                }
+                preset?.let { ShareLink.applyTo(d, it, AdBlock.isOn(ctx)); updateDraftPreview(d) }
                 d.fetching = false
             }
         }
@@ -495,6 +558,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             fullScreen = d.fullScreen,
             safeBrowsing = d.safeBrowsing,
             keepNavigationBar = d.keepNavigationBar,
+            readerAlways = d.readerAlways,
+            autoRefresh = d.autoRefresh,
+            autoRefreshBackground = d.autoRefreshBackground,
+            autoRefreshEvery = d.autoRefreshEvery,
+            readerLinks = d.readerLinks,
+            tvLinks = d.tvLinks,
+            cameraSpace = d.cameraSpace,
+            cameraSpaceTall = d.cameraSpaceTall,
             appLock = d.appLock,
             appLockAfter = d.appLockAfter,
             language = d.language,
@@ -519,6 +590,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             updatedAt = now,
         )
         draft = null
+        if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
         buildAndInstall(record, d.iconPng, siteIconPng = d.iconPng)
     }
 
@@ -812,6 +884,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
+            readerAlways = e.readerAlways,
+            autoRefresh = e.autoRefresh,
+            autoRefreshBackground = e.autoRefreshBackground,
+            autoRefreshEvery = e.autoRefreshEvery,
+            readerLinks = e.readerLinks,
+            tvLinks = e.tvLinks,
+            cameraSpace = e.cameraSpace,
+            cameraSpaceTall = e.cameraSpaceTall,
             appLock = e.appLock,
             appLockAfter = e.appLockAfter,
             language = e.language,
@@ -902,6 +982,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
+            readerAlways = e.readerAlways,
+            autoRefresh = e.autoRefresh,
+            autoRefreshBackground = e.autoRefreshBackground,
+            autoRefreshEvery = e.autoRefreshEvery,
+            readerLinks = e.readerLinks,
+            tvLinks = e.tvLinks,
+            cameraSpace = e.cameraSpace,
+            cameraSpaceTall = e.cameraSpaceTall,
             appLock = e.appLock,
             appLockAfter = e.appLockAfter,
             language = e.language,
@@ -1055,6 +1143,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     fun onInstallEvent(e: InstallEvent) {
         if (e !is InstallEvent.NeedsConfirmation) confirmation = null
+        // Wrappli itself ([SelfUpdate]): its own screen tells; when it worked, Android restarts Wrappli.
+        if (e is InstallEvent.Failure && e.packageName == ctx.packageName) { SelfUpdate.failed(ctx.getString(R.string.core_failed, e.message)); return }
         when (e) {
             is InstallEvent.NeedsConfirmation -> {
                 confirmation = e.confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -56,8 +56,13 @@
         </intent>
     </queries>
 
+    <!-- Android TV: listed on its home screen too; a TV has no touchscreen. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
     <!-- android:label is a literal on purpose: the engine patches it in the binary manifest. -->
     <application
+        android:banner="@drawable/tv_banner"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="Wrappli Shell"
@@ -70,6 +75,12 @@
             android:name="net.wzmn.wrappli.shell.MediaService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Auto refresh while the app is closed (AutoRefresh). -->
+        <service
+            android:name="net.wzmn.wrappli.shell.RefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- "Read the site again" from the manager: read in the background, report back. -->
         <!-- Which app the share sheet sent the page to (ShareChosen). Only Android's chooser
@@ -131,6 +142,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- Links to the site. The engine replaces the placeholder host with the site's host.
                  Not autoVerify: the site does not know this app, so the user turns it on in

@@ -17,7 +17,18 @@ import net.wzmn.wrappli.webmanifest.UserAgents
  * engine's real version. Both come from the phone's WebView at run time.
  */
 object Identity {
+    /** The page's user agent, for the app's own requests on the site's behalf (service worker scripts). */
+    @Volatile var userAgent: String? = null
+        private set
+
     fun apply(w: WebView, config: ShellConfig) {
+        try { set(w, config) } finally { remember(w) }
+    }
+
+    /** After the desktop site's user agent is set on top. */
+    fun remember(w: WebView) { userAgent = w.settings.userAgentString }
+
+    private fun set(w: WebView, config: ShellConfig) {
         val desktop = config.desktop
         when (config.userAgentMode) {
             // Android's own: nothing changes.

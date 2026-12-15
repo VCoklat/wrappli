@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Всегда режим чтения</string>
+    <string name="reader_always_desc">Каждая страница со статьёй открывается в режиме чтения</string>
+    <string name="reader_links">Оставаться в режиме чтения</string>
+    <string name="reader_links_desc">Ссылка, нажатая в режиме чтения, открывает и следующую страницу в режиме чтения</string>
+    <string name="reader_note_53">Страницы могут всегда открываться в режиме чтения, а ссылки в нём остаются в нём (Настройки, Поведение).</string>
+    <string name="reader_view">Режим чтения</string>
+    <string name="tv_links">Переход между ссылками</string>
+    <string name="tv_links_on">Стрелки пульта переходят от ссылки к ссылке</string>
+    <string name="tv_links_off">Стрелки пульта двигают указатель</string>
+</resources>

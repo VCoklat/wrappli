@@ -8,7 +8,6 @@
     <string name="lock_after_now">מיד</string>
     <string name="lock_after_1m">אחרי דקה</string>
     <string name="lock_after_5m">אחרי 5 דקות</string>
-    <string name="lock_summary">נעולה</string>
     <string name="lock_note_43">נעילת אפליקציה (הגדרות ← פרטיות): אפליקציה יכולה לבקש טביעת אצבע, זיהוי פנים או נעילת מסך לפני שהיא נפתחת, ולהסתיר את התצוגה המקדימה שלה באפליקציות האחרונות.</string>
     <string name="lock_confirm_title">אימות זהות</string>
     <string name="lock_confirm_desc">כדי לבטל את נעילת האפליקציה, או לגרום לה לננעל לעיתים רחוקות יותר.</string>

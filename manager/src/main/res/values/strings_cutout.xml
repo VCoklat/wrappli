@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Space for the camera</string>
+    <string name="main_camera_space_desc">Full screen stops short of the camera, so the page isn\'t hidden behind it. The strip\'s color:</string>
+    <string name="main_camera_space_off">Off</string>
+    <string name="main_camera_space_page">Color of the page</string>
+    <string name="main_camera_space_app">App color</string>
+    <string name="main_camera_space_black">Black</string>
+    <string name="cut_note_52">In full screen, the page can stop short of the camera, with a strip in the page\'s color (Settings, Appearance).</string>
+    <string name="main_camera_space_height">Height</string>
+    <string name="main_camera_space_short">Just below the camera</string>
+    <string name="main_camera_space_tall">As tall as the status bar</string>
+</resources>

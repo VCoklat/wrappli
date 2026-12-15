@@ -8,7 +8,6 @@
     <string name="lock_after_now">立即</string>
     <string name="lock_after_1m">1 分鐘後</string>
     <string name="lock_after_5m">5 分鐘後</string>
-    <string name="lock_summary">已鎖定</string>
     <string name="lock_note_43">應用程式鎖定（設定 → 隱私權）：應用程式可在開啟前要求指紋、臉孔或螢幕鎖定，並在最近使用的應用程式中隱藏預覽。</string>
     <string name="lock_confirm_title">確認是你本人</string>
     <string name="lock_confirm_desc">以關閉此應用程式的鎖定，或降低鎖定頻率。</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Platz für die Kamera</string>
+    <string name="main_camera_space_desc">Das Vollbild endet vor der Kamera, damit die Seite nicht dahinter verschwindet. Farbe des Streifens:</string>
+    <string name="main_camera_space_off">Aus</string>
+    <string name="main_camera_space_page">Farbe der Seite</string>
+    <string name="main_camera_space_app">Farbe der App</string>
+    <string name="main_camera_space_black">Schwarz</string>
+    <string name="cut_note_52">Im Vollbild kann die Seite vor der Kamera enden, mit einem Streifen in der Farbe der Seite (Einstellungen, Darstellung).</string>
+    <string name="main_camera_space_height">Höhe</string>
+    <string name="main_camera_space_short">Knapp unter der Kamera</string>
+    <string name="main_camera_space_tall">So hoch wie die Statusleiste</string>
+</resources>

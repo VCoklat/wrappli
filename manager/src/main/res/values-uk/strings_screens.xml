@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Прослуховувати сповіщення</string>
     <string name="scr_notif_battery_warning">Android може припинити прослуховування: Wrappli не дозволено працювати у фоні.</string>
     <string name="scr_notif_allow">Дозволити</string>
-    <string name="scr_notif_sites">Сайти та їхні сповіщення</string>
+    <string name="scr_notif_sending">Надсилають вам сповіщення</string>
     <string name="scr_notif_none">Поки немає. Коли сайт в одному з ваших застосунків попросить дозволу надсилати сповіщення, він з’явиться тут.</string>
     <string name="scr_notif_state_last">Отримує · останнє сповіщення %1$s</string>
+    <string name="scr_notif_state_message">Отримує · останнє повідомлення %1$s</string>
+    <string name="scr_notif_state_quiet">Отримує · повідомлення надійшло %1$s, але сповіщення не показано</string>
     <string name="scr_notif_state_nothing">Отримує · поки нічого</string>
-    <string name="scr_notif_state_allowed">Дозволено · зараз не підписано</string>
     <string name="scr_notif_state_blocked">Заблоковано</string>
     <string name="scr_notif_stop">Зупинити</string>
     <string name="scr_notif_change">Змінити</string>

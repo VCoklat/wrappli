@@ -133,6 +133,17 @@ data class AppRecord(
     val safeBrowsing: Boolean = false,
     /** In full screen, Android's navigation bar stays; only the status bar is hidden. */
     val keepNavigationBar: Boolean = false,
+    val readerAlways: Boolean = false,
+    val autoRefresh: Boolean = false,
+    val autoRefreshBackground: Boolean = false,
+    val autoRefreshEvery: Int = 60,
+    val readerLinks: Boolean = true,
+    /** On a TV: the remote's arrows jump between links; off, they move a pointer. */
+    val tvLinks: Boolean = true,
+    /** In full screen, a strip keeps the page clear of the camera cut-out, and its color ([CameraSpace]). */
+    val cameraSpace: String = CameraSpace.OFF,
+    /** The strip as tall as Android gives the cut-out (the status bar's height), not just past the camera. */
+    val cameraSpaceTall: Boolean = false,
     /** App lock: the app opens only after the phone's fingerprint, face or screen lock. */
     val appLock: Boolean = false,
     /** App lock: seconds away from the app before it locks again (0 = as soon as it is left). */
@@ -364,7 +375,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -401,6 +412,14 @@ object AppStore {
         fullScreen = m["fullScreen"] == true,
         safeBrowsing = m["safeBrowsing"] == true,
         keepNavigationBar = m["keepNavigationBar"] == true,
+        readerAlways = m["readerAlways"] == true,
+        autoRefresh = m["autoRefresh"] == true,
+        autoRefreshBackground = m["autoRefreshBackground"] == true,
+        autoRefreshEvery = (m["autoRefreshEvery"] as? Number)?.toInt() ?: 60,
+        readerLinks = m["readerLinks"] != false,
+        tvLinks = m["tvLinks"] != false,
+        cameraSpace = (m["cameraSpace"] as? String)?.takeIf { it in CameraSpace.ALL } ?: CameraSpace.OFF,
+        cameraSpaceTall = m["cameraSpaceTall"] == true,
         appLock = m["appLock"] == true,
         appLockAfter = (m["appLockAfter"] as? Number)?.toInt() ?: 0,
         language = m["language"] as? String ?: "",
@@ -428,6 +447,16 @@ object AppStore {
 }
 
 /** What pulling the page down does in an app. */
+/** In full screen, the strip by the camera cut-out: none, or its color. */
+object CameraSpace {
+    const val OFF = ""
+    /** The color at the top of the page, followed as it changes. */
+    const val PAGE = "page"
+    const val APP = "app"
+    const val BLACK = "black"
+    val ALL = listOf(OFF, PAGE, APP, BLACK)
+}
+
 object PullAction {
     const val REFRESH = "refresh"
     const val READER = "reader"

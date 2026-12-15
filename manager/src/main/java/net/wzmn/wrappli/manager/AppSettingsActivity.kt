@@ -51,7 +51,7 @@ class AppSettingsActivity : ComponentActivity() {
 
         setContent {
             val ctx = LocalContext.current
-            MaterialTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
+            WrappliTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
                 Surface(Modifier.fillMaxSize()) {
                     LaunchedEffect(Unit) {
                         Installer.events.collect { e ->

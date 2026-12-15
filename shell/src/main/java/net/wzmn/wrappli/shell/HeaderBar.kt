@@ -74,6 +74,7 @@ class HeaderBar(
                 .let { a -> try { a.getDrawable(0) } finally { a.recycle() } }
             contentDescription = activity.getString(R.string.page_menu)
             setOnClickListener { showMenu(it) }
+            TvRemote.markFocus(this, fg)
         }
         view.addView(more, Toolbar.LayoutParams(dp(48), dp(48), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
     }
@@ -127,6 +128,12 @@ class HeaderBar(
 
     /** The Share row's quick button ([PageMenu.Quick]). */
     var quick: (PageMenu.Item) -> PageMenu.Quick? = { null }
+
+    /** Opens the menu as if ⋮ was pressed. */
+    fun openMenu() = more.performClick()
+
+    /** The ⋮ button (on a TV, where Back with no page left to go back to leads). */
+    val menuButton: View get() = more
 
     private fun showMenu(anchor: View) {
         val toggles = toggles()

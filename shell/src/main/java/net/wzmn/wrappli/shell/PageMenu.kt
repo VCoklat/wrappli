@@ -56,7 +56,11 @@ object PageMenu {
     val PULL_TO_READER = Item(R.string.pull_to_reader, R.drawable.ic_arrow_downward)
     /** Off: the bar goes and the floating menu button ([MenuTab]) takes its place. */
     val HEADER_BAR = Item(R.string.header_bar, R.drawable.ic_header)
+    /** While auto refresh is set in Wrappli: starts and stops it. */
+    val AUTO_REFRESH = Item(R.string.auto_refresh, R.drawable.ic_timer)
     val DESKTOP = Item(R.string.desktop_site, R.drawable.ic_desktop)
+    /** On a TV: the remote's arrows jump between links; off, they move a pointer ([TvRemote]). */
+    val TV_LINKS = Item(R.string.tv_links, R.drawable.ic_dpad)
     /** The whole screen: Android's bars hidden, the floating menu button. */
     val FULL_SCREEN = Item(R.string.full_screen, R.drawable.ic_fullscreen)
 }

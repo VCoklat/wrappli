@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">हमेशा रीडर व्यू</string>
+    <string name="reader_always_desc">लेख वाला हर पेज रीडर व्यू में खुलता है</string>
+    <string name="reader_links">रीडर व्यू में बने रहें</string>
+    <string name="reader_links_desc">रीडर व्यू में टैप किया गया लिंक अगला पेज भी रीडर व्यू में खोलता है</string>
+    <string name="reader_note_53">पेज हमेशा रीडर व्यू में खुल सकते हैं, और उसके लिंक उसी में रहते हैं (सेटिंग, व्यवहार)।</string>
+    <string name="reader_view">रीडर व्यू</string>
+    <string name="tv_links">लिंक के बीच जाएँ</string>
+    <string name="tv_links_on">रिमोट के तीर एक लिंक से दूसरे लिंक पर जाते हैं</string>
+    <string name="tv_links_off">रिमोट के तीर एक पॉइंटर चलाते हैं</string>
+</resources>

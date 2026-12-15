@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_auto">Auto refresh</string>
+    <string name="refresh_auto_desc">The page loads again by itself while the app is open. The app\'s menu stops and starts it.</string>
+    <string name="refresh_every">How often</string>
+    <string name="refresh_background">Also while the app is closed</string>
+    <string name="refresh_background_desc">Keeps you signed in to some sites. Android allows it once in 15 minutes at most.</string>
+    <string name="refresh_note_54">The page can refresh by itself every few seconds or minutes, also while the app is closed (Settings, Behavior).</string>
+</resources>

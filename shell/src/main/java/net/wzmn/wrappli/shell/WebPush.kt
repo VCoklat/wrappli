@@ -58,12 +58,17 @@ object WebPush {
     const val PUSH_PATH = "/__wrappli__/push"
     /** clients.openWindow() of the site's service worker (after a notification tap). */
     const val OPEN_PATH = "/__wrappli__/open"
+    /** A script the service worker imports from another site, fetched by the app (see [intercept]). */
+    const val IMPORT_PATH = "/__wrappli__/import"
     const val ACTION_NOTIFICATION_CLICK = "net.wzmn.wrappli.shell.action.NOTIFICATION_CLICK"
     const val EXTRA_NOTIFICATION = "notification"
 
     /** The open app's page, for clients.openWindow(); null when no screen is open. */
     @Volatile var openWindow: ((String) -> Unit)? = null
     /** The pages [PushDelivery] opens, by id: served by [intercept], never from the network. */
+    /** Notifications shown so far, for [PushDelivery] to see whether a message became one. */
+    val shown = java.util.concurrent.atomic.AtomicInteger()
+
     val pushPages = java.util.concurrent.ConcurrentHashMap<String, String>()
     private const val CHANNEL = "site"
 
@@ -347,21 +352,52 @@ object WebPush {
             url.getQueryParameter("n")?.let { n -> runCatching { notify(ctx, config, Json.parseObject(n)) } }
             return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
+        if (url.path == IMPORT_PATH) return imported(url.getQueryParameter("u"), request)
         val isScript = request.requestHeaders.entries.any { it.key.equals("Service-Worker", true) && it.value == "script" }
         if (!isScript || request.method != "GET") return null
         return runCatching {
             val conn = URL(url.toString()).openConnection() as HttpURLConnection
             conn.connectTimeout = 10_000; conn.readTimeout = 15_000
             conn.instanceFollowRedirects = false
-            for ((k, v) in request.requestHeaders) conn.setRequestProperty(k, v)
+            // Android's client takes care of compression itself (it cannot read zstd).
+            // The worker's requests carry no user agent: Android's would be sent, and Facebook
+            // answered it with another script (importing a page's file that needs `window`).
+            Identity.userAgent?.let { conn.setRequestProperty("User-Agent", it) }
+            for ((k, v) in request.requestHeaders) if (!k.equals("Accept-Encoding", true)) conn.setRequestProperty(k, v)
+            // As a browser asks for a worker's script: Facebook answers a page without these.
+            conn.setRequestProperty("Sec-Fetch-Dest", "serviceworker")
+            conn.setRequestProperty("Sec-Fetch-Mode", "same-origin")
+            conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
             CookieManager.getInstance().getCookie(url.toString())?.let { conn.setRequestProperty("Cookie", it) }
             try {
                 if (conn.responseCode != 200) return@runCatching null
+                if (conn.contentType?.contains("javascript") != true) Log.w(TAG, "push: service worker $url answered ${conn.contentType}")
                 val body = conn.inputStream.use { it.readBytes() }
                 val headers = mutableMapOf<String, String>()
                 conn.getHeaderField("Service-Worker-Allowed")?.let { headers["Service-Worker-Allowed"] = it }
                 Log.i(TAG, "push: service worker $url")
                 WebResourceResponse("text/javascript", "utf-8", 200, "OK", headers, ByteArrayInputStream(serviceWorkerScript.toByteArray() + "\n".toByteArray() + body))
+            } finally { conn.disconnect() }
+        }.getOrNull()
+    }
+
+    /**
+     * A script the worker imports from another site. Once the worker's script comes from the app,
+     * the WebView refuses its importScripts from other sites ("failed to load", even when the app
+     * serves that script too), and Facebook's and Instagram's workers never started (2026-12-14).
+     * Ours turns such an import into the site's own address; the app fetches it, without cookies.
+     */
+    private fun imported(u: String?, request: WebResourceRequest): WebResourceResponse? {
+        if (u == null || !u.startsWith("https://")) return null
+        return runCatching {
+            val conn = URL(u).openConnection() as HttpURLConnection
+            conn.connectTimeout = 10_000; conn.readTimeout = 15_000
+            Identity.userAgent?.let { conn.setRequestProperty("User-Agent", it) }
+            try {
+                if (conn.responseCode != 200) return@runCatching null
+                val body = conn.inputStream.use { it.readBytes() }
+                Log.i(TAG, "push: service worker imports $u")
+                WebResourceResponse("text/javascript", "utf-8", 200, "OK", emptyMap(), ByteArrayInputStream(body))
             } finally { conn.disconnect() }
         }.getOrNull()
     }
@@ -412,7 +448,7 @@ object WebPush {
                 c.inputStream.use { BitmapFactory.decodeStream(it) }?.let(builder::setLargeIcon)
             }
         }
-        runCatching { nm.notify(tag.ifEmpty { null }, id, builder.build()) }.onFailure { Log.w(TAG, "push: cannot notify", it) }
+        runCatching { nm.notify(tag.ifEmpty { null }, id, builder.build()); shown.incrementAndGet() }.onFailure { Log.w(TAG, "push: cannot notify", it) }
         Log.i(TAG, "push: notification \"$title\"")
     }
 
@@ -434,6 +470,15 @@ object WebPush {
     private val serviceWorkerScript = """
         (function(){
           if (self.__wrappliSW) return; self.__wrappliSW = true;
+          // Scripts from other sites come through the site's own address (see WebPush.imported).
+          var imp = self.importScripts;
+          if (imp) self.importScripts = function(){
+            var a = Array.prototype.map.call(arguments, function(u){
+              var x = new URL(u, self.location.href);
+              return x.origin === self.location.origin ? x.href : self.location.origin + '$IMPORT_PATH?u=' + encodeURIComponent(x.href);
+            });
+            return imp.apply(self, a);
+          };
           $NORM
           function show(title, opts){
             var n = __wrappliNorm(title, opts, self.location.href);
@@ -488,22 +533,38 @@ object WebPush {
             try { if (new URL(e.request.url).pathname === '$PUSH_PATH') { e.stopImmediatePropagation(); e.respondWith(fetch(e.request)); } } catch(x) {}
           });
           function decode(b64){ var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+          // What a push handler sees of the app's pages. Many sites show no notification while one of
+          // them is in use, and the WebView says "focused" also after the app was left: it is so only
+          // when the app is in front. The page that delivers the message is nobody's window.
+          var front = true;
+          try {
+            var C = self.WindowClient.prototype, F = Object.getOwnPropertyDescriptor(C, 'focused').get, V = Object.getOwnPropertyDescriptor(C, 'visibilityState').get;
+            Object.defineProperty(C, 'focused', {configurable: true, get: function(){ return front && V.call(this) === 'visible' && F.call(this); }});
+            Object.defineProperty(C, 'visibilityState', {configurable: true, get: function(){ return front ? V.call(this) : 'hidden'; }});
+            var all = self.clients.matchAll.bind(self.clients);
+            self.clients.matchAll = function(o){ return all(o).then(function(l){ return l.filter(function(c){ return new URL(c.url).pathname !== '$PUSH_PATH'; }); }); };
+          } catch(x) {}
           // A push message from the app: delivered as the browser's "push" event.
           self.addEventListener('message', function(e){
             var m = e.data; if (!m || typeof m.__wrappliPush !== 'string') return;
             e.stopImmediatePropagation();
+            front = m.front !== false;
             var bytes = m.__wrappliPush ? decode(m.__wrappliPush) : null;
             function text(){ return new TextDecoder().decode(bytes); }
             var data = bytes ? {arrayBuffer: function(){ return bytes.buffer.slice(0); }, blob: function(){ return new Blob([bytes]); },
               bytes: function(){ return bytes.slice(); }, json: function(){ return JSON.parse(text()); }, text: text} : null;
             var waits = [];
-            var ev = new Event('push');
+            var ev = new Event('push'), errs = [];
+            function failed(x){ errs.push(String(x && x.message || x).slice(0, 200)); }
             Object.defineProperty(ev, 'data', {value: data});
             Object.defineProperty(ev, 'waitUntil', {value: function(p){ waits.push(Promise.resolve(p)); }});
-            try { self.dispatchEvent(ev); } catch(err) {}
-            if (typeof self.onpush === 'function' && !('onpush' in ServiceWorkerGlobalScope.prototype)) { try { self.onpush(ev); } catch(err) {} }
-            e.waitUntil(Promise.all(waits.map(function(p){ return p.catch(function(){}); })).then(function(){
-              if (e.source) e.source.postMessage({__wrappliPushDone: true});
+            function onError(x){ failed(x.error || x.message); }
+            self.addEventListener('error', onError);
+            try { self.dispatchEvent(ev); } catch(err) { failed(err); }
+            self.removeEventListener('error', onError);
+            if (typeof self.onpush === 'function' && !('onpush' in ServiceWorkerGlobalScope.prototype)) { try { self.onpush(ev); } catch(err) { failed(err); } }
+            e.waitUntil(Promise.all(waits.map(function(p){ return p.catch(failed); })).then(function(){
+              if (e.source) e.source.postMessage({__wrappliPushDone: true, error: errs.join(' | ')});
             }));
           });
         })();

@@ -173,6 +173,7 @@ class PushBootReceiver : BroadcastReceiver() {
         // Right after an update too: older apps find Wrappli by the standard names at once.
         runCatching { LegacyPushNames.update(context) }
         PushListenerService.start(context)
+        runCatching { SelfUpdate.schedule(context); SelfUpdate.load(context) }
     }
 }
 
@@ -203,7 +204,7 @@ class PushSetupActivity : ComponentActivity() {
         val site = intent.getStringExtra(EXTRA_SITE)?.takeIf { it.isNotBlank() } ?: getString(R.string.core_a_site)
         setContent {
             val ctx = LocalContext.current
-            MaterialTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
+            WrappliTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
                 when (step) {
                     Step.ASK -> AlertDialog(
                         onDismissRequest = ::refuse,

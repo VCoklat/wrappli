@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">وضع القراءة دائمًا</string>
+    <string name="reader_always_desc">كل صفحة فيها مقال تُفتح في وضع القراءة</string>
+    <string name="reader_links">البقاء في وضع القراءة</string>
+    <string name="reader_links_desc">الرابط الذي تضغط عليه في وضع القراءة يفتح الصفحة التالية في وضع القراءة أيضًا</string>
+    <string name="reader_note_53">يمكن فتح الصفحات دائمًا في وضع القراءة، والروابط فيه تبقى فيه (الإعدادات، السلوك).</string>
+    <string name="reader_view">وضع القراءة</string>
+    <string name="tv_links">التنقل بين الروابط</string>
+    <string name="tv_links_on">أسهم جهاز التحكم تنتقل من رابط إلى رابط</string>
+    <string name="tv_links_off">أسهم جهاز التحكم تحرّك مؤشرًا</string>
+</resources>

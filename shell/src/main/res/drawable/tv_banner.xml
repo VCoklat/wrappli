@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV home screen's banner (320x180dp): the app's own icon layers, which the engine replaces
+     per app, so every app gets its own banner with nothing else to generate. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sized: the launchers take the banner's shape from its own size (square icon layers gave a square tile). -->
+    <item android:width="320dp" android:height="180dp">
+        <bitmap android:src="@drawable/ic_launcher_background" android:gravity="fill" />
+    </item>
+    <item android:width="180dp" android:height="180dp" android:gravity="center">
+        <bitmap android:src="@drawable/ic_launcher_foreground" android:gravity="fill" />
+    </item>
+</layer-list>

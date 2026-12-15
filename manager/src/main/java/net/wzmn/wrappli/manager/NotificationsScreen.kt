@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -65,7 +70,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
     // One row per app (an app may have more than one registration: several sites, or old ones).
     val perApp = remember(changes, resumed) {
         MozillaPush.registrations(ctx).filter { it.endpoint != null }.groupBy { it.app }
-            .map { (app, list) -> AppPush(app, list.firstNotNullOfOrNull { it.site.ifEmpty { null } } ?: "", list.maxOf { it.since }, list.maxOf { it.lastMessage }) }
+            .map { (app, list) -> AppPush(app, list.firstNotNullOfOrNull { it.site.ifEmpty { null } } ?: "", list.maxOf { it.since }, list.maxOf { it.lastMessage }, list.map { it.scope }, list.maxBy { it.lastMessage }.result) }
             .sortedByDescending { maxOf(it.lastMessage, it.since) }
     }
     val apps = c.apps.associateBy { it.record.packageName }
@@ -75,16 +80,27 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
     // by the apps themselves ([AppSiteData]), so read from each (apps new enough to answer).
     val scope = rememberCoroutineScope()
     var decisionsVersion by remember { mutableIntStateOf(0) }
-    var decisions by remember { mutableStateOf<List<Decision>>(emptyList()) }
+    // Asking wakes every closed app, which takes a while: what they said last time shows at once.
+    var decisions by remember { mutableStateOf(remembered(ctx, c.apps)) }
+    var asking by remember { mutableStateOf(true) }
     LaunchedEffect(changes, resumed, decisionsVersion, c.apps) {
         val installed = c.apps.filter { it.installed && SettingVersions.supported(it.record.notesSeen, SettingVersions.SITE_DATA) }
+        // Opened from the notification: the list of apps is still being read.
+        if (c.apps.isEmpty()) { asking = false; return@LaunchedEffect }
+        if (decisions.isEmpty()) decisions = remembered(ctx, c.apps)
+        asking = true
+        val before = decisions.groupBy { it.row.record.packageName }
         decisions = withContext(Dispatchers.IO) {
-            installed.flatMap { row ->
-                AppSiteData.load(ctx, row.record.packageName)?.permissions.orEmpty()
-                    .filter { it.kind == "notifications" }
-                    .map { Decision(row, it) }
-            }
+            installed.map { row ->
+                async {
+                    // No answer: as it was.
+                    val data = AppSiteData.load(ctx, row.record.packageName) ?: return@async before[row.record.packageName].orEmpty()
+                    data.permissions.filter { it.kind == "notifications" }.map { Decision(row, it) }
+                }
+            }.awaitAll().flatten()
         }
+        keep(ctx, decisions)
+        asking = false
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -128,12 +144,27 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
             // One line per site: what the app decided for it, with its subscription here. Apps
             // too old to say (no decisions to read) show by their subscription alone.
             val byApp = perApp.associateBy { it.app }
-            val decided = decisions.map { it.row.record.packageName }.toSet()
-            val rows = (decisions.map { d -> SiteRow(d.row.record.packageName, d.row, d.permission, byApp[d.row.record.packageName].takeIf { d.permission.allowed }) } +
+            // An app is shown by its subscription alone also when none of its decisions is about it.
+            val decided = decisions.filter { d -> byApp[d.row.record.packageName]?.let { d.permission.allowed && it.isFrom(d.permission.origin) } ?: true }
+                .map { it.row.record.packageName }.toSet()
+            val rows = (decisions.map { d -> SiteRow(d.row.record.packageName, d.row, d.permission, byApp[d.row.record.packageName]?.takeIf { d.permission.allowed && it.isFrom(d.permission.origin) }) } +
                 perApp.filter { it.app !in decided }.map { SiteRow(it.app, apps[it.app], null, it) })
                 .sortedWith(compareByDescending<SiteRow> { it.push != null }.thenByDescending { it.permission?.allowed != false }.thenByDescending { it.push?.let { p -> maxOf(p.lastMessage, p.since) } ?: 0 })
-            item { SectionLabel(stringResource(R.string.scr_notif_sites)) }
-            if (rows.isEmpty()) {
+            // Two groups: the apps the listener's notification counts, and the sites the user blocked.
+            // A site that is allowed but never signed up is not here: nothing comes from it.
+            val listening = rows.filter { it.push != null }
+            val others = rows.filter { it.push == null && it.permission?.allowed == false }
+            if (asking) item(key = "asking") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.upd_checking), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (listening.isNotEmpty() || others.isEmpty()) item {
+                val n = perApp.size
+                SectionLabel(stringResource(R.string.scr_notif_sending) + if (n > 0) " · " + pluralStringResource(R.plurals.core_listen_for_apps, n, n) else "")
+            }
+            if (listening.isEmpty() && others.isEmpty() && !asking) {
                 item {
                     Text(
                         stringResource(R.string.scr_notif_none),
@@ -141,15 +172,15 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                     )
                 }
             }
-            items(rows, key = { it.app + "|" + (it.permission?.key ?: "") }) { r ->
+            for (group in listOf(listening, others)) {
+            if (group === others && others.isNotEmpty()) item { SectionLabel(stringResource(R.string.scr_notif_state_blocked)) }
+            items(group, key = { it.app + "|" + (it.permission?.key ?: "") }) { r ->
                 val label = r.row?.record?.label ?: r.push?.site?.ifEmpty { null } ?: r.app
                 val host = r.permission?.let { Uri.parse(it.origin).host } ?: r.push?.site?.ifEmpty { null }
                 val p = r.push
                 val state = when {
-                    p != null && p.lastMessage > 0 -> stringResource(R.string.scr_notif_state_last, ago(ctx, p.lastMessage, now))
-                    p != null -> stringResource(R.string.scr_notif_state_nothing)
-                    r.permission?.allowed == true -> stringResource(R.string.scr_notif_state_allowed)
-                    else -> stringResource(R.string.scr_notif_state_blocked)
+                    p != null -> MozillaPush.stateText(ctx, p.lastMessage, p.result, ago(ctx, p.lastMessage, now))
+                    else -> null // under "Blocked"
                 }
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(
@@ -165,6 +196,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                         TextButton(onClick = { acting = r }) { Text(stringResource(if (p != null) R.string.scr_notif_stop else R.string.scr_notif_change)) }
                     }
                 }
+            }
             }
 
             item {
@@ -214,7 +246,23 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
     }
 }
 
-private class AppPush(val app: String, val site: String, val since: Long, val lastMessage: Long)
+/** What the apps said about their sites last time, as "app|site|kind|allowed" lines. */
+private fun remembered(ctx: Context, apps: List<AppRow>): List<Decision> {
+    val byPkg = apps.filter { it.installed }.associateBy { it.record.packageName }
+    return ctx.getSharedPreferences("notificationSites", Context.MODE_PRIVATE).getStringSet("last", null).orEmpty().mapNotNull { line ->
+        val p = line.split('|')
+        val row = byPkg[p[0]]
+        if (p.size != 4 || row == null) null else Decision(row, AppSiteData.Permission("${p[1]}|${p[2]}", p[1], p[2], p[3] == "allow"))
+    }
+}
+
+private fun keep(ctx: Context, decisions: List<Decision>) = ctx.getSharedPreferences("notificationSites", Context.MODE_PRIVATE).edit()
+    .putStringSet("last", decisions.map { "${it.row.record.packageName}|${it.permission.key}|${if (it.permission.allowed) "allow" else "deny"}" }.toSet()).apply()
+
+private class AppPush(val app: String, val site: String, val since: Long, val lastMessage: Long, val scopes: List<String?>, val result: String) {
+    /** A subscription of this site (an old one does not say whose it is: then of any). */
+    fun isFrom(origin: String) = scopes.any { it == null || it == origin || it.startsWith("$origin/") }
+}
 
 private fun statusLine(ctx: Context, enabled: Boolean, anyApp: Boolean, connection: MozillaPush.Connection): String = when {
     !enabled -> ctx.getString(R.string.scr_notif_status_off)
@@ -238,7 +286,7 @@ private class SiteRow(val app: String, val row: AppRow?, val permission: AppSite
 @Composable
 private fun Choice(title: String, what: String, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().wideRow().clickable(onClick = onClick).padding(horizontal = ROW_INSET).padding(vertical = 10.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         Text(what, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

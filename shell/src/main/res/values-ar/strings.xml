@@ -76,6 +76,10 @@
     <string name="cancel">إلغاء</string>
     <string name="update_failed">تعذّر الاتصال بـ Wrappli. افتح Wrappli لتحديث هذا التطبيق.</string>
     <string name="manage">الإدارة في Wrappli</string>
+    <string name="auto_refresh">تحديث تلقائي</string>
+    <string name="back_again_to_leave">اضغط على رجوع مرة أخرى للخروج من التطبيق</string>
+    <string name="tv_links">التنقل بين الروابط</string>
+    <string name="tv_hold_back">اضغط مطولًا على زر الرجوع لفتح القائمة</string>
     <string name="header_bar">شريط العنوان</string>
     <string name="full_screen">ملء الشاشة</string>
     <string name="open_in_new_window">فتح في نافذة جديدة</string>

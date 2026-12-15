@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">مساحة للكاميرا</string>
+    <string name="main_camera_space_desc">تتوقف الشاشة الكاملة قبل الكاميرا حتى لا تختفي الصفحة خلفها. لون الشريط:</string>
+    <string name="main_camera_space_off">إيقاف</string>
+    <string name="main_camera_space_page">لون الصفحة</string>
+    <string name="main_camera_space_app">لون التطبيق</string>
+    <string name="main_camera_space_black">أسود</string>
+    <string name="cut_note_52">في وضع ملء الشاشة، يمكن أن تتوقف الصفحة قبل الكاميرا، مع شريط بلون الصفحة (الإعدادات، المظهر).</string>
+    <string name="main_camera_space_height">الارتفاع</string>
+    <string name="main_camera_space_short">أسفل الكاميرا مباشرة</string>
+    <string name="main_camera_space_tall">بارتفاع شريط الحالة</string>
+</resources>

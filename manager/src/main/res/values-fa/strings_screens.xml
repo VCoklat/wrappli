@@ -50,11 +50,12 @@
     <string name="scr_notif_listen">گوش دادن به اعلان‌ها</string>
     <string name="scr_notif_battery_warning">ممکن است Android گوش دادن را متوقف کند: Wrappli اجازهٔ اجرا در پس‌زمینه ندارد.</string>
     <string name="scr_notif_allow">اجازه</string>
-    <string name="scr_notif_sites">سایت‌ها و اعلان‌هایشان</string>
+    <string name="scr_notif_sending">برایتان اعلان می‌فرستند</string>
     <string name="scr_notif_none">هنوز چیزی نیست. وقتی سایتی در یکی از برنامه‌های شما درخواست فرستادن اعلان کند، اینجا نمایش داده می‌شود.</string>
     <string name="scr_notif_state_last">دریافت می‌شود · آخرین اعلان %1$s</string>
+    <string name="scr_notif_state_message">دریافت می‌شود · آخرین پیام %1$s</string>
+    <string name="scr_notif_state_quiet">دریافت می‌شود · پیامی %1$s رسید، اما اعلانی نشان داده نشد</string>
     <string name="scr_notif_state_nothing">دریافت می‌شود · هنوز چیزی نیامده</string>
-    <string name="scr_notif_state_allowed">مجاز · اکنون مشترک نیست</string>
     <string name="scr_notif_state_blocked">مسدود</string>
     <string name="scr_notif_stop">توقف</string>
     <string name="scr_notif_change">تغییر</string>

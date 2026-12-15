@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Место для камеры</string>
+    <string name="main_camera_space_desc">Полноэкранный режим заканчивается перед камерой, чтобы страница не пряталась за ней. Цвет полосы:</string>
+    <string name="main_camera_space_off">Выкл.</string>
+    <string name="main_camera_space_page">Цвет страницы</string>
+    <string name="main_camera_space_app">Цвет приложения</string>
+    <string name="main_camera_space_black">Чёрный</string>
+    <string name="cut_note_52">В полноэкранном режиме страница может заканчиваться перед камерой, с полосой цвета страницы (Настройки, Оформление).</string>
+    <string name="main_camera_space_height">Высота</string>
+    <string name="main_camera_space_short">Сразу под камерой</string>
+    <string name="main_camera_space_tall">Как строка состояния</string>
+</resources>

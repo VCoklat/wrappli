@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">بررسی به‌روزرسانی</string>
+    <string name="upd_title">به‌روزرسانی‌ها</string>
+    <string name="upd_switch">بررسی نسخه‌های تازه</string>
+    <string name="upd_switch_desc">روزی یک بار، از نسخه‌های Wrappli در GitHub. هیچ چیزی دربارهٔ شما یا برنامه‌هایتان فرستاده نمی‌شود.</string>
+    <string name="upd_installed">نصب‌شده: %1$s</string>
+    <string name="upd_latest">آخرین نسخه را دارید</string>
+    <string name="upd_available">Wrappli %1$s در دسترس است</string>
+    <string name="upd_check">بررسی کن</string>
+    <string name="upd_checking">در حال بررسی…</string>
+    <string name="upd_failed">بررسی نشد: %1$s</string>
+    <string name="upd_downloading">در حال بارگیری… %1$d%%</string>
+    <string name="upd_bad_file">فایل بارگیری‌شده نسخهٔ تازه‌تری از Wrappli نیست و نصب نشد</string>
+    <string name="upd_channel">به‌روزرسانی برنامه</string>
+    <string name="upd_notif_text">برای دیدن تازه‌ها و به‌روزرسانی ضربه بزنید</string>
+    <string name="upd_blocked">اعلان‌های نسخه‌های تازه در Android خاموش است</string>
+    <string name="upd_allow">اجازه دادن</string>
+</resources>

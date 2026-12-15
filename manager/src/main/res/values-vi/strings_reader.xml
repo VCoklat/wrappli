@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Luôn dùng chế độ đọc</string>
+    <string name="reader_always_desc">Mọi trang có bài viết đều mở trong chế độ đọc</string>
+    <string name="reader_links">Ở lại chế độ đọc</string>
+    <string name="reader_links_desc">Liên kết được chạm trong chế độ đọc cũng mở trang tiếp theo trong chế độ đọc</string>
+    <string name="reader_note_53">Trang có thể luôn mở trong chế độ đọc, và các liên kết trong đó vẫn ở chế độ đọc (Cài đặt, Hành vi).</string>
+    <string name="reader_view">Chế độ đọc</string>
+    <string name="tv_links">Chuyển giữa các liên kết</string>
+    <string name="tv_links_on">Các phím mũi tên trên điều khiển chuyển từ liên kết này sang liên kết khác</string>
+    <string name="tv_links_off">Các phím mũi tên trên điều khiển di chuyển con trỏ</string>
+</resources>

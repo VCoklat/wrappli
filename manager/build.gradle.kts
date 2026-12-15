@@ -13,10 +13,14 @@ android {
 
     defaultConfig {
         applicationId = "net.wzmn.wrappli"
-        minSdk = 29
+        // 29 (Android 10). -Pwrappli.minSdk=28 only for a local test build on an Android 9 TV; never released.
+        minSdk = (findProperty("wrappli.minSdk") as String?)?.toInt() ?: 29
         targetSdk = 36
         versionCode = 38
+        // Only for test builds: a newer number, so a launcher that keeps old icons draws them again.
+        (findProperty("wrappli.versionCode") as String?)?.let { versionCode = it.toInt() }
         versionName = "0.1.10"
+        (findProperty("wrappli.versionName") as String?)?.let { versionName = it }
     }
 
     buildTypes {
@@ -61,6 +65,9 @@ android {
             )
         }
     }
+
+    // The Android 9 test build has Android 10-only calls left (local/tv-minsdk28-lint.txt).
+    if (findProperty("wrappli.minSdk") != null) lint { checkReleaseBuilds = false; abortOnError = false }
 
     dependenciesInfo {
         includeInApk = false

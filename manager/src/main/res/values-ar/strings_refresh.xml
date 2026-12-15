@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_auto">تحديث تلقائي</string>
+    <string name="refresh_auto_desc">تُحمَّل الصفحة من جديد تلقائيًا أثناء فتح التطبيق. يمكن إيقافه وتشغيله من قائمة التطبيق.</string>
+    <string name="refresh_every">كل كم من الوقت</string>
+    <string name="refresh_background">أيضًا أثناء إغلاق التطبيق</string>
+    <string name="refresh_background_desc">يبقيك مسجّل الدخول في بعض المواقع. يسمح Android به مرة كل 15 دقيقة على الأكثر.</string>
+    <string name="refresh_note_54">يمكن للصفحة أن تتحدّث تلقائيًا كل بضع ثوانٍ أو دقائق، حتى أثناء إغلاق التطبيق (الإعدادات، السلوك).</string>
+</resources>

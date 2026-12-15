@@ -77,6 +77,10 @@
     <string name="cert_replaced">האתר מציג עכשיו תעודה אחרת: כנראה אפשר למחוק את זו</string>
     <string name="cert_just_now">ממש עכשיו</string>
     <string name="app_settings">הגדרות</string>
+    <string name="auto_refresh">רענון אוטומטי</string>
+    <string name="back_again_to_leave">לחיצה נוספת על חזרה תצא מהאפליקציה</string>
+    <string name="tv_links">קפיצה בין קישורים</string>
+    <string name="tv_hold_back">לחיצה ארוכה על \"חזרה\" פותחת את התפריט</string>
     <string name="header_bar">שורת כותרת</string>
     <string name="full_screen">מסך מלא</string>
     <string name="desktop_site">אתר למחשב</string>

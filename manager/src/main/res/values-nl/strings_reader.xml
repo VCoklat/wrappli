@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">Altijd leesweergave</string>
+    <string name="reader_always_desc">Elke pagina met een artikel opent in de leesweergave</string>
+    <string name="reader_links">In de leesweergave blijven</string>
+    <string name="reader_links_desc">Een link waarop je in de leesweergave tikt, opent ook de volgende pagina in de leesweergave</string>
+    <string name="reader_note_53">Pagina\'s kunnen altijd in de leesweergave openen, en links daarin blijven erin (Instellingen, Gedrag).</string>
+    <string name="reader_view">Leesweergave</string>
+    <string name="tv_links">Van link naar link springen</string>
+    <string name="tv_links_on">De pijlen van de afstandsbediening gaan van link naar link</string>
+    <string name="tv_links_off">De pijlen van de afstandsbediening bewegen een aanwijzer</string>
+</resources>

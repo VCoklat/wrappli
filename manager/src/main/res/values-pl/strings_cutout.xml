@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Miejsce na aparat</string>
+    <string name="main_camera_space_desc">Pełny ekran kończy się przed aparatem, aby strona nie chowała się za nim. Kolor paska:</string>
+    <string name="main_camera_space_off">Wyłączone</string>
+    <string name="main_camera_space_page">Kolor strony</string>
+    <string name="main_camera_space_app">Kolor aplikacji</string>
+    <string name="main_camera_space_black">Czarny</string>
+    <string name="cut_note_52">Na pełnym ekranie strona może kończyć się przed aparatem, z paskiem w kolorze strony (Ustawienia, Wygląd).</string>
+    <string name="main_camera_space_height">Wysokość</string>
+    <string name="main_camera_space_short">Tuż pod aparatem</string>
+    <string name="main_camera_space_tall">Jak pasek stanu</string>
+</resources>

@@ -37,6 +37,8 @@ open class MainActivity : Activity() {
 
 
     companion object {
+        /** The remote's arrows, and the edge each leads to. */
+        private val EDGES = mapOf("u" to MenuTab.Edge.TOP, "d" to MenuTab.Edge.BOTTOM, "l" to MenuTab.Edge.LEFT, "r" to MenuTab.Edge.RIGHT)
         private const val ACTION_COPY = "net.wzmn.wrappli.action.COPY_LINK"
         /** Where Wrappli is published (its releases; Obtainium installs from there). */
         private const val WRAPPLI_PAGE = "https://github.com/arikw/wrappli"
@@ -78,6 +80,12 @@ open class MainActivity : Activity() {
     private var header: HeaderBar? = null
     /** The floating menu button, shown while the header bar is hidden. */
     private var tab: MenuTab? = null
+    /** On a TV: the pointer the remote moves ([TvRemote]). */
+    private var tv: TvRemote? = null
+    private lateinit var autoReader: AutoReader
+    private lateinit var autoRefresh: AutoRefresh
+    /** On a TV: when Back was last pressed with nowhere left to go back to. */
+    private var backToLeave = 0L
     private var headerShown = true
     /** The header bar is on screen: chosen, and the app not set to full screen (which has the menu button). */
     private val showHeader get() = headerShown && !config.fullScreen
@@ -98,6 +106,7 @@ open class MainActivity : Activity() {
     /** Reader view was opened from the pop-up: a link in the article opens there. */
     private var readerInPopup = false
     private lateinit var find: FindInPage
+    private lateinit var cameraStrip: CameraStrip
     private val findOpen: Boolean get() = ::find.isInitialized && find.isOpen
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
@@ -109,11 +118,12 @@ open class MainActivity : Activity() {
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
 
-    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Appearance.wrap(AppLanguage.wrap(base)))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLock.install(application)
+        AppFront.install(application)
         config = ShellConfig.load(this)
         // A new language from Wrappli: Android makes the screen again in it (Android 13+).
         AppLanguage.apply(this, config)
@@ -184,7 +194,9 @@ open class MainActivity : Activity() {
                 listOfNotNull(web, popups.webView).forEach { applyDesktop(it); it.reload() }
             }
         }
-        val toggles = { listOfNotNull(headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
+        val refreshToggle = HeaderBar.Toggle(PageMenu.AUTO_REFRESH, { autoRefresh.isOn }) { on -> autoRefresh.setOn(on) }
+        val remoteToggle = HeaderBar.Toggle(PageMenu.TV_LINKS, { tv?.links == true }) { on -> tv?.links = on; keepInWrappli("tvLinks", on) }
+        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
@@ -196,6 +208,9 @@ open class MainActivity : Activity() {
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
+        autoRefresh = AutoRefresh(this, web, { config }, busy = { fullscreen.isOn || findOpen || popups.isOpen || errors.isShown }, beforeReload = { autoReader.onReload() })
+        AutoRefresh.schedule(this, config)
+        autoReader = AutoReader(this, pageBox, web, { config.readerAlways }, { config.readerLinks }, REQUEST_READER)
         errors = ErrorScreen(this, pageBox, retry = { web.reload() },
             home = { web.loadUrl(config.startUrl.toString()) },
             isStart = { it.host.equals(config.startUrl.host, true) && it.path.orEmpty().trimEnd('/') == config.startUrl.path.orEmpty().trimEnd('/') },
@@ -214,7 +229,7 @@ open class MainActivity : Activity() {
         // (in Hebrew it started at the right edge and was pushed off the screen).
         pageBox.addView(t.view, FrameLayout.LayoutParams(t.size, t.size, android.view.Gravity.TOP or android.view.Gravity.LEFT))
         tab = t
-        scrollWatch = ScrollWatch { up -> t.onScroll(up) }
+        scrollWatch = ScrollWatch { up -> t.onScroll(up); cameraStrip.sampleSoon() }
         h.view.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         t.setActive(!showHeader)
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -225,12 +240,29 @@ open class MainActivity : Activity() {
             root.setBackgroundColor(color or 0xff000000.toInt())
             setLightBars(isLight(color))
         }
+        // The strip kept clear of the camera: black, the app's color or the page's.
+        cameraStrip = CameraStrip(this, root, config, barColor ?: MenuTab.DEFAULT_COLOR).also { it.start() }
         setContentView(root)
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
         // is made again, and Android keeps the bars hidden for the new one unless told otherwise.
         fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
         find = FindInPage(this, root, ::updateBackCallback)
+        if (TvRemote.isTv(this)) tv = TvRemote(this, { popups.webView ?: web }, ::openMenu, passKeys = { fullscreen.isOn }, covered = { findOpen || errors.isShown },
+            floating = { tab?.view?.takeIf { it.visibility == android.view.View.VISIBLE } },
+            toFloating = { dir ->
+                val t = tab?.takeIf { it.view.visibility == android.view.View.VISIBLE && it.edge == EDGES[dir] }
+                t?.reveal()
+                t != null && tv?.goTo(t.view) == true
+            },
+            startWithLinks = config.tvLinks,
+        ).also {
+            // Once: without the header bar nothing on the screen says how to reach the menu.
+            if (!showHeader && !prefs.getBoolean("toldHoldBack", false)) {
+                prefs.edit().putBoolean("toldHoldBack", true).apply()
+                Toast.makeText(this, R.string.tv_hold_back, Toast.LENGTH_LONG).show()
+            }
+        }
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
@@ -446,20 +478,50 @@ open class MainActivity : Activity() {
         return target
     }
 
+    /**
+     * Room for the camera: down to just past the camera hole itself, not the whole height Android
+     * gives the cut-out (the status bar's: the strip looked twice as tall as needed).
+     */
+    private fun cameraRoom(v: android.view.View, c: android.view.DisplayCutout?): android.graphics.Insets? {
+        if (c == null) return null
+        if (config.cameraSpaceTall) return android.graphics.Insets.of(c.safeInsetLeft, c.safeInsetTop, c.safeInsetRight, c.safeInsetBottom)
+        val gap = (4 * resources.displayMetrics.density).toInt()
+        val w = v.rootView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val h = v.rootView.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        fun side(r: android.graphics.Rect, inset: Int, extent: Int) = if (r.isEmpty) inset else minOf(inset, extent + gap)
+        // The rectangles reach the status bar's height on some phones (a Pixel 7: 136 px for a hole
+        // about half that); the hole's own outline (Android 12+) gives where it really ends.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) c.cutoutPath?.let { path ->
+            val b = android.graphics.RectF().also { path.computeBounds(it, true) }
+            if (!b.isEmpty && b.top <= 0f + c.safeInsetTop && b.bottom < c.safeInsetTop && c.safeInsetTop > 0 && c.safeInsetLeft == 0 && c.safeInsetRight == 0) {
+                return android.graphics.Insets.of(0, minOf(c.safeInsetTop, b.bottom.toInt() + gap), 0, 0)
+            }
+        }
+        return android.graphics.Insets.of(
+            side(c.boundingRectLeft, c.safeInsetLeft, c.boundingRectLeft.right),
+            side(c.boundingRectTop, c.safeInsetTop, c.boundingRectTop.bottom),
+            side(c.boundingRectRight, c.safeInsetRight, w - c.boundingRectRight.left),
+            side(c.boundingRectBottom, c.safeInsetBottom, h - c.boundingRectBottom.top),
+        )
+    }
+
     @Suppress("DEPRECATION")
     private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Full screen: the page goes up to the edges, around the camera too, as a full-screen
             // video does (keeping the camera's strip free left a bar the height of the status bar).
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+            var bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+            // Unless the user asked to keep the page clear of the camera (black strip there).
+            if (config.fullScreen && config.cameraSpace.isNotEmpty()) cameraRoom(v, insets.displayCutout)?.let { bars = android.graphics.Insets.max(bars, it) }
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             return WindowInsets.CONSUMED
         }
         // Android 10: the hidden bars still report their size (stable layout); the page takes the room.
         if (config.fullScreen) {
             // Only the status bar hidden: the navigation bar keeps its room at the bottom (or side).
-            if (config.keepNavigationBar) v.setPadding(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-            else v.setPadding(0, 0, 0, 0)
+            val c = if (config.cameraSpace.isNotEmpty()) cameraRoom(v, insets.displayCutout) else null
+            if (config.keepNavigationBar) v.setPadding(maxOf(insets.systemWindowInsetLeft, c?.left ?: 0), c?.top ?: 0, maxOf(insets.systemWindowInsetRight, c?.right ?: 0), insets.systemWindowInsetBottom)
+            else v.setPadding(c?.left ?: 0, c?.top ?: 0, c?.right ?: 0, c?.bottom ?: 0)
             return insets.consumeSystemWindowInsets()
         }
         v.setPadding(
@@ -535,7 +597,7 @@ open class MainActivity : Activity() {
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
             R.string.find_in_page -> find.open(popups.webView ?: web)
-            R.string.reader_view -> { readerInPopup = popups.webView != null; Reader.open(this, popups.webView ?: web, REQUEST_READER) }
+            R.string.reader_view -> { readerInPopup = popups.webView != null; autoReader.openedByHand(); Reader.open(this, popups.webView ?: web, REQUEST_READER) }
         }
     }
 
@@ -583,6 +645,9 @@ open class MainActivity : Activity() {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         WebPush.onActivityResult(requestCode, resultCode)
         if (requestCode == REQUEST_READER) {
+            val inPage = !(readerInPopup && popups.webView != null)
+            if (resultCode == ReaderActivity.RESULT_BACK) { autoReader.onBack(); return }
+            if (resultCode != RESULT_OK) autoReader.onClosed() else if (inPage) autoReader.onLink()
             // A link tapped in the article.
             data?.getStringExtra(ReaderActivity.EXTRA_URL)?.takeIf { resultCode == RESULT_OK && it.startsWith("http") }?.let {
                 (popups.webView?.takeIf { readerInPopup } ?: web).loadUrl(it)
@@ -732,6 +797,7 @@ open class MainActivity : Activity() {
         Appearance.applyTo(w, config)
         TextAndZoom.applyTo(w)
         WorkerMessages.install(w)
+        DisplayMode.install(w, config)
         AdBlocker.install(w)
         UserScriptRunner.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
@@ -762,6 +828,7 @@ open class MainActivity : Activity() {
             if (config.desktop) {
                 // The user's own string wins over the desktop one.
                 if (config.userAgentMode != net.wzmn.wrappli.webmanifest.UserAgents.MODE_CUSTOM) userAgentString = desktopUserAgent(WebSettings.getDefaultUserAgent(this@MainActivity))
+                Identity.remember(w)
                 // Lay the page out at its desktop width and fit it to the screen; pinch to zoom.
                 useWideViewPort = true
                 loadWithOverviewMode = true
@@ -808,6 +875,9 @@ open class MainActivity : Activity() {
             pageHost = url?.let { Uri.parse(it).host }
             errors.onPageStarted(url)
             if (findOpen) find.onNavigated(view)
+            tv?.pageChanged()
+            autoReader.onPageStarted(url)
+            autoRefresh.onPageStarted()
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -851,6 +921,7 @@ open class MainActivity : Activity() {
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            if (view === web) cameraStrip.sampleSoon()
             installWindowClose(view)
             VideoPosters.install(view)
             DownloadHooks.install(view)
@@ -866,6 +937,7 @@ open class MainActivity : Activity() {
             tab?.onScroll(up = true)
             scrollWatch?.attach(view)
             mediaWatch.attach(view)
+            if (view === web) cameraStrip.sampleSoon()
             appHosts.visited(url?.let { Uri.parse(it).host })
             if (url != null && !isWindow) reporter.maybeReport(view, url)
             if (url != null && !isWindow) otherAddresses.maybeCheck(view, url)
@@ -920,7 +992,7 @@ open class MainActivity : Activity() {
     private fun updateBackCallback() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val dispatcher = onBackInvokedDispatcher
-        if (fullscreen.isOn || findOpen || web.canGoBack() || popups.isOpen) {
+        if (fullscreen.isOn || findOpen || web.canGoBack() || popups.isOpen || TvRemote.isTv(this)) {
             if (backCallback == null) {
                 backCallback = OnBackInvokedCallback { goBack() }.also {
                     dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
@@ -935,14 +1007,48 @@ open class MainActivity : Activity() {
     private fun goBack() {
         if (fullscreen.isOn) fullscreen.hide()
         else if (findOpen) find.close()
-        else if (!popups.back()) web.goBack()
+        else if (!popups.back()) { if (web.canGoBack()) web.goBack() else leaveOnSecondBack() }
         updateBackCallback()
+    }
+
+    /**
+     * On a TV, Back is pressed over and over to go back through pages, so it never closes the app by
+     * surprise. With no page left it leads to the header's ⋮, or brings back the floating menu button
+     * (which may have slid away): the menu is one press away, and one more Back leaves. A message says so.
+     */
+    private fun leaveOnSecondBack() {
+        val button = header?.menuButton?.takeIf { showHeader }
+            ?: tab?.view?.takeIf { it.visibility == android.view.View.VISIBLE }?.also { if (!it.isFocused) tab?.reveal() }
+        if (button != null) {
+            if (tv?.goTo(button) == true) Toast.makeText(this, R.string.back_again_to_leave, Toast.LENGTH_SHORT).show()
+            else finish()
+            return
+        }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - backToLeave < 3000) { finish(); return }
+        backToLeave = now
+        Toast.makeText(this, R.string.back_again_to_leave, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        autoRefresh.onUsed()
+        return tv?.onKey(event) == true || super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        autoRefresh.onUsed()
+        return super.dispatchTouchEvent(event)
+    }
+
+    /** The page menu, from the header bar's ⋮ or the round button (the remote's menu key). */
+    private fun openMenu() {
+        if (showHeader) header?.openMenu() else tab?.view?.performClick()
     }
 
     @Deprecated("Used only below Android 13")
     override fun onBackPressed() {
         if (AppLock.isCovered(this)) { moveTaskToBack(true); return }
-        if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack() || TvRemote.isTv(this)) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---- long press on a link or an image: a menu, as in a browser ----
@@ -1018,12 +1124,14 @@ open class MainActivity : Activity() {
             siteDataSeen = changes
             listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
         }
+        autoRefresh.onResume()
         updates.check()
         // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
         AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
     }
 
     override fun onPause() {
+        autoRefresh.onPause()
         // With background play the page keeps running (and playing) when the app is left; in the
         // floating window it goes on too.
         if (!config.backgroundPlay && !isInPictureInPictureMode) web.onPause()

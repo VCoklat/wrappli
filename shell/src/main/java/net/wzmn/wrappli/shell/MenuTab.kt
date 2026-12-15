@@ -34,7 +34,7 @@ class MenuTab(
     private val density = activity.resources.displayMetrics.density
     /** How far a finger moves before a press becomes a drag. */
     private val slop = ViewConfiguration.get(activity).scaledTouchSlop
-    private val bg = (color ?: 0xff37474f.toInt()) or 0xff000000.toInt()
+    private val bg = (color ?: DEFAULT_COLOR) or 0xff000000.toInt()
     private val fg = if (isLight(bg)) 0xde000000.toInt() else 0xffffffff.toInt()
 
     /** Diameter. */
@@ -57,7 +57,7 @@ class MenuTab(
         override fun onDraw(canvas: Canvas) {
             canvas.drawCircle(r, r, r, fill)
             // The dots sit in the half that shows; in the middle while dragged.
-            val shift = if (dragging) 0f else r * 0.42f
+            val shift = if (dragging || isFocused) 0f else r * 0.42f
             val (cx, cy) = when (edge) {
                 Edge.TOP -> r to r + shift
                 Edge.BOTTOM -> r to r - shift
@@ -82,6 +82,14 @@ class MenuTab(
             override fun getOutline(v: View, outline: Outline) = outline.setOval(0, 0, v.width, v.height)
         }
         setOnClickListener { onClick(it) }
+        // On a TV the remote comes to it only through [reveal]; otherwise it would take the page's focus.
+        isFocusable = false
+        TvRemote.markFocus(this, 0xff2f7df6.toInt())
+        setOnFocusChangeListener { v, on ->
+            if (!on) v.isFocusable = false
+            v.invalidate()
+            place(animate = true)
+        }
         setOnTouchListener(Drag())
         // Placed by translation from the parent's top-left corner; follow the parent's size.
         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -158,12 +166,16 @@ class MenuTab(
             Edge.LEFT -> -r to a - r
             Edge.RIGHT -> w - r to a - r
         }
+        // With the remote on it, all of it shows, a little off its edge.
+        val out = if (view.isFocused) r + 10 * density else 0f
+        val ox = when (edge) { Edge.LEFT -> out; Edge.RIGHT -> -out; else -> 0f }
+        val oy = when (edge) { Edge.TOP -> out; Edge.BOTTOM -> -out; else -> 0f }
         view.animate().cancel()
         if (animate) {
-            view.animate().translationX(x).translationY(y).alpha(if (scrolledAway) 0f else 1f)
+            view.animate().translationX(x + ox).translationY(y + oy).alpha(if (scrolledAway) 0f else 1f)
                 .setDuration(200).setInterpolator(DecelerateInterpolator()).start()
         } else {
-            view.translationX = x; view.translationY = y; view.alpha = if (scrolledAway) 0f else 1f
+            view.translationX = x + ox; view.translationY = y + oy; view.alpha = if (scrolledAway) 0f else 1f
         }
         view.isClickable = !scrolledAway
     }
@@ -171,8 +183,15 @@ class MenuTab(
     /** The page scrolled up (or is at its top) or down. Only the top and bottom edges react. */
     fun onScroll(up: Boolean) {
         val away = !up && (edge == Edge.TOP || edge == Edge.BOTTOM)
-        if (away == scrolledAway || dragging) return
+        if (away == scrolledAway || dragging || view.isFocused) return
         scrolledAway = away
+        place(animate = true)
+    }
+
+    /** Back in sight, also after the page scrolled it away, and ready for the remote to go to. */
+    fun reveal() {
+        scrolledAway = false
+        view.isFocusable = true
         place(animate = true)
     }
 
@@ -194,7 +213,9 @@ class MenuTab(
         return (0.299 * r + 0.587 * g + 0.114 * b) > 160
     }
 
-    private companion object {
+    companion object {
+        /** The button's color when the site names none. */
+        const val DEFAULT_COLOR = 0xff37474f.toInt()
         /** Material 3 "error", the usual badge color. */
         const val BADGE_COLOR = 0xffb3261e.toInt()
         const val KEY_EDGE = "menuButtonEdge"

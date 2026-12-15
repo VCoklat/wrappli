@@ -8,7 +8,6 @@
     <string name="lock_after_now">Imediatamente</string>
     <string name="lock_after_1m">Após 1 minuto</string>
     <string name="lock_after_5m">Após 5 minutos</string>
-    <string name="lock_summary">Bloqueado</string>
     <string name="lock_note_43">Bloqueio do app (Configurações → Privacidade): um app pode pedir sua digital, rosto ou bloqueio de tela antes de abrir, e ocultar a prévia nos apps recentes.</string>
     <string name="lock_confirm_title">Confirme que é você</string>
     <string name="lock_confirm_desc">Para desativar o bloqueio deste app ou fazer com que ele bloqueie com menos frequência.</string>

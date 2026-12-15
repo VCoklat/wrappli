@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_menu">Bagikan</string>
+    <string name="share_title">Bagikan %1$s</string>
+    <string name="share_text">Siapa pun yang menerima tautan dapat membuat aplikasi ini di Wrappli miliknya dengan setelan Anda. Tautan berisi nama, alamat, dan setelan, bukan login Anda. Siapa pun yang memiliki tautan dapat melihat alamat ini:</string>
+    <string name="share_icon">Ikon pilihan Anda tidak dikirim; mereka mendapat ikon situs.</string>
+    <string name="share_from">Seseorang membagikan aplikasi ini kepada Anda. Pastikan ini situs yang Anda harapkan: %1$s</string>
+    <string name="share_bad">Tautan ini terpotong atau bukan tautan Wrappli</string>
+    <string name="share_scripts">Kirim juga skrip pengguna</string>
+    <string name="share_scripts_desc">Hanya alamatnya yang dikirim: ponsel lain mengunduhnya setelah bertanya. Skrip yang ditambahkan dari file tidak dikirim.</string>
+    <string name="share_add_scripts">Tambahkan juga skrip pengguna dari tautan</string>
+    <string name="share_add_scripts_desc">Skrip dapat membaca dan mengubah semuanya di situs ini, juga saat Anda login. Aktifkan hanya jika Anda memercayai pengirim tautan.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Espacio para la cámara</string>
+    <string name="main_camera_space_desc">La pantalla completa se detiene antes de la cámara, para que la página no quede oculta detrás. Color de la franja:</string>
+    <string name="main_camera_space_off">Desactivado</string>
+    <string name="main_camera_space_page">Color de la página</string>
+    <string name="main_camera_space_app">Color de la app</string>
+    <string name="main_camera_space_black">Negro</string>
+    <string name="cut_note_52">En pantalla completa, la página puede detenerse antes de la cámara, con una franja del color de la página (Ajustes, Apariencia).</string>
+    <string name="main_camera_space_height">Altura</string>
+    <string name="main_camera_space_short">Justo debajo de la cámara</string>
+    <string name="main_camera_space_tall">Como la barra de estado</string>
+</resources>

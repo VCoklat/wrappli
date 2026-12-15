@@ -8,7 +8,6 @@
     <string name="lock_after_now">فوراً</string>
     <string name="lock_after_1m">پس از ۱ دقیقه</string>
     <string name="lock_after_5m">پس از ۵ دقیقه</string>
-    <string name="lock_summary">قفل‌شده</string>
     <string name="lock_note_43">قفل برنامه (تنظیمات ← حریم خصوصی): برنامه می‌تواند پیش از باز شدن، اثر انگشت، چهره یا قفل صفحه بخواهد و پیش‌نمایش خود را در برنامه‌های اخیر پنهان کند.</string>
     <string name="lock_confirm_title">تأیید کنید که خودتان هستید</string>
     <string name="lock_confirm_desc">برای خاموش کردن قفل این برنامه، یا کمتر قفل شدن آن.</string>

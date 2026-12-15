@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">فضا برای دوربین</string>
+    <string name="main_camera_space_desc">تمام‌صفحه پیش از دوربین تمام می‌شود تا صفحه پشت آن پنهان نشود. رنگ نوار:</string>
+    <string name="main_camera_space_off">خاموش</string>
+    <string name="main_camera_space_page">رنگ صفحه</string>
+    <string name="main_camera_space_app">رنگ برنامه</string>
+    <string name="main_camera_space_black">سیاه</string>
+    <string name="cut_note_52">در حالت تمام‌صفحه، صفحه می‌تواند پیش از دوربین تمام شود، با نواری به رنگ صفحه (تنظیمات، ظاهر).</string>
+    <string name="main_camera_space_height">ارتفاع</string>
+    <string name="main_camera_space_short">درست زیر دوربین</string>
+    <string name="main_camera_space_tall">هم‌ارتفاع نوار وضعیت</string>
+</resources>

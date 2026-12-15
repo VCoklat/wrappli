@@ -8,7 +8,6 @@
     <string name="lock_after_now">Meteen</string>
     <string name="lock_after_1m">Na 1 minuut</string>
     <string name="lock_after_5m">Na 5 minuten</string>
-    <string name="lock_summary">Vergrendeld</string>
     <string name="lock_note_43">App-vergrendeling (Instellingen → Privacy): een app kan om je vingerafdruk, gezicht of schermvergrendeling vragen voordat hij opent, en zijn preview bij recente apps verbergen.</string>
     <string name="lock_confirm_title">Bevestig dat jij het bent</string>
     <string name="lock_confirm_desc">Om de vergrendeling van deze app uit te zetten, of minder vaak te laten vergrendelen.</string>

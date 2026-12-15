@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">תמיד בתצוגת קריאה</string>
+    <string name="reader_always_desc">כל דף שיש בו כתבה נפתח בתצוגת קריאה</string>
+    <string name="reader_links">להישאר בתצוגת קריאה</string>
+    <string name="reader_links_desc">קישור שלוחצים עליו בתצוגת קריאה פותח גם את הדף הבא בתצוגת קריאה</string>
+    <string name="reader_note_53">אפשר לפתוח דפים תמיד בתצוגת קריאה, וקישורים מתוכה נשארים בה (הגדרות, התנהגות).</string>
+    <string name="reader_view">תצוגת קריאה</string>
+    <string name="tv_links">קפיצה בין קישורים</string>
+    <string name="tv_links_on">החצים בשלט עוברים מקישור לקישור</string>
+    <string name="tv_links_off">החצים בשלט מזיזים סמן עכבר</string>
+</resources>

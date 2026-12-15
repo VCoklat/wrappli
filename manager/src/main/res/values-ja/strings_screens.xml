@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">通知を待ち受ける</string>
     <string name="scr_notif_battery_warning">Android が待ち受けを停止する可能性があります。Wrappli はバックグラウンドでの実行が許可されていません。</string>
     <string name="scr_notif_allow">許可</string>
-    <string name="scr_notif_sites">サイトとその通知</string>
+    <string name="scr_notif_sending">通知を送るサイト</string>
     <string name="scr_notif_none">まだありません。アプリのサイトが通知の送信を要求すると、ここに表示されます。</string>
     <string name="scr_notif_state_last">受信中 · 最後の通知: %1$s</string>
+    <string name="scr_notif_state_message">受信中 · 最後のメッセージ: %1$s</string>
+    <string name="scr_notif_state_quiet">受信中 · メッセージは届きましたが（%1$s）、通知は表示されませんでした</string>
     <string name="scr_notif_state_nothing">受信中 · まだありません</string>
-    <string name="scr_notif_state_allowed">許可済み · 現在は未登録</string>
     <string name="scr_notif_state_blocked">ブロック中</string>
     <string name="scr_notif_stop">停止</string>
     <string name="scr_notif_change">変更</string>

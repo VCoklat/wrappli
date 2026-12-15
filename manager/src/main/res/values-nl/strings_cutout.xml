@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Ruimte voor de camera</string>
+    <string name="main_camera_space_desc">Het volledig scherm stopt vóór de camera, zodat de pagina er niet achter verdwijnt. Kleur van de strook:</string>
+    <string name="main_camera_space_off">Uit</string>
+    <string name="main_camera_space_page">Kleur van de pagina</string>
+    <string name="main_camera_space_app">Kleur van de app</string>
+    <string name="main_camera_space_black">Zwart</string>
+    <string name="cut_note_52">Op volledig scherm kan de pagina vóór de camera stoppen, met een strook in de kleur van de pagina (Instellingen, Weergave).</string>
+    <string name="main_camera_space_height">Hoogte</string>
+    <string name="main_camera_space_short">Net onder de camera</string>
+    <string name="main_camera_space_tall">Zo hoog als de statusbalk</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_menu">בדיקת עדכונים</string>
+    <string name="upd_title">עדכונים</string>
+    <string name="upd_switch">בדיקה אם יש גרסה חדשה</string>
+    <string name="upd_switch_desc">פעם ביום, בעמוד הגרסאות של Wrappli בגיטהאב. לא נשלח שום מידע עליכם או על האפליקציות שלכם.</string>
+    <string name="upd_installed">מותקנת: %1$s</string>
+    <string name="upd_latest">יש לכם את הגרסה האחרונה</string>
+    <string name="upd_available">יצאה גרסה %1$s של Wrappli</string>
+    <string name="upd_check">בדיקה עכשיו</string>
+    <string name="upd_checking">בודק…</string>
+    <string name="upd_failed">הבדיקה לא הצליחה: %1$s</string>
+    <string name="upd_downloading">מוריד… %1$d%%</string>
+    <string name="upd_bad_file">הקובץ שירד אינו גרסה חדשה יותר של Wrappli, ולכן לא הותקן</string>
+    <string name="upd_channel">עדכון אפליקציה</string>
+    <string name="upd_notif_text">לחצו כדי לראות מה חדש ולעדכן</string>
+    <string name="upd_blocked">ההתראות על גרסאות חדשות כבויות באנדרואיד</string>
+    <string name="upd_allow">אישור</string>
+</resources>

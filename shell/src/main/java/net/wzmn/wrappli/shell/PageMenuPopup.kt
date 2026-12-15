@@ -102,7 +102,8 @@ class PageMenuPopup(private val activity: Activity) {
         })
         // Padding on the background is what ListPopupWindow uses as the menu's inner margin.
         popup.setBackgroundDrawable(GradientDrawable().apply {
-            setColor(container); cornerRadius = dp(24).toFloat(); setPadding(0, dp(8), 0, dp(8))
+            setColor(container); cornerRadius = dp(24).toFloat()
+            if (android.os.Build.VERSION.SDK_INT >= 29) setPadding(0, dp(8), 0, dp(8))
         })
         popup.anchorView = anchor
         popup.width = dp(WIDTH)
@@ -147,6 +148,13 @@ class PageMenuPopup(private val activity: Activity) {
         }
         popup.show()
         popup.listView?.divider = null
+        // The row the keys are on: the theme's own highlight hardly shows on the menu's colors.
+        popup.listView?.selector = InsetDrawable(GradientDrawable().apply {
+            setColor(text and 0x00ffffff or 0x29000000); cornerRadius = dp(12).toFloat()
+        }, dp(8), 0, dp(8), 0)
+        // Opened with keys (a TV remote's menu key, a keyboard): the list hides its selection until
+        // told otherwise (it waits for keys from the anchor), so the arrows showed nothing.
+        if (!anchor.isInTouchMode) rows.indexOfFirst { it != null && enabled(it) }.takeIf { it >= 0 }?.let(popup::setSelection)
     }
 
     /**

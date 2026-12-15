@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">همیشه نمای خواندن</string>
+    <string name="reader_always_desc">هر صفحه‌ای که مقاله دارد در نمای خواندن باز می‌شود</string>
+    <string name="reader_links">ماندن در نمای خواندن</string>
+    <string name="reader_links_desc">پیوندی که در نمای خواندن لمس شود، صفحهٔ بعد را هم در نمای خواندن باز می‌کند</string>
+    <string name="reader_note_53">صفحه‌ها می‌توانند همیشه در نمای خواندن باز شوند و پیوندهای آن در همان نما می‌مانند (تنظیمات، رفتار).</string>
+    <string name="reader_view">نمای خواندن</string>
+    <string name="tv_links">پرش بین پیوندها</string>
+    <string name="tv_links_on">کلیدهای جهت کنترل از پیوندی به پیوند دیگر می‌روند</string>
+    <string name="tv_links_off">کلیدهای جهت کنترل یک نشانگر را حرکت می‌دهند</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_camera_space">Місце для камери</string>
+    <string name="main_camera_space_desc">Повноекранний режим закінчується перед камерою, щоб сторінка не ховалася за нею. Колір смуги:</string>
+    <string name="main_camera_space_off">Вимк.</string>
+    <string name="main_camera_space_page">Колір сторінки</string>
+    <string name="main_camera_space_app">Колір застосунку</string>
+    <string name="main_camera_space_black">Чорний</string>
+    <string name="cut_note_52">У повноекранному режимі сторінка може закінчуватися перед камерою, зі смугою кольору сторінки (Налаштування, Вигляд).</string>
+    <string name="main_camera_space_height">Висота</string>
+    <string name="main_camera_space_short">Одразу під камерою</string>
+    <string name="main_camera_space_tall">Як рядок стану</string>
+</resources>

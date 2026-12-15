@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_menu">Partager</string>
+    <string name="share_title">Partager %1$s</string>
+    <string name="share_text">Toute personne qui reçoit le lien peut créer cette appli dans son propre Wrappli, avec vos réglages. Le lien contient le nom, l\'adresse et les réglages, mais pas vos connexions. Toute personne ayant le lien voit cette adresse :</string>
+    <string name="share_icon">L\'icône que vous avez choisie n\'est pas envoyée ; l\'icône du site sera utilisée.</string>
+    <string name="share_from">Quelqu\'un a partagé cette appli avec vous. Vérifiez que c\'est bien le site attendu : %1$s</string>
+    <string name="share_bad">Ce lien est incomplet ou n\'est pas un lien Wrappli</string>
+    <string name="share_scripts">Envoyer aussi les scripts utilisateur</string>
+    <string name="share_scripts_desc">Seules leurs adresses sont envoyées : l\'autre téléphone les télécharge après avoir demandé. Ceux ajoutés depuis un fichier ne sont pas envoyés.</string>
+    <string name="share_add_scripts">Ajouter aussi les scripts utilisateur du lien</string>
+    <string name="share_add_scripts_desc">Un script peut tout lire et tout modifier sur ce site, même lorsque vous êtes connecté. Activez seulement si vous faites confiance à l\'expéditeur du lien.</string>
+</resources>

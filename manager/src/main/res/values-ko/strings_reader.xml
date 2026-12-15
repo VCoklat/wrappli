@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_always">항상 리더 보기</string>
+    <string name="reader_always_desc">글이 있는 모든 페이지가 리더 보기로 열립니다</string>
+    <string name="reader_links">리더 보기 유지</string>
+    <string name="reader_links_desc">리더 보기에서 누른 링크는 다음 페이지도 리더 보기로 엽니다</string>
+    <string name="reader_note_53">페이지를 항상 리더 보기로 열 수 있고, 그 안의 링크도 리더 보기로 열립니다(설정, 동작).</string>
+    <string name="reader_view">리더 보기</string>
+    <string name="tv_links">링크 간 이동</string>
+    <string name="tv_links_on">리모컨 화살표로 링크 사이를 이동합니다</string>
+    <string name="tv_links_off">리모컨 화살표로 포인터를 움직입니다</string>
+</resources>

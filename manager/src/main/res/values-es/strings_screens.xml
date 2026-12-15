@@ -48,11 +48,12 @@
     <string name="scr_notif_listen">Escuchar notificaciones</string>
     <string name="scr_notif_battery_warning">Android puede detener la escucha: Wrappli no tiene permiso para ejecutarse en segundo plano.</string>
     <string name="scr_notif_allow">Permitir</string>
-    <string name="scr_notif_sites">Sitios y sus notificaciones</string>
+    <string name="scr_notif_sending">Te envían notificaciones</string>
     <string name="scr_notif_none">Ninguno por ahora. Cuando un sitio de una de tus apps pida enviar notificaciones, aparecerá aquí.</string>
     <string name="scr_notif_state_last">Recibiendo · última notificación %1$s</string>
+    <string name="scr_notif_state_message">Recibiendo · último mensaje %1$s</string>
+    <string name="scr_notif_state_quiet">Recibiendo · llegó un mensaje %1$s, pero no se mostró ninguna notificación</string>
     <string name="scr_notif_state_nothing">Recibiendo · nada todavía</string>
-    <string name="scr_notif_state_allowed">Permitido · no suscrito ahora</string>
     <string name="scr_notif_state_blocked">Bloqueado</string>
     <string name="scr_notif_stop">Detener</string>
     <string name="scr_notif_change">Cambiar</string>
