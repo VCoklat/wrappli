@@ -215,6 +215,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     var siteBackground by mutableStateOf(record.backgroundColor)
     /** The site's icon as just read again, to keep for "back to the site's icon". */
     var newSiteIcon: ByteArray? = null
+    /** The picture chosen from the phone in this form. */
+    var pickedIcon: ByteArray? = null
     /** "Read the site again" met a sign-in page: ask the app to read its site itself. */
     var askApp = false
 
@@ -458,7 +460,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 sharedIcon(shared)?.let { d.iconPng = it; d.iconMaskable = false; updateDraftPreview(d) }
             } finally {
                 presetIcon?.let { (url, maskable) ->
-                    SiteFetcher.icon(ctx, url)?.let { d.iconPng = it; d.iconUrl = url; d.iconMaskable = maskable }
+                    SiteFetcher.icon(ctx, url)?.let {
+                        // The same picture this phone found on the site: what the site says of it holds.
+                        d.iconMaskable = maskable || (d.iconUrl == url && d.iconMaskable)
+                        d.iconPng = it; d.iconUrl = url
+                    }
                 }
                 preset?.let { ShareLink.applyTo(d, it, AdBlock.isOn(ctx)); updateDraftPreview(d) }
                 d.fetching = false
@@ -696,6 +702,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             }
             if (png == null) { message = ctx.getString(R.string.core_image_unreadable); return@launch }
             e.iconPng = png
+            e.pickedIcon = png
             e.iconChanged = true
             e.reset = e.reset - Field.ICON
             updateEditPreview(e)
@@ -870,6 +877,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             iconShape = e.iconShape,
             iconScale = e.iconScale,
             iconCutout = e.iconCutout,
+            iconFromFile = when {
+                e.pickedIcon != null && e.iconPng === e.pickedIcon -> true
+                // Untouched, or a copy with the same picture: as it was.
+                !e.iconChanged || e.iconPng.contentEquals(AppStore.icon(ctx, e.copiedFrom ?: r.packageName)) -> r.iconFromFile
+                else -> false
+            },
             iconTint = CssColor.parse(e.iconTintHex),
             iconTintMode = e.iconTintMode,
             menuStyle = e.menuStyle,

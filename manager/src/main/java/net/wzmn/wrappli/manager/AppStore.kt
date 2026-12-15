@@ -104,6 +104,8 @@ data class AppRecord(
     val iconScale: Float = 1f,
     /** [IconCutout]. */
     val iconCutout: String = IconCutout.UNSET,
+    /** The icon is a picture chosen from the phone; null = made before this was kept. */
+    val iconFromFile: Boolean? = null,
     /** "Icon image color": the image drawn in this one color (after background removal); null = its own colors. */
     val iconTint: Int? = null,
     /** [IconTintMode]. */
@@ -264,6 +266,17 @@ object AppStore {
     fun siteIcon(ctx: Context, pkg: String): ByteArray? =
         File(dir(ctx), "$pkg.site.png").takeIf { it.exists() }?.readBytes() ?: icon(ctx, pkg)
 
+    /**
+     * The app's icon is a picture the user chose from the phone, not one from the site. Records from before
+     * [AppRecord.iconFromFile]: only when the icon differs from the site's own, where that was kept.
+     */
+    fun hasOwnPicture(ctx: Context, r: AppRecord): Boolean {
+        if (Field.ICON !in r.overrides) return false
+        r.iconFromFile?.let { return it }
+        val site = File(dir(ctx), "${r.packageName}.site.png").takeIf { it.exists() }?.readBytes() ?: return false
+        return icon(ctx, r.packageName)?.contentEquals(site) == false
+    }
+
     /** [png] (a normalized icon) is byte for byte the site icon the app already has. */
     fun sameAsSiteIcon(ctx: Context, pkg: String, png: ByteArray?): Boolean =
         png != null && siteIcon(ctx, pkg)?.contentEquals(png) == true
@@ -374,7 +387,7 @@ object AppStore {
     internal fun toJson(r: AppRecord) = mapOf(
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
-        "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
+        "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconFromFile" to r.iconFromFile, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
         "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
@@ -392,6 +405,7 @@ object AppStore {
         iconShape = m["iconShape"] as? String ?: IconShape.FULL,
         iconScale = (m["iconScale"] as? Number)?.toFloat() ?: 1f,
         iconCutout = m["iconCutout"] as? String ?: IconCutout.UNSET,
+        iconFromFile = m["iconFromFile"] as? Boolean,
         iconTint = CssColor.parse(m["iconTint"] as? String),
         iconTintMode = m["iconTintMode"] as? String ?: IconTintMode.FILL,
         // "button" was a floating button, since removed: those apps get the header.

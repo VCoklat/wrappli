@@ -60,6 +60,8 @@ object ShareLink {
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
     )
+    /** Fitted to the picture itself: on another one they only spoil it. */
+    private val PICTURE = setOf("iconBackground", "iconScale", "iconCutout", "iconTint", "iconTintMode")
     private val ALWAYS = setOf("label", "startUrl", "scope")
 
     /** A record with only the needed fields: every other at its default. */
@@ -67,14 +69,17 @@ object ShareLink {
         m + mapOf("packageName" to "", "versionCode" to 1.0, "createdAt" to 0.0, "updatedAt" to 0.0),
     )
 
-    /** @param scripts the addresses of user scripts to send along ([scriptAddresses]). */
-    fun of(r: AppRecord, scripts: List<String> = emptyList()): String {
+    /**
+     * @param scripts the addresses of user scripts to send along ([scriptAddresses]).
+     * @param ownPicture the icon is the user's own picture: it stays here, with the settings made for it, and the site's icon goes instead.
+     */
+    fun of(r: AppRecord, scripts: List<String> = emptyList(), ownPicture: Boolean = false): String {
         val defaults = AppStore.toJson(record(ALWAYS.associateWith { "" }))
         val all = AppStore.toJson(r)
-        val m = KEYS.filter { it in ALWAYS || (all[it] != null && all[it] != defaults[it]) }.associateWith { all[it] }
+        val m = KEYS.filter { !(ownPicture && it in PICTURE) }.filter { it in ALWAYS || (all[it] != null && all[it] != defaults[it]) }.associateWith { all[it] }
         val more = buildMap {
             // The very picture this app has: read from outside, a site often gives another one or none.
-            r.site.iconUrl?.takeIf(::isIconAddress)?.let { put("icon", it); if (r.iconMaskable) put("iconMaskable", true) }
+            r.site.iconUrl?.takeIf(::isIconAddress)?.let { put("icon", it); if (r.iconMaskable && !ownPicture) put("iconMaskable", true) }
             if (scripts.isNotEmpty()) put("scripts", scripts)
         }
         return PAGE + "#" + Base64.getUrlEncoder().withoutPadding().encodeToString(Json.write(mapOf("v" to 1) + m + more).toByteArray())
@@ -169,8 +174,8 @@ object ShareLink {
         d.userHosts = r.userHosts
     }
 
-    fun send(ctx: Context, r: AppRecord, scripts: List<String>) {
-        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, r.label).putExtra(Intent.EXTRA_TEXT, of(r, scripts))
+    fun send(ctx: Context, r: AppRecord, scripts: List<String>, ownPicture: Boolean) {
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, r.label).putExtra(Intent.EXTRA_TEXT, of(r, scripts, ownPicture))
         ctx.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
@@ -180,6 +185,7 @@ object ShareLink {
 internal fun ShareDialog(r: AppRecord, close: () -> Unit) {
     val ctx = LocalContext.current
     val scripts = remember { ShareLink.scriptAddresses(ctx, r) }
+    val ownPicture = remember { AppStore.hasOwnPicture(ctx, r) }
     var withScripts by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = close,
@@ -188,11 +194,11 @@ internal fun ShareDialog(r: AppRecord, close: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.share_text))
                 Text(r.startUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                if (Field.ICON in r.overrides) Text(stringResource(R.string.share_icon))
+                if (ownPicture) Text(stringResource(R.string.share_icon))
                 if (scripts.isNotEmpty()) ScriptsCheck(withScripts, stringResource(R.string.share_scripts), stringResource(R.string.share_scripts_desc), scripts) { withScripts = it }
             }
         },
-        confirmButton = { TextButton(onClick = { close(); ShareLink.send(ctx, r, if (withScripts) scripts else emptyList()) }) { Text(stringResource(R.string.share_menu)) } },
+        confirmButton = { TextButton(onClick = { close(); ShareLink.send(ctx, r, if (withScripts) scripts else emptyList(), ownPicture) }) { Text(stringResource(R.string.share_menu)) } },
         dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.scr_cancel)) } },
     )
 }

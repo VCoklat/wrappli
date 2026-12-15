@@ -64,6 +64,14 @@ class ShareLinkTest {
         assertNull(ShareLink.icon(link(mapOf("icon" to "file:///data/x.png"))))
     }
 
+    @Test fun ownPictureStaysWithItsSettings() {
+        val r = record("iconScale" to 1.6, "iconBackground" to "#112233", "iconTint" to "#445566", "iconShape" to IconShape.CIRCLE, "iconMaskable" to true)
+            .let { it.copy(site = it.site.copy(iconUrl = "https://example.org/i.png")) }
+        assertEquals(true, AppStore.fromJson(Json.parseObject(Json.write(AppStore.toJson(r.copy(iconFromFile = true))))).iconFromFile); assertNull(r.iconFromFile)
+        assertEquals(setOf("v", "label", "startUrl", "scope", "iconShape", "icon"), data(ShareLink.of(r, ownPicture = true)).keys)
+        assertTrue(data(ShareLink.of(r)).keys.containsAll(setOf("iconScale", "iconBackground", "iconTint", "iconMaskable")))
+    }
+
     @Test fun httpAddressAtHome() =
         assertEquals(PlainHttp.LOCAL, ShareLink.read(ShareLink.of(record("startUrl" to "http://192.168.1.5:8080/", "scope" to "http://192.168.1.5:8080/")))!!.plainHttp)
 }
