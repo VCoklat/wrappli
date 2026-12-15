@@ -17,7 +17,7 @@ Repo: https://github.com/arikw/wrappli.git
 # Reproducible builds: F-Droid builds from source, checks the result matches our signed APK
 # byte for byte (apart from the signature), and then publishes our APK. Users can then switch
 # between F-Droid and GitHub builds, and keep their apps' signing key.
-Binaries: https://github.com/arikw/wrappli/releases/download/v%v/wrappli-%v.apk
+Binaries: https://github.com/arikw/wrappli/releases/download/v%v/wrappli.apk
 
 Builds:
   - versionName: 0.1.0

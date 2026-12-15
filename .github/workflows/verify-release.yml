@@ -2,7 +2,7 @@
 # attached to the release is exactly that build plus a signature. When it is, GitHub attests the
 # released APK as built from this commit, which anyone can check:
 #
-#   gh attestation verify wrappli-<version>.apk --repo arikw/wrappli
+#   gh attestation verify wrappli.apk --repo arikw/wrappli
 name: Verify release
 
 on:
@@ -41,9 +41,8 @@ jobs:
 
       - name: Download the released APK
         run: |
-          VERSION="${TAG#v}"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "wrappli-$VERSION.apk"
-          mv "wrappli-$VERSION.apk" released.apk
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern wrappli.apk
+          mv wrappli.apk released.apk
 
       - name: Compare (the released APK must be this build plus its signature)
         run: |
@@ -62,9 +61,9 @@ jobs:
             echo "| released APK | \`$(sha256sum released.apk | cut -d' ' -f1)\` |"
             echo "| built here, unsigned | \`$(sha256sum built-unsigned.apk | cut -d' ' -f1)\` |"
           } >> "$GITHUB_STEP_SUMMARY"
-          mv released.apk "wrappli-${TAG#v}.apk"
+          mv released.apk wrappli.apk
 
       - name: Attest the released APK as built from this commit
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: wrappli-*.apk
+          subject-path: wrappli.apk

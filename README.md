@@ -25,6 +25,7 @@ home-screen shortcut:
 
 - **Quick setup**: share a link or type an address, and the site's name, icon and colors are filled in
 - **Multiple accounts**: each app has its own sign-ins and storage, and you can make copies of an app
+- **VPN friendly**: VPN and firewall apps that work per app, such as RethinkDNS, can treat each site separately
 - **Icon editor**: your own picture, background, size, shape and color
 - **Layout**: a header bar, a floating menu button or full screen
 - **Dark mode**: for each app, also on sites that don't have one
@@ -92,7 +93,7 @@ was built from that commit. To check an APK you downloaded, with the
 [GitHub CLI](https://cli.github.com/):
 
 ```
-gh attestation verify wrappli-<version>.apk --repo arikw/wrappli
+gh attestation verify wrappli.apk --repo arikw/wrappli
 ```
 
 ## For developers
