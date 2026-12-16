@@ -88,6 +88,7 @@ data class ShellConfig(
     val autoRefresh: Boolean = false,
     val autoRefreshEvery: Int = 60,
     val autoRefreshBackground: Boolean = false,
+    val autoRefreshSaver: Boolean = false,
     /** What pulling down does when it is on (refresh or reader), also while it is off. */
     val pullKind: String? = null,
     /** SHA-256 of the app's user scripts as Wrappli keeps them ([UserScriptRunner]); "" = none. */
@@ -136,7 +137,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
+            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -235,6 +236,7 @@ data class ShellConfig(
                 autoRefresh = json["autoRefresh"] == true,
                 autoRefreshEvery = ((json["autoRefreshEvery"] as? Number)?.toInt() ?: 60).coerceAtLeast(10),
                 autoRefreshBackground = json["autoRefreshBackground"] == true,
+                autoRefreshSaver = json["autoRefreshSaver"] == true,
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",
                 live = liveText,

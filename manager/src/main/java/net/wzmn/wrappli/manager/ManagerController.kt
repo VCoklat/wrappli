@@ -54,6 +54,7 @@ interface AppSettingsState {
     var readerAlways: Boolean
     var autoRefresh: Boolean
     var autoRefreshBackground: Boolean
+    var autoRefreshSaver: Boolean
     var autoRefreshEvery: Int
     var readerLinks: Boolean
     var tvLinks: Boolean
@@ -133,6 +134,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var readerAlways by mutableStateOf(false)
     override var autoRefresh by mutableStateOf(false)
     override var autoRefreshBackground by mutableStateOf(false)
+    override var autoRefreshSaver by mutableStateOf(false)
     override var autoRefreshEvery by mutableStateOf(60)
     override var readerLinks by mutableStateOf(true)
     override var tvLinks by mutableStateOf(true)
@@ -185,6 +187,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var readerAlways by mutableStateOf(record.readerAlways)
     override var autoRefresh by mutableStateOf(record.autoRefresh)
     override var autoRefreshBackground by mutableStateOf(record.autoRefreshBackground)
+    override var autoRefreshSaver by mutableStateOf(record.autoRefreshSaver)
     override var autoRefreshEvery by mutableStateOf(record.autoRefreshEvery)
     override var readerLinks by mutableStateOf(record.readerLinks)
     override var tvLinks by mutableStateOf(record.tvLinks)
@@ -586,6 +589,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             readerAlways = d.readerAlways,
             autoRefresh = d.autoRefresh,
             autoRefreshBackground = d.autoRefreshBackground,
+            autoRefreshSaver = d.autoRefreshSaver,
             autoRefreshEvery = d.autoRefreshEvery,
             readerLinks = d.readerLinks,
             tvLinks = d.tvLinks,
@@ -920,6 +924,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             readerAlways = e.readerAlways,
             autoRefresh = e.autoRefresh,
             autoRefreshBackground = e.autoRefreshBackground,
+            autoRefreshSaver = e.autoRefreshSaver,
             autoRefreshEvery = e.autoRefreshEvery,
             readerLinks = e.readerLinks,
             tvLinks = e.tvLinks,
@@ -1019,6 +1024,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             readerAlways = e.readerAlways,
             autoRefresh = e.autoRefresh,
             autoRefreshBackground = e.autoRefreshBackground,
+            autoRefreshSaver = e.autoRefreshSaver,
             autoRefreshEvery = e.autoRefreshEvery,
             readerLinks = e.readerLinks,
             tvLinks = e.tvLinks,

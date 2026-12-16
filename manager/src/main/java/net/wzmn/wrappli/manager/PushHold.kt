@@ -27,11 +27,15 @@ object PushHold {
     /** Main thread only. By the registration's token, oldest first. */
     private val holds = HashMap<String, ArrayDeque<Hold>>()
 
-    /** Binds to [app], then calls [deliver] (once, on the main thread). [release] lets go. */
-    fun hold(ctx: Context, app: String, token: String, deliver: () -> Unit) {
+    /** Binds to [app], then calls [deliver] (once, on the main thread). [release] lets go, and then [ended]. */
+    fun hold(ctx: Context, app: String, token: String, ended: () -> Unit = {}, deliver: () -> Unit) {
         main.post {
-            val h = Hold(ctx.applicationContext, app, token, deliver)
-            if (!h.bind()) { h.go(); return@post }
+            val h = Hold(ctx.applicationContext, app, token, ended, deliver)
+            if (!h.bind()) {
+                h.go()
+                ended()
+                return@post
+            }
             holds.getOrPut(token) { ArrayDeque() }.addLast(h)
             main.postDelayed(h::go, BIND_MS)
             main.postDelayed(h::end, MAX_MS)
@@ -41,7 +45,7 @@ object PushHold {
     /** The app has said what became of a message. */
     fun release(token: String) { main.post { holds[token]?.firstOrNull()?.end() } }
 
-    private class Hold(val ctx: Context, val app: String, val token: String, val deliver: () -> Unit) : ServiceConnection {
+    private class Hold(val ctx: Context, val app: String, val token: String, val whenEnded: () -> Unit, val deliver: () -> Unit) : ServiceConnection {
         private var sent = false
         private var ended = false
 
@@ -62,6 +66,7 @@ object PushHold {
             go()
             runCatching { ctx.unbindService(this) }
             holds[token]?.let { it.remove(this); if (it.isEmpty()) holds.remove(token) }
+            whenEnded()
         }
 
         override fun onServiceConnected(name: ComponentName, service: IBinder) = go()

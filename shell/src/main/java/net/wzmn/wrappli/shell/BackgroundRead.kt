@@ -93,6 +93,7 @@ class ReadSiteReceiver : BroadcastReceiver() {
             }
             return
         }
+        if (intent.action == ACTION_REFRESH) { AutoRefresh.refreshForSaver(context.applicationContext); return }
         if (intent.action != ACTION || running) return
         running = true
         val pending = goAsync()
@@ -104,6 +105,8 @@ class ReadSiteReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION = "net.wzmn.wrappli.shell.action.READ_SITE"
+        /** Wrappli: refresh now, the battery saver keeps this app's own job from running. */
+        const val ACTION_REFRESH = "net.wzmn.wrappli.shell.action.REFRESH"
         const val ACTION_CONFIG = "net.wzmn.wrappli.shell.action.CONFIG"
         @Volatile private var running = false
     }

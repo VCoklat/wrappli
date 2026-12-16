@@ -1167,7 +1167,7 @@ private fun SettingsGroup(
             if (!s.readerAlways) Gated(g, "readerLinks", stringResource(R.string.reader_links)) {
                 SwitchRow(stringResource(R.string.reader_links), stringResource(R.string.reader_links_desc), s.readerLinks) { s.readerLinks = it; changed("readerLinks") }
             }
-            Gated(g, "autoRefresh", stringResource(R.string.refresh_auto)) { AutoRefreshRows(s, changed) }
+            Gated(g, "autoRefresh", stringResource(R.string.refresh_auto)) { AutoRefreshRows(s, g, changed) }
         }
         SettingsPage.LOOK -> {
             Gated(g, "headerShown", stringResource(R.string.main_screen)) { ScreenChoice(s, g, changed) }
@@ -2213,7 +2213,7 @@ private fun AppThemeChoice(value: String, onChange: (String) -> Unit) {
 /** Auto refresh: on or off, how often, and whether also while the app is closed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AutoRefreshRows(s: AppSettingsState, changed: (String) -> Unit) {
+private fun AutoRefreshRows(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val times = remember(locale) { android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.SHORT) }
     Column(Modifier.fillMaxWidth()) {
@@ -2231,8 +2231,27 @@ private fun AutoRefreshRows(s: AppSettingsState, changed: (String) -> Unit) {
                 }
             }
             SwitchRow(stringResource(R.string.refresh_background), stringResource(R.string.refresh_background_desc), s.autoRefreshBackground) { s.autoRefreshBackground = it; changed("autoRefreshBackground") }
+            if (s.autoRefreshBackground) Gated(g, "autoRefreshSaver", stringResource(R.string.saver_refresh)) { SaverRefreshRow(s, changed) }
         }
     }
+}
+
+/** Also with the battery saver on; that needs Wrappli itself to be exempt from battery optimization, which Android asks about. */
+@Composable
+private fun SaverRefreshRow(s: AppSettingsState, changed: (String) -> Unit) {
+    val ctx = LocalContext.current
+    var allowed by remember { mutableStateOf(PushListenerService.mayRunInBackground(ctx)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { allowed = PushListenerService.mayRunInBackground(ctx); onPauseOrDispose { } }
+    @Suppress("BatteryLife")
+    fun ask() = runCatching {
+        ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
+    }
+    SwitchRow(stringResource(R.string.saver_refresh), stringResource(R.string.saver_refresh_desc), s.autoRefreshSaver) {
+        s.autoRefreshSaver = it
+        changed("autoRefreshSaver")
+        if (it && !allowed) ask()
+    }
+    if (s.autoRefreshSaver && !allowed) TextButton(onClick = { ask() }) { Text(stringResource(R.string.saver_refresh_allow)) }
 }
 
 /**

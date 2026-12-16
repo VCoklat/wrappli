@@ -99,6 +99,7 @@
             <intent-filter>
                 <action android:name="net.wzmn.wrappli.shell.action.READ_SITE" />
                 <action android:name="net.wzmn.wrappli.shell.action.CONFIG" />
+                <action android:name="net.wzmn.wrappli.shell.action.REFRESH" />
             </intent-filter>
         </receiver>
 
