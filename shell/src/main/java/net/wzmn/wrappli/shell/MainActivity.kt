@@ -49,6 +49,10 @@ open class MainActivity : Activity() {
         private const val KEY_HEADER = "headerShown"
         private const val REQUEST_FILES = 41
         private const val REQUEST_READER = 42
+        private const val REQUEST_SIGN_IN = 43
+        private const val KEY_SIGN_IN = "signInUrl"
+        /** A sign-in the site starts by itself this soon after the last one ended goes on here: no endless trips. */
+        private const val SIGN_IN_AGAIN_MS = 15_000L
         private const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
         private const val EXTRA_PACKAGE = "net.wzmn.wrappli.extra.PACKAGE"
         private const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
@@ -273,7 +277,7 @@ open class MainActivity : Activity() {
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> if (findOpen) find.onNavigated(v, url) },
-            otherApp = { u, from, stay, left, cancel -> !leavesForOwn(u) && otherApps.handle(u, from, stay, left, cancel) },
+            otherApp = { u, from, stay, left, cancel -> !leavesForOwn(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
@@ -288,6 +292,20 @@ open class MainActivity : Activity() {
             popups.webView?.let(AdBlocker::install)
         }
 
+        signInAsked = savedInstanceState?.getString(KEY_SIGN_IN)?.let(Uri::parse)
+        if (this is SignInActivity) {
+            // Open to other apps: only for one made by the same Wrappli, and only at this app's own site.
+            val url = intent.getStringExtra(SignIn.EXTRA_URL)?.let(Uri::parse)
+            val back = url?.let(SignIn::returnAddress)
+            if (url == null || back == null || !leavesForOwn(url) || !SignIn.isSibling(this, callingPackage)) {
+                setResult(SignIn.RESULT_REFUSED)
+                finish()
+                return
+            }
+            signInReturn = back
+            if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(url.toString())
+            return
+        }
         if (isWindow) {
             val url = intent.getStringExtra(EXTRA_WINDOW_URL)?.takeIf { it.startsWith("https://") }
             if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
@@ -653,6 +671,7 @@ open class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         WebPush.onActivityResult(requestCode, resultCode)
+        if (requestCode == REQUEST_SIGN_IN) { onSignInResult(resultCode, data); return }
         if (requestCode == REQUEST_READER) {
             val inPage = !(readerInPopup && popups.webView != null)
             if (resultCode == ReaderActivity.RESULT_BACK) { autoReader.onBack(); return }
@@ -899,6 +918,14 @@ open class MainActivity : Activity() {
                 // may not be on this app's VPN. Outside the scope, the header shows the address.
                 // The menu's "Open in browser" is the way out.
                 "https" -> {
+                    // Signing in for another app: the answer is that app's to open (SignInActivity).
+                    if (signInReturn?.let { SignIn.isAnswer(url, it) } == true) {
+                        setResult(RESULT_OK, Intent().putExtra(SignIn.EXTRA_URL, url.toString()))
+                        finish()
+                        return true
+                    }
+                    // This site signs in with another site's account: through that site's app, if there is one.
+                    if (isOwnSignIn(url)) return signInElsewhere(url, request.hasGesture())
                     // A tapped link to another site that an app on the phone opens: ask (OtherApps).
                     if (!request.hasGesture() || leavesForOwn(url)) return false
                     return otherApps.handle(url, pageHost, stay = { view.loadUrl(url.toString()) })
@@ -985,6 +1012,55 @@ open class MainActivity : Activity() {
     private fun leavesForOwn(url: Uri): Boolean {
         val host = url.host ?: return true
         return appHosts.isOwn(host) || config.startUrl.host?.let { OtherApps.sameSite(host, it) } == true
+    }
+
+    // ---- signing in with another site's account, through its own app (SignIn) ----
+
+    /** In [SignInActivity]: the address whose loading is the answer to the app that asked. */
+    private var signInReturn: Uri? = null
+    /** The sign-in another app is busy with. */
+    private var signInAsked: Uri? = null
+    private var signInEnded = 0L
+
+    /** An OAuth request of this site to another one: its answer comes back to this site. */
+    private fun isOwnSignIn(url: Uri): Boolean = !leavesForOwn(url) && SignIn.returnAddress(url)?.let(::leavesForOwn) == true
+
+    private fun signInElsewhere(url: Uri, tapped: Boolean): Boolean {
+        if (!tapped && android.os.SystemClock.elapsedRealtime() - signInEnded < SIGN_IN_AGAIN_MS && signInEnded != 0L) return false
+        if (otherApps.knowsSignInApp(url)) return askSignIn(url)
+        if (config.managerPackage == null) return false
+        // The other app may have been made or updated after this one was opened: ask Wrappli before going on.
+        otherApps.refresh { if (!askSignIn(url)) web.loadUrl(url.toString()) }
+        return true
+    }
+
+    private fun askSignIn(url: Uri): Boolean {
+        return otherApps.signIn(url, open = { pkg ->
+            if (!SignIn.isSibling(this, pkg)) return@signIn false
+            AppLock.expectReturn()
+            try {
+                @Suppress("DEPRECATION") startActivityForResult(SignIn.request(pkg, url), REQUEST_SIGN_IN)
+                signInAsked = url
+                true
+            } catch (_: Exception) {
+                AppLock.expectReturn(false)
+                false
+            }
+        }, stay = { web.loadUrl(url.toString()) })
+    }
+
+    private fun onSignInResult(resultCode: Int, data: Intent?) {
+        val asked = signInAsked ?: return
+        signInAsked = null
+        signInEnded = android.os.SystemClock.elapsedRealtime()
+        val answer = data?.getStringExtra(SignIn.EXTRA_URL)?.let(Uri::parse)
+        val back = SignIn.returnAddress(asked)
+        when {
+            resultCode == RESULT_OK && answer != null && back != null && SignIn.isAnswer(answer, back) -> web.loadUrl(answer.toString())
+            resultCode == SignIn.RESULT_REFUSED -> web.loadUrl(asked.toString())
+            // Left with Back: the page with the sign-in button is still here, unless the app began with the sign-in.
+            web.url == null -> web.loadUrl(asked.toString())
+        }
     }
 
     private fun openExternally(url: Uri) {
@@ -1151,6 +1227,7 @@ open class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
+        signInAsked?.let { outState.putString(KEY_SIGN_IN, it.toString()) }
     }
 
     override fun onStop() {

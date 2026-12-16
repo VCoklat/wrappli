@@ -33,6 +33,10 @@
         <intent>
             <action android:name="net.wzmn.wrappli.action.PUSH_REGISTER" />
         </intent>
+        <!-- The other apps Wrappli made: signing in through one of them (SignIn). -->
+        <intent>
+            <action android:name="net.wzmn.wrappli.action.SHELL" />
+        </intent>
         <!-- Selected text: the engine offers "Web search" and other apps' text actions (Translate…)
              only when it can see an app for them. -->
         <intent>
@@ -136,6 +140,13 @@
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false" />
+
+        <!-- Another Wrappli app's site signs in with this site's account; opens over that app, which
+             gets the answer (SignIn). It checks that the caller was made by the same Wrappli. -->
+        <activity
+            android:name="net.wzmn.wrappli.shell.SignInActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="true" />
 
         <!-- Fully qualified class name: the manifest package attribute is rewritten per app. -->
         <activity
