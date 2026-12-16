@@ -110,6 +110,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Held by Wrappli while a push message is handled, so the site can use the network. -->
+        <service
+            android:name="net.wzmn.wrappli.shell.PushHoldService"
+            android:exported="true" />
+
         <!-- What the app keeps itself (site permissions, certificates, text size), for Wrappli's
              settings screen; it checks that the caller is Wrappli. The authority starts with the
              template's package name, so the engine renames it per app. -->

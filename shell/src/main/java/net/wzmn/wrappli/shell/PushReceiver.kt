@@ -78,7 +78,8 @@ class PushReceiver : BroadcastReceiver() {
  * Hands a push message to the site's service worker, as a browser does: a hidden WebView opens a
  * page of the site that the app answers itself ([WebPush.PUSH_PATH], never the network), which
  * posts it to the service worker of [scope], whose "push" listener then shows what it wants ([WebPush.intercept] turns
- * its showNotification into Android's). Without a service worker, a message that plainly holds a
+ * its showNotification into Android's). A worker that still holds an older version of our part
+ * ([WebPush.workerVersion]) is renewed first. Without a service worker, a message that plainly holds a
  * title is shown as it is.
  */
 class PushDelivery(
@@ -130,14 +131,39 @@ class PushDelivery(
             (function(){
               function done(t){ document.title = t; }
               if (!navigator.serviceWorker) { done('nosw'); return; }
-              navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.__wrappliPushDone) done(e.data.error ? 'done: ' + e.data.error : 'done'); });
-              navigator.serviceWorker.startMessages();
-              navigator.serviceWorker.getRegistration(${Json.write(scope)}).then(function(r){
-                var w = r && (r.active || r.waiting || r.installing);
-                if (!w) { done('noreg'); return; }
-                w.postMessage(${message ?: "{__wrappliPush: " + Json.write(b64) + ", front: " + AppFront.now + "}"});
+              var sw = navigator.serviceWorker, version = null;
+              sw.addEventListener('message', function(e){
+                var d = e.data; if (!d) return;
+                if (d.__wrappliVersion && version) version(d.__wrappliVersion);
+                if (d.__wrappliPushDone) done(d.error ? 'done: ' + d.error : 'done');
+              });
+              sw.startMessages();
+              function within(ms, p){ return Promise.race([p, new Promise(function(ok){ setTimeout(ok, ms); })]); }
+              // An older worker does not answer at all.
+              function current(w){
+                return within(3000, new Promise(function(ok){ version = ok; w.postMessage({__wrappliVersion: true}); }))
+                  .then(function(v){ return v === ${Json.write(WebPush.workerVersion)}; });
+              }
+              // Fetches the site's worker again, with our part as it is now, and waits until it works.
+              function renew(r){
+                return within(10000, r.update().then(function(){
+                  var n = r.installing || r.waiting; if (!n) return;
+                  return new Promise(function(ok){
+                    function look(){
+                      if (n.state === 'installed') n.postMessage({__wrappliSkipWaiting: true});
+                      if (n.state === 'activated' || n.state === 'redundant') ok();
+                    }
+                    n.addEventListener('statechange', look); look();
+                  });
+                })).catch(function(){}); // offline, or the site refused: the worker there is
+              }
+              sw.getRegistration(${Json.write(scope)}).then(function(r){
+                if (!r || !(r.active || r.waiting || r.installing)) { done('noreg'); return; }
+                return (r.active ? current(r.active) : Promise.resolve(true)).then(function(ok){ return ok ? null : renew(r); }).then(function(){
+                  (r.active || r.waiting || r.installing).postMessage(${message ?: "{__wrappliPush: " + Json.write(b64) + ", front: " + AppFront.now + "}"});
+                });
               }).catch(function(e){ done('error ' + e); });
-              setTimeout(function(){ done('timeout'); }, 20000);
+              setTimeout(function(){ done('timeout'); }, 28000);
             })();
             </script>"""
         val origin = android.net.Uri.parse(scope).let { "${it.scheme}://${it.authority}" }

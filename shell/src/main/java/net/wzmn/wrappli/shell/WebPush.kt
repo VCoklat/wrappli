@@ -376,7 +376,7 @@ object WebPush {
                 val headers = mutableMapOf<String, String>()
                 conn.getHeaderField("Service-Worker-Allowed")?.let { headers["Service-Worker-Allowed"] = it }
                 Log.i(TAG, "push: service worker $url")
-                WebResourceResponse("text/javascript", "utf-8", 200, "OK", headers, ByteArrayInputStream(serviceWorkerScript.toByteArray() + "\n".toByteArray() + body))
+                WebResourceResponse("text/javascript", "utf-8", 200, "OK", headers, ByteArrayInputStream(workerScript.toByteArray() + "\n".toByteArray() + body))
             } finally { conn.disconnect() }
         }.getOrNull()
     }
@@ -466,10 +466,27 @@ object WebPush {
       }
     """
 
-    /** Put in front of the site's service worker script. */
+    /**
+     * Which version of our part a service worker holds. The WebView keeps a worker as it was and looks
+     * for a new one only when a page of the site opens, so after an update of the app the old part
+     * could go on answering messages for days ([PushDelivery] asks it, and renews it).
+     */
+    val workerVersion: String by lazy { Integer.toHexString(serviceWorkerScript.hashCode()) }
+
+    private val workerScript: String by lazy { serviceWorkerScript.replace("%VERSION%", workerVersion) }
+
+    /** Put in front of the site's service worker script, with its version ([workerScript]). */
     private val serviceWorkerScript = """
         (function(){
           if (self.__wrappliSW) return; self.__wrappliSW = true;
+          // The page that delivers a message asks which version this is, and may put a new one to work
+          // at once instead of when the last page of the site closes.
+          self.addEventListener('message', function(e){
+            var d = e.data; if (!d || !(d.__wrappliVersion || d.__wrappliSkipWaiting)) return;
+            e.stopImmediatePropagation();
+            if (d.__wrappliSkipWaiting) e.waitUntil(self.skipWaiting());
+            else if (e.source) e.source.postMessage({__wrappliVersion: '%VERSION%'});
+          });
           // Scripts from other sites come through the site's own address (see WebPush.imported).
           var imp = self.importScripts;
           if (imp) self.importScripts = function(){
