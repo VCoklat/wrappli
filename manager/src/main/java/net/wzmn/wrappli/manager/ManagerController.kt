@@ -264,6 +264,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var showAdBlock by mutableStateOf(false)
     var showOtherApps by mutableStateOf(false)
     var showUpdates by mutableStateOf(false)
+    /** Wrappli's own settings (the gear); the screens above open over it. */
+    var showSettings by mutableStateOf(false)
+    /** "Reorder apps" was chosen there: the home screen starts it. */
+    var arrangeApps by mutableStateOf(false)
     /** A shared link an existing app can open: asks which (or a new app). */
     var sharedLink by mutableStateOf<SharedLink?>(null)
         private set

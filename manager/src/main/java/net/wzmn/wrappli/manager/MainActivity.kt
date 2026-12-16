@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_NOTIFICATIONS = "net.wzmn.wrappli.action.NOTIFICATIONS"
         /** The notification about a new Wrappli: open its screen. */
         const val ACTION_UPDATES = "net.wzmn.wrappli.action.UPDATES"
+        private const val KEY_SETTINGS = "showSettings"
     }
 
     private lateinit var controller: ManagerController
@@ -151,6 +152,8 @@ class MainActivity : ComponentActivity() {
         controller = ManagerController(applicationContext, lifecycleScope)
         runCatching { AdBlock.clearIdleSwitches(applicationContext) }
         runCatching { SelfUpdate.schedule(applicationContext); SelfUpdate.load(applicationContext) }
+        // Made again (a new language, chosen in these very settings): stay in them.
+        controller.showSettings = savedInstanceState?.getBoolean(KEY_SETTINGS) == true
         handleShare(intent)
         setContent {
             val context = LocalContext.current
@@ -168,6 +171,8 @@ class MainActivity : ComponentActivity() {
                         OtherAppLinksScreen { controller.showOtherApps = false }
                     } else if (controller.showAdBlock || AdBlockNav.open) {
                         AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
+                    } else if (controller.showSettings && draft == null && edit == null) {
+                        WrappliSettingsScreen(controller) { controller.showSettings = false }
                     } else if (draft != null) {
                         BackHandler { controller.cancelDraft() }
                         DraftScreen(controller, draft)
@@ -192,6 +197,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_SETTINGS, controller.showSettings)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -292,46 +302,13 @@ private fun HomeScreen(c: ManagerController) {
         }
     }
 
-    // Backup: a password first, then where to save (picking a place creates the file, so a
-    // cancelled password must not come after it: it left an empty file). Restore: pick the file,
-    // then its password.
-    var askBackupPassword by remember { mutableStateOf(false) }
-    var backupPassword by remember { mutableStateOf<CharArray?>(null) }
-    var restoreFrom by remember { mutableStateOf<android.net.Uri?>(null) }
-    val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val pw = backupPassword
-        backupPassword = null
-        if (uri != null && pw != null) c.backup(uri, pw) else pw?.fill(' ')
-    }
-    val openFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) restoreFrom = uri
-    }
-    val startBackup = { askBackupPassword = true }
-    if (askBackupPassword) {
-        PasswordDialog(
-            true,
-            onDismiss = { askBackupPassword = false },
-            onDone = { pw ->
-                askBackupPassword = false
-                backupPassword = pw
-                saveTo.launch("wrappli-backup-${java.time.LocalDate.now()}.wrappli")
-            },
-        )
-    }
-    restoreFrom?.let { uri ->
-        PasswordDialog(
-            false,
-            onDismiss = { restoreFrom = null },
-            onDone = { pw -> restoreFrom = null; c.restore(uri, pw) },
-        )
-    }
-
     val drag = remember { AppDrag() }
-    // Home as rows (the default) or a grid of icons, from ⋮; kept in Wrappli's settings.
+    // Home as rows (the default) or a grid of icons; kept in Wrappli's settings.
     val homeCtx = LocalContext.current
     var grid by remember { mutableStateOf(homeCtx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).getBoolean("homeGrid", false)) }
-    // "Reorder apps" (⋮): every app card can be dragged until Done (or Back).
+    // "Reorder apps" (settings): every app card can be dragged until Done (or Back).
     var arranging by rememberSaveable { mutableStateOf(false) }
+    if (c.arrangeApps) androidx.compose.runtime.LaunchedEffect(Unit) { arranging = true; c.arrangeApps = false }
     if (arranging) BackHandler { arranging = false }
     val haptics = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {
@@ -346,34 +323,7 @@ private fun HomeScreen(c: ManagerController) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.main_app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-                        var menu by remember { mutableStateOf(false) }
-                        var themeDialog by remember { mutableStateOf(false) }
-                        if (themeDialog) ThemeDialog { themeDialog = false }
-                        var languageDialog by remember { mutableStateOf(false) }
-                        if (languageDialog) LanguageDialog(hasApps = c.apps.isNotEmpty(), forAll = c::setLanguageForAll) { languageDialog = false }
-                        Box {
-                            IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_backup)) }, leadingIcon = { Icon(UiIcons.Save, null) },
-                                    enabled = !c.busy, onClick = { menu = false; startBackup() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_restore)) }, leadingIcon = { Icon(UiIcons.Restore, null) },
-                                    enabled = !c.busy, onClick = { menu = false; openFrom.launch(arrayOf("*/*")) })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_notifications)) }, leadingIcon = { Icon(UiIcons.Bell, null) },
-                                    onClick = { menu = false; c.showNotifications = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_ad_blocking)) }, leadingIcon = { Icon(UiIcons.Shield, null) },
-                                    onClick = { menu = false; c.showAdBlock = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.oal_menu)) }, leadingIcon = { Icon(UiIcons.Link, null) },
-                                    onClick = { menu = false; c.showOtherApps = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_theme)) }, leadingIcon = { Icon(UiIcons.Theme, null) },
-                                    onClick = { menu = false; themeDialog = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.lang_menu)) }, leadingIcon = { Icon(UiIcons.Language, null) },
-                                    onClick = { menu = false; languageDialog = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.upd_menu)) }, leadingIcon = { Icon(UiIcons.Download, null) },
-                                    onClick = { menu = false; c.showUpdates = true })
-                                if (c.apps.size > 1) DropdownMenuItem(text = { Text(stringResource(R.string.main_reorder_apps)) }, leadingIcon = { Icon(UiIcons.DragHandle, null) },
-                                    onClick = { menu = false; arranging = true })
-                            }
-                        }
+                        IconButton(onClick = { c.showSettings = true }) { Icon(UiIcons.Settings, contentDescription = stringResource(R.string.main_settings)) }
                     }
                     if (showInput) {
                         Text(stringResource(R.string.main_home_intro), style = MaterialTheme.typography.bodyMedium)
@@ -580,7 +530,7 @@ private fun ActionCard(
 
 /** Password for a new backup (typed twice) or for restoring one. */
 @Composable
-private fun PasswordDialog(isBackup: Boolean, onDismiss: () -> Unit, onDone: (CharArray) -> Unit) {
+internal fun PasswordDialog(isBackup: Boolean, onDismiss: () -> Unit, onDone: (CharArray) -> Unit) {
     var pw by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     val ok = if (isBackup) pw.length >= 8 && pw == again else pw.isNotEmpty()
@@ -624,7 +574,7 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
 }
 
 @Composable
-private fun StatusLine(c: ManagerController) {
+internal fun StatusLine(c: ManagerController) {
     if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
     if (c.awaitingConfirmation) {
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.showConfirmation() }) { Text(stringResource(R.string.main_confirm_install)) }
@@ -1936,7 +1886,7 @@ private fun IconSizeSlider(value: Float, onChange: (Float) -> Unit, onPreview: (
 
 /** Wrappli's language: like the phone, or one it is translated into ([LanguageSetting]). */
 @Composable
-private fun LanguageDialog(hasApps: Boolean, forAll: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun LanguageDialog(hasApps: Boolean, forAll: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     // Chosen, waiting for "only Wrappli or every app" (asked first: Wrappli's screen is made
     // again in the new language as soon as it is set).
@@ -1993,7 +1943,7 @@ private fun LanguageDialog(now: String, onChoose: (String) -> Unit, onDismiss: (
 
 /** Wrappli's look: like the phone, light or dark. */
 @Composable
-private fun ThemeDialog(onDismiss: () -> Unit) {
+internal fun ThemeDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,

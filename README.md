@@ -83,7 +83,7 @@ apps again. Android's own backup works too, when it is end-to-end encrypted (See
 
 Android 10 or later, on phones, tablets and Android TV. No Google Play Services, no analytics, no telemetry: Wrappli only connects to
 the sites you ask it to read, and once a day to GitHub to see if there is a new Wrappli version (it
-sends nothing about you or your apps; turn it off under ⋮ → **Check for updates**). Installed with
+sends nothing about you or your apps; turn it off under **Check for updates** in Wrappli's menu or settings). Installed with
 Obtainium or an app store, this check starts off.
 
 ### The APK is built from this code
