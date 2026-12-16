@@ -449,6 +449,16 @@ object WebPush {
             }
         }.getOrDefault(emptyList())
 
+    /** Takes all the sites' notifications away (not the "now playing" card): the app was opened from its icon. */
+    fun clearShown(ctx: Context) {
+        runCatching {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            val ours = nm.activeNotifications.filter { it.notification.channelId == CHANNEL }
+            ours.forEach { nm.cancel(it.tag, it.id) }
+            if (ours.isNotEmpty()) Log.i(TAG, "push: opened from the icon, ${ours.size} notifications cleared")
+        }
+    }
+
     /** Shows a notification from the site: title, body, icon, and the page a tap opens. */
     fun notify(ctx: Context, config: ShellConfig, n: Map<*, *>) {
         val nm = ctx.getSystemService(NotificationManager::class.java)

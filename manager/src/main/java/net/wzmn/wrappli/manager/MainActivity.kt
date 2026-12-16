@@ -1206,6 +1206,9 @@ private fun SettingsGroup(
                     changed("blockedPermissions")
                 }
             }
+            if ("notifications" !in s.blockedPermissions) Gated(g, "clearOnOpen", stringResource(R.string.notif_clear)) {
+                SwitchRow(stringResource(R.string.notif_clear), stringResource(R.string.notif_clear_desc), s.clearOnOpen) { s.clearOnOpen = it; changed("clearOnOpen") }
+            }
         }
         SettingsPage.PRIVACY -> {
             SectionLabel(stringResource(R.string.main_site_permissions))

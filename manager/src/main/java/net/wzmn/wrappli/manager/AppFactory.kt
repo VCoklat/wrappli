@@ -91,6 +91,7 @@ object AppFactory {
         "autoRefreshEvery" to record.autoRefreshEvery,
         "readerLinks" to record.readerLinks,
         "tvLinks" to record.tvLinks,
+        "clearOnOpen" to record.clearOnOpen,
         "cameraSpace" to record.cameraSpace,
         "cameraSpaceTall" to record.cameraSpaceTall,
         "appLock" to record.appLock,

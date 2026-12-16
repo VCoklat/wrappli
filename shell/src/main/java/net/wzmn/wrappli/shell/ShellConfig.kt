@@ -82,6 +82,8 @@ data class ShellConfig(
     val readerLinks: Boolean = true,
     /** [TvRemote]: the arrows jump between links, or move a pointer. */
     val tvLinks: Boolean = true,
+    /** Opening the app from its icon takes its notifications away ([WebPush.clearShown]). */
+    val clearOnOpen: Boolean = false,
     /** [AutoRefresh]: every this many seconds; also while the app is closed. */
     val autoRefresh: Boolean = false,
     val autoRefreshEvery: Int = 60,
@@ -134,7 +136,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "tvLinks", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
+            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -229,6 +231,7 @@ data class ShellConfig(
                 readerAlways = json["readerAlways"] == true,
                 readerLinks = json["readerLinks"] != false,
                 tvLinks = json["tvLinks"] != false,
+                clearOnOpen = json["clearOnOpen"] == true,
                 autoRefresh = json["autoRefresh"] == true,
                 autoRefreshEvery = ((json["autoRefreshEvery"] as? Number)?.toInt() ?: 60).coerceAtLeast(10),
                 autoRefreshBackground = json["autoRefreshBackground"] == true,

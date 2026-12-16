@@ -299,6 +299,7 @@ open class MainActivity : Activity() {
         // Notifications turned off for this app in Wrappli: no subscription stays behind.
         if (!config.permissionAllowed("notifications")) WebPush.unsubscribeAll(this)
         WebPush.openWindow = ::openFromServiceWorker
+        if (savedInstanceState == null) clearNotifications(intent)
         val opened = linkFrom(intent) ?: notificationClick(intent)
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
@@ -315,6 +316,7 @@ open class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        clearNotifications(intent)
         if (intent.action == SiteActions.ACTION_MANAGE_SELF) { updates.openSettings(::openManager); return }
         if (handleShare(intent)) return
         if (intent.action == WebPush.ACTION_NOTIFICATION_CLICK) {
@@ -419,6 +421,13 @@ open class MainActivity : Activity() {
      * A link opened from another app (see the VIEW intent filters in the manifest): a link to the
      * site itself, or another kind of link the site takes (`tg:`…), turned into its site address.
      */
+    /** Opened from the icon (home screen, Wrappli, its widget), not from a link or a notification: what it showed is seen now. */
+    private fun clearNotifications(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_MAIN || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (!intent.hasCategory(Intent.CATEGORY_LAUNCHER) && !intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)) return
+        if (ShellConfig.load(this).clearOnOpen) WebPush.clearShown(this)
+    }
+
     /** A notification of the site was tapped: the service worker hears of it once a page of the site is up. */
     private var pendingClick: String? = null
 
