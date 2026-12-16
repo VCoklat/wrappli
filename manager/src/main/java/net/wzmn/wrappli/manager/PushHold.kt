@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 
 /**
@@ -14,6 +15,8 @@ import android.util.Log
  * gives an app in the background no network, and a site that fetches what its notification says
  * (Yahoo Mail: the sender and the subject) then shows none. Wrappli's listener is a foreground
  * service, so an app whose service it is bound to may use the network too, with no setting to change.
+ * The phone is kept awake too: with the screen off it went back to sleep right after the message came
+ * in, and the notification showed only when something else woke it.
  */
 object PushHold {
     /** The app's service to bind to (shell `PushHoldService`); apps built before it have none. */
@@ -22,6 +25,8 @@ object PushHold {
     private const val BIND_MS = 3_000L
     /** Longer than the app gives its site (30 s, shell `PushDelivery`). */
     private const val MAX_MS = 40_000L
+    /** How long the phone stays awake for an app that cannot be held, so nothing says when it is done. */
+    private const val UNHELD_MS = 10_000L
 
     private val main = Handler(Looper.getMainLooper())
     /** Main thread only. By the registration's token, oldest first. */
@@ -29,11 +34,16 @@ object PushHold {
 
     /** Binds to [app], then calls [deliver] (once, on the main thread). [release] lets go, and then [ended]. */
     fun hold(ctx: Context, app: String, token: String, ended: () -> Unit = {}, deliver: () -> Unit) {
+        // Before the hop to the main thread: the phone may fall asleep in between. Android drops it by itself in the end.
+        val awake = ctx.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wrappli:push")
+            .apply { setReferenceCounted(false); acquire(MAX_MS + 5_000) }
         main.post {
-            val h = Hold(ctx.applicationContext, app, token, ended, deliver)
+            val h = Hold(ctx.applicationContext, app, token, awake, ended, deliver)
             if (!h.bind()) {
                 h.go()
                 ended()
+                main.postDelayed({ letSleep(awake) }, UNHELD_MS)
                 return@post
             }
             holds.getOrPut(token) { ArrayDeque() }.addLast(h)
@@ -45,7 +55,9 @@ object PushHold {
     /** The app has said what became of a message. */
     fun release(token: String) { main.post { holds[token]?.firstOrNull()?.end() } }
 
-    private class Hold(val ctx: Context, val app: String, val token: String, val whenEnded: () -> Unit, val deliver: () -> Unit) : ServiceConnection {
+    private fun letSleep(awake: PowerManager.WakeLock) { if (awake.isHeld) runCatching { awake.release() } }
+
+    private class Hold(val ctx: Context, val app: String, val token: String, val awake: PowerManager.WakeLock, val whenEnded: () -> Unit, val deliver: () -> Unit) : ServiceConnection {
         private var sent = false
         private var ended = false
 
@@ -67,6 +79,7 @@ object PushHold {
             runCatching { ctx.unbindService(this) }
             holds[token]?.let { it.remove(this); if (it.isEmpty()) holds.remove(token) }
             whenEnded()
+            letSleep(awake)
         }
 
         override fun onServiceConnected(name: ComponentName, service: IBinder) = go()

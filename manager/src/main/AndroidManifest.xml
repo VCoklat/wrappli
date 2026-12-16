@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The phone stays awake until an app has shown a message's notification, 45 seconds at most (PushHold). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Generated apps declare this action, so the manager can see them without QUERY_ALL_PACKAGES. -->
     <queries>
