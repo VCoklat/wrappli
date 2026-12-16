@@ -230,6 +230,9 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     val iconIsOwn get() = siteIcon != null && iconPng?.contentEquals(siteIcon) != true
 }
 
+/** "Update all" builds and installs this many apps at the same time. */
+private const val UPDATES_AT_ONCE = 3
+
 /** Holds the manager's screen state and runs its actions. One per activity. */
 class ManagerController(private val ctx: Context, private val scope: CoroutineScope) {
     var apps by mutableStateOf<List<AppRow>>(emptyList())
@@ -240,6 +243,15 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** Apps still waiting in "Update all", and how many it started with. */
     private val updateQueue = ArrayDeque<AppRecord>()
     private var updateTotal = 0
+    /** "Update all": the apps being built or installed now. */
+    private var updating by mutableStateOf(emptySet<String>())
+    /** Android asked about an update in this round: the rest one by one, so its questions do not pile up. */
+    private var asksEveryTime = false
+    /** More of Android's questions, for after the one on the screen. */
+    private val confirmations = ArrayDeque<Pair<String?, Intent>>()
+    private var confirmingPackage: String? = null
+
+    fun isInstalling(pkg: String) = installing == pkg || pkg in updating
     var pending by mutableStateOf<List<PendingRow>>(emptyList())
         private set
     var draft by mutableStateOf<Draft?>(null)
@@ -299,7 +311,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode), changes)
                 }
                 val current = AppFactory.templateVersion(ctx)
-                Triple(rows, pend, rows.filter { it.installed && (it.record.templateVersion != current || it.record.hostsUnbuilt) }.map { it.record })
+                Triple(rows, pend, rows.filter {
+                    // The record is written before the app is built: a newer number in it is an update that did not get through.
+                    it.installed && !isInstalling(it.record.packageName) &&
+                        (it.record.templateVersion != current || it.record.hostsUnbuilt || installedVersionCode(it.record.packageName) < it.record.versionCode)
+                }.map { it.record })
             }.let { (rows, pend, old) -> outdated = old; rows to pend }
             apps = a
             pending = p
@@ -311,7 +327,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val hidden = Backups.hiddenMissing(ctx)
             // Installed again: a later removal should be noticed again.
             a.filter { it.installed && it.record.packageName in hidden }.forEach { Backups.setMissingHidden(ctx, it.record.packageName, false) }
-            missing = a.filter { !it.installed && it.record.packageName !in hidden && it.record.packageName != installing }.map { it.record }
+            missing = a.filter { !it.installed && it.record.packageName !in hidden && !isInstalling(it.record.packageName) }.map { it.record }
         }
     }
 
@@ -1118,7 +1134,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         return true
     }
 
-    /** Rebuilds every outdated app with the current template, one after another. */
+    /** Rebuilds every outdated app with the current template. */
     fun updateAll() = rebuildAll(outdated)
 
     /** Installs the apps of a restored backup that are not on the phone. */
@@ -1135,17 +1151,28 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         updateQueue.clear()
         updateQueue.addAll(list)
         updateTotal = updateQueue.size
+        updating = emptySet()
+        asksEveryTime = false
+        confirmations.clear()
         updateNext()
     }
 
+    /**
+     * Most of an update's time is Android's: it compiles each app as it is installed, and does several
+     * at once when asked to. Where Android asks the user about every update (before 12), one at a time.
+     */
     private fun updateNext() {
-        val r = updateQueue.removeFirstOrNull() ?: return
-        val n = updateTotal - updateQueue.size
-        buildAndInstall(
-            r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()),
-            AppStore.icon(ctx, r.packageName),
-            progress = ctx.getString(R.string.core_progress_of, n, updateTotal),
-        )
+        val most = if (asksEveryTime || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) 1 else UPDATES_AT_ONCE
+        while (updating.size < most) {
+            val r = updateQueue.removeFirstOrNull() ?: break
+            updating = updating + r.packageName
+            val n = updateTotal - updateQueue.size
+            buildAndInstall(
+                r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()),
+                AppStore.icon(ctx, r.packageName),
+                progress = ctx.getString(R.string.core_progress_of, n, updateTotal),
+            )
+        }
     }
 
     /**
@@ -1161,17 +1188,20 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     fun onInstallEvent(e: InstallEvent) {
-        if (e !is InstallEvent.NeedsConfirmation) confirmation = null
+        if (e !is InstallEvent.NeedsConfirmation && (confirmingPackage == null || confirmingPackage == e.packageName)) {
+            confirmation = null
+            confirmingPackage = null
+        }
         // Wrappli itself ([SelfUpdate]): its own screen tells; when it worked, Android restarts Wrappli.
         if (e is InstallEvent.Failure && e.packageName == ctx.packageName) { SelfUpdate.failed(ctx.getString(R.string.core_failed, e.message)); return }
         when (e) {
             is InstallEvent.NeedsConfirmation -> {
-                confirmation = e.confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(confirmation)
+                asksEveryTime = true
+                confirmations.addLast(e.packageName to e.confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                askNext()
             }
             is InstallEvent.Success -> {
-                busy = false
-                installing = null
+                ended(e.packageName)
                 val pkg = e.packageName
                 if (pkg != null && !e.uninstalled) AppStore.get(ctx, pkg)?.let { r ->
                     HomeScreen.update(ctx, r)
@@ -1180,7 +1210,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 if (e.uninstalled) {
                     message = ctx.getString(R.string.core_removed)
                 } else if (updateTotal > 0) {
-                    message = if (updateQueue.isEmpty()) ctx.getString(R.string.core_all_done) else message
+                    message = if (updateQueue.isEmpty() && updating.isEmpty()) ctx.getString(R.string.core_all_done) else message
                 } else {
                     message = ctx.getString(R.string.core_installed)
                     justInstalled = e.packageName
@@ -1195,13 +1225,29 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 continueUpdates()
             }
             is InstallEvent.Failure -> {
-                busy = false; installing = null; message = ctx.getString(R.string.core_failed, e.message); lastError = message; refresh(); continueUpdates()
+                ended(e.packageName); message = ctx.getString(R.string.core_failed, e.message); lastError = message; refresh(); continueUpdates()
             }
         }
     }
 
     private fun continueUpdates() {
-        if (updateQueue.isNotEmpty()) updateNext() else updateTotal = 0
+        askNext()
+        if (updateQueue.isNotEmpty()) updateNext() else if (updating.isEmpty()) updateTotal = 0
+    }
+
+    /** One install is over, well or not. */
+    private fun ended(pkg: String?) {
+        updating = if (pkg == null) emptySet() else updating - pkg
+        busy = updating.isNotEmpty()
+        if (installing == pkg || pkg == null || updating.isEmpty()) installing = updating.firstOrNull()
+    }
+
+    private fun askNext() {
+        if (confirmation != null) return
+        val (pkg, intent) = confirmations.removeFirstOrNull() ?: return
+        confirmingPackage = pkg
+        confirmation = intent
+        ctx.startActivity(intent)
     }
 
     private fun buildAndInstall(record0: AppRecord, iconPng: ByteArray?, siteIconPng: ByteArray? = null, progress: String = "") {
@@ -1227,8 +1273,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 message = ctx.getString(R.string.core_installing, record.label, progress).trim()
                 withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
             } catch (e: Exception) {
-                busy = false
-                installing = null
+                ended(record.packageName)
                 message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
                 lastError = message
                 continueUpdates()

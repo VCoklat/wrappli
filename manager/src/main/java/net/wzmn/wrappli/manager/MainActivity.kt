@@ -707,7 +707,7 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
                 Text(r.label, style = MaterialTheme.typography.titleMedium)
                 if (row.installed) {
                     Text(android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else if (c.installing == r.packageName) {
+                } else if (c.isInstalling(r.packageName)) {
                     Text(stringResource(R.string.main_installing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Text(stringResource(R.string.main_not_installed_tap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
