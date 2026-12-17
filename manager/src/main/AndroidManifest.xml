@@ -24,6 +24,12 @@
         <intent>
             <action android:name="net.wzmn.wrappli.action.SHELL" />
         </intent>
+        <!-- The browsers and apps a site's links can be sent to (OtherAppLinks). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <!-- Android TV: listed on its home screen too; a TV has no touchscreen. -->

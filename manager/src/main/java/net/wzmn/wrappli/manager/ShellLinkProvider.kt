@@ -58,6 +58,7 @@ class ShellLinkProvider : ContentProvider() {
             // The list as it is now: an app may have been made or updated since this one was opened.
             "otherApps" -> Bundle().apply { OtherAppLinks.putInto(ctx, this) }
             "otherAppChoice" -> OtherAppLinks.fromApp(ctx, extras)
+            "otherSiteChoice" -> OtherAppLinks.siteFromApp(ctx, extras)
             else -> null
         }
     }
