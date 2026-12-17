@@ -119,7 +119,8 @@ object Extensions {
     }
 
     /** The extensions' scripts into [w]'s pages. */
-    fun install(w: WebView) = all().values.forEach { it.install(w) }
+    /** One that cannot start never keeps the app from opening. */
+    fun install(w: WebView) = all().values.forEach { e -> runCatching { e.install(w) }.onFailure { Log.w("Wrappli", "extension ${e.id}: not started in the page", it) } }
 
     // ---- their own windows (ExtensionActivity) ----
 
@@ -532,11 +533,11 @@ object Extensions {
         private fun event(name: String, args: JSONArray) = tellWorker(JSONObject().put("k", "event").put("name", name).put("args", args))
 
         /** chrome.* and the way to the app, for a content script's world or for a page of the extension. */
-        private fun setup(page: Boolean, background: Boolean = false) = """
+        private fun setup(page: Boolean, background: Boolean = false, bridge: String = BRIDGE) = """
             (function(){
               var doc = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(b){ return b.toString(16).padStart(2, '0'); }).join('').toUpperCase();
-              var wx = globalThis.__wxSetup = {worker: false, page: $page, config: $config, send: function(o){ o.doc = doc; $BRIDGE.postMessage(JSON.stringify(o)); }};
-              $BRIDGE.onmessage = function(e){ wx.receive(JSON.parse(e.data)); };
+              var wx = globalThis.__wxSetup = {worker: false, page: $page, config: $config, send: function(o){ o.doc = doc; $bridge.postMessage(JSON.stringify(o)); }};
+              $bridge.onmessage = function(e){ wx.receive(JSON.parse(e.data)); };
               wx.config.background = $background;
               wx.send({k: 'hello', url: location.href});
               addEventListener('load', function(){ setTimeout(function(){ wx.send({k: 'loaded'}); }, 0); });
@@ -569,13 +570,16 @@ object Extensions {
 
         /** Its own page shown inside a site's (a picker, a panel): the same functions as its windows have. */
         private fun attachFrames(w: WebView) {
-            WebViewCompat.addWebMessageListener(w, BRIDGE, setOf(origin)) { view, m, _, isMain, reply ->
+            // A name of its own: in a site's WebView all the extensions' pages share one world, and a
+            // name given twice there throws (an app with two extensions closed as it opened, 2026-12-17).
+            val bridge = BRIDGE + id.filter { it.isLetterOrDigit() } + id.hashCode().toUInt()
+            WebViewCompat.addWebMessageListener(w, bridge, setOf(origin)) { view, m, _, isMain, reply ->
                 val o = JSONObject(m.data ?: return@addWebMessageListener)
                 if (isMain) return@addWebMessageListener
                 if (o.optString("k") == "hello") pages += Place(reply, WeakReference(view), IN_SITE, o.optString("doc"), o.optString("url"))
                 else pages.firstOrNull { it.doc == o.optString("doc") }?.let { receive(o, it) }
             }
-            WebViewCompat.addDocumentStartJavaScript(w, setup(page = true), setOf(origin))
+            WebViewCompat.addDocumentStartJavaScript(w, setup(page = true, bridge = bridge), setOf(origin))
         }
 
         // ---- the long-press menu ----
