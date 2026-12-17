@@ -300,7 +300,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var installing by mutableStateOf<String?>(null)
         private set
 
+    private var refreshes = 0
+
     fun refresh() {
+        val mine = ++refreshes
         scope.launch {
             val (a, p) = withContext(Dispatchers.IO) {
                 val records = AppStore.all(ctx)
@@ -326,7 +329,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     it.installed && !isInstalling(it.record.packageName) &&
                         (it.record.templateVersion != current || it.record.hostsUnbuilt || installedVersionCode(it.record.packageName) < it.record.versionCode)
                 }.map { it.record })
-            }.let { (rows, pend, old) -> outdated = old; rows to pend }
+            }.let { (rows, pend, old) ->
+                // A later one has started: this one read the apps as they were before, and would bring back ones just updated.
+                if (mine != refreshes) return@launch
+                outdated = old; rows to pend
+            }
             apps = a
             pending = p
             // Notifications: apps no longer on the phone are dropped; the rest are counted.
@@ -1216,6 +1223,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             is InstallEvent.Success -> {
                 ended(e.packageName)
                 val pkg = e.packageName
+                outdated = outdated.filter { it.packageName != pkg }
+                missing = missing.filter { it.packageName != pkg }
                 if (pkg != null && !e.uninstalled) AppStore.get(ctx, pkg)?.let { r ->
                     HomeScreen.update(ctx, r)
                 }
@@ -1251,7 +1260,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** One install is over, well or not. */
     private fun ended(pkg: String?) {
         updating = if (pkg == null) emptySet() else updating - pkg
-        busy = updating.isNotEmpty()
+        // "Update all" is one job until its last app: between two of them its button stays off, or a
+        // second tap starts over (and Android asks about every app it updated less than half a minute ago).
+        busy = updating.isNotEmpty() || updateQueue.isNotEmpty()
         if (installing == pkg || pkg == null || updating.isEmpty()) installing = updating.firstOrNull()
     }
 
