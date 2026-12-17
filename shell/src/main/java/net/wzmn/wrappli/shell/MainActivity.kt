@@ -963,6 +963,7 @@ open class MainActivity : Activity() {
             Extensions.intercept(request)
                 ?: WebPush.intercept(this@MainActivity, config, request)
                 ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
+                ?: Extensions.filter(view, request)
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 
         override fun onPageCommitVisible(view: WebView, url: String?) {

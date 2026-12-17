@@ -2,6 +2,7 @@
 // `wx` = {send(object), config, worker}: Extensions.kt puts it in place before this file.
 (function (g, wx) {
   'use strict';
+  var v2 = wx.config.manifest.manifest_version === 2;
   var cfg = wx.config, calls = new Map(), next = 1, lastError;
   var listeners = {};
   function event(name) {
@@ -48,6 +49,7 @@
       var c = calls.get(o.rid); calls.delete(o.rid);
       if (c) { if (o.e !== undefined) c.no(new Error(o.e)); else c.ok(o.v); }
     } else if (o.k === 'msg') return deliver(o);
+    else if (o.k === 'request') return Promise.resolve(wx.request ? wx.request(o.d) : null).then(function (v) { wx.send({ k: 'reply', rid: o.rid, v: v }); });
     else if (o.k === 'port') {
       if (o.op === 'connect') { if ((listeners['runtime.onConnect'] || new Set()).size) fire('runtime.onConnect', [port(o.pid, o.name, o.sender)]); return; }
       var t = ports.get(o.pid);
@@ -83,6 +85,15 @@
     var s = subs == null ? [] : [].concat(subs);
     return m.message.replace(/\$(\w+)\$/g, function (all, n) { var p = m.placeholders && m.placeholders[n.toLowerCase()]; return p ? p.content : all; })
       .replace(/\$(\d)/g, function (_, i) { return s[i - 1] == null ? '' : s[i - 1]; }).replace(/\$\$/g, '$');
+  }
+  // An address pattern (https://*.site.com/*) as a regular expression; null when it is none.
+  function pattern(p) {
+    if (p === '<all_urls>') return /^(https?|wss?):/;
+    var m = /^(\*|[a-z-]+):\/\/([^/]*)(\/.*)$/.exec(p);
+    if (!m) return null;
+    var esc = function (s) { return s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*'); };
+    var host = m[2] === '*' ? '[^/]+' : m[2].indexOf('*.') === 0 ? '([^/]+\\.)?' + esc(m[2].slice(2)) : esc(m[2]);
+    return new RegExp('^' + (m[1] === '*' ? '(https?|wss?)' : m[1]) + '://' + host + '(:\\d+)?' + esc(m[3]) + '$');
   }
   function url(p) { return cfg.origin + '/' + String(p || '').replace(/^\//, ''); }
   // A connection (runtime.connect), known by the same id at both ends.
@@ -160,17 +171,24 @@
     };
     if (wx.page) g.close = function () { call('window.close', {}); };
     var can = function (n) { return cfg.manifest.permissions && cfg.manifest.permissions.indexOf(n) >= 0; };
-    if (cfg.manifest.action) chrome.action = {
+    var hosts = (cfg.manifest.host_permissions || []).concat(v2 ? (cfg.manifest.permissions || []).filter(function (p) { return p === '<all_urls>' || p.indexOf('://') > 0; }) : []);
+    var action = {
       setIcon: noop, setBadgeText: function (o, cb) { return call('action.setBadge', { text: String(o.text == null ? '' : o.text) }, cb); }, setBadgeBackgroundColor: noop, setBadgeTextColor: noop, setTitle: noop, setPopup: noop, enable: noop, disable: noop,
       getBadgeText: function (_, cb) { return call('action.getBadge', {}, typeof _ === 'function' ? _ : cb); }, getTitle: function (_, cb) { return now('', cb); }, onClicked: event('action.onClicked'),
+      show: noop, hide: noop, isShown: function (_, cb) { return now(true, cb); }, isEnabled: function (_, cb) { return now(true, typeof _ === 'function' ? _ : cb); }, getPopup: function (_, cb) { return now('', cb); }, getUserSettings: function (cb) { return now({ isOnToolbar: true }, cb); },
+      openPopup: noop, getBadgeBackgroundColor: function (_, cb) { return now([0, 0, 0, 0], cb); },
     };
+    // One button, whatever it is called: Manifest V2 has two kinds.
+    if (cfg.manifest.action) chrome.action = action;
+    if (cfg.manifest.browser_action) chrome.browserAction = action;
+    if (cfg.manifest.page_action) chrome.pageAction = action;
     chrome.commands = { getAll: function (cb) { return now([], cb); }, onCommand: event('commands.onCommand') };
     chrome.permissions = {
       contains: function (p, cb) {
-        var ok = (p.permissions || []).every(can) && (p.origins || []).every(function (o) { return (cfg.manifest.host_permissions || []).indexOf(o) >= 0; });
+        var ok = (p.permissions || []).every(can) && (p.origins || []).every(function (o) { return hosts.indexOf(o) >= 0 || hosts.indexOf('<all_urls>') >= 0; });
         return now(ok, cb);
       },
-      getAll: function (cb) { return now({ permissions: cfg.manifest.permissions || [], origins: cfg.manifest.host_permissions || [] }, cb); },
+      getAll: function (cb) { return now({ permissions: cfg.manifest.permissions || [], origins: hosts }, cb); },
       request: function (_, cb) { return now(false, cb); }, remove: function (_, cb) { return now(false, cb); },
       onAdded: event('permissions.onAdded'), onRemoved: event('permissions.onRemoved'),
     };
@@ -182,7 +200,7 @@
       getAll: function (cb) { return call('alarms.getAll', {}, cb); },
       onAlarm: event('alarms.onAlarm'),
     };
-    if (can('contextMenus')) chrome.contextMenus = { create: noop, update: noop, remove: noop, removeAll: noop, onClicked: event('contextMenus.onClicked'), ContextType: {} };
+    if (can('contextMenus') || can('menus')) chrome.contextMenus = chrome.menus = { create: noop, update: noop, remove: noop, removeAll: noop, onClicked: event('contextMenus.onClicked'), ContextType: {} };
     if (can('scripting')) chrome.scripting = {
       executeScript: function (o, cb) {
         var a = { target: o.target || {}, files: o.files, world: o.world };
@@ -237,6 +255,80 @@
         MAX_NUMBER_OF_ENABLED_STATIC_RULESETS: 50, DYNAMIC_RULESET_ID: '_dynamic', SESSION_RULESET_ID: '_session',
       };
     }
+    // Requests: the app asks before each one whether to let it go (Extensions.filter). It sees no headers
+    // and no answers, so the listeners for those are taken and never called.
+    if (can('webRequest')) {
+      var kinds = {};
+      ['beacon', 'csp_report', 'font', 'image', 'imageset', 'main_frame', 'media', 'object', 'other', 'ping', 'script', 'stylesheet', 'sub_frame', 'websocket', 'xmlhttprequest'].forEach(function (k) { kinds[k.toUpperCase()] = k; });
+      chrome.webRequest = { handlerBehaviorChanged: noop, MAX_HANDLER_BEHAVIOR_CHANGED_CALLS_PER_10_MINUTES: 20, ResourceType: kinds, OnBeforeRequestOptions: { BLOCKING: 'blocking' }, OnBeforeSendHeadersOptions: {}, OnHeadersReceivedOptions: {} };
+      var asked = new Map();
+      chrome.webRequest.onBeforeRequest = {
+        addListener: function (f, filter, extra) {
+          var res = (filter && filter.urls || ['<all_urls>']).map(pattern).filter(Boolean);
+          asked.set(f, { urls: res, types: filter && filter.types || null, blocking: (extra || []).indexOf('blocking') >= 0 });
+          // Its own files are never asked about.
+          if (asked.get(f).blocking && res.some(function (r) { return r.test('https://example.com/a'); })) call('webRequest.on', {});
+        },
+        removeListener: function (f) { asked.delete(f); }, hasListener: function (f) { return asked.has(f); }, hasListeners: function () { return asked.size > 0; },
+      };
+      wx.request = async function (d) {
+        var out = null;
+        for (var e of Array.from(asked)) {
+          var o = e[1];
+          if (o.types && o.types.indexOf(d.type) < 0 || !o.urls.some(function (r) { return r.test(d.url); })) continue;
+          var r; try { r = e[0](Object.assign({}, d)); if (o.blocking && r && typeof r.then === 'function') r = await r; } catch (x) { console.error(x); continue; }
+          if (!o.blocking || !r) continue;
+          if (r.cancel) return { cancel: true };
+          if (r.redirectUrl) out = { redirect: String(r.redirectUrl) };
+        }
+        return out;
+      };
+      ['onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived', 'onAuthRequired', 'onResponseStarted', 'onBeforeRedirect', 'onCompleted', 'onErrorOccurred'].forEach(function (n) { chrome.webRequest[n] = event('webRequest.' + n); });
+    }
+    if (can('webNavigation')) {
+      chrome.webNavigation = { getFrame: function (_, cb) { return now(null, cb); }, getAllFrames: function (_, cb) { return now([], cb); } };
+      ['onBeforeNavigate', 'onCommitted', 'onDOMContentLoaded', 'onCompleted', 'onErrorOccurred', 'onCreatedNavigationTarget', 'onReferenceFragmentUpdated', 'onTabReplaced', 'onHistoryStateUpdated'].forEach(function (n) { chrome.webNavigation[n] = event('webNavigation.' + n); });
+    }
+    if (can('notifications')) chrome.notifications = {
+      create: function () { return now('', fn(arguments)); }, update: function () { return now(false, fn(arguments)); }, clear: function () { return now(false, fn(arguments)); }, getAll: function (cb) { return now({}, cb); },
+      onClicked: event('notifications.onClicked'), onClosed: event('notifications.onClosed'), onButtonClicked: event('notifications.onButtonClicked'), onShown: event('notifications.onShown'),
+    };
+    if (v2) {
+      // (tabId, {file | code, allFrames, frameId}, callback), the tab left out for the one in front.
+      var inTab = function (a, run) {
+        a = [].slice.call(a); var cb = typeof a[a.length - 1] === 'function' ? a.pop() : undefined;
+        var id = typeof a[0] === 'number' ? a[0] : null, o = (typeof a[0] === 'object' && a[0]) || a[1] || {};
+        var p = (id != null ? Promise.resolve(id) : call('tabs.query', {}).then(function (l) { if (!l.length) throw new Error('No tab'); return l[0].id; })).then(function (t) {
+          var to = { tabId: t, allFrames: !!o.allFrames }; if (o.frameId != null) { to.frameIds = [o.frameId]; }
+          return run(to, o, function (f) { return String(f).replace(cfg.origin, ''); });
+        });
+        if (!cb) return p;
+        p.then(function (v) { cb(v); }, function (e) { lastError = { message: e.message }; try { cb(); } finally { lastError = undefined; } });
+      };
+      chrome.tabs.executeScript = function () {
+        return inTab(arguments, function (to, o, path) {
+          return call('scripting.execute', { target: to, files: o.file ? [path(o.file)] : undefined, code: o.code }).then(function (l) { return (l || []).map(function (r) { return r.result; }); });
+        });
+      };
+      chrome.tabs.insertCSS = function () { return inTab(arguments, function (to, o, path) { return call('scripting.css', { target: to, css: o.code, files: o.file ? [path(o.file)] : undefined, on: true }); }); };
+      chrome.tabs.removeCSS = function () { return inTab(arguments, function (to, o, path) { return call('scripting.css', { target: to, css: o.code, files: o.file ? [path(o.file)] : undefined, on: false }); }); };
+      // Its background page is another page here, out of reach from its windows.
+      chrome.extension.getBackgroundPage = function () { return cfg.background ? g : null; };
+      chrome.extension.getViews = function () { return [g]; };
+      chrome.runtime.getBackgroundPage = function (cb) { return now(chrome.extension.getBackgroundPage(), cb); };
+      if (cfg.firefox) chrome.contentScripts = {
+        register: function (o) {
+          var files = function (l) { return (l || []).filter(function (x) { return x.file; }).map(function (x) { return x.file.replace(cfg.origin, ''); }); };
+          var code = (o.js || []).filter(function (x) { return x.code; }).map(function (x) { return x.code; });
+          // One for each place, a later one in place of the earlier: such extensions register again at every start.
+          var s = JSON.stringify([o.matches, o.excludeMatches, o.allFrames, o.runAt, o.world, !!o.css]), h = 0; for (var i = 0; i < s.length; i++) h = h * 31 + s.charCodeAt(i) | 0;
+          var id = 'cs' + h;
+          return call('scripting.register', { scripts: [{ id: id, js: files(o.js), code: code, css: files(o.css), matches: o.matches, excludeMatches: o.excludeMatches, allFrames: o.allFrames, runAt: o.runAt, world: o.world }] })
+            .then(function () { return { unregister: function () { return call('scripting.unregister', { ids: [id] }); } }; });
+        },
+      };
+    }
+    if (cfg.firefox) chrome.runtime.getBrowserInfo = function () { return Promise.resolve({ name: 'Firefox', vendor: 'Mozilla', version: '140.0', buildID: '20250701000000' }); };
     if (can('fontSettings')) chrome.fontSettings = { getFontList: function (cb) { return now([], cb); } };
     // Other sites, as the extension's host permissions let it: the app asks for the address itself.
     var own = g.fetch.bind(g);
@@ -273,6 +365,11 @@
         if (was) C.prototype[k] = function () { [].forEach.call(arguments, function (n) { if (taken(n)) run(n); }); return was.apply(this, arguments); };
       });
     });
+  }
+  // Firefox gives scripts these to hand objects to the page; here the two worlds share none, and the copy stays in this one.
+  if (cfg.firefox && !wx.worker && !wx.page) {
+    if (!g.cloneInto) g.cloneInto = function (o) { return o; };
+    if (!g.exportFunction) g.exportFunction = function (f, to, o) { if (to && o && o.defineAs) to[o.defineAs] = f; return f; };
   }
   if (!wx.worker && !wx.page && g.Node) {
     // The same exemption for HTML: a site that takes only Trusted Types would refuse every string an

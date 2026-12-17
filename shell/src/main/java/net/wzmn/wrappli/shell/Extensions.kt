@@ -41,6 +41,10 @@ object Extensions {
     private const val TAG = "Wrappli"
     private const val SUFFIX = ".ext.wrappli.invalid"
     private const val BRIDGE = "__wx"
+    /** The page made for a Manifest V2 extension that names only scripts for its background. */
+    private const val BACKGROUND = "/__wx/background.html"
+    /** The longest a request waits for an extension's decision. */
+    private const val WAIT_MS = 1500L
     private const val MAX_FETCH = 20 * 1024 * 1024
 
     private val main = Handler(Looper.getMainLooper())
@@ -146,6 +150,48 @@ object Extensions {
     fun attachWindow(id: String, w: WebView, close: () -> Unit) { all()[id]?.attachWindow(w, close) }
     fun detachWindow(id: String, w: WebView) { all()[id]?.detachWindow(w) }
 
+    fun crossSite(id: String, request: WebResourceRequest): WebResourceResponse? = all()[id]?.crossSite(request)
+
+    /** Where each page is, for the requests it makes: those come on another thread, where a WebView cannot be asked. */
+    private val addresses = java.util.concurrent.ConcurrentHashMap<Int, String>()
+
+    /**
+     * An extension that blocks requests (an ad blocker) decides about this one; null: it may go. Called on
+     * the engine's thread, which waits for the answer, though never long: a request it did not get to goes through.
+     */
+    fun filter(w: WebView, request: WebResourceRequest): WebResourceResponse? {
+        val asking = all().values.filter { it.watches }
+        if (asking.isEmpty() || request.url.scheme?.startsWith("http") != true) return null
+        val tab = tabId(w)
+        val url = request.url.toString()
+        if (request.isForMainFrame) addresses[tab] = url
+        val page = addresses[tab] ?: return null
+        val from = request.requestHeaders.entries.firstOrNull { it.key.equals("Referer", true) }?.value ?: page
+        val kind = kind(request)
+        val details = JSONObject().put("url", url).put("method", request.method).put("type", kind).put("tabId", tab).put("frameId", 0).put("parentFrameId", -1)
+            .put("originUrl", from).put("initiator", from).put("timeStamp", System.currentTimeMillis())
+        if (kind != "main_frame") details.put("documentUrl", from)
+        if (kind == "sub_frame") details.put("frameId", 1 + (url.hashCode() and 0xffffff)).put("parentFrameId", 0)
+        return asking.firstNotNullOfOrNull { it.decide(details, wait = !request.isForMainFrame) }
+    }
+
+    /** What a request is for: the engine does not say, so from what the page accepts and the address. */
+    private fun kind(request: WebResourceRequest): String {
+        if (request.isForMainFrame) return "main_frame"
+        val accept = request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", true) }?.value.orEmpty()
+        val end = request.url.lastPathSegment.orEmpty().substringAfterLast('.', "").lowercase()
+        return when {
+            accept.startsWith("text/html") -> "sub_frame"
+            accept.startsWith("image/") -> "image"
+            accept.startsWith("text/css") -> "stylesheet"
+            end in setOf("js", "mjs") -> "script"
+            end in setOf("woff", "woff2", "ttf", "otf") -> "font"
+            end in setOf("mp4", "webm", "m4a", "mp3", "ogg", "m4v") -> "media"
+            request.method == "GET" && accept == "*/*" && request.requestHeaders.keys.none { it.equals("Origin", true) } && end !in setOf("json", "xml", "txt", "m3u8", "mpd") -> "script"
+            else -> "xmlhttprequest"
+        }
+    }
+
     /** An address of an extension, answered from its package. */
     fun intercept(request: WebResourceRequest): WebResourceResponse? {
         val host = request.url.host ?: return null
@@ -176,7 +222,7 @@ object Extensions {
 
     private var nextTab = 1
     private val tabs = java.util.WeakHashMap<WebView, Int>()
-    private fun tabId(w: WebView) = tabs.getOrPut(w) { nextTab++ }
+    @Synchronized private fun tabId(w: WebView) = tabs.getOrPut(w) { nextTab++ }
 
     /** One place a script of the extension runs: a page's frame, or the service worker (through its page). */
     private class Place(val reply: JavaScriptReplyProxy, val web: WeakReference<WebView>?, val frame: Int, val doc: String, val url: String)
@@ -191,17 +237,56 @@ object Extensions {
         private val workerPath = background?.optString("service_worker")?.takeIf { it.isNotEmpty() }?.let(::clean)
         /** Firefox's form: a list of scripts in place of a service worker; they run in one all the same. */
         private val scripts = if (workerPath == null) background?.optJSONArray("scripts").strings().map(::clean) else emptyList()
-        private val firefox = manifest.optJSONObject("browser_specific_settings")?.has("gecko") == true
+        private val firefox = listOf("browser_specific_settings", "applications").any { manifest.optJSONObject(it)?.has("gecko") == true }
+        /**
+         * Manifest V2, which Firefox goes on taking: its background is a page (with a `window` and a document)
+         * in place of a service worker, so it gets a hidden page of its own.
+         */
+        private val v2 = manifest.optInt("manifest_version") == 2
+        private val backgroundPage = background?.optString("page")?.takeIf { v2 && it.isNotEmpty() }?.let(::clean)
+        private val action = listOf("action", "browser_action", "page_action").firstNotNullOfOrNull(manifest::optJSONObject)
         private val module = background?.optString("type") == "module"
         /** In the same folder as its own script: the files that one loads are named from there. */
         private val workerUrl = "/" + workerPath?.substringBeforeLast('/', "")?.let { if (it.isEmpty()) "" else "$it/" } + "__wx_worker.js"
-        private val hosts = manifest.optJSONArray("host_permissions").strings().mapNotNull(UserScripts::matchPattern).map(::Regex)
+        private val hosts = (manifest.optJSONArray("host_permissions").strings() + if (v2) manifest.optJSONArray("permissions").strings().filter { "://" in it || it == "<all_urls>" } else emptyList())
+            .mapNotNull(UserScripts::matchPattern).map(::Regex)
         private val storage = HashMap<String, JSONObject>()
         private val places = ArrayList<Place>()
         private var worker: Place? = null
         private val toWorker = ArrayDeque<String>()
         private val waiting = HashMap<Int, (Any?, String?) -> Unit>()
         private var nextCall = 1
+
+        /** It listens to requests and may stop them. */
+        @Volatile var watches = false
+            private set
+        /** Until when nobody waits for it: it was too slow just now (the page keeps the engine busy, or it is still starting). */
+        @Volatile private var hurryUntil = 0L
+
+        fun decide(details: JSONObject, wait: Boolean): WebResourceResponse? {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val hurry = !wait || now < hurryUntil
+            val done = java.util.concurrent.CountDownLatch(1)
+            val answer = java.util.concurrent.atomic.AtomicReference<JSONObject?>()
+            main.post {
+                val rid = nextCall++
+                waiting[rid] = { v, _ -> answer.set(v as? JSONObject); done.countDown() }
+                tellWorker(JSONObject().put("k", "request").put("rid", rid).put("d", details.put("requestId", rid.toString())))
+            }
+            if (hurry) return null
+            if (!done.await(WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                hurryUntil = android.os.SystemClock.elapsedRealtime() + WAIT_MS
+                Log.i(TAG, "extension $id: no answer in time about ${details.optString("url").take(120)}")
+                return null
+            }
+            val o = answer.get() ?: return null
+            if (o.optBoolean("cancel")) return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            // Something harmless of its own in place of what it stopped.
+            val to = Uri.parse(o.optString("redirect"))
+            if (to.host == "$id$SUFFIX") return serve(to)
+            val data = Regex("^data:([^;,]*)[^,]*;base64,(.*)$").find(to.toString()) ?: return null
+            return runCatching { response(200, data.groupValues[1].ifEmpty { "text/plain" }, Base64.decode(Uri.decode(data.groupValues[2]), Base64.DEFAULT)) }.getOrNull()
+        }
         private var badge = ""
         /** The extension's own pages open now ([ExtensionActivity]), and how to close each. */
         private val pages = ArrayList<Place>()
@@ -210,15 +295,15 @@ object Extensions {
         private val ports = HashMap<String, Pair<String, List<String>>>()
         private var lastFromPage = 0L
 
-        val popup = (manifest.optJSONObject("action")?.optString("default_popup")).orEmpty().let(::clean).ifEmpty { null }
+        val popup = (action?.optString("default_popup")).orEmpty().let(::clean).ifEmpty { null }
         val options = (manifest.optJSONObject("options_ui")?.optString("page").orEmpty().ifEmpty { manifest.optString("options_page") }).let(::clean).ifEmpty { null }
-        val hasWindow get() = popup != null || options != null || manifest.has("action")
+        val hasWindow get() = popup != null || options != null || action != null
         val name: String by lazy { JSONObject(config).getJSONObject("manifest").optString("name") }
 
         /** Its toolbar button: its window, else the click itself, else its settings. */
         fun press(activity: android.app.Activity) {
             if (popup != null) ExtensionActivity.open(activity, id, popup)
-            else if (manifest.has("action")) { val w = webs().firstOrNull(); if (w != null) event("action.onClicked", JSONArray().put(tab(w))) else options?.let { ExtensionActivity.open(activity, id, it) } }
+            else if (action != null) { val w = webs().firstOrNull(); if (w != null) event("action.onClicked", JSONArray().put(tab(w))) else options?.let { ExtensionActivity.open(activity, id, it) } }
             else options?.let { ExtensionActivity.open(activity, id, it) }
         }
 
@@ -297,6 +382,8 @@ object Extensions {
             return when {
                 path == "/__wx/relay.html" -> response(200, "text/html", asset("relay.html").toByteArray())
                 path == "/__wx/before.js" -> response(200, "text/javascript", before().toByteArray())
+                path == BACKGROUND -> response(200, "text/html", ("<!doctype html><meta charset=\"utf-8\"><body>" +
+                    scripts.joinToString("") { "<script ${if (module) "type=\"module\" " else ""}src=\"/$it\"></script>" }).toByteArray())
                 path == workerUrl -> response(200, "text/javascript", (
                     if (module) "import \"/__wx/before.js\";\nimport \"/$workerPath\";\n" else before() + "\n" + (listOfNotNull(workerPath) + scripts).joinToString("") { "importScripts(\"/$it\");\n" }).toByteArray())
                 else -> read(path)?.let { response(200, TYPES[path.substringAfterLast('.').lowercase()] ?: "application/octet-stream", it) }
@@ -316,11 +403,13 @@ object Extensions {
             alarms.values.forEach { main.removeCallbacks(it.second) }
             alarms.clear()
             worker = null
+            watches = false
             relay?.let { relays -= it; it.destroy() }
             relay = null
         }
 
         fun startWorker() {
+            if (v2) { if (backgroundPage != null || scripts.isNotEmpty()) startPage(); return }
             if (workerPath == null && scripts.isEmpty()) return
             val w = WebView(app)
             relays += w
@@ -334,24 +423,69 @@ object Extensions {
             WebViewCompat.addWebMessageListener(w, BRIDGE, setOf(origin)) { _, m, _, _, reply ->
                 val o = JSONObject(m.data ?: return@addWebMessageListener)
                 when (o.optString("k")) {
-                    "ready" -> {
-                        val p = Place(reply, null, -1, "", origin)
-                        worker = p
-                        Log.i(TAG, "extension $id: service worker running")
-                        val prefs = app.getSharedPreferences("extensions", Context.MODE_PRIVATE)
-                        val before = prefs.getString(id, null)
-                        prefs.edit().putString(id, version).apply()
-                        if (before != version) event("runtime.onInstalled", JSONArray().put(JSONObject().put("reason", if (before == null) "install" else "update").put("previousVersion", before)))
-                        event("runtime.onStartup", JSONArray())
-                        toWorker.forEach(reply::postMessage)
-                        toWorker.clear()
-                    }
+                    "ready" -> { Log.i(TAG, "extension $id: service worker running"); running(reply) }
                     "failed" -> Log.w(TAG, "extension $id: service worker failed: ${o.optString("e")}")
                     else -> receive(o, Place(reply, null, -1, "", origin))
                 }
             }
             w.loadUrl(Uri.parse("$origin/__wx/relay.html").buildUpon().appendQueryParameter("v", "$version-${file.name.hashCode()}-${app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime}")
                 .appendQueryParameter("worker", workerUrl).appendQueryParameter("type", if (module) "module" else "classic").build().toString())
+        }
+
+        private fun running(reply: JavaScriptReplyProxy) {
+            worker = Place(reply, null, -1, "", origin)
+            val prefs = app.getSharedPreferences("extensions", Context.MODE_PRIVATE)
+            val before = prefs.getString(id, null)
+            prefs.edit().putString(id, version).apply()
+            if (before != version) event("runtime.onInstalled", JSONArray().put(JSONObject().put("reason", if (before == null) "install" else "update").put("previousVersion", before)))
+            event("runtime.onStartup", JSONArray())
+            toWorker.forEach(reply::postMessage)
+            toWorker.clear()
+        }
+
+        /** The background page of a Manifest V2 extension; to the rest of it, it is what the service worker is. */
+        private fun startPage() {
+            val w = WebView(app)
+            relays += w
+            relay = w
+            w.settings.javaScriptEnabled = true
+            w.settings.domStorageEnabled = true
+            w.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = intercept(request) ?: crossSite(request)
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+            }
+            WebViewCompat.addWebMessageListener(w, BRIDGE, setOf(origin)) { _, m, _, isMain, reply ->
+                val o = JSONObject(m.data ?: return@addWebMessageListener)
+                when {
+                    !isMain || o.optString("k") == "hello" -> Unit
+                    o.optString("k") == "loaded" -> { Log.i(TAG, "extension $id: background page running"); running(reply) }
+                    else -> receive(o, Place(reply, null, -1, "", origin))
+                }
+            }
+            WebViewCompat.addDocumentStartJavaScript(w, setup(page = true, background = true), setOf(origin))
+            w.loadUrl(origin + (backgroundPage?.let { "/$it" } ?: BACKGROUND))
+        }
+
+        /** XMLHttpRequest to other sites from the extension's own pages, as far as its permissions go: the engine would hold it to the site's CORS rules. */
+        fun crossSite(request: WebResourceRequest): WebResourceResponse? {
+            val url = request.url.toString()
+            if (request.isForMainFrame || request.method != "GET" || request.requestHeaders.keys.none { it.equals("Origin", true) } || hosts.none { it.containsMatchIn(url) }) return null
+            return runCatching {
+                val h = JSONObject().apply { for ((k, v) in request.requestHeaders) if (!k.equals("Origin", true) && !k.equals("Referer", true)) put(k, v) }
+                val a = fetch(JSONObject().put("url", url).put("method", "GET").put("headers", h))
+                val got = a.getJSONObject("headers").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+                val type = got.entries.firstOrNull { it.key.equals("content-type", true) }?.value.orEmpty()
+                WebResourceResponse(type.substringBefore(';').trim().ifEmpty { "application/octet-stream" }, Regex("charset=([^;]+)", RegexOption.IGNORE_CASE).find(type)?.groupValues?.get(1)?.trim('"', ' '),
+                    a.getInt("status").takeIf { it !in 300..399 } ?: 200, "OK", got.filterKeys { !it.startsWith("access-control-", true) } + mapOf("Access-Control-Allow-Origin" to origin, "Access-Control-Allow-Credentials" to "true", "Access-Control-Expose-Headers" to "*"),
+                    ByteArrayInputStream(Base64.decode(a.getString("body"), Base64.DEFAULT)))
+            }.onFailure { Log.w(TAG, "extension $id: $url: $it") }.getOrNull()
+        }
+
+        /** The site's page went to another address, or finished loading: told as Chrome tells it, as far as the app knows. */
+        private fun moved(w: WebView, p: Place, done: Boolean) {
+            val at = JSONObject().put("tabId", tabId(w)).put("frameId", p.frame).put("parentFrameId", if (p.frame == 0) -1 else 0).put("url", p.url).put("timeStamp", System.currentTimeMillis())
+            if (p.frame == 0) event("tabs.onUpdated", JSONArray().put(tabId(w)).put(JSONObject().put("status", if (done) "complete" else "loading").apply { if (!done) put("url", p.url) }).put(tab(w).put("url", p.url)))
+            for (n in if (done) listOf("onCompleted") else listOf("onBeforeNavigate", "onCommitted")) event("webNavigation.$n", JSONArray().put(JSONObject(at.toString()).put("transitionType", "link").put("transitionQualifiers", JSONArray())))
         }
 
         private fun tellWorker(o: JSONObject) {
@@ -362,12 +496,14 @@ object Extensions {
         private fun event(name: String, args: JSONArray) = tellWorker(JSONObject().put("k", "event").put("name", name).put("args", args))
 
         /** chrome.* and the way to the app, for a content script's world or for a page of the extension. */
-        private fun setup(page: Boolean) = """
+        private fun setup(page: Boolean, background: Boolean = false) = """
             (function(){
               var doc = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(b){ return b.toString(16).padStart(2, '0'); }).join('').toUpperCase();
               var wx = globalThis.__wxSetup = {worker: false, page: $page, config: $config, send: function(o){ o.doc = doc; $BRIDGE.postMessage(JSON.stringify(o)); }};
               $BRIDGE.onmessage = function(e){ wx.receive(JSON.parse(e.data)); };
+              wx.config.background = $background;
               wx.send({k: 'hello', url: location.href});
+              addEventListener('load', function(){ setTimeout(function(){ wx.send({k: 'loaded'}); }, 0); });
             })();
         """.trimIndent() + "\n" + asset("api.js")
 
@@ -380,8 +516,12 @@ object Extensions {
                 val o = JSONObject(m.data ?: return@addWebMessageListener)
                 if (o.optString("k") == "hello") {
                     places.filter { it.web?.get().let { v -> v == null || (isMain && v === view) } }.forEach { places -= it; closePorts(it.doc) }
-                    places += Place(reply, WeakReference(view), if (isMain) 0 else (places.maxOfOrNull { it.frame } ?: 0) + 1, o.optString("doc"), o.optString("url"))
-                } else places.firstOrNull { it.doc == o.optString("doc") }?.let { receive(o, Place(reply, it.web, it.frame, it.doc, it.url)) }
+                    val p = Place(reply, WeakReference(view), if (isMain) 0 else (places.maxOfOrNull { it.frame } ?: 0) + 1, o.optString("doc"), o.optString("url"))
+                    places += p
+                    if (isMain) addresses[tabId(view)] = p.url
+                    moved(view, p, done = false)
+                } else if (o.optString("k") == "loaded") places.firstOrNull { it.doc == o.optString("doc") }?.let { moved(view, it, done = true) }
+                else places.firstOrNull { it.doc == o.optString("doc") }?.let { receive(o, Place(reply, it.web, it.frame, it.doc, it.url)) }
             }
             WebViewCompat.addJavaScriptOnEvent(w, setup(page = false), WebViewCompat.INJECTION_EVENT_DOCUMENT_START, any, world)
             manifest.optJSONArray("content_scripts")?.let { for (i in 0 until it.length()) add(w, it.getJSONObject(i)) }
@@ -401,7 +541,7 @@ object Extensions {
                     this += WebViewCompat.addJavaScriptOnEvent(w, "if ($test) { (function(){ var s = new CSSStyleSheet({baseURL: ${JSONObject.quote("$origin/")}}); s.replaceSync(${JSONObject.quote(sheet)}); document.adoptedStyleSheets.push(s); })(); }",
                         WebViewCompat.INJECTION_EVENT_DOCUMENT_START, any, world)
                 }
-                val code = e.optJSONArray("js").strings().joinToString("\n;\n") { text(it) }
+                val code = (e.optJSONArray("js").strings().map(::text) + e.optJSONArray("code").strings()).joinToString("\n;\n")
                 if (code.isEmpty()) return@buildList
                 val start = e.optString("run_at") == "document_start"
                 val idle = !start && e.optString("run_at") != "document_end"
@@ -420,9 +560,10 @@ object Extensions {
             val first = !registeredFile.exists()
             for (i in 0 until list.length()) {
                 val s = list.getJSONObject(i)
-                val e = JSONObject().put("js", s.optJSONArray("js")).put("css", s.optJSONArray("css")).put("matches", s.optJSONArray("matches"))
+                val e = JSONObject().put("js", s.optJSONArray("js")).put("code", s.optJSONArray("code")).put("css", s.optJSONArray("css")).put("matches", s.optJSONArray("matches"))
                     .put("exclude_matches", s.optJSONArray("excludeMatches")).put("all_frames", s.optBoolean("allFrames")).put("run_at", s.optString("runAt")).put("world", s.optString("world")).put("as", s)
                 val sid = s.getString("id")
+                if (registered.optJSONObject(sid)?.toString() == e.toString()) continue
                 registered.put(sid, e)
                 for ((w, h) in handlers) { h.remove(sid)?.forEach(ScriptHandler::remove); h[sid] = add(w, e) }
             }
@@ -609,6 +750,7 @@ object Extensions {
                     read(path)?.let { answer(JSONObject().put("type", TYPES[path.substringAfterLast('.').lowercase()] ?: "application/octet-stream").put("body", Base64.encodeToString(it, Base64.NO_WRAP)), null) }
                         ?: answer(null, "no $path")
                 }
+                "webRequest.on" -> { watches = true; Log.i(TAG, "extension $id: asked about requests from now on"); answer(null, null) }
                 "action.setBadge" -> { badge = a.getString("text"); Log.i(TAG, "extension $id: badge $badge"); answer(null, null) }
                 "action.getBadge" -> answer(badge, null)
                 "storage.get" -> {
@@ -632,10 +774,12 @@ object Extensions {
         /** The files the extension lets pages of [url]'s site use. */
         private fun accessible(path: String, url: String): Boolean {
             val list = manifest.optJSONArray("web_accessible_resources") ?: return false
-            return (0 until list.length()).any { i ->
+            fun named(r: String) = Regex(clean(r).split("*").joinToString(".*") { Regex.escape(it) }).matches(clean(path))
+            // Manifest V2: just the files, for every site.
+            return if (v2) list.strings().any(::named) else (0 until list.length()).any { i ->
                 val e = list.optJSONObject(i) ?: return@any false
                 e.optJSONArray("matches").strings().mapNotNull(UserScripts::matchPattern).any { Regex(it).containsMatchIn(url) } &&
-                    e.optJSONArray("resources").strings().any { r -> Regex(clean(r).split("*").joinToString(".*") { Regex.escape(it) }).matches(clean(path)) }
+                    e.optJSONArray("resources").strings().any(::named)
             }
         }
 

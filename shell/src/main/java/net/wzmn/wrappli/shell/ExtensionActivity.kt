@@ -53,7 +53,7 @@ class ExtensionActivity : Activity() {
             displayZoomControls = false
         }
         w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = Extensions.intercept(request)
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = Extensions.intercept(request) ?: Extensions.crossSite(extension, request)
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
                 if (u.toString().startsWith("$origin/")) return false
