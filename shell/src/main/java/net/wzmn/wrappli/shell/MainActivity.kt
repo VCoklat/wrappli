@@ -272,7 +272,7 @@ open class MainActivity : Activity() {
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
-            intercept = { Extensions.intercept(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
+            intercept = { Extensions.forSite(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
@@ -825,6 +825,7 @@ open class MainActivity : Activity() {
 
     /** Same settings for the main page and for pop-up windows. */
     private fun applySettings(w: WebView) {
+        (w as? ShellWebView)?.selectionItems = { menu, mode -> longPress.selectionItems(w, menu, mode) }
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, false)
         w.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             downloads.start(w, url, userAgent, contentDisposition, mimeType)
@@ -960,7 +961,7 @@ open class MainActivity : Activity() {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            Extensions.intercept(request)
+            Extensions.forSite(request)
                 ?: WebPush.intercept(this@MainActivity, config, request)
                 ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
                 ?: Extensions.filter(view, request)
@@ -992,6 +993,7 @@ open class MainActivity : Activity() {
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             if (findOpen) find.onNavigated(view, url)
+            if (url != null) Extensions.wentTo(view, url)
             updateBackCallback()
             header?.setPageUrl(url, outsideScope = url != null && !config.inScope(Uri.parse(url)))
         }
@@ -1148,55 +1150,11 @@ open class MainActivity : Activity() {
 
     // ---- long press on a link or an image: a menu, as in a browser ----
 
-    /** The link under an image that was long-pressed; the WebView sends it a moment later. */
-    private var pressedHref: String? = null
-
-    /** The press was checked and is not on text: the image menu may show. */
-    private var imageMenuChecked = false
-
-    override fun onCreateContextMenu(menu: android.view.ContextMenu, v: android.view.View, menuInfo: android.view.ContextMenu.ContextMenuInfo?) {
-        val hit = (v as? WebView)?.hitTestResult ?: return
-        val extra = hit.extra?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-        pressedHref = null
-        // The engine finds an image near the finger even when the finger is on text (a caption over
-        // a picture, a card with a background image), and its menu then took the place of selecting
-        // the text. So first ask the page whether text is right under the finger; only if not, the
-        // image menu shows (a moment later). On text, no menu: the text gets selected.
-        val image = hit.type == WebView.HitTestResult.IMAGE_TYPE || hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
-        if (image && !imageMenuChecked && v is ShellWebView) {
-            v.evaluateJavascript(TextUnder.script(v.downX, v.downY)) { r ->
-                if (r != "true" && v.isAttachedToWindow) { imageMenuChecked = true; v.showContextMenu(); imageMenuChecked = false }
-            }
-            return
-        }
-        when (hit.type) {
-            WebView.HitTestResult.SRC_ANCHOR_TYPE -> extra?.let { linkItems(menu, it) }
-            WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
-                // The hit gives the image; ask for the link around it.
-                val msg = android.os.Handler(mainLooper) { m -> pressedHref = m.data.getString("url"); true }.obtainMessage()
-                (v as WebView).requestFocusNodeHref(msg)
-                menu.setHeaderTitle(extra)
-                menu.add(R.string.open_in_new_window).setOnMenuItemClickListener { pressedHref?.let { openWindowScreen(Uri.parse(it), anyHost = true) }; true }
-                menu.add(R.string.copy_link_address).setOnMenuItemClickListener { pressedHref?.let(::copyText); true }
-                menu.add(R.string.share_link).setOnMenuItemClickListener { pressedHref?.let(::shareText); true }
-                extra?.let { imageItems(menu, it) }
-            }
-            WebView.HitTestResult.IMAGE_TYPE -> extra?.let { menu.setHeaderTitle(it); imageItems(menu, it) }
-        }
+    private val longPress by lazy {
+        LongPressMenu(this, downloads, { openWindowScreen(it, anyHost = true) }, ::openExternally, ::copyText, ::shareText)
     }
 
-    private fun linkItems(menu: android.view.ContextMenu, url: String) {
-        menu.setHeaderTitle(url)
-        menu.add(R.string.open_in_new_window).setOnMenuItemClickListener { openWindowScreen(Uri.parse(url), anyHost = true); true }
-        menu.add(R.string.copy_link_address).setOnMenuItemClickListener { copyText(url); true }
-        menu.add(R.string.share_link).setOnMenuItemClickListener { shareText(url); true }
-        menu.add(R.string.open_in_browser).setOnMenuItemClickListener { openExternally(Uri.parse(url)); true }
-    }
-
-    private fun imageItems(menu: android.view.ContextMenu, src: String) {
-        menu.add(R.string.open_image).setOnMenuItemClickListener { openWindowScreen(Uri.parse(src), anyHost = true); true }
-        menu.add(R.string.copy_image_address).setOnMenuItemClickListener { copyText(src); true }
-    }
+    override fun onCreateContextMenu(menu: android.view.ContextMenu, v: android.view.View, menuInfo: android.view.ContextMenu.ContextMenuInfo?) = longPress.create(menu, v)
 
     private fun copyText(text: String) {
         getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(title, text))

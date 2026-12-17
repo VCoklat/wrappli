@@ -127,6 +127,11 @@
       sendMessage: function () {
         var a = [].slice.call(arguments), cb = typeof a[a.length - 1] === 'function' ? a.pop() : undefined;
         // (id, message[, options]) or (message[, options])
+        // Another extension: there is none to reach.
+        if (a.length > 1 && typeof a[0] === 'string' && /^([a-p]{32}|.+@.+|\{[0-9a-f-]{36}\})$/.test(a[0]) && a[0] !== cfg.id) {
+          if (cb) { Promise.resolve().then(function () { lastError = { message: 'Could not establish connection. Receiving end does not exist.' }; try { cb(); } finally { lastError = undefined; } }); return; }
+          return Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'));
+        }
         var data = a.length > 1 && (typeof a[0] === 'string' && a[0] === cfg.id || a[0] == null) ? a[1] : a[0];
         return call('runtime.sendMessage', { data: data }, cb);
       },
@@ -200,7 +205,36 @@
       getAll: function (cb) { return call('alarms.getAll', {}, cb); },
       onAlarm: event('alarms.onAlarm'),
     };
-    if (can('contextMenus') || can('menus')) chrome.contextMenus = chrome.menus = { create: noop, update: noop, remove: noop, removeAll: noop, onClicked: event('contextMenus.onClicked'), ContextType: {} };
+    if (can('contextMenus') || can('menus')) {
+      // The app keeps the items and shows them under the extension's name on a long press. Ids are text
+      // there; `key` is the id as the extension gave it.
+      var clicked = new Map(), made = 0;
+      var itemOf = function (o) {
+        var i = {};
+        for (var k in o) if (o[k] != null && typeof o[k] !== 'function' && k !== 'id' && k !== 'icons') i[k] = o[k];
+        if (o.parentId != null) { i.parentKey = o.parentId; i.parentId = String(o.parentId); }
+        return i;
+      };
+      event('contextMenus.onClicked').addListener(function (info, tab) { var f = clicked.get(String(info.menuItemId)); if (f) f(info, tab); });
+      var menus = {
+        create: function (o, cb) {
+          var key = o.id != null ? o.id : ++made, i = itemOf(o);
+          i.key = key; i.id = String(key);
+          if (o.onclick) clicked.set(i.id, o.onclick);
+          call('menus.create', { o: i }, cb || function () { void chrome.runtime.lastError; });
+          return key;
+        },
+        update: function (id, o, cb) { if (o.onclick) clicked.set(String(id), o.onclick); return call('menus.update', { id: String(id), o: itemOf(o) }, cb); },
+        remove: function (id, cb) { clicked.delete(String(id)); return call('menus.remove', { id: String(id) }, cb); },
+        removeAll: function (cb) { clicked.clear(); return call('menus.removeAll', {}, cb); },
+        refresh: noop, overrideContext: noop, getTargetElement: function () { return null; },
+        onClicked: event('contextMenus.onClicked'), onShown: event('menus.onShown'), onHidden: event('menus.onHidden'), ACTION_MENU_TOP_LEVEL_LIMIT: 6,
+        ContextType: { ALL: 'all', PAGE: 'page', FRAME: 'frame', SELECTION: 'selection', LINK: 'link', EDITABLE: 'editable', IMAGE: 'image', VIDEO: 'video', AUDIO: 'audio', LAUNCHER: 'launcher', BROWSER_ACTION: 'browser_action', PAGE_ACTION: 'page_action', ACTION: 'action' },
+        ItemType: { NORMAL: 'normal', CHECKBOX: 'checkbox', RADIO: 'radio', SEPARATOR: 'separator' },
+      };
+      chrome.contextMenus = menus;
+      if (cfg.firefox) chrome.menus = menus;
+    }
     if (can('scripting')) chrome.scripting = {
       executeScript: function (o, cb) {
         var a = { target: o.target || {}, files: o.files, world: o.world };

@@ -130,6 +130,13 @@
             android:authorities="net.wzmn.wrappli.template.sitedata"
             android:exported="true" />
 
+        <!-- A picture copied or shared from the long-press menu (PictureProvider.kt). -->
+        <provider
+            android:name="net.wzmn.wrappli.shell.PictureProvider"
+            android:authorities="net.wzmn.wrappli.template.pictures"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- Reader view: the page's article alone (Reader.kt). -->
         <activity
             android:name="net.wzmn.wrappli.shell.ReaderActivity"
