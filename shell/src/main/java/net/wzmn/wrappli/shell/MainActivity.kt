@@ -630,12 +630,13 @@ open class MainActivity : Activity() {
         w.evaluateJavascript("document.contentType") { kinds[w] = it.orEmpty().trim('"') }
     }
 
-    /** The row of round buttons: its last one is the page's own ([PageMenu.DOWNLOAD] for a file, else [PageMenu.PRINT]). */
+    /** The row of round buttons: [PageMenu.PRINT], and [PageMenu.DOWNLOAD] when the page is a file. */
     private fun topItems(): List<PageMenu.Item> {
         val kind = kinds[popups.webView ?: web].orEmpty()
         val file = '/' in kind && kind != "text/html" && kind != "application/xhtml+xml"
-        // No printing from a TV.
-        return PageMenu.TOP + listOfNotNull(if (file) PageMenu.DOWNLOAD else PageMenu.PRINT.takeIf { !TvRemote.isTv(this) })
+        // No printing from a TV, nor of a video or a sound.
+        val prints = !TvRemote.isTv(this) && !kind.startsWith("video/") && !kind.startsWith("audio/")
+        return PageMenu.TOP + listOfNotNull(PageMenu.PRINT.takeIf { prints }, PageMenu.DOWNLOAD.takeIf { file })
     }
 
     private fun onPageMenu(item: Int) {

@@ -45,7 +45,7 @@ object PageMenu {
     /** First in the menu while the manager offers an update. */
     val UPDATE = Item(R.string.update_app, R.drawable.ic_upgrade)
 
-    /** The last round button: [DOWNLOAD] when the page itself is a file (a picture, a video…), else [PRINT]. */
+    /** The last round buttons; [DOWNLOAD] only when the page itself is a file (a picture, a video…). */
     val PRINT = Item(R.string.print, R.drawable.ic_print)
     val DOWNLOAD = Item(R.string.download, R.drawable.ic_download)
 

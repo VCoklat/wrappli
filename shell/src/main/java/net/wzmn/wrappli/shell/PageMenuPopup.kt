@@ -47,6 +47,8 @@ class PageMenuPopup(private val activity: Activity) {
         val (container, text, iconTint) = menuColors(night)
         val circle = circleColor(night)
         val popup = ListPopupWindow(activity)
+        // Wider when the row of round buttons is full, so they stay as large.
+        val width = maxOf(WIDTH, 8 + top.size * 46)
         popup.setAdapter(object : BaseAdapter() {
             override fun getCount() = rows.size
             override fun getItem(position: Int) = rows[position]
@@ -106,9 +108,9 @@ class PageMenuPopup(private val activity: Activity) {
             if (android.os.Build.VERSION.SDK_INT >= 29) setPadding(0, dp(8), 0, dp(8))
         })
         popup.anchorView = anchor
-        popup.width = dp(WIDTH)
+        popup.width = dp(width)
         // A little space from the screen edge, as Chromium browsers leave.
-        popup.horizontalOffset = if (alignEnd) -dp(WIDTH) + anchor.width - dp(8) else (anchor.width - dp(WIDTH)) / 2
+        popup.horizontalOffset = if (alignEnd) -dp(width) + anchor.width - dp(8) else (anchor.width - dp(width)) / 2
         if (overAnchor) popup.verticalOffset = -anchor.height
         popup.isModal = true
         if (top.isNotEmpty()) {
