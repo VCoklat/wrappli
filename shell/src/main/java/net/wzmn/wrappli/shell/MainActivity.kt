@@ -303,12 +303,12 @@ open class MainActivity : Activity() {
                 return
             }
             signInReturn = back
-            if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(url.toString())
+            if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) web.loadUrl(url.toString())
             return
         }
         if (isWindow) {
             val url = intent.getStringExtra(EXTRA_WINDOW_URL)?.takeIf { it.startsWith("https://") }
-            if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+            if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) {
                 if (url != null) web.loadUrl(url) else finish()
             }
             return
@@ -327,7 +327,7 @@ open class MainActivity : Activity() {
             otherAddresses.open(opened) { web.loadUrl(it.toString()) }
         } else if (opened != null) {
             web.loadUrl(opened.toString())
-        } else if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+        } else if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) {
             web.loadUrl(config.startUrl.toString())
         }
     }
@@ -1226,7 +1226,7 @@ open class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        web.saveState(outState)
+        KeptPage.save(web, outState)
         signInAsked?.let { outState.putString(KEY_SIGN_IN, it.toString()) }
     }
 
@@ -1269,7 +1269,9 @@ open class MainActivity : Activity() {
 
     /** With gesture navigation (Android 12+) the window shrinks smoothly on its own. */
     private fun updatePip() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && config.pictureInPicture) pipParams()?.let(::setPictureInPictureParams)
+        // The page still reports its video for a moment after the app was closed; Android then throws.
+        if (isFinishing || isDestroyed) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && config.pictureInPicture) pipParams()?.let { runCatching { setPictureInPictureParams(it) } }
     }
 
     override fun onUserLeaveHint() {
