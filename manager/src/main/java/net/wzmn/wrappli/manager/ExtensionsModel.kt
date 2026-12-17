@@ -18,7 +18,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** An extension being added: downloading, read ([extension]), or refused ([error]). [forPackage]: the app it is added from, where it is turned on at once. */
-class ExtensionOffer(val forPackage: String?, val extension: Extension? = null, val zip: ByteArray? = null, val error: String? = null)
+class ExtensionOffer(val forPackage: String?, val extension: Extension? = null, val zip: ByteArray? = null, val error: String? = null, /** For a new version that asks for more: what the one kept now asks for. */ val before: Asks? = null)
 
 /** Adding, updating and removing extensions, and turning them on per app; [changed] tells an app its settings changed. */
 class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScope, private val changed: (String) -> Unit) {
@@ -27,30 +27,8 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
     var version by mutableIntStateOf(0)
         private set
     val updates = mutableStateMapOf<String, Pair<UpdateState, String>>()
-    /** The search is open (from an app's settings or Wrappli's). */
-    var searching by mutableStateOf(false)
-    var query by mutableStateOf("")
-    /** What was found for [found]'s words; null: nothing asked yet, or asking now ([asking]). */
-    var results by mutableStateOf<List<StoreExtension>?>(null)
-        private set
-    var searchError by mutableStateOf<String?>(null)
-        private set
-    var asking by mutableStateOf(false)
-        private set
-    private var search: kotlinx.coroutines.Job? = null
-
-    fun openSearch(words: String) { query = words; results = null; searching = true; find() }
-
-    fun find() {
-        search?.cancel()
-        asking = true; searchError = null
-        val words = query.trim()
-        search = scope.launch {
-            val got = withContext(Dispatchers.IO) { runCatching { ExtensionSearch.find(words) } }
-            got.onSuccess { results = it }.onFailure { results = null; searchError = ctx.getString(R.string.ext_search_failed, it.message ?: it.javaClass.simpleName) }
-            asking = false
-        }
-    }
+    /** The store being looked around in; null: none. */
+    var store by mutableStateOf<Store?>(null)
 
     /** The extension whose page is open. */
     var open by mutableStateOf<String?>(null)
@@ -81,17 +59,21 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
     fun add(o: ExtensionOffer) {
         val e = o.extension ?: return
         val apps = ExtensionStore.save(ctx, e, o.zip ?: return).toSet()
+        if (o.before != null) { version++; updates[e.id] = UpdateState.UPDATED to e.version; apps.forEach(changed); return }
         if (o.forPackage != null) ExtensionStore.setOn(ctx, o.forPackage, e.id, true) else open = e.id
-        searching = false
+        store = null
         version++
         (apps + setOfNotNull(o.forPackage)).forEach(changed)
     }
+
+    /** From its start: no page of it left open from before. */
+    fun home() { open = null; store = null }
 
     fun setOn(pkg: String, id: String, on: Boolean) { ExtensionStore.setOn(ctx, pkg, id, on); version++; changed(pkg) }
 
     fun remove(id: String) { val had = ExtensionStore.remove(ctx, id); open = null; version++; had.forEach(changed) }
 
-    fun checkUpdate(e: Extension) {
+    fun checkUpdate(e: Extension, forPackage: String?) {
         val from = e.source ?: return
         updates[e.id] = UpdateState.CHECKING to ""
         scope.launch {
@@ -100,6 +82,8 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
             updates[e.id] = when {
                 n.id != e.id -> UpdateState.FAILED to ctx.getString(R.string.ext_error_not)
                 n.sha256 == e.sha256 -> UpdateState.LATEST to ""
+                // As browsers do: more than the user agreed to is asked about first.
+                n.asks.beyond(e.asks) -> { offer = ExtensionOffer(forPackage, n, zip, before = e.asks); updates.remove(e.id); return@launch }
                 else -> { val apps = ExtensionStore.save(ctx, n, zip); version++; apps.forEach(changed); UpdateState.UPDATED to n.version }
             }
         }
@@ -143,7 +127,14 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
         private val CHROME = Regex("""^https://(?:chromewebstore\.google\.com|chrome\.google\.com/webstore)/(?:[^?#]*/)?([a-p]{32})(?:[/?#].*)?$""")
         private val FIREFOX = Regex("""^https://addons\.mozilla\.org/(?:[\w-]+/)?(?:firefox|android)/addon/([^/?#]+)""")
 
-        private fun storeId(text: String) = CHROME.find(text)?.groupValues?.get(1) ?: text.takeIf(ExtensionStore::isValidId)
+        /** Chrome's id of the extension whose page this is. */
+        fun storeId(text: String) = CHROME.find(text)?.groupValues?.get(1) ?: text.takeIf(ExtensionStore::isValidId)
+
+        /** The store a link is of. */
+        fun storeOf(url: String?): Store? = when { url == null -> null; storeId(url) != null -> Store.CHROME; FIREFOX.containsMatchIn(url) -> Store.FIREFOX; else -> null }
+
+        /** One and the same for every address of an extension in its store; null for any other page. */
+        fun storeKey(url: String): String? = CHROME.find(url)?.groupValues?.get(1) ?: FIREFOX.find(url)?.groupValues?.get(1)?.let { "firefox:" + Uri.decode(it) }
 
         /** An extension's page in Chrome's or Firefox's store. */
         fun isStoreLink(url: String) = storeId(url) != null || FIREFOX.containsMatchIn(url)

@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                     } else if (controller.showUpdates) {
                         SelfUpdateScreen { controller.showUpdates = false }
                     } else if (controller.showExtensions) {
-                        ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.searching = false }
+                        ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.home() }
                     } else if (controller.showOtherApps) {
                         OtherAppLinksScreen { controller.showOtherApps = false }
                     } else if (controller.showAdBlock || AdBlockNav.open) {
@@ -1581,7 +1581,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                             SettingsPage.USER_SCRIPTS -> userScriptsSummary(c.userScripts, r.packageName)
                             SettingsPage.EXTENSIONS -> extensionsSummary(c.extensions, r.packageName)
                             else -> summary(p, e)
-                        }) { c.extensions.open = null; c.extensions.searching = false; page = p }
+                        }) { c.extensions.home(); page = p }
                     }
                     // Android's "Open by default" page is reached from Link handling.
                     if (installed && c.homeScreenSupported) {

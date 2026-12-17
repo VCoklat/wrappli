@@ -35,8 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** "1 of 3 on" for an app's settings list. */
 @Composable
@@ -48,7 +46,7 @@ internal fun extensionsSummary(m: ExtensionsModel, pkg: String): String {
 @Composable
 private fun ExtensionIcon(id: String, version: Int) {
     val ctx = LocalContext.current
-    val icon by produceState<ImageBitmap?>(null, id, version) { value = withContext(Dispatchers.IO) { ExtensionStore.icon(ctx, id)?.asImageBitmap() } }
+    val icon by produceState<ImageBitmap?>(null, id, version) { value = ExtensionStore.icon(ctx, id)?.asImageBitmap() }
     icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp)) } ?: androidx.compose.foundation.layout.Spacer(Modifier.size(32.dp))
 }
 
@@ -66,10 +64,11 @@ internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppR
     val open = list.firstOrNull { it.id == m.open }
     if (open != null) {
         ExtensionPage(m, open, app, apps, supported) { m.open = null }
+        if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
         return
     }
-    if (m.searching) {
-        ExtensionSearchPage(m, list.map { it.id }.toSet(), app) { m.searching = false }
+    m.store?.let { store ->
+        ExtensionStorePage(m, store, list.flatMap { e -> listOfNotNull(e.id, e.source?.let(ExtensionsModel::storeKey)) }.toSet(), app) { m.store = null }
         if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
         return
     }
@@ -98,13 +97,12 @@ internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppR
                 else androidx.compose.material3.Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        // From an app: what there is for its site comes up at once.
-        androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), onClick = { m.openSearch(app?.label.orEmpty()) }) { Text(stringResource(R.string.ext_search)) }
+        Text(stringResource(R.string.ext_find), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        for (st in Store.entries) androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), onClick = { m.store = st }) { Text(stringResource(st.title)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { askLink = true }) { Text(stringResource(R.string.us_add_link)) }
             OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.us_add_file)) }
         }
-        Text(stringResource(R.string.ext_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (askLink) LinkDialog({ askLink = false }) { m.offerUrl(it, app?.packageName) }
     if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
@@ -163,7 +161,6 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
                 confirmButton = { TextButton(onClick = { choose = false }) { Text(stringResource(R.string.main_cancel)) } },
             )
         }
-        if (e.missing.isNotEmpty()) Text(stringResource(R.string.ext_partial, e.missing.joinToString(", ")), style = small, color = dim)
         Text(stringResource(R.string.ext_on_in), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         // The sites it is for come first.
         for (a in if (app != null) listOf(app) else remember(apps, e.id) { apps.sortedByDescending { e.runsOn(it.startUrl) } }) {
@@ -174,10 +171,12 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
             }
             SwitchRow(a.label, note?.let { stringResource(it) }, remember(m.version, a.packageName) { m.isOn(a.packageName, e.id) }) { m.setOn(a.packageName, e.id, it) }
         }
+        Text(stringResource(R.string.ext_permissions), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        AsksList(e.asks)
         e.source?.let { from ->
             val state = m.updates[e.id]
             Text(stringResource(R.string.us_from_link, from), style = small, color = dim)
-            OutlinedButton(enabled = state?.first != UpdateState.CHECKING, onClick = { m.checkUpdate(e) }) { Text(stringResource(R.string.us_check_update)) }
+            OutlinedButton(enabled = state?.first != UpdateState.CHECKING, onClick = { m.checkUpdate(e, app?.packageName) }) { Text(stringResource(R.string.us_check_update)) }
             when (state?.first) {
                 UpdateState.CHECKING -> CircularProgressIndicator(Modifier.size(24.dp))
                 UpdateState.LATEST -> Text(stringResource(R.string.us_up_to_date), style = small)
@@ -197,16 +196,18 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
     )
 }
 
-/** Before adding: what it is, where it works, and what it may read. [appName]: the app it will be on in at once. */
+/** Before adding: what it is, and all it may do, as browsers show. [appName]: the app it will be on in at once. */
 @Composable
 internal fun ExtensionOfferDialog(m: ExtensionsModel, offer: ExtensionOffer, appName: String?) {
     val e = offer.extension
     val dismiss = { m.offer = null }
+    val ctx = LocalContext.current
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.ext_offer_title)) },
+        title = { Text(stringResource(if (offer.before != null) R.string.ext_update_title else R.string.ext_offer_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     offer.error != null -> Text(offer.error, color = MaterialTheme.colorScheme.error)
                     e == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -214,17 +215,26 @@ internal fun ExtensionOfferDialog(m: ExtensionsModel, offer: ExtensionOffer, app
                         Text(stringResource(R.string.ext_loading))
                     }
                     else -> {
-                        Text("${e.name}  ${e.version}", style = MaterialTheme.typography.titleMedium)
-                        if (e.description.isNotEmpty()) Text(e.description, style = MaterialTheme.typography.bodyMedium)
-                        Text(sites(e), style = MaterialTheme.typography.bodySmall)
-                        if (e.missing.isNotEmpty()) Text(stringResource(R.string.ext_partial, e.missing.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
+                        val icon by produceState<ImageBitmap?>(null, offer) { value = offer.zip?.let { ExtensionStore.icon(ctx, it) }?.asImageBitmap() }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
+                            Column {
+                                Text(e.name, style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.us_version, e.version), style = MaterialTheme.typography.bodySmall, color = dim)
+                                Text(stringResource(ExtensionsModel.storeOf(e.source)?.title ?: R.string.ext_from_elsewhere), style = MaterialTheme.typography.bodySmall, color = dim)
+                            }
+                        }
+                        if (e.description.isNotEmpty() && offer.before == null) Text(e.description, style = MaterialTheme.typography.bodyMedium)
+                        AsksList(e.asks, offer.before)
+                        androidx.compose.material3.HorizontalDivider()
+                        Text(stringResource(R.string.ext_only_there), style = MaterialTheme.typography.bodySmall, color = dim)
                         Text(stringResource(R.string.ext_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        Text(if (appName != null) stringResource(R.string.ext_will_be_on, appName) else stringResource(R.string.ext_choose_next), style = MaterialTheme.typography.bodyMedium)
+                        if (offer.before == null) Text(if (appName != null) stringResource(R.string.ext_will_be_on, appName) else stringResource(R.string.ext_choose_next), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         },
-        confirmButton = { if (e != null) TextButton(onClick = { m.add(offer); dismiss() }) { Text(stringResource(R.string.us_add)) } },
+        confirmButton = { if (e != null) TextButton(onClick = { m.add(offer); dismiss() }) { Text(stringResource(if (offer.before != null) R.string.ext_update else R.string.us_add)) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.main_cancel)) } },
     )
 }

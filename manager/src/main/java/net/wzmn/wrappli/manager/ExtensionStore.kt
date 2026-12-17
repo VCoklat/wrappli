@@ -10,7 +10,7 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
-/** An extension as Wrappli keeps it. [missing]: what it asks for that the apps do not have. */
+/** An extension as Wrappli keeps it. [asks]: what it may do. */
 data class Extension(
     val id: String,
     val name: String,
@@ -21,7 +21,7 @@ data class Extension(
     val sha256: String,
     /** The address patterns it works on. */
     val sites: List<String>,
-    val missing: List<String>,
+    val asks: Asks,
 ) {
     private val meta get() = UserScriptMeta(name = name, matches = sites)
     val hosts: List<String> get() = UserScripts.sitesOf(meta)
@@ -41,7 +41,6 @@ object ExtensionStore {
 
     /** Without these there is nothing left of what the extension is for. */
     private val IMPOSSIBLE = setOf("debugger", "nativeMessaging", "proxy", "vpnProvider", "desktopCapture", "tabCapture", "pageCapture", "ttsEngine", "wallpaper", "printerProvider", "fileSystemProvider")
-    private val PRESENT = setOf("storage", "unlimitedStorage", "alarms", "tabs", "activeTab", "scripting", "fontSettings")
 
     private fun dir(ctx: Context) = File(ctx.filesDir, "extensions").apply { mkdirs() }
     fun file(ctx: Context, id: String) = File(dir(ctx), "$id.zip")
@@ -62,7 +61,7 @@ object ExtensionStore {
         return o.keys().asSequence().filter { file(ctx, it).isFile }.map { id ->
             val e = o.getJSONObject(id)
             Extension(id, e.optString("name"), e.optString("version"), e.optString("description"), e.optString("source").ifEmpty { null },
-                e.optString("sha256"), e.optJSONArray("sites").strings(), e.optJSONArray("missing").strings())
+                e.optString("sha256"), e.optJSONArray("sites").strings(), manifest(ctx, id)?.let(Asks::of) ?: Asks(emptyList(), emptyList(), null))
         }.sortedBy { it.name.lowercase() }.toList()
     }
 
@@ -72,7 +71,7 @@ object ExtensionStore {
     fun refusal(m: JSONObject): Refused? {
         val impossible = m.optJSONArray("permissions").strings().filter { it in IMPOSSIBLE }
         return when {
-            m.optInt("manifest_version") != 3 -> Refused(R.string.ext_error_old)
+            m.optInt("manifest_version") !in 2..3 -> Refused(R.string.ext_error_old)
             impossible.isNotEmpty() -> Refused(R.string.ext_refused, impossible.joinToString(", "))
             m.optJSONArray("content_scripts") == null && m.optJSONObject("background") == null -> Refused(R.string.ext_error_button_only)
             else -> null
@@ -102,11 +101,11 @@ object ExtensionStore {
                 val sites = buildList {
                     m.optJSONArray("content_scripts")?.let { c -> for (i in 0 until c.length()) addAll(c.optJSONObject(i)?.optJSONArray("matches").strings()) }
                     // One that puts its scripts in itself names its sites only here.
-                    if (isEmpty() || "scripting" in permissions) addAll(m.optJSONArray("host_permissions").strings())
+                    if (isEmpty() || "scripting" in permissions) addAll(m.optJSONArray("host_permissions").strings() + permissions.filter { "://" in it || it == "<all_urls>" })
                 }.distinct()
                 val id = storeId ?: idOf(data, m)
                 return Extension(id, shown(m.optString("name")).take(200), m.optString("version").take(50), shown(m.optString("description")).take(1000), source,
-                    MessageDigest.getInstance("SHA-256").digest(zip).joinToString("") { "%02x".format(it) }, sites, permissions.filter { it !in PRESENT && "://" !in it && it != "<all_urls>" }) to zip
+                    MessageDigest.getInstance("SHA-256").digest(zip).joinToString("") { "%02x".format(it) }, sites, Asks.of(m)) to zip
             }
         } finally { tmp.delete() }
     }
@@ -139,7 +138,7 @@ object ExtensionStore {
         write(file(ctx, e.id), zip)
         val o = read(listFile(ctx))
         o.put(e.id, JSONObject().put("name", e.name).put("version", e.version).put("description", e.description).put("source", e.source.orEmpty())
-            .put("sha256", e.sha256).put("sites", JSONArray(e.sites)).put("missing", JSONArray(e.missing)))
+            .put("sha256", e.sha256).put("sites", JSONArray(e.sites)))
         write(listFile(ctx), o.toString().toByteArray())
         return appsWith(ctx, e.id)
     }
@@ -179,12 +178,15 @@ object ExtensionStore {
         return mine.keys().asSequence().filter { all.has(it) }.sorted().joinToString(",") { id -> "$id:" + if (mine.optBoolean(id)) all.getJSONObject(id).optString("sha256") else "" }
     }
 
-    /** Its own picture, from its package. */
+    private fun manifest(ctx: Context, id: String): JSONObject? = runCatching { ZipFile(file(ctx, id)).use(::manifest) }.getOrNull()
+
+    private fun manifest(z: ZipFile) = JSONObject(z.getInputStream(z.getEntry("manifest.json")).use { it.readBytes() }.decodeToString().removePrefix("\uFEFF"))
+
     /** It has a window or a settings page of its own ([net.wzmn.wrappli.shell] ExtensionActivity shows it). */
     fun hasPage(ctx: Context, id: String): Boolean = runCatching {
         ZipFile(File(dir(ctx), "$id.zip")).use { z ->
             val m = JSONObject(z.getInputStream(z.getEntry("manifest.json")).use { it.readBytes() }.decodeToString().removePrefix("\uFEFF"))
-            listOf(m.optJSONObject("options_ui")?.optString("page"), m.optString("options_page"), m.optJSONObject("action")?.optString("default_popup")).any { !it.isNullOrEmpty() }
+            listOf(m.optJSONObject("options_ui")?.optString("page"), m.optString("options_page"), *listOf("action", "browser_action", "page_action").map { m.optJSONObject(it)?.optString("default_popup") }.toTypedArray()).any { !it.isNullOrEmpty() }
         }
     }.getOrDefault(false)
 
@@ -194,11 +196,25 @@ object ExtensionStore {
         runCatching { ctx.startActivity(i.setAction("net.wzmn.wrappli.shell.action.EXTENSION").putExtra("net.wzmn.wrappli.shell.extra.EXTENSION", id).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    fun icon(ctx: Context, id: String): android.graphics.Bitmap? = runCatching {
-        ZipFile(file(ctx, id)).use { z ->
-            val icons = JSONObject(z.getInputStream(z.getEntry("manifest.json")).use { it.readBytes() }.decodeToString().removePrefix("﻿")).getJSONObject("icons")
-            val path = icons.keys().asSequence().maxBy { it.toIntOrNull() ?: 0 }.let(icons::getString).removePrefix("./").removePrefix("/")
-            z.getInputStream(z.getEntry(path)).use(android.graphics.BitmapFactory::decodeStream)
-        }
-    }.getOrNull()
+    /** Its own picture, from its package: the largest one Android can show, else the one of its button, else a drawing made into a picture. */
+    suspend fun icon(ctx: Context, id: String): android.graphics.Bitmap? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching { ZipFile(file(ctx, id)).use { icon(ctx, it) } }.getOrNull()
+    }
+
+    /** The same for one not added yet. */
+    suspend fun icon(ctx: Context, zip: ByteArray): android.graphics.Bitmap? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val tmp = File.createTempFile("ext", ".zip", ctx.cacheDir)
+        try { tmp.writeBytes(zip); runCatching { ZipFile(tmp).use { icon(ctx, it) } }.getOrNull() } finally { tmp.delete() }
+    }
+
+    private suspend fun icon(ctx: Context, z: ZipFile): android.graphics.Bitmap? {
+        val m = manifest(z)
+        val sets = listOfNotNull(m.opt("icons"), *listOf("action", "browser_action", "page_action").map { m.optJSONObject(it)?.opt("default_icon") }.toTypedArray())
+        // Either sizes with a file each, or one file.
+        val paths = sets.flatMap { s -> if (s is JSONObject) s.keys().asSequence().sortedByDescending { it.toIntOrNull() ?: 0 }.map(s::optString).toList() else listOf(s.toString()) }
+            .map { it.removePrefix("./").removePrefix("/") }.distinct()
+        fun bytes(path: String) = z.getEntry(path)?.let { e -> z.getInputStream(e).use { it.readNBytes(1024 * 1024) } }
+        for (p in paths) if (!p.endsWith(".svg", true)) bytes(p)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }?.takeIf { it.width >= 32 }?.let { return it }
+        return paths.firstOrNull { it.endsWith(".svg", true) }?.let(::bytes)?.let { drawSvg(ctx, it) }
+    }
 }
