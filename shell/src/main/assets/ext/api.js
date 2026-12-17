@@ -157,6 +157,17 @@
       setUninstallURL: noop, openOptionsPage: function (cb) { return call('runtime.openOptions', {}, cb); }, reload: function () { call('runtime.reload', {}); }, requestUpdateCheck: function (cb) { return now({ status: 'no_update' }, cb); },
       getContexts: function (_, cb) { return now([], cb); },
     });
+    // The browser's privacy settings: they can be read, and say that no extension may change them here.
+    if ([].concat(cfg.manifest.permissions || [], cfg.manifest.optional_permissions || []).indexOf('privacy') >= 0) {
+      var setting = function (value) {
+        return { get: function (_, cb) { return now({ value: value, levelOfControl: 'not_controllable' }, cb); }, set: noop, clear: noop, onChange: event('privacy.onChange') };
+      };
+      chrome.privacy = {
+        network: { networkPredictionEnabled: setting(true), webRTCIPHandlingPolicy: setting('default') },
+        services: {},
+        websites: { hyperlinkAuditingEnabled: setting(true), referrersEnabled: setting(true), thirdPartyCookiesAllowed: setting(false), doNotTrackEnabled: setting(false), protectedContentEnabled: setting(true) },
+      };
+    }
     chrome.tabs = {
       query: function (q, cb) { return call('tabs.query', q || {}, cb); },
       get: function (id, cb) { return call('tabs.get', { id: id }, cb); },
