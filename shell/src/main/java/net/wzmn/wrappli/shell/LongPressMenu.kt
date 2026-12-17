@@ -49,22 +49,24 @@ class LongPressMenu(
         // a picture, a card with a background image), and its menu then took the place of selecting
         // the text. So first ask the page what is right under the finger; on text, no menu.
         ask(web) { u ->
-            Log.i("Wrappli", "long press: engine $type, page ${u.media.ifEmpty { "nothing" }}${if (u.text) ", text" else ""}")
+            Log.i("Wrappli", "long press: engine $type, page ${u.media.ifEmpty { "nothing" }}${if (u.link.isNotEmpty()) ", link" else ""}${if (u.text) ", text" else ""}")
             if (u.text || u.editable || !web.isAttachedToWindow || activity.isFinishing || activity.isDestroyed) return@ask
             // The engine's own answer for a picture also finds one under a transparent cover.
             val src = (if (image) hit.extra?.takeIf { web(it) != null } else null) ?: u.src.takeIf { image || u.media.isNotEmpty() }.orEmpty()
             val media = if (image) "image" else u.media
             val at = Under(link = u.link, linkText = u.linkText, src = src, media = media, selection = u.selection, page = u.page)
             val rows = Rows()
+            // The link around it, also when the engine names only the picture.
+            if (web(u.link) != null) linkItems(rows, web, u.link) { at }
             if (media == "image") {
-                if (type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE && web(u.link) != null) linkItems(rows, web, u.link) { at }
                 if (src.isNotEmpty()) {
                     if (rows.list.isNotEmpty()) rows.list += null
                     rows.header = rows.header ?: web(src)
                     imageItems(rows, web, src)
                 }
             } else if (media == "video" && web(src) != null) {
-                rows.header = src
+                if (rows.list.isNotEmpty()) rows.list += null
+                rows.header = rows.header ?: src
                 item(rows, R.drawable.ic_download, R.string.download_video) { download(web, src) }
                 item(rows, R.drawable.ic_link, R.string.copy_video_address) { copy(src) }
             }
