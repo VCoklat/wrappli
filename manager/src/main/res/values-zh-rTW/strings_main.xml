@@ -138,7 +138,7 @@
     <string name="main_bg_play">在背景繼續播放</string>
     <string name="main_bg_play_desc">離開應用程式後,音訊和影片會繼續播放</string>
     <string name="main_floating_video">懸浮影片視窗</string>
-    <string name="main_floating_video_desc">全螢幕影片在你離開應用程式後會在小視窗中繼續播放</string>
+    <string name="main_floating_video_desc">正在觀看的影片在你離開應用程式後會在小視窗中繼續播放</string>
     <string name="main_notif_ask">想要傳送通知的網站會先詢問你</string>
     <string name="main_notif_off_desc">已關閉:此應用程式中的任何網站都無法請求,現有訂閱也會結束</string>
     <string name="main_site_permissions_help">不會預先允許任何內容:網站需要其中某項時,應用程式會詢問你,且僅針對該網站。關閉某一類後,此應用程式中的任何網站都無法再請求。</string>

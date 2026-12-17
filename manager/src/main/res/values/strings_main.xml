@@ -145,7 +145,7 @@
     <string name="main_bg_play">Keep playing in the background</string>
     <string name="main_bg_play_desc">Audio and video go on when you leave the app</string>
     <string name="main_floating_video">Floating video window</string>
-    <string name="main_floating_video_desc">A video in full screen goes on in a small window when you leave the app</string>
+    <string name="main_floating_video_desc">A video you are watching goes on in a small window when you leave the app</string>
     <string name="main_notif_ask">A site that wants to send notifications asks you first</string>
     <string name="main_notif_off_desc">Off: no site in this app can ask, and subscriptions end</string>
     <string name="main_site_permissions_help">Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask.</string>

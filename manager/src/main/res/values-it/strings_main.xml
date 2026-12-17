@@ -138,7 +138,7 @@
     <string name="main_bg_play">Continua la riproduzione in background</string>
     <string name="main_bg_play_desc">Audio e video continuano quando esci dall\'app</string>
     <string name="main_floating_video">Finestra video flottante</string>
-    <string name="main_floating_video_desc">Un video a schermo intero continua in una piccola finestra quando esci dall\'app</string>
+    <string name="main_floating_video_desc">Il video che stai guardando continua in una piccola finestra quando esci dall\'app</string>
     <string name="main_notif_ask">Un sito che vuole inviare notifiche te lo chiede prima</string>
     <string name="main_notif_off_desc">Disattivate: nessun sito di questa app può chiederle e le iscrizioni terminano</string>
     <string name="main_site_permissions_help">Nulla è consentito in anticipo: quando un sito ha bisogno di una di queste autorizzazioni, l\'app te lo chiede, solo per quel sito. Disattiva un tipo e nessun sito di questa app potrà nemmeno chiederlo.</string>

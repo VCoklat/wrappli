@@ -138,7 +138,7 @@
     <string name="main_bg_play">Odtwarzaj dalej w tle</string>
     <string name="main_bg_play_desc">Dźwięk i wideo trwają po opuszczeniu aplikacji</string>
     <string name="main_floating_video">Pływające okno wideo</string>
-    <string name="main_floating_video_desc">Wideo na pełnym ekranie trwa w małym oknie po opuszczeniu aplikacji</string>
+    <string name="main_floating_video_desc">Oglądane wideo trwa w małym oknie po opuszczeniu aplikacji</string>
     <string name="main_notif_ask">Witryna, która chce wysyłać powiadomienia, najpierw pyta Ciebie</string>
     <string name="main_notif_off_desc">Wyłączone: żadna witryna w tej aplikacji nie może prosić, a subskrypcje wygasają</string>
     <string name="main_site_permissions_help">Nic nie jest dozwolone z góry: gdy witryna potrzebuje jednego z tych uprawnień, aplikacja pyta Ciebie, tylko dla tej witryny. Wyłącz dany rodzaj, a żadna witryna w tej aplikacji nie będzie mogła o nie nawet poprosić.</string>

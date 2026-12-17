@@ -1,5 +1,6 @@
 package net.wzmn.wrappli.shell
 
+import android.graphics.RectF
 import android.net.Uri
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
@@ -11,10 +12,11 @@ import net.wzmn.wrappli.webmanifest.Json
 
 /**
  * What the page is playing, for Android's "now playing" card ([MediaService]) and the floating
- * window (picture-in-picture). A page script reports audible audio or video starting and stopping
+ * window (picture-in-picture, [FloatingVideo]). A page script reports audible audio or video starting and stopping
  * (with the title the site gives in its Media Session, else the page title) through a
- * [WebMessagePort], and takes play/pause/next/previous back. The floating window is for full-screen
- * video only, as in Chrome: the WebView's full-screen view already holds just the video. Muted videos (a feed's silent
+ * [WebMessagePort], and takes play/pause/next/previous back. The floating window is for a
+ * video that plays in sight, in full screen or not: while it is open ("float") the script paints the video's
+ * pictures on a layer over everything, and the site's own buttons are not in it. Muted videos (a feed's silent
  * autoplay) do not count, as in Chrome. The cover, album and position are the site's own Media Session
  * ones when it gives them, as in Chrome; without a position of its own, the player's.
  *
@@ -25,7 +27,7 @@ import net.wzmn.wrappli.webmanifest.Json
  * only claim that something plays: the worst a lying one does is show the card or let the
  * full-screen view float.
  */
-class MediaWatch(private val onState: (State) -> Unit) {
+class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (State) -> Unit) {
     class State(
         val playing: Boolean,
         val video: Boolean,
@@ -42,7 +44,19 @@ class MediaWatch(private val onState: (State) -> Unit) {
         val position: Long = -1,
         val duration: Long = -1,
         val rate: Float = 1f,
+        /** Where the video is, in fractions of the page as seen; null: out of sight, small, or in a frame of another site. */
+        val place: RectF? = null,
     )
+
+    /** The frame painting the floating window's picture. */
+    private var floatFrame: JavaScriptReplyProxy? = null
+
+    /** The floating window opened or closed: only the video, over the whole page. */
+    fun float(view: WebView, on: Boolean) {
+        if (on) { floatFrame = playingFrame; control(view, "float") }
+        else floatFrame?.let { f -> runCatching { f.postMessage("unfloat") } } ?: Companion.control(view, "unfloat")
+        if (!on) floatFrame = null
+    }
 
     /** The frame playing now, for the card's buttons; null: the page itself (or nothing). */
     private var playingFrame: JavaScriptReplyProxy? = null
@@ -53,13 +67,14 @@ class MediaWatch(private val onState: (State) -> Unit) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         runCatching {
-            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, _, reply ->
+            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, mainFrame, reply ->
                 val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
+                (m["float"] as? List<*>)?.let { l -> rect(l)?.let(onFloat); return@addWebMessageListener }
                 val playing = m["state"] == "playing"
                 // A pause from a frame other than the one playing changes nothing.
                 if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
                 playingFrame = if (playing) reply else null
-                onState(state(m))
+                onState(state(m, mainFrame))
             }
             WebViewCompat.addDocumentStartJavaScript(view, SCRIPT, setOf("*"))
             installed = true
@@ -72,7 +87,12 @@ class MediaWatch(private val onState: (State) -> Unit) {
         if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(view, action)
     }
 
-    private fun state(m: Map<String, Any?>): State {
+    private fun rect(l: List<*>?): RectF? {
+        val n = l?.map { (it as? Number)?.toFloat() ?: return null }?.takeIf { it.size == 4 } ?: return null
+        return RectF(n[0].coerceIn(0f, 1f), n[1].coerceIn(0f, 1f), (n[0] + n[2]).coerceIn(0f, 1f), (n[1] + n[3]).coerceIn(0f, 1f)).takeIf { it.width() > 0 && it.height() > 0 }
+    }
+
+    private fun state(m: Map<String, Any?>, mainFrame: Boolean = true): State {
         fun num(k: String) = (m[k] as? Number)?.toInt() ?: 0
         return State(
             playing = m["state"] == "playing",
@@ -85,6 +105,7 @@ class MediaWatch(private val onState: (State) -> Unit) {
             artwork = (m["art"] as? String).orEmpty().takeIf { it.startsWith("https://") || it.startsWith("data:image/") }.orEmpty(),
             position = millis(m["pos"]), duration = millis(m["dur"]),
             rate = (m["rate"] as? Number)?.toFloat()?.takeIf { it > 0f && it <= 16f } ?: 1f,
+            place = if (mainFrame) rect(m["place"] as? List<*>) else null,
         )
     }
 
@@ -97,6 +118,7 @@ class MediaWatch(private val onState: (State) -> Unit) {
         channel[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
                 val m = runCatching { Json.parseObject(message.data ?: return) }.getOrNull() ?: return
+                (m["float"] as? List<*>)?.let { l -> rect(l)?.let(onFloat); return }
                 onState(state(m))
             }
         })
@@ -190,7 +212,7 @@ class MediaWatch(private val onState: (State) -> Unit) {
                   var v = el.tagName === 'VIDEO';
                   M.port.postMessage(JSON.stringify({state: state, video: v, w: v ? el.videoWidth : 0, h: v ? el.videoHeight : 0,
                     title: (md && md.title) || document.title || '', artist: (md && md.artist) || '',
-                    album: (md && md.album) || '', art: M.art(md), pos: p, dur: d, rate: r,
+                    album: (md && md.album) || '', art: M.art(md), place: v ? M.place(el) : null, pos: p, dur: d, rate: r,
                     next: !!M.handlers.nexttrack, previous: !!M.handlers.previoustrack}));
                 };
                 // Every player is heard once: from the page, and from the player itself ([hear]).
@@ -199,7 +221,9 @@ class MediaWatch(private val onState: (State) -> Unit) {
                 var on = {
                   playing: function(e){
                     if (!(e.target instanceof HTMLMediaElement) || !audible(e.target)) return;
-                    M.el = e.target; M.send('playing');
+                    M.el = e.target; M.send('playing'); M.look(M.el);
+                    // The next video: the floating window goes on with it.
+                    if (M.floating && M.floating.el !== M.el) M.float();
                   },
                   volumechange: function(e){
                     var el = e.target; if (!(el instanceof HTMLMediaElement) || el.paused) return;
@@ -216,7 +240,69 @@ class MediaWatch(private val onState: (State) -> Unit) {
                   var was = HTMLMediaElement.prototype[k];
                   HTMLMediaElement.prototype[k] = function(){ hear(this); return was.apply(this, arguments); };
                 });
+                // Where a video in sight is, in fractions of what is seen of the page; null when it is
+                // mostly out of sight, small or hidden (a music site's player behind its cover).
+                M.place = function(v){
+                  if (!v.videoWidth || !v.isConnected) return null;
+                  if (v.checkVisibility && !v.checkVisibility({opacityProperty: true, visibilityProperty: true})) return null;
+                  var vv = window.visualViewport, W = vv.width, H = vv.height, b = v.getBoundingClientRect();
+                  // The picture itself: without the bars its box leaves beside it.
+                  var a = v.videoWidth / v.videoHeight, w = b.width, h = b.height, x = b.left - vv.offsetLeft, y = b.top - vv.offsetTop;
+                  if (getComputedStyle(v).objectFit !== 'cover') {
+                    if (w / h > a) { x += (w - h * a) / 2; w = h * a; } else { y += (h - w / a) / 2; h = w / a; }
+                  }
+                  var l = Math.max(0, x), t = Math.max(0, y), sw = Math.min(W, x + w) - l, sh = Math.min(H, y + h) - t;
+                  if (sw <= 0 || sh <= 0 || sw * sh < w * h * 0.5 || (sw < W * 0.45 && sh < H * 0.45)) return null;
+                  return [l / W, t / H, sw / W, sh / H];
+                };
+                // Told again when it comes into sight or leaves it.
+                M.look = function(v){
+                  if (v.tagName !== 'VIDEO' || M.looked === v || !window.IntersectionObserver) return;
+                  M.looked = v;
+                  if (M.eye) M.eye.disconnect();
+                  M.eye = new IntersectionObserver(function(){ M.soon(); }, {threshold: [0, 0.5, 1]});
+                  M.eye.observe(v);
+                };
+                var moved = 0;
+                addEventListener('scroll', function(){ clearTimeout(moved); moved = setTimeout(function(){ if (M.el && M.el.tagName === 'VIDEO') M.soon(); }, 300); }, true);
+                // The floating window: the video's pictures alone, on a layer of ours over everything. The
+                // site's own elements are not touched, and its full screen goes on under it.
+                M.float = function(){
+                  M.unfloat();
+                  var v = M.el; if (!v || v.tagName !== 'VIDEO' || !v.videoWidth || !M.port) return;
+                  function say(r){ if (r) M.port.postMessage(JSON.stringify({float: r})); }
+                  // A protected film cannot be painted: its place on the page, as it is.
+                  if (v.mediaKeys) { M.floating = {el: v, stop: function(){}}; say(M.place(v)); return; }
+                  var vv = window.visualViewport, host = document.createElement('div'), c = document.createElement('canvas'), g = c.getContext('2d');
+                  function s(e, o){ for (var k in o) e.style.setProperty(k, o[k], 'important'); }
+                  s(host, {all: 'initial', position: 'fixed', inset: 'auto', margin: '0', padding: '0', border: '0', display: 'block', 'max-width': 'none', 'max-height': 'none',
+                    overflow: 'hidden', 'z-index': '2147483647', 'pointer-events': 'none',
+                    // Not quite opaque: the engine shows fewer pictures of a video it knows to be covered.
+                    background: 'rgba(0,0,0,.996)'});
+                  function fit(){
+                    if (!v.videoWidth) return;
+                    var W = vv.width, H = vv.height, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a;
+                    s(host, {left: vv.offsetLeft + 'px', top: vv.offsetTop + 'px', width: W + 'px', height: H + 'px'});
+                    s(c, {display: 'block', width: w + 'px', height: h + 'px'});
+                    var k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+                    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+                    draw(); say([0, 0, w / W, h / H]);
+                  }
+                  var on = true, last = 0;
+                  function draw(){ last = performance.now(); if (v.readyState >= 2) try { g.drawImage(v, 0, 0, c.width, c.height); } catch (e) {} }
+                  function next(){ if (!on) return; draw(); v.requestVideoFrameCallback(next); }
+                  function tick(){ if (!on) return; if (performance.now() - last > 200) draw(); requestAnimationFrame(tick); }
+                  host.attachShadow({mode: 'closed'}).appendChild(c);
+                  document.documentElement.appendChild(host);
+                  if (host.showPopover) { host.setAttribute('popover', 'manual'); try { host.showPopover(); } catch (e) {} }
+                  v.addEventListener('resize', fit);
+                  M.floating = {el: v, stop: function(){ on = false; v.removeEventListener('resize', fit); host.remove(); }};
+                  fit(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next); tick();
+                };
+                M.unfloat = function(){ if (M.floating) { M.floating.stop(); M.floating = null; } };
                 M.control = function(a){
+                  if (a === 'float') { M.float(); return; }
+                  if (a === 'unfloat') { M.unfloat(); return; }
                   if (a.indexOf('seekto:') === 0) {
                     var to = parseFloat(a.slice(7));
                     if (M.handlers.seekto) { try { M.handlers.seekto({action: 'seekto', seekTime: to}); return; } catch (e) {} }

@@ -138,7 +138,7 @@
     <string name="main_bg_play">バックグラウンドで再生を続ける</string>
     <string name="main_bg_play_desc">アプリを離れても音声と動画が続きます</string>
     <string name="main_floating_video">フローティング動画ウィンドウ</string>
-    <string name="main_floating_video_desc">全画面の動画は、アプリを離れると小さなウィンドウで続きます</string>
+    <string name="main_floating_video_desc">視聴中の動画は、アプリを離れると小さなウィンドウで続きます</string>
     <string name="main_notif_ask">通知を送信したいサイトは、先に確認します</string>
     <string name="main_notif_off_desc">オフ: このアプリのどのサイトも通知を要求できず、登録も終了します</string>
     <string name="main_site_permissions_help">事前に許可されるものはありません。サイトがこれらを必要とすると、アプリがそのサイトに限って確認します。種類をオフにすると、このアプリのどのサイトも要求できなくなります。</string>

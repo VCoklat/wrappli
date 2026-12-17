@@ -138,7 +138,7 @@
     <string name="main_bg_play">המשך ניגון ברקע</string>
     <string name="main_bg_play_desc">שמע ווידאו ממשיכים כשיוצאים מהאפליקציה</string>
     <string name="main_floating_video">חלון וידאו צף</string>
-    <string name="main_floating_video_desc">וידאו במסך מלא ממשיך בחלון קטן כשיוצאים מהאפליקציה</string>
+    <string name="main_floating_video_desc">הסרטון שצופים בו ממשיך בחלון קטן כשיוצאים מהאפליקציה</string>
     <string name="main_notif_ask">אתר שרוצה לשלוח התראות שואל אתכם קודם</string>
     <string name="main_notif_off_desc">כבוי: אף אתר באפליקציה הזו לא יכול לבקש, והמנויים מסתיימים</string>
     <string name="main_site_permissions_help">שום דבר לא מאושר מראש: כשאתר צריך אחת מההרשאות האלה, האפליקציה שואלת אתכם, עבור אותו אתר בלבד. כיבוי של סוג הרשאה מונע מכל אתר באפליקציה הזו אפילו לבקש.</string>

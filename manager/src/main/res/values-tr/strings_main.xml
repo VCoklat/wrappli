@@ -138,7 +138,7 @@
     <string name="main_bg_play">Arka planda oynatmaya devam et</string>
     <string name="main_bg_play_desc">Uygulamadan çıkınca ses ve video devam eder</string>
     <string name="main_floating_video">Yüzen video penceresi</string>
-    <string name="main_floating_video_desc">Tam ekrandaki video, uygulamadan çıkınca küçük bir pencerede devam eder</string>
+    <string name="main_floating_video_desc">İzlediğiniz video, uygulamadan çıkınca küçük bir pencerede devam eder</string>
     <string name="main_notif_ask">Bildirim göndermek isteyen site önce size sorar</string>
     <string name="main_notif_off_desc">Kapalı: bu uygulamadaki hiçbir site soramaz ve abonelikler sona erer</string>
     <string name="main_site_permissions_help">Önceden hiçbir şeye izin verilmez: bir site bunlardan birine ihtiyaç duyduğunda uygulama yalnızca o site için size sorar. Bir türü kapatırsanız bu uygulamadaki hiçbir site soramaz bile.</string>

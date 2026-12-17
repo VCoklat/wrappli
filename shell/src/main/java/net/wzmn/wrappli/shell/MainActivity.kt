@@ -95,7 +95,7 @@ open class MainActivity : Activity() {
     private val showHeader get() = headerShown && !config.fullScreen
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
-    private val mediaWatch = MediaWatch { s -> onMedia(s) }
+    private val mediaWatch = MediaWatch({ at -> if (floats) floating?.show(at) }) { s -> onMedia(s) }
     private val downloads by lazy { Downloads(this) }
     private val sitePermissions by lazy { SitePermissions(this, config) }
     private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
@@ -115,7 +115,7 @@ open class MainActivity : Activity() {
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
-    private val fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }) { updateBackCallback(); updatePip(); updateMenuTab() } }
+    private val fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }, { config.backgroundPlay }) { updateBackCallback(); updatePip(); updateMenuTab() } }
     private var scrollWatch: ScrollWatch? = null
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
@@ -248,6 +248,7 @@ open class MainActivity : Activity() {
         // The strip kept clear of the camera: black, the app's color or the page's.
         cameraStrip = CameraStrip(this, root, config, barColor ?: MenuTab.DEFAULT_COLOR).also { it.start() }
         setContentView(root)
+        floating = FloatingVideo(this, root, web) { fullscreen.shown }
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
         // is made again, and Android keeps the bars hidden for the new one unless told otherwise.
@@ -537,6 +538,8 @@ open class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
+        // The floating window has no bars; the screen under it keeps the place it had.
+        if (isInPictureInPictureMode) return insets
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Full screen: the page goes up to the edges, around the camera too, as a full-screen
             // video does (keeping the camera's strip free left a bar the height of the status bar).
@@ -760,7 +763,7 @@ open class MainActivity : Activity() {
     private fun applyScreen() {
         useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
-        header?.view?.visibility = if (showHeader && !isInPictureInPictureMode) android.view.View.VISIBLE else android.view.View.GONE
+        header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
         window.decorView.requestApplyInsets()
     }
@@ -1216,6 +1219,7 @@ open class MainActivity : Activity() {
             listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
         }
         autoRefresh.onResume()
+        offerToKeepPlaying()
         updates.check()
         // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
         AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
@@ -1225,7 +1229,9 @@ open class MainActivity : Activity() {
         autoRefresh.onPause()
         // With background play the page keeps running (and playing) when the app is left; in the
         // floating window it goes on too.
-        if (!config.backgroundPlay && !isInPictureInPictureMode) web.onPause()
+        // About to float: Android may say so only after this. If it does not, onStop stops it.
+        if (!config.backgroundPlay && !isInPictureInPictureMode && !wantsPip()) web.onPause()
+        if (isInPictureInPictureMode) float(true)
         CookieManager.getInstance().flush()
         super.onPause()
     }
@@ -1238,7 +1244,10 @@ open class MainActivity : Activity() {
 
     override fun onStop() {
         // The floating window was closed, or the app left without background play: stop playing.
-        if (!config.backgroundPlay) web.onPause()
+        if (!config.backgroundPlay) {
+            offerPlaying = media?.takeIf { it.playing && !isChangingConfigurations && !isFinishing }?.let { if (it.video && (fullscreen.isOn || it.place != null) && !config.pictureInPicture) "pictureInPicture" else "backgroundPlay" }
+            web.onPause()
+        } else offerPlaying = null
         super.onStop()
     }
 
@@ -1263,14 +1272,52 @@ open class MainActivity : Activity() {
             val r = (m.width.toFloat() / m.height).coerceIn(1 / 2.3f, 2.3f)
             b.setAspectRatio(android.util.Rational((r * 1000).toInt(), 1000))
         }
+        // The window grows out of the video, not out of the whole screen.
+        floating?.onScreen(m.place)?.let(b::setSourceRectHint)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(wantsPip())
         return b.build()
     }
 
-    /** Only a playing video in full screen, as Chrome does: that view holds just the video. */
+    /** A video playing with sound, in full screen or in sight on the page. */
     private fun wantsPip(): Boolean {
         val m = media ?: return false
-        return config.pictureInPicture && fullscreen.isOn && m.playing && m.video
+        return config.pictureInPicture && m.playing && m.video && (fullscreen.isOn || (m.place != null && !popups.isOpen && !errors.isShown))
+    }
+
+    /** The setting that would have kept the sound or video going when the app was left just now; null: none. */
+    private var offerPlaying: String? = null
+
+    /**
+     * Back in the app after its sound stopped because it was left: offers to keep it going next time.
+     * Asked here, not while leaving: by then Android is already showing the home screen. Once per setting.
+     */
+    private fun offerToKeepPlaying() {
+        val key = offerPlaying ?: return
+        offerPlaying = null
+        val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
+        if (prefs.getBoolean("offered:$key", false) || !link.isGenuine() || isInPictureInPictureMode) return
+        prefs.edit().putBoolean("offered:$key", true).apply()
+        val video = key == "pictureInPicture"
+        android.app.AlertDialog.Builder(this)
+            .setTitle(if (video) R.string.keep_video_title else R.string.keep_playing_title)
+            .setMessage(R.string.keep_playing_text)
+            .setPositiveButton(R.string.keep_playing_on) { _, _ ->
+                // The page's scripts for it are set when the screen is made: made again, the page kept.
+                keepInWrappli(key, true) { if (!video) recreate() else updatePip() }
+            }
+            .setNegativeButton(R.string.keep_playing_no, null)
+            .show()
+    }
+
+    private var floating: FloatingVideo? = null
+    private var floats = false
+
+    private fun float(on: Boolean) {
+        if (on == floats) return
+        floats = on
+        if (on) web.onResume()
+        if (on) floating?.show(if (fullscreen.isOn) null else media?.place) else floating?.end()
+        mediaWatch.float(web, on)
     }
 
     /** With gesture navigation (Android 12+) the window shrinks smoothly on its own. */
@@ -1294,9 +1341,8 @@ open class MainActivity : Activity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        val d = resources.displayMetrics.density
-        fullscreen.pip(isInPictureInPictureMode, (newConfig.screenWidthDp * d).toInt(), (newConfig.screenHeightDp * d).toInt())
-        header?.view?.visibility = if (!isInPictureInPictureMode && showHeader) android.view.View.VISIBLE else android.view.View.GONE
+        float(isInPictureInPictureMode)
+        if (!isInPictureInPictureMode) window.decorView.requestApplyInsets()
         updateMenuTab()
     }
 

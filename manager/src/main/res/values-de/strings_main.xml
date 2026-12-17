@@ -138,7 +138,7 @@
     <string name="main_bg_play">Im Hintergrund weiter abspielen</string>
     <string name="main_bg_play_desc">Audio und Video laufen weiter, wenn du die App verlässt</string>
     <string name="main_floating_video">Schwebendes Videofenster</string>
-    <string name="main_floating_video_desc">Ein Video im Vollbild läuft in einem kleinen Fenster weiter, wenn du die App verlässt</string>
+    <string name="main_floating_video_desc">Das Video, das du ansiehst, läuft in einem kleinen Fenster weiter, wenn du die App verlässt</string>
     <string name="main_notif_ask">Eine Website, die Benachrichtigungen senden möchte, fragt dich zuerst</string>
     <string name="main_notif_off_desc">Aus: Keine Website in dieser App kann anfragen, bestehende Abonnements enden</string>
     <string name="main_site_permissions_help">Nichts ist im Voraus erlaubt: Wenn eine Website eine davon braucht, fragt dich die App, nur für diese Website. Schaltest du eine Art aus, kann keine Website in dieser App mehr danach fragen.</string>

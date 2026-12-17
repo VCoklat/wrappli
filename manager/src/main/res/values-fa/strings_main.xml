@@ -138,7 +138,7 @@
     <string name="main_bg_play">ادامهٔ پخش در پس‌زمینه</string>
     <string name="main_bg_play_desc">با خروج از برنامه، صدا و ویدیو ادامه می‌یابند</string>
     <string name="main_floating_video">پنجرهٔ ویدیوی شناور</string>
-    <string name="main_floating_video_desc">ویدیوی تمام‌صفحه با خروج از برنامه در پنجره‌ای کوچک ادامه می‌یابد</string>
+    <string name="main_floating_video_desc">ویدیویی که می‌بینید با خروج از برنامه در پنجره‌ای کوچک ادامه می‌یابد</string>
     <string name="main_notif_ask">سایتی که می‌خواهد اعلان بفرستد ابتدا از شما می‌پرسد</string>
     <string name="main_notif_off_desc">خاموش: هیچ سایتی در این برنامه نمی‌تواند درخواست کند و اشتراک‌ها پایان می‌یابند</string>
     <string name="main_site_permissions_help">هیچ چیز از پیش مجاز نیست: وقتی سایتی به یکی از این‌ها نیاز دارد، برنامه فقط برای همان سایت از شما می‌پرسد. یک نوع را خاموش کنید تا هیچ سایتی در این برنامه حتی نتواند درخواست کند.</string>

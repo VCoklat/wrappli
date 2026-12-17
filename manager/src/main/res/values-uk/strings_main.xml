@@ -138,7 +138,7 @@
     <string name="main_bg_play">Відтворювати у фоні</string>
     <string name="main_bg_play_desc">Звук і відео тривають, коли ви виходите із застосунку</string>
     <string name="main_floating_video">Плаваюче вікно відео</string>
-    <string name="main_floating_video_desc">Відео на повному екрані продовжується в малому вікні, коли ви виходите із застосунку</string>
+    <string name="main_floating_video_desc">Відео, яке ви дивитеся, продовжується в малому вікні, коли ви виходите із застосунку</string>
     <string name="main_notif_ask">Сайт, який хоче надсилати сповіщення, спершу питає вас</string>
     <string name="main_notif_off_desc">Вимкнено: жоден сайт у цьому застосунку не може запитувати, підписки завершуються</string>
     <string name="main_site_permissions_help">Наперед нічого не дозволено: коли сайту щось із цього потрібно, застосунок питає вас, лише для цього сайту. Вимкніть тип, і жоден сайт у цьому застосунку не зможе навіть запитувати.</string>

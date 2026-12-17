@@ -211,6 +211,9 @@ class ShellLinkProvider : ContentProvider() {
             "desktop" -> record.copy(desktop = on)
             "fullScreen" -> record.copy(fullScreen = on)
             "tvLinks" -> record.copy(tvLinks = on)
+            // The app offers these two when its sound stopped because it was left.
+            "backgroundPlay" -> record.copy(backgroundPlay = on)
+            "pictureInPicture" -> record.copy(pictureInPicture = on)
             else -> return null
         }.copy(updatedAt = System.currentTimeMillis())
         AppStore.save(ctx, r)

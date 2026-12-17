@@ -138,7 +138,7 @@
     <string name="main_bg_play">在后台继续播放</string>
     <string name="main_bg_play_desc">离开应用后,音频和视频会继续播放</string>
     <string name="main_floating_video">悬浮视频窗口</string>
-    <string name="main_floating_video_desc">全屏视频在你离开应用后会在小窗口中继续播放</string>
+    <string name="main_floating_video_desc">正在观看的视频在你离开应用后会在小窗口中继续播放</string>
     <string name="main_notif_ask">想要发送通知的网站会先询问你</string>
     <string name="main_notif_off_desc">已关闭:此应用中的任何网站都无法请求,现有订阅也会结束</string>
     <string name="main_site_permissions_help">不会预先允许任何内容:网站需要其中某项时,应用会询问你,且仅针对该网站。关闭某一类后,此应用中的任何网站都无法再请求。</string>

@@ -138,7 +138,7 @@
     <string name="main_bg_play">Op de achtergrond blijven afspelen</string>
     <string name="main_bg_play_desc">Audio en video gaan door als je de app verlaat</string>
     <string name="main_floating_video">Zwevend videovenster</string>
-    <string name="main_floating_video_desc">Een video op volledig scherm gaat door in een klein venster als je de app verlaat</string>
+    <string name="main_floating_video_desc">De video die je bekijkt gaat door in een klein venster als je de app verlaat</string>
     <string name="main_notif_ask">Een site die meldingen wil sturen, vraagt dit eerst aan jou</string>
     <string name="main_notif_off_desc">Uit: geen enkele site in deze app kan vragen, en abonnementen eindigen</string>
     <string name="main_site_permissions_help">Niets is vooraf toegestaan: als een site een van deze dingen nodig heeft, vraagt de app het jou, alleen voor die site. Zet een soort uit en geen enkele site in deze app kan er nog om vragen.</string>

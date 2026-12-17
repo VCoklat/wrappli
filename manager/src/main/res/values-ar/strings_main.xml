@@ -138,7 +138,7 @@
     <string name="main_bg_play">مواصلة التشغيل في الخلفية</string>
     <string name="main_bg_play_desc">يستمر الصوت والفيديو عند مغادرة التطبيق</string>
     <string name="main_floating_video">نافذة الفيديو العائمة</string>
-    <string name="main_floating_video_desc">يستمر الفيديو بملء الشاشة في نافذة صغيرة عند مغادرة التطبيق</string>
+    <string name="main_floating_video_desc">يستمر الفيديو الذي تشاهده في نافذة صغيرة عند مغادرة التطبيق</string>
     <string name="main_notif_ask">الموقع الذي يريد إرسال الإشعارات يسألك أولًا</string>
     <string name="main_notif_off_desc">متوقف: لا يمكن لأي موقع في هذا التطبيق الطلب، وتنتهي الاشتراكات</string>
     <string name="main_site_permissions_help">لا يُسمح بشيء مسبقًا: عندما يحتاج موقع إلى أحد هذه الأذونات، يسألك التطبيق، لذلك الموقع فقط. أوقف نوعًا ولن يتمكن أي موقع في هذا التطبيق حتى من الطلب.</string>

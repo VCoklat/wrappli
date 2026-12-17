@@ -138,7 +138,7 @@
     <string name="main_bg_play">Terus putar di latar belakang</string>
     <string name="main_bg_play_desc">Audio dan video tetap berjalan saat Anda keluar dari aplikasi</string>
     <string name="main_floating_video">Jendela video mengambang</string>
-    <string name="main_floating_video_desc">Video layar penuh tetap berjalan di jendela kecil saat Anda keluar dari aplikasi</string>
+    <string name="main_floating_video_desc">Video yang Anda tonton tetap berjalan di jendela kecil saat Anda keluar dari aplikasi</string>
     <string name="main_notif_ask">Situs yang ingin mengirim notifikasi akan bertanya kepada Anda lebih dulu</string>
     <string name="main_notif_off_desc">Mati: tidak ada situs di aplikasi ini yang dapat meminta, dan langganan berakhir</string>
     <string name="main_site_permissions_help">Tidak ada yang diizinkan sebelumnya: saat situs membutuhkan salah satunya, aplikasi bertanya kepada Anda, hanya untuk situs itu. Matikan satu jenis dan tidak ada situs di aplikasi ini yang bisa meminta.</string>

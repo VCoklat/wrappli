@@ -138,7 +138,7 @@
     <string name="main_bg_play">बैकग्राउंड में चलाते रहें</string>
     <string name="main_bg_play_desc">ऐप छोड़ने पर भी ऑडियो और वीडियो चलते रहते हैं</string>
     <string name="main_floating_video">फ़्लोटिंग वीडियो विंडो</string>
-    <string name="main_floating_video_desc">फ़ुल स्क्रीन वीडियो, ऐप छोड़ने पर छोटी विंडो में चलता रहता है</string>
+    <string name="main_floating_video_desc">देखा जा रहा वीडियो, ऐप छोड़ने पर छोटी विंडो में चलता रहता है</string>
     <string name="main_notif_ask">सूचनाएँ भेजना चाहने वाली साइट पहले आपसे पूछती है</string>
     <string name="main_notif_off_desc">बंद: इस ऐप की कोई साइट पूछ नहीं सकती, और सदस्यताएँ समाप्त हो जाती हैं</string>
     <string name="main_site_permissions_help">पहले से कुछ भी अनुमत नहीं है: जब किसी साइट को इनमें से कुछ चाहिए, तो ऐप आपसे पूछता है, सिर्फ़ उसी साइट के लिए। कोई प्रकार बंद करें तो इस ऐप की कोई साइट पूछ भी नहीं सकती।</string>
