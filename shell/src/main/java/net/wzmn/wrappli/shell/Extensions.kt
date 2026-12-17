@@ -45,6 +45,8 @@ object Extensions {
     private const val BACKGROUND = "/__wx/background.html"
     /** The longest a request waits for an extension's decision. */
     private const val WAIT_MS = 1500L
+    /** In a minute. */
+    private const val MOST_RESTARTS = 3
     /** [Place.frame] of an extension's own page shown inside a site's. */
     private const val IN_SITE = -3
     private const val MAX_FETCH = 20 * 1024 * 1024
@@ -517,8 +519,30 @@ object Extensions {
                     else -> receive(o, Place(reply, null, -1, "", origin))
                 }
             }
-            w.loadUrl(Uri.parse("$origin/__wx/relay.html").buildUpon().appendQueryParameter("v", "$version-${file.name.hashCode()}-${app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime}")
+            w.loadUrl(Uri.parse("$origin/__wx/relay.html").buildUpon().appendQueryParameter("v", "$version-${file.name.hashCode()}-${app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime}" +
+                // Another address: the engine then takes the same script for a new worker, and ends the one running.
+                if (restarts.isEmpty()) "" else "-${System.currentTimeMillis()}")
                 .appendQueryParameter("worker", workerUrl).appendQueryParameter("type", if (module) "module" else "classic").build().toString())
+        }
+
+        private val restarts = ArrayDeque<Long>()
+
+        /**
+         * It asked to be started again (chrome.runtime.reload). uBlock Origin does so in its first run, and waits for it
+         * before it loads anything. One that asks over and over stays as it is.
+         */
+        private fun restart() = main.post {
+            if (all()[id] !== this) return@post
+            val now = android.os.SystemClock.elapsedRealtime()
+            restarts.removeAll { now - it > 60_000 }
+            if (restarts.size >= MOST_RESTARTS) { Log.w(TAG, "extension $id: asks to start again too often"); return@post }
+            restarts.addLast(now)
+            Log.i(TAG, "extension $id: starts again, as it asked")
+            stop()
+            gone("")
+            startWorker()
+            // Its windows spoke with the background that is gone.
+            windows.keys.toList().forEach { it.reload() }
         }
 
         private fun running(reply: JavaScriptReplyProxy) {
@@ -892,6 +916,7 @@ object Extensions {
                     if (options != null && (from.frame == -2 || android.os.SystemClock.elapsedRealtime() - lastFromPage < 3000)) openOwn(options)
                     answer(null, null)
                 }
+                "runtime.reload" -> restart()
                 "tabs.query" -> {
                     val urls = (a.optJSONArray("url")?.strings() ?: listOfNotNull(a.optString("url").ifEmpty { null })).takeIf { a.has("url") && !a.isNull("url") }?.mapNotNull(UserScripts::matchPattern)?.map(::Regex)
                     val found = webs().map(::tab).filterIndexed { i, t ->

@@ -154,7 +154,7 @@
   if (wx.worker || wx.page) {
     Object.assign(chrome.runtime, {
       onInstalled: event('runtime.onInstalled'), onStartup: event('runtime.onStartup'), onSuspend: event('runtime.onSuspend'), onUpdateAvailable: event('runtime.onUpdateAvailable'),
-      setUninstallURL: noop, openOptionsPage: function (cb) { return call('runtime.openOptions', {}, cb); }, reload: noop, requestUpdateCheck: function (cb) { return now({ status: 'no_update' }, cb); },
+      setUninstallURL: noop, openOptionsPage: function (cb) { return call('runtime.openOptions', {}, cb); }, reload: function () { call('runtime.reload', {}); }, requestUpdateCheck: function (cb) { return now({ status: 'no_update' }, cb); },
       getContexts: function (_, cb) { return now([], cb); },
     });
     chrome.tabs = {
