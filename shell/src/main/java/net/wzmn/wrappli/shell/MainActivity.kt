@@ -271,7 +271,7 @@ open class MainActivity : Activity() {
             }
         }
 
-        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { web }, { reloadConfig() })
+        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
             intercept = { Extensions.forSite(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
@@ -308,9 +308,10 @@ open class MainActivity : Activity() {
             if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) web.loadUrl(url.toString())
             return
         }
+        AfterUpdate.opened(web, isWindow)
         if (isWindow) {
             val url = intent.getStringExtra(EXTRA_WINDOW_URL)?.takeIf { it.startsWith("https://") }
-            if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) {
+            if (if (savedInstanceState == null) !AfterUpdate.restoreWindow(web, intent.getIntExtra(AfterUpdate.EXTRA_INDEX, 0)) else !KeptPage.restore(web, savedInstanceState)) {
                 if (url != null) web.loadUrl(url) else finish()
             }
             return
@@ -325,7 +326,8 @@ open class MainActivity : Activity() {
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
         if (savedInstanceState == null && AfterUpdate.restore(web, intent)) {
-            // The page from before the update, with its history.
+            // The page from before the update, with its history, and the windows that were over it.
+            for ((i, u) in AfterUpdate.windows()) startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u).putExtra(AfterUpdate.EXTRA_INDEX, i))
         } else if (handleShare(intent)) {
             // Loaded by handleShare.
         } else if (opened != null && otherAddresses.isOther(opened)) {
@@ -1333,6 +1335,7 @@ open class MainActivity : Activity() {
         if (media != null) MediaService.stop(this)
         popups.close()
         updates.close()
+        AfterUpdate.closed(web)
         web.destroy()
         super.onDestroy()
     }
