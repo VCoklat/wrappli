@@ -27,6 +27,8 @@ class AppUpdates(
     /** Shows or hides the update item and dot in the header; null without a header. */
     private val showInHeader: ((Boolean) -> Unit)?,
     private val currentUrl: () -> String?,
+    /** The app's page, put back after the update ([AfterUpdate]). */
+    private val page: () -> android.webkit.WebView,
     /** The manager sent settings that differ from the ones this screen was made with. */
     private val onConfigChanged: () -> Unit = {},
 ) {
@@ -177,7 +179,9 @@ class AppUpdates(
 
     private fun start() {
         val url = currentUrl()?.takeIf { it.startsWith("https://") }
+        val keep = AfterUpdate.keep(page(), url)
         thread(name = "wrappli-update") {
+            keep()
             val b = link.call("prepareUpdate", Bundle().apply { putString("url", url) })
             val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 b?.getParcelable("intent", PendingIntent::class.java)
@@ -225,7 +229,10 @@ class AppUpdates(
      */
     fun openSettings(onUnavailable: () -> Unit, adBlock: Boolean = false) {
         val url = currentUrl()?.takeIf { it.startsWith("https://") }
+        // Saving some settings makes a new version of the app too.
+        val keep = AfterUpdate.keep(page(), url)
         thread(name = "wrappli-settings") {
+            keep()
             val b = link.call("prepareSettings", Bundle().apply { putString("url", url); if (adBlock) putBoolean("adBlock", true) })
             val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 b?.getParcelable("intent", PendingIntent::class.java)

@@ -3,4 +3,5 @@
     <string name="press_note_63">Trình đơn nhấn giữ nay còn có thể sao chép, chia sẻ và tải ảnh xuống, cũng như tải liên kết và video xuống.</string>
     <string name="press_note_64">Khi trang đang mở chính là ảnh hoặc video, có thể tải xuống từ trình đơn của ứng dụng.</string>
     <string name="press_note_65">Mở trong trình duyệt không còn mở trang trong chính ứng dụng này: Android hiển thị các ứng dụng có thể mở trang.</string>
+    <string name="press_note_66">Sau khi cập nhật từ bên trong ứng dụng, ứng dụng trở lại đúng trang cũ kèm lịch sử, nên vẫn có thể quay lại.</string>
 </resources>

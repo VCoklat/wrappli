@@ -271,7 +271,7 @@ open class MainActivity : Activity() {
             }
         }
 
-        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
+        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { web }, { reloadConfig() })
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
             intercept = { Extensions.forSite(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
@@ -325,7 +325,9 @@ open class MainActivity : Activity() {
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
-        if (handleShare(intent)) {
+        if (savedInstanceState == null && AfterUpdate.restore(web, intent)) {
+            // The page from before the update, with its history.
+        } else if (handleShare(intent)) {
             // Loaded by handleShare.
         } else if (opened != null && otherAddresses.isOther(opened)) {
             otherAddresses.open(opened) { web.loadUrl(it.toString()) }
@@ -1194,6 +1196,7 @@ open class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        AfterUpdate.forget(this)
         MediaService.control = { a -> mediaWatch.control(web, a) }
         web.onResume()
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
