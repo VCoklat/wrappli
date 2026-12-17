@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.view.ActionMode
-import android.view.ContextMenu
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -29,75 +28,82 @@ class LongPressMenu(
     /** What the page says is under the finger. */
     class Under(val text: Boolean = false, val editable: Boolean = false, val selection: String = "", val link: String = "", val linkText: String = "", val src: String = "", val media: String = "", val page: String = "")
 
-    /** The answer for the press being handled: the menu is asked for again with it. */
-    private var answered: Under? = null
+    /** The menu being put together: the address over it, and its rows. */
+    private class Rows { var header: String? = null; val list = mutableListOf<RowsDialog.Row?>() }
 
-    fun create(menu: ContextMenu, v: View) {
-        val web = v as? WebView ?: return
+    /** For [View.setOnLongClickListener]. @return true when the press is the menu's: the page then selects no text. */
+    fun onLongPress(web: WebView): Boolean {
         val hit = web.hitTestResult
         val type = hit.type
         val image = type == WebView.HitTestResult.IMAGE_TYPE || type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
         if (type == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-            val url = web(hit.extra) ?: return
+            val url = web(hit.extra) ?: return false
             // Now, or Android selects the link's text; the rest of what is under the finger comes a moment later.
             var under = Under(link = url, page = web.url.orEmpty())
             ask(web) { u -> under = Under(link = url, linkText = u.linkText, selection = u.selection, page = under.page) }
-            linkItems(menu, web, url) { under }
-            extensionItems(menu, web) { under }
-            return
+            show(web, Rows().apply { linkItems(this, web, url) { under } }) { under }
+            return true
         }
-        if (!image && type != WebView.HitTestResult.UNKNOWN_TYPE) return
+        if (!image && type != WebView.HitTestResult.UNKNOWN_TYPE) return false
         // The engine finds an image near the finger even when the finger is on text (a caption over
         // a picture, a card with a background image), and its menu then took the place of selecting
         // the text. So first ask the page what is right under the finger; on text, no menu.
-        val under = answered
-        if (under == null) {
-            ask(web) { u ->
-                Log.i("Wrappli", "long press: engine $type, page ${u.media.ifEmpty { "nothing" }}${if (u.text) ", text" else ""}")
-                if (u.text || u.editable || !web.isAttachedToWindow) return@ask
-                answered = u
-                try { web.showContextMenu() } finally { answered = null }
+        ask(web) { u ->
+            Log.i("Wrappli", "long press: engine $type, page ${u.media.ifEmpty { "nothing" }}${if (u.text) ", text" else ""}")
+            if (u.text || u.editable || !web.isAttachedToWindow || activity.isFinishing || activity.isDestroyed) return@ask
+            // The engine's own answer for a picture also finds one under a transparent cover.
+            val src = (if (image) hit.extra?.takeIf { web(it) != null } else null) ?: u.src.takeIf { image || u.media.isNotEmpty() }.orEmpty()
+            val media = if (image) "image" else u.media
+            val at = Under(link = u.link, linkText = u.linkText, src = src, media = media, selection = u.selection, page = u.page)
+            val rows = Rows()
+            if (media == "image") {
+                if (type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE && web(u.link) != null) linkItems(rows, web, u.link) { at }
+                if (src.isNotEmpty()) {
+                    if (rows.list.isNotEmpty()) rows.list += null
+                    rows.header = rows.header ?: web(src)
+                    imageItems(rows, web, src)
+                }
+            } else if (media == "video" && web(src) != null) {
+                rows.header = src
+                item(rows, R.drawable.ic_download, R.string.download_video) { download(web, src) }
+                item(rows, R.drawable.ic_link, R.string.copy_video_address) { copy(src) }
             }
-            return
+            show(web, rows) { at }
         }
-        // The engine's own answer for a picture also finds one under a transparent cover.
-        val src = (if (image) hit.extra?.takeIf { web(it) != null } else null) ?: under.src.takeIf { image || under.media.isNotEmpty() }.orEmpty()
-        val media = if (image) "image" else under.media
-        val at = Under(link = under.link, linkText = under.linkText, src = src, media = media, selection = under.selection, page = under.page)
-        if (media == "image") {
-            menu.setHeaderTitle(web(src) ?: under.link)
-            if (type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE && web(under.link) != null) linkItems(menu, web, under.link) { at }
-            if (src.isNotEmpty()) imageItems(menu, web, src)
-        } else if (media == "video" && web(src) != null) {
-            menu.setHeaderTitle(src)
-            item(menu, R.string.download_video) { download(web, src) }
-            item(menu, R.string.copy_video_address) { copy(src) }
-        }
-        extensionItems(menu, web) { at }
+        return false
     }
 
-    private fun item(menu: ContextMenu, title: Int, action: () -> Unit) { menu.add(title).setOnMenuItemClickListener { action(); true } }
+    private fun show(web: WebView, rows: Rows, under: () -> Under) {
+        val extensions = Extensions.withMenu(under()).mapNotNull { id ->
+            Extensions.nameOf(id)?.let { RowsDialog.Row(R.drawable.ic_extension, it) { choose(web, id, null, under()) } }
+        }
+        if (extensions.isNotEmpty() && rows.list.isNotEmpty()) rows.list += null
+        rows.list += extensions
+        if (rows.list.isNotEmpty()) RowsDialog.show(activity, rows.header, rows.list)
+    }
+
+    private fun item(rows: Rows, icon: Int, title: Int, action: () -> Unit) { rows.list += RowsDialog.Row(icon, activity.getString(title), action) }
 
     private fun web(url: String?) = url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
 
-    private fun linkItems(menu: ContextMenu, web: WebView, url: String, under: () -> Under) {
-        menu.setHeaderTitle(url)
-        item(menu, R.string.open_in_new_window) { openWindow(Uri.parse(url)) }
-        item(menu, R.string.copy_link_address) { copy(url) }
-        item(menu, R.string.copy_link_text) { copy(under().linkText.ifEmpty { url }) }
-        item(menu, R.string.download_link) { download(web, url) }
-        item(menu, R.string.share_link) { share(url) }
-        item(menu, R.string.open_in_browser) { openBrowser(Uri.parse(url)) }
+    private fun linkItems(rows: Rows, web: WebView, url: String, under: () -> Under) {
+        rows.header = url
+        item(rows, R.drawable.ic_window, R.string.open_in_new_window) { openWindow(Uri.parse(url)) }
+        item(rows, R.drawable.ic_link, R.string.copy_link_address) { copy(url) }
+        item(rows, R.drawable.ic_copy, R.string.copy_link_text) { copy(under().linkText.ifEmpty { url }) }
+        item(rows, R.drawable.ic_download, R.string.download_link) { download(web, url) }
+        item(rows, R.drawable.ic_share, R.string.share_link) { share(url) }
+        item(rows, R.drawable.ic_open_in_new, R.string.open_in_browser) { openBrowser(Uri.parse(url)) }
     }
 
-    private fun imageItems(menu: ContextMenu, web: WebView, src: String) {
+    private fun imageItems(rows: Rows, web: WebView, src: String) {
         val address = web(src) != null
-        if (address) item(menu, R.string.open_image) { openWindow(Uri.parse(src)) }
-        item(menu, R.string.download_image) { download(web, src) }
+        if (address) item(rows, R.drawable.ic_image, R.string.open_image) { openWindow(Uri.parse(src)) }
+        item(rows, R.drawable.ic_download, R.string.download_image) { download(web, src) }
         // One the page made itself (blob:) can only be read by the page: it is saved, not handed on.
         if (!src.startsWith("blob:")) {
-            item(menu, R.string.copy_image) { picture(web, src) { uri -> activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newUri(activity.contentResolver, activity.title, uri)) } }
-            item(menu, R.string.share_image) {
+            item(rows, R.drawable.ic_copy, R.string.copy_image) { picture(web, src) { uri -> activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newUri(activity.contentResolver, activity.title, uri)) } }
+            item(rows, R.drawable.ic_share, R.string.share_image) {
                 picture(web, src) { uri ->
                     val send = Intent(Intent.ACTION_SEND).setType(activity.contentResolver.getType(uri) ?: "image/*").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     send.clipData = ClipData.newRawUri(null, uri)
@@ -105,7 +111,7 @@ class LongPressMenu(
                 }
             }
         }
-        if (address) item(menu, R.string.copy_image_address) { copy(src) }
+        if (address) item(rows, R.drawable.ic_link, R.string.copy_image_address) { copy(src) }
     }
 
     private fun download(web: WebView, url: String) = downloads.start(web, url, web.settings.userAgentString, null, null)
@@ -113,12 +119,6 @@ class LongPressMenu(
     private fun picture(web: WebView, src: String, then: (Uri) -> Unit) = downloads.picture(web, src) { if (!activity.isFinishing && !activity.isDestroyed) then(it) }
 
     // ---- extensions ----
-
-    private fun extensionItems(menu: ContextMenu, web: WebView, under: () -> Under) {
-        for (id in Extensions.withMenu(under())) item2(menu, Extensions.nameOf(id) ?: continue) { choose(web, id, null, under()) }
-    }
-
-    private fun item2(menu: ContextMenu, title: String, action: () -> Unit) { menu.add(title).setOnMenuItemClickListener { action(); true } }
 
     /** What the extensions offer for selected text, in Android's bar over it. */
     fun selectionItems(web: WebView, menu: Menu, mode: ActionMode) {

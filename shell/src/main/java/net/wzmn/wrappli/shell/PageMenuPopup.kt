@@ -161,7 +161,7 @@ class PageMenuPopup(private val activity: Activity) {
      * Material 3 "surface container", "on surface" and "on surface variant" (icons), from the
      * wallpaper palette on Android 12+.
      */
-    private fun menuColors(night: Boolean): Triple<Int, Int, Int> {
+    internal fun menuColors(night: Boolean): Triple<Int, Int, Int> {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val r = activity.resources
             fun c(id: Int) = r.getColor(id, null)

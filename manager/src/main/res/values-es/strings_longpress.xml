@@ -4,4 +4,5 @@
     <string name="press_note_64">Si la página abierta es una imagen o un vídeo, se puede descargar desde el menú de la app.</string>
     <string name="press_note_65">Abrir en el navegador ya no abre la página en la propia app.</string>
     <string name="press_note_66">Tras una actualización iniciada desde la app, esta vuelve a la misma página con su historial, así que se puede seguir yendo atrás.</string>
+    <string name="press_note_67">El menú al mantener pulsado muestra un icono junto a cada acción.</string>
 </resources>

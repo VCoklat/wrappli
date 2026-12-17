@@ -84,9 +84,6 @@ class PopupHost(
 
         val web = ShellWebView(activity)
         configure(web)
-        // The page's long-press menu (links, images) here too; without it a long press on a link
-        // only started dragging it (2026-12-01).
-        activity.registerForContextMenu(web)
         val refresh = PageRefreshLayout(activity, web).apply {
             setOnRefreshListener { web.reload() }
             isEnabled = pullToRefresh()

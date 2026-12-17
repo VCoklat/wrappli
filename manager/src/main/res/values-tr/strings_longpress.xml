@@ -4,4 +4,5 @@
     <string name="press_note_64">Açık sayfanın kendisi bir görsel veya video ise uygulama menüsünden indirilebilir.</string>
     <string name="press_note_65">Tarayıcıda açma seçeneği sayfayı artık uygulamanın kendisinde açmıyor.</string>
     <string name="press_note_66">Uygulama içinden başlatılan güncellemeden sonra uygulama geçmişiyle birlikte aynı sayfaya döner; geri gitme çalışmaya devam eder.</string>
+    <string name="press_note_67">Uzun basma menüsünde her işlemin yanında bir simge gösterilir.</string>
 </resources>

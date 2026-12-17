@@ -4,4 +4,5 @@
     <string name="press_note_64">Gdy otwarta strona jest obrazem lub filmem, można ją pobrać z menu aplikacji.</string>
     <string name="press_note_65">Otwieranie w przeglądarce nie otwiera już strony w tej samej aplikacji.</string>
     <string name="press_note_66">Po aktualizacji uruchomionej z aplikacji wraca ona do tej samej strony wraz z historią, więc cofanie nadal działa.</string>
+    <string name="press_note_67">Menu po przytrzymaniu pokazuje ikonę obok każdej czynności.</string>
 </resources>

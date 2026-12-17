@@ -288,7 +288,6 @@ open class MainActivity : Activity() {
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
         configureWebView()
-        registerForContextMenu(web)
         AdBlocker.changed = { if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() } }
         AdBlocker.start(this, config, link) {
             AdBlocker.install(web)
@@ -846,6 +845,7 @@ open class MainActivity : Activity() {
 
     /** Same settings for the main page and for pop-up windows. */
     private fun applySettings(w: WebView) {
+        w.setOnLongClickListener { longPress.onLongPress(w) }
         (w as? ShellWebView)?.selectionItems = { menu, mode -> longPress.selectionItems(w, menu, mode) }
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, false)
         w.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
@@ -1181,8 +1181,6 @@ open class MainActivity : Activity() {
     private val longPress by lazy {
         LongPressMenu(this, downloads, { openWindowScreen(it, anyHost = true) }, ::openExternally, ::copyText, ::shareText)
     }
-
-    override fun onCreateContextMenu(menu: android.view.ContextMenu, v: android.view.View, menuInfo: android.view.ContextMenu.ContextMenuInfo?) = longPress.create(menu, v)
 
     private fun copyText(text: String) {
         getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(title, text))
