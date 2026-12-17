@@ -9,4 +9,5 @@
     <string name="copy_video_address">Copiar endereço do vídeo</string>
     <string name="image">imagem</string>
     <string name="download">Baixar</string>
+    <string name="print">Imprimir</string>
 </resources>

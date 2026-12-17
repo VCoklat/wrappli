@@ -5,4 +5,5 @@
     <string name="press_note_65">L\'ouverture dans le navigateur n\'ouvre plus la page dans l\'application elle-même.</string>
     <string name="press_note_66">Après une mise à jour lancée depuis l\'application, celle-ci revient à la même page avec son historique : le retour en arrière fonctionne toujours.</string>
     <string name="press_note_67">Le menu d\'appui prolongé affiche une icône à côté de chaque action.</string>
+    <string name="press_note_68">Une page peut être imprimée ou enregistrée en PDF avec le bouton du menu.</string>
 </resources>

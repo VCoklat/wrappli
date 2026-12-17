@@ -9,4 +9,5 @@
     <string name="copy_video_address">Videoadres kopiëren</string>
     <string name="image">afbeelding</string>
     <string name="download">Downloaden</string>
+    <string name="print">Afdrukken</string>
 </resources>

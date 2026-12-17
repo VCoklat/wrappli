@@ -5,4 +5,5 @@
     <string name="press_note_65">Membuka di browser tidak lagi membuka halaman di aplikasi ini sendiri.</string>
     <string name="press_note_66">Setelah pembaruan dari dalam aplikasi, aplikasi kembali ke halaman yang sama beserta riwayatnya, sehingga tombol Kembali tetap berfungsi.</string>
     <string name="press_note_67">Menu tekan lama menampilkan ikon di samping setiap tindakan.</string>
+    <string name="press_note_68">Halaman dapat dicetak atau disimpan sebagai PDF dari tombol di menu.</string>
 </resources>

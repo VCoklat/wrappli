@@ -5,4 +5,5 @@
     <string name="press_note_65">Openen in de browser opent de pagina niet meer in de app zelf.</string>
     <string name="press_note_66">Na een update vanuit de app keert die met de geschiedenis terug naar dezelfde pagina, zodat Terug blijft werken.</string>
     <string name="press_note_67">Het menu bij lang indrukken toont een pictogram naast elke actie.</string>
+    <string name="press_note_68">Een pagina kan via de knop in het menu worden afgedrukt of als pdf worden opgeslagen.</string>
 </resources>

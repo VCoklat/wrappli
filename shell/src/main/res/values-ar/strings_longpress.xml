@@ -9,4 +9,5 @@
     <string name="copy_video_address">نسخ عنوان الفيديو</string>
     <string name="image">الصورة</string>
     <string name="download">تنزيل</string>
+    <string name="print">طباعة</string>
 </resources>

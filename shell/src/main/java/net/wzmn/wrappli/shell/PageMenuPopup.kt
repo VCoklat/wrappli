@@ -188,6 +188,6 @@ class PageMenuPopup(private val activity: Activity) {
     private fun dp(v: Int) = (v * density).toInt()
 
     private companion object {
-        const val WIDTH = 264
+        const val WIDTH = 288
     }
 }

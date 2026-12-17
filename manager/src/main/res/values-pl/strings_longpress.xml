@@ -5,4 +5,5 @@
     <string name="press_note_65">Otwieranie w przeglądarce nie otwiera już strony w tej samej aplikacji.</string>
     <string name="press_note_66">Po aktualizacji uruchomionej z aplikacji wraca ona do tej samej strony wraz z historią, więc cofanie nadal działa.</string>
     <string name="press_note_67">Menu po przytrzymaniu pokazuje ikonę obok każdej czynności.</string>
+    <string name="press_note_68">Stronę można wydrukować lub zapisać jako PDF przyciskiem w menu.</string>
 </resources>

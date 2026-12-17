@@ -129,8 +129,8 @@ class HeaderBar(
     /** The Share row's quick button ([PageMenu.Quick]). */
     var quick: (PageMenu.Item) -> PageMenu.Quick? = { null }
 
-    /** What this page adds at the top of the list ([PageMenu.DOWNLOAD]). */
-    var pageItems: () -> List<PageMenu.Item> = { emptyList() }
+    /** The round buttons over the list, the page's own last. */
+    var topItems: () -> List<PageMenu.Item> = { PageMenu.TOP }
 
     /** Opens the menu as if ⋮ was pressed. */
     fun openMenu() = more.performClick()
@@ -140,7 +140,7 @@ class HeaderBar(
 
     private fun showMenu(anchor: View) {
         val toggles = toggles()
-        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + pageItems() + PageMenu.ITEMS +
+        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS +
             // A line between the actions and the on/off switches.
             (if (addressInMenu || toggles.isNotEmpty()) listOf(null) else emptyList()) +
             listOfNotNull(PageMenu.SHOW_ADDRESS.takeIf { addressInMenu }) + toggles.map { it.item }
@@ -148,7 +148,7 @@ class HeaderBar(
             anchor, rows,
             isOn = { item -> if (item === PageMenu.SHOW_ADDRESS) showAddress else toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
             alignEnd = true,
-            top = PageMenu.TOP, enabled = { it.label != R.string.forward || canGoForward() },
+            top = topItems(), enabled = { it.label != R.string.forward || canGoForward() },
             overAnchor = true, quick = quick,
             dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
         ) { item ->

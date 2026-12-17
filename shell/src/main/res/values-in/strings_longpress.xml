@@ -9,4 +9,5 @@
     <string name="copy_video_address">Salin alamat video</string>
     <string name="image">gambar</string>
     <string name="download">Download</string>
+    <string name="print">Cetak</string>
 </resources>

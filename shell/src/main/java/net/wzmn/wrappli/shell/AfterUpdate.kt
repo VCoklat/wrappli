@@ -80,12 +80,29 @@ object AfterUpdate {
     }
 
     /** The app is in front and nothing was updated: what was kept is of no use. */
-    fun forget(ctx: Context) { file(ctx).delete() }
+    fun forget(ctx: Context) {
+        val f = file(ctx)
+        if (!f.exists()) return
+        val updated = updatedAt(ctx)
+        // Just updated: Android 17 is about to start the app once more ([AGAIN_MS]).
+        if (updated >= f.lastModified() && System.currentTimeMillis() - updated in 0..AGAIN_MS) return
+        f.delete()
+    }
 
-    /** Puts the main page back, if the app was just updated and [intent] asks for nothing else. @return false: open as usual. */
-    fun restore(web: WebView, intent: Intent?): Boolean {
+    private fun updatedAt(ctx: Context) = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
+
+    /**
+     * Puts the main page back, if the app was just updated and [intent] asks for nothing else.
+     * [again]: Android makes the screen again by itself, and the intent is only the one it once began with.
+     * @return false: open as usual.
+     */
+    fun restore(web: WebView, intent: Intent?, again: Boolean): Boolean {
+        if (again) {
+            val main = take(web.context.applicationContext, null, again = true, leave = true).firstOrNull() ?: return false
+            return put(web, main).also { Log.i("Wrappli", "after update: page back in the screen Android made again: $it") }
+        }
         if (read.isEmpty() || SystemClock.elapsedRealtime() - readAt > AGAIN_MS) {
-            read = take(web.context.applicationContext, intent)
+            read = take(web.context.applicationContext, intent, again = false, leave = false)
             if (read.isEmpty()) return false
             readAt = SystemClock.elapsedRealtime()
             Handler(Looper.getMainLooper()).postDelayed({ if (SystemClock.elapsedRealtime() - readAt >= AGAIN_MS) read = emptyList() }, AGAIN_MS + 100)
@@ -102,7 +119,7 @@ object AfterUpdate {
 
     private fun put(web: WebView, s: Screen) = (runCatching { web.restoreState(Bundle(s.state)) }.getOrNull()?.size ?: 0) > 0
 
-    private fun take(ctx: Context, intent: Intent?): List<Screen> {
+    private fun take(ctx: Context, intent: Intent?, again: Boolean, leave: Boolean): List<Screen> {
         val f = file(ctx)
         if (!f.exists()) return emptyList()
         val screens = runCatching {
@@ -112,9 +129,9 @@ object AfterUpdate {
                 if (format !in 1..FORMAT) return@runCatching null
                 val at = i.readLong()
                 val url = i.readUTF()
-                val updated = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
+                val updated = updatedAt(ctx)
                 if (updated < at || System.currentTimeMillis() - at !in 0..MAX_AGE_MS) return@runCatching null
-                val asked = intent?.action == Intent.ACTION_MAIN || (intent?.action == Intent.ACTION_VIEW && url.isNotEmpty() && intent.dataString == url)
+                val asked = again || intent?.action == Intent.ACTION_MAIN || (intent?.action == Intent.ACTION_VIEW && url.isNotEmpty() && intent.dataString == url)
                 if (!asked) return@runCatching null
                 List(if (format == 1) 1 else i.readInt().also { require(it in 1..MAX_SCREENS) }) {
                     val page = if (format == 1) url else i.readUTF()
@@ -130,7 +147,8 @@ object AfterUpdate {
             }
         }.getOrNull().orEmpty()
         // At once: if the engine cannot take it, the next start is an ordinary one.
-        f.delete()
+        if (!leave) f.delete()
+        Log.i("Wrappli", "after update: kept ${screens.size} screens, asked for ${intent?.action?.substringAfterLast('.')}")
         return screens
     }
 }

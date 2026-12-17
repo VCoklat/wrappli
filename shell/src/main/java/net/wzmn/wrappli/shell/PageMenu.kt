@@ -45,7 +45,8 @@ object PageMenu {
     /** First in the menu while the manager offers an update. */
     val UPDATE = Item(R.string.update_app, R.drawable.ic_upgrade)
 
-    /** Before the others when the page itself is a file (a picture, a video…), not a site's page. */
+    /** The last round button: [DOWNLOAD] when the page itself is a file (a picture, a video…), else [PRINT]. */
+    val PRINT = Item(R.string.print, R.drawable.ic_print)
     val DOWNLOAD = Item(R.string.download, R.drawable.ic_download)
 
     /** The pop-up window's menu (a page of another site over the app), under the same row. */

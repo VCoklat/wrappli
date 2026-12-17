@@ -204,7 +204,7 @@ open class MainActivity : Activity() {
         val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
-        h.pageItems = ::pageItems
+        h.topItems = ::topItems
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
@@ -223,10 +223,10 @@ open class MainActivity : Activity() {
             titleChanged = { header?.setPageTitle(it) })
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
-            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + pageItems() + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
+            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
                 dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
-                alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = PageMenu.TOP, enabled = ::menuEnabled, quick = ::quickShare) { item ->
+                alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = topItems(), enabled = ::menuEnabled, quick = ::quickShare) { item ->
                 val toggle = toggles.firstOrNull { it.item === item }
                 if (toggle != null) toggle.set(!toggle.isOn()) else onPageMenu(item.label)
             }
@@ -282,7 +282,7 @@ open class MainActivity : Activity() {
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
             otherApp = { u, from, stay, left, cancel -> !leavesForOwn(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
-                PageMenuPopup(this).show(anchor, pageItems() + PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
+                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
@@ -325,16 +325,18 @@ open class MainActivity : Activity() {
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
-        if (savedInstanceState == null && AfterUpdate.restore(web, intent)) {
+        if (AfterUpdate.restore(web, intent, again = savedInstanceState != null)) {
             // The page from before the update, with its history, and the windows that were over it.
-            for ((i, u) in AfterUpdate.windows()) startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u).putExtra(AfterUpdate.EXTRA_INDEX, i))
+            if (savedInstanceState == null) for ((i, u) in AfterUpdate.windows()) startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u).putExtra(AfterUpdate.EXTRA_INDEX, i))
         } else if (handleShare(intent)) {
             // Loaded by handleShare.
+        } else if (savedInstanceState != null && KeptPage.restore(web, savedInstanceState)) {
+            // Made again: the page as it was, not the link it once began with.
         } else if (opened != null && otherAddresses.isOther(opened)) {
             otherAddresses.open(opened) { web.loadUrl(it.toString()) }
         } else if (opened != null) {
             web.loadUrl(opened.toString())
-        } else if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) {
+        } else {
             web.loadUrl(config.startUrl.toString())
         }
     }
@@ -628,9 +630,12 @@ open class MainActivity : Activity() {
         w.evaluateJavascript("document.contentType") { kinds[w] = it.orEmpty().trim('"') }
     }
 
-    private fun pageItems(): List<PageMenu.Item> {
+    /** The row of round buttons: its last one is the page's own ([PageMenu.DOWNLOAD] for a file, else [PageMenu.PRINT]). */
+    private fun topItems(): List<PageMenu.Item> {
         val kind = kinds[popups.webView ?: web].orEmpty()
-        return if ('/' in kind && kind != "text/html" && kind != "application/xhtml+xml") listOf(PageMenu.DOWNLOAD) else emptyList()
+        val file = '/' in kind && kind != "text/html" && kind != "application/xhtml+xml"
+        // No printing from a TV.
+        return PageMenu.TOP + listOfNotNull(if (file) PageMenu.DOWNLOAD else PageMenu.PRINT.takeIf { !TvRemote.isTv(this) })
     }
 
     private fun onPageMenu(item: Int) {
@@ -641,6 +646,10 @@ open class MainActivity : Activity() {
             R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
             R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
+            R.string.print -> (popups.webView ?: web).let { w ->
+                val name = w.title?.takeIf { it.isNotBlank() } ?: config.name
+                runCatching { getSystemService(android.print.PrintManager::class.java)?.print(name, w.createPrintDocumentAdapter(name), null) }
+            }
             R.string.download -> (popups.webView ?: web).let { w -> w.url?.let { downloads.start(w, it, w.settings.userAgentString, null, null) } }
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)

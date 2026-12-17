@@ -5,4 +5,5 @@
     <string name="press_note_65">Abrir en el navegador ya no abre la página en la propia app.</string>
     <string name="press_note_66">Tras una actualización iniciada desde la app, esta vuelve a la misma página con su historial, así que se puede seguir yendo atrás.</string>
     <string name="press_note_67">El menú al mantener pulsado muestra un icono junto a cada acción.</string>
+    <string name="press_note_68">Una página se puede imprimir o guardar como PDF desde el botón del menú.</string>
 </resources>
