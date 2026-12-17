@@ -41,7 +41,10 @@ object AppLock {
     private var unlocked = false
     private var unlockedAt = 0L
     private var ownTrip = false
-    private var prompting = false
+    /** The question on the screen now, if any: a late answer to an earlier one must not count as this one's end. */
+    private var prompt: Any? = null
+    /** A screen is being made again (changed settings, language): not a way out of the app and back. */
+    private var remaking = false
     private val covers = WeakHashMap<Activity, View>()
     /** What each covered screen does once it is unlocked. */
     private val waiting = WeakHashMap<Activity, () -> Unit>()
@@ -55,21 +58,24 @@ object AppLock {
             override fun onActivityStarted(a: Activity) {
                 // Right after unlocking: the screen lock's PIN screen may have hidden the app for a moment.
                 val justUnlocked = SystemClock.elapsedRealtime() - unlockedAt < 3_000
-                if (started == 0 && unlocked && !ownTrip && !justUnlocked) {
+                if (started == 0 && unlocked && !ownTrip && !justUnlocked && !remaking) {
                     val after = config(a)?.appLockAfter ?: 0
                     if (SystemClock.elapsedRealtime() - leftAt >= after * 1000L) unlocked = false
                 }
                 ownTrip = false
+                remaking = false
                 started++
             }
             override fun onActivityResumed(a: Activity) = check(a)
             override fun onActivityPaused(a: Activity) = Unit
             override fun onActivityStopped(a: Activity) {
                 started = (started - 1).coerceAtLeast(0)
-                if (started == 0) {
+                // Made again at once: its question stays on the screen, and opens the new one too.
+                if (started == 0 && a.isChangingConfigurations) remaking = true
+                else if (started == 0) {
                     leftAt = SystemClock.elapsedRealtime()
                     // A prompt open when the app was left is gone (its callback may never come).
-                    prompting = false
+                    prompt = null
                 }
             }
             override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
@@ -94,7 +100,7 @@ object AppLock {
     }
 
     private fun prompt(a: Activity) {
-        if (prompting || a.isFinishing) return
+        if (prompt != null || a.isFinishing) return
         val name = config(a)?.name ?: a.title?.toString().orEmpty()
         val b = BiometricPrompt.Builder(a).setTitle(a.getString(R.string.lock_prompt_title, name))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -102,22 +108,23 @@ object AppLock {
         } else {
             @Suppress("DEPRECATION") b.setDeviceCredentialAllowed(true)
         }
-        prompting = true
+        val mine = Any()
+        prompt = mine
         try {
             b.build().authenticate(CancellationSignal(), a.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    prompting = false
+                    prompt = null
                     unlocked = true
                     unlockedAt = SystemClock.elapsedRealtime()
                     uncoverAll()
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     // Cancelled or failed: the cover stays, with its Unlock button.
-                    prompting = false
+                    if (prompt === mine) prompt = null
                 }
             })
         } catch (_: Exception) {
-            prompting = false
+            prompt = null
         }
     }
 
