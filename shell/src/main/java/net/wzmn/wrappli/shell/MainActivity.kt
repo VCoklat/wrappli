@@ -1091,6 +1091,8 @@ open class MainActivity : Activity() {
     /** The sign-in another app is busy with. */
     private var signInAsked: Uri? = null
     private var signInEnded = 0L
+    /** The last touch or key in this screen. */
+    private var touchedAt = 0L
     /** In [SignInActivity]: what opens its page, once the app is unlocked. */
     private var signInStart: (() -> Unit)? = null
     /** The user chose to sign in here: the address this sign-in comes back to. Its steps on the way are not asked about. */
@@ -1103,7 +1105,13 @@ open class MainActivity : Activity() {
 
     private fun signInElsewhere(url: Uri, tapped: Boolean): Boolean {
         if (signInHere != null && signInHere == SignIn.returnAddress(url)) return false
-        if (!tapped && android.os.SystemClock.elapsedRealtime() - signInEnded < SIGN_IN_AGAIN_MS && signInEnded != 0L) return false
+        // The site went on to its sign-in by itself right after one ended: not over and over. A tap since
+        // then is the user's own new try, also when the site's button gets here through a redirect or a script.
+        val byItself = !tapped && signInEnded != 0L && touchedAt <= signInEnded
+        if (byItself && android.os.SystemClock.elapsedRealtime() - signInEnded < SIGN_IN_AGAIN_MS) {
+            signInHere = SignIn.returnAddress(url)
+            return false
+        }
         if (otherApps.knowsSignInApp(url)) return askSignIn(url)
         if (config.managerPackage == null) return false
         // The other app may have been made or updated after this one was opened: ask Wrappli before going on.
@@ -1375,6 +1383,11 @@ open class MainActivity : Activity() {
     override fun startIntentSenderForResult(intent: android.content.IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?) {
         startedOther = android.os.SystemClock.uptimeMillis()
         @Suppress("DEPRECATION") super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        touchedAt = android.os.SystemClock.elapsedRealtime()
     }
 
     override fun onUserLeaveHint() {
