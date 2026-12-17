@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">Im Menü beim langen Drücken lassen sich jetzt auch Bilder kopieren, teilen und herunterladen sowie Links und Videos herunterladen.</string>
+    <string name="press_note_64">Ist die geöffnete Seite selbst ein Bild oder Video, lässt es sich über das App-Menü herunterladen.</string>
 </resources>

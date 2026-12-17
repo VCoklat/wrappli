@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">Le menu d\'appui prolongé permet désormais aussi de copier, partager et télécharger des images, et de télécharger des liens et des vidéos.</string>
+    <string name="press_note_64">Quand la page ouverte est une image ou une vidéo, le menu de l\'application permet de la télécharger.</string>
 </resources>

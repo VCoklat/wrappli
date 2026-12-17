@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">이제 길게 누르기 메뉴에서 이미지를 복사, 공유, 다운로드하고 링크와 동영상을 다운로드할 수 있습니다.</string>
+    <string name="press_note_64">열린 페이지가 이미지나 동영상 자체이면 앱 메뉴에서 다운로드할 수 있습니다.</string>
 </resources>

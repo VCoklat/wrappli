@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">בתפריט הלחיצה הארוכה אפשר עכשיו גם להעתיק, לשתף ולהוריד תמונות, ולהוריד קישורים וסרטונים.</string>
+    <string name="press_note_64">כשהדף הפתוח הוא תמונה או סרטון, אפשר להוריד אותם מתפריט האפליקציה.</string>
 </resources>

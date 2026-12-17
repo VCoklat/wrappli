@@ -129,6 +129,9 @@ class HeaderBar(
     /** The Share row's quick button ([PageMenu.Quick]). */
     var quick: (PageMenu.Item) -> PageMenu.Quick? = { null }
 
+    /** What this page adds at the top of the list ([PageMenu.DOWNLOAD_IMAGE]). */
+    var pageItems: () -> List<PageMenu.Item> = { emptyList() }
+
     /** Opens the menu as if ⋮ was pressed. */
     fun openMenu() = more.performClick()
 
@@ -137,7 +140,7 @@ class HeaderBar(
 
     private fun showMenu(anchor: View) {
         val toggles = toggles()
-        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS +
+        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + pageItems() + PageMenu.ITEMS +
             // A line between the actions and the on/off switches.
             (if (addressInMenu || toggles.isNotEmpty()) listOf(null) else emptyList()) +
             listOfNotNull(PageMenu.SHOW_ADDRESS.takeIf { addressInMenu }) + toggles.map { it.item }

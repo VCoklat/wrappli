@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">The long-press menu can now also copy, share and download pictures, and download links and videos.</string>
+    <string name="press_note_64">When the page is itself a picture or a video, the app\'s menu offers to download it.</string>
 </resources>

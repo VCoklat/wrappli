@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">W menu po przytrzymaniu można teraz także kopiować, udostępniać i pobierać obrazy oraz pobierać linki i filmy.</string>
+    <string name="press_note_64">Gdy otwarta strona jest obrazem lub filmem, można ją pobrać z menu aplikacji.</string>
 </resources>

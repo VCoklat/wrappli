@@ -45,6 +45,10 @@ object PageMenu {
     /** First in the menu while the manager offers an update. */
     val UPDATE = Item(R.string.update_app, R.drawable.ic_upgrade)
 
+    /** Before the others when the page itself is a picture or a video, not a site's page. */
+    val DOWNLOAD_IMAGE = Item(R.string.download_image, R.drawable.ic_download)
+    val DOWNLOAD_VIDEO = Item(R.string.download_video, R.drawable.ic_download)
+
     /** The pop-up window's menu (a page of another site over the app), under the same row. */
     val POPUP_ITEMS: List<Item?> = listOf(
         SHARE,

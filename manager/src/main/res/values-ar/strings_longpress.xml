@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">يمكن الآن من قائمة الضغط المطوّل نسخ الصور ومشاركتها وتنزيلها، وتنزيل الروابط والفيديوهات.</string>
+    <string name="press_note_64">عندما تكون الصفحة المفتوحة صورة أو فيديو، يمكن تنزيلها من قائمة التطبيق.</string>
 </resources>

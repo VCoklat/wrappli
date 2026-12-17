@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">Uzun basma menüsünden artık görseller kopyalanabilir, paylaşılabilir ve indirilebilir; bağlantılar ve videolar da indirilebilir.</string>
+    <string name="press_note_64">Açık sayfanın kendisi bir görsel veya video ise uygulama menüsünden indirilebilir.</string>
 </resources>

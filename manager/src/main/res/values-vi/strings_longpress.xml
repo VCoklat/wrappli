@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">Trình đơn nhấn giữ nay còn có thể sao chép, chia sẻ và tải ảnh xuống, cũng như tải liên kết và video xuống.</string>
+    <string name="press_note_64">Khi trang đang mở chính là ảnh hoặc video, có thể tải xuống từ trình đơn của ứng dụng.</string>
 </resources>

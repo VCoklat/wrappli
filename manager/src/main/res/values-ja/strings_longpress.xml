@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="press_note_63">長押しメニューから、画像のコピー、共有、ダウンロードと、リンクや動画のダウンロードができるようになりました。</string>
+    <string name="press_note_64">開いているページが画像や動画そのものの場合、アプリのメニューからダウンロードできます。</string>
 </resources>

@@ -204,6 +204,7 @@ open class MainActivity : Activity() {
         val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
+        h.pageItems = ::pageItems
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
@@ -222,7 +223,7 @@ open class MainActivity : Activity() {
             titleChanged = { header?.setPageTitle(it) })
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
-            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
+            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + pageItems() + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
                 dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
                 alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = PageMenu.TOP, enabled = ::menuEnabled, quick = ::quickShare) { item ->
@@ -278,10 +279,10 @@ open class MainActivity : Activity() {
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
-            onNavigated = { v, url -> if (findOpen) find.onNavigated(v, url) },
+            onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
             otherApp = { u, from, stay, left, cancel -> !leavesForOwn(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
-                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
+                PageMenuPopup(this).show(anchor, pageItems() + PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
@@ -616,6 +617,23 @@ open class MainActivity : Activity() {
     /** Forward only when the page (the pop-up's, when one is open) has somewhere to go. */
     private fun menuEnabled(item: PageMenu.Item): Boolean = item.label != R.string.forward || (popups.webView ?: web).canGoForward()
 
+    /** What each page is when it is not a site's page but a file shown alone: "image/png", "video/mp4"… */
+    private val kinds = java.util.WeakHashMap<WebView, String>()
+
+    private fun noteKind(w: WebView) {
+        kinds.remove(w)
+        w.evaluateJavascript("document.contentType") { kinds[w] = it.orEmpty().trim('"') }
+    }
+
+    private fun pageItems(): List<PageMenu.Item> {
+        val kind = kinds[popups.webView ?: web].orEmpty()
+        return when {
+            kind.startsWith("image/") -> listOf(PageMenu.DOWNLOAD_IMAGE)
+            kind.startsWith("video/") -> listOf(PageMenu.DOWNLOAD_VIDEO)
+            else -> emptyList()
+        }
+    }
+
     private fun onPageMenu(item: Int) {
         when (item) {
             R.string.forward -> (popups.webView ?: web).goForward()
@@ -624,6 +642,7 @@ open class MainActivity : Activity() {
             R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
             R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
+            R.string.download_image, R.string.download_video -> (popups.webView ?: web).let { w -> w.url?.let { downloads.start(w, it, w.settings.userAgentString, null, null) } }
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)
             R.string.extensions -> Extensions.openFrom(this)
@@ -992,6 +1011,7 @@ open class MainActivity : Activity() {
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            noteKind(view)
             if (findOpen) find.onNavigated(view, url)
             if (url != null) Extensions.wentTo(view, url)
             updateBackCallback()
