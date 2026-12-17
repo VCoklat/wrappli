@@ -5,6 +5,7 @@ import net.wzmn.wrappli.webmanifest.UserScriptMeta
 import net.wzmn.wrappli.webmanifest.UserScripts
 import org.json.JSONArray
 import org.json.JSONObject
+import net.wzmn.wrappli.webmanifest.LinkDomains
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -86,13 +87,15 @@ object ExtensionStore {
             tmp.writeBytes(zip)
             val z = runCatching { ZipFile(tmp) }.getOrElse { throw Refused(R.string.ext_error_not) }
             z.use {
-                fun text(path: String) = z.getEntry(path)?.let { e -> z.getInputStream(e).use { it.readNBytes(4 * 1024 * 1024) }.decodeToString().removePrefix("﻿") }
+                fun text(path: String) = z.getEntry(path)?.let { e -> z.getInputStream(e).use { LinkDomains.readAtMost(it, 4 * 1024 * 1024) }.decodeToString().removePrefix("\uFEFF") }
                 val m = text("manifest.json")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: throw Refused(R.string.ext_error_not)
                 refusal(m)?.let { throw it }
                 val permissions = m.optJSONArray("permissions").strings()
                 // Its texts: the phone's language, else the one it names.
                 val l = java.util.Locale.getDefault()
-                val texts = listOf("${l.language}_${l.country}", l.language, m.optString("default_locale", "en")).mapNotNull { n -> text("_locales/$n/messages.json")?.let { runCatching { JSONObject(it) }.getOrNull() } }
+                // Not `language`: Android 14 and earlier still say iw and in there for he and id.
+                val lang = l.toLanguageTag().substringBefore('-')
+                val texts = listOf("${lang}_${l.country}", lang, m.optString("default_locale", "en")).mapNotNull { n -> text("_locales/$n/messages.json")?.let { runCatching { JSONObject(it) }.getOrNull() } }
                 fun shown(s: String): String {
                     val key = Regex("__MSG_(.+)__").matchEntire(s)?.groupValues?.get(1) ?: return s
                     for (t in texts) for (k in t.keys()) if (k.equals(key, true)) return t.optJSONObject(k)?.optString("message").orEmpty()
@@ -207,14 +210,23 @@ object ExtensionStore {
         try { tmp.writeBytes(zip); runCatching { ZipFile(tmp).use { icon(ctx, it) } }.getOrNull() } finally { tmp.delete() }
     }
 
+    /** A picture of a few bytes can be thousands of pixels wide, more than Android draws. */
+    private fun small(b: ByteArray): android.graphics.Bitmap? {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size, o)
+        var by = 1
+        while (maxOf(o.outWidth, o.outHeight) / by > 512) by *= 2
+        return android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = by })
+    }
+
     private suspend fun icon(ctx: Context, z: ZipFile): android.graphics.Bitmap? {
         val m = manifest(z)
         val sets = listOfNotNull(m.opt("icons"), *listOf("action", "browser_action", "page_action").map { m.optJSONObject(it)?.opt("default_icon") }.toTypedArray())
         // Either sizes with a file each, or one file.
         val paths = sets.flatMap { s -> if (s is JSONObject) s.keys().asSequence().sortedByDescending { it.toIntOrNull() ?: 0 }.map(s::optString).toList() else listOf(s.toString()) }
             .map { it.removePrefix("./").removePrefix("/") }.distinct()
-        fun bytes(path: String) = z.getEntry(path)?.let { e -> z.getInputStream(e).use { it.readNBytes(1024 * 1024) } }
-        for (p in paths) if (!p.endsWith(".svg", true)) bytes(p)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }?.takeIf { it.width >= 32 }?.let { return it }
+        fun bytes(path: String) = z.getEntry(path)?.let { e -> z.getInputStream(e).use { LinkDomains.readAtMost(it, 1024 * 1024) } }
+        for (p in paths) if (!p.endsWith(".svg", true)) bytes(p)?.let(::small)?.takeIf { it.width >= 32 }?.let { return it }
         return paths.firstOrNull { it.endsWith(".svg", true) }?.let(::bytes)?.let { drawSvg(ctx, it) }
     }
 }

@@ -18,7 +18,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** An extension being added: downloading, read ([extension]), or refused ([error]). [forPackage]: the app it is added from, where it is turned on at once. */
-class ExtensionOffer(val forPackage: String?, val extension: Extension? = null, val zip: ByteArray? = null, val error: String? = null, /** For a new version that asks for more: what the one kept now asks for. */ val before: Asks? = null)
+class ExtensionOffer(val forPackage: String?, val extension: Extension? = null, val zip: ByteArray? = null, val error: String? = null, /** For a new version that asks for more: what the one kept now asks for. */ val before: Asks? = null, /** The one kept now that this takes the place of, in every app where it is on. */ val replaces: Extension? = null)
 
 /** Adding, updating and removing extensions, and turning them on per app; [changed] tells an app its settings changed. */
 class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScope, private val changed: (String) -> Unit) {
@@ -47,7 +47,7 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
         val started = ExtensionOffer(pkg)
         offer = started
         scope.launch {
-            val got = withContext(Dispatchers.IO) { runCatching(read).fold({ ExtensionOffer(pkg, it.first, it.second) }, { ExtensionOffer(pkg, error = message(it)) }) }
+            val got = withContext(Dispatchers.IO) { runCatching(read).fold({ ExtensionOffer(pkg, it.first, it.second, replaces = list().firstOrNull { e -> e.id == it.first.id }) }, { ExtensionOffer(pkg, error = message(it)) }) }
             // Cancelled meanwhile.
             if (offer === started) offer = got
         }
@@ -58,9 +58,17 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
     /** Keeps the offered one; added from an app, it is on there at once. */
     fun add(o: ExtensionOffer) {
         val e = o.extension ?: return
-        val apps = ExtensionStore.save(ctx, e, o.zip ?: return).toSet()
+        val zip = o.zip ?: return
+        scope.launch {
+            // Up to 60 MB: not on the main thread, and the phone may be full.
+            runCatching { withContext(Dispatchers.IO) { ExtensionStore.save(ctx, e, zip).also { if (o.before == null && o.forPackage != null) ExtensionStore.setOn(ctx, o.forPackage, e.id, true) } } }
+                .fold({ added(o, e, it.toSet()) }, { offer = ExtensionOffer(o.forPackage, error = message(it)) })
+        }
+    }
+
+    private fun added(o: ExtensionOffer, e: Extension, apps: Set<String>) {
         if (o.before != null) { version++; updates[e.id] = UpdateState.UPDATED to e.version; apps.forEach(changed); return }
-        if (o.forPackage != null) ExtensionStore.setOn(ctx, o.forPackage, e.id, true) else open = e.id
+        if (o.forPackage == null) open = e.id
         store = null
         version++
         (apps + setOfNotNull(o.forPackage)).forEach(changed)
@@ -69,9 +77,12 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
     /** From its start: no page of it left open from before. */
     fun home() { open = null; store = null }
 
-    fun setOn(pkg: String, id: String, on: Boolean) { ExtensionStore.setOn(ctx, pkg, id, on); version++; changed(pkg) }
+    fun setOn(pkg: String, id: String, on: Boolean) { written { ExtensionStore.setOn(ctx, pkg, id, on) }; version++; changed(pkg) }
 
-    fun remove(id: String) { val had = ExtensionStore.remove(ctx, id); open = null; version++; had.forEach(changed) }
+    fun remove(id: String) { val had = written { ExtensionStore.remove(ctx, id) }.orEmpty(); open = null; version++; had.forEach(changed) }
+
+    /** Nothing could be written (the phone is full): said, not a crash. */
+    private fun <T> written(write: () -> T): T? = runCatching(write).onFailure { android.widget.Toast.makeText(ctx, it.message ?: it.javaClass.simpleName, android.widget.Toast.LENGTH_LONG).show() }.getOrNull()
 
     fun checkUpdate(e: Extension, forPackage: String?) {
         val from = e.source ?: return
@@ -79,12 +90,14 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
         scope.launch {
             val got = withContext(Dispatchers.IO) { runCatching { download(from) } }
             val (n, zip) = got.getOrNull() ?: run { updates[e.id] = UpdateState.FAILED to message(got.exceptionOrNull()!!); return@launch }
+            // Removed meanwhile.
+            if (list().none { it.id == e.id }) { updates.remove(e.id); return@launch }
             updates[e.id] = when {
                 n.id != e.id -> UpdateState.FAILED to ctx.getString(R.string.ext_error_not)
                 n.sha256 == e.sha256 -> UpdateState.LATEST to ""
                 // As browsers do: more than the user agreed to is asked about first.
                 n.asks.beyond(e.asks) -> { offer = ExtensionOffer(forPackage, n, zip, before = e.asks); updates.remove(e.id); return@launch }
-                else -> { val apps = ExtensionStore.save(ctx, n, zip); version++; apps.forEach(changed); UpdateState.UPDATED to n.version }
+                else -> runCatching { withContext(Dispatchers.IO) { ExtensionStore.save(ctx, n, zip) } }.fold({ apps -> version++; apps.forEach(changed); UpdateState.UPDATED to n.version }, { UpdateState.FAILED to message(it) })
             }
         }
     }

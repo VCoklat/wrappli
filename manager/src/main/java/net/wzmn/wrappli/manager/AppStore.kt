@@ -354,6 +354,10 @@ object AppStore {
      * belong to a valid record in [files] are taken.
      * @return the records written.
      */
+    /** The app on the phone is older than its record, which is written before it is built: an update that did not get through. */
+    fun isBehind(ctx: Context, r: AppRecord): Boolean =
+        runCatching { ctx.packageManager.getPackageInfo(r.packageName, 0).longVersionCode < r.versionCode }.getOrDefault(false)
+
     @Synchronized fun importFiles(ctx: Context, files: Map<String, ByteArray>): List<AppRecord> {
         val records = files.filterKeys { it.endsWith(".json") }.mapNotNull { (name, data) ->
             runCatching { fromJson(Json.parseObject(data.decodeToString())) }.getOrNull()
@@ -368,6 +372,7 @@ object AppStore {
             deletePending(ctx, r.packageName)
         }
         _version.value++
+        SaverRefresh.schedule(ctx)
         return records
     }
 

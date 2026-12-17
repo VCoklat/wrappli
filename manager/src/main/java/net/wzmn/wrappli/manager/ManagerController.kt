@@ -25,6 +25,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.wzmn.wrappli.apkengine.PackageNames
 import net.wzmn.wrappli.webmanifest.CssColor
 import net.wzmn.wrappli.webmanifest.LinkHandler
@@ -244,6 +246,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     companion object {
         /** Updating apps after its screen was closed. */
         private var working: ManagerController? = null
+        /** One build at a time of each app, whoever asked. Main thread. */
+        private val buildLocks = HashMap<String, Mutex>()
 
         /** The main screen's: the one still updating apps, else a new one. */
         fun forMainScreen(ctx: Context): ManagerController = working?.also { working = null }
@@ -261,6 +265,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** Apps still waiting in "Update all", and how many it started with. */
     private val updateQueue = ArrayDeque<AppRecord>()
     private var updateTotal = 0
+    private var onlyInstalled = true
     /** "Update all": the apps being built or installed now. */
     private var updating by mutableStateOf(emptySet<String>())
     /** Android asked about an update in this round: the rest one by one, so its questions do not pile up. */
@@ -1017,7 +1022,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private fun needsNewApk(e: EditState, record: AppRecord): Boolean {
         val r = e.record
         if (e.isNewCopy || installedVersionCode(r.packageName) == 0L) return true
-        if (r.templateVersion != AppFactory.templateVersion(ctx)) return true
+        if (r.templateVersion != AppFactory.templateVersion(ctx) || AppStore.isBehind(ctx, r)) return true
         if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.filterHosts != r.filterHosts) return true
         if (!Uri.parse(record.startUrl).host.equals(Uri.parse(r.startUrl).host, ignoreCase = true)) return true
         if (record.iconMaskable != r.iconMaskable || record.iconBackground != r.iconBackground || record.iconShape != r.iconShape ||
@@ -1097,7 +1102,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** Whether [r]'s app (as installed) takes [key] (with [value]) from Wrappli without a new APK. */
     fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean =
-        !isInstalled(r.packageName) || SettingVersions.supported(r.notesSeen, key, value)
+        !isInstalled(r.packageName) || (!AppStore.isBehind(ctx, r) && SettingVersions.supported(r.notesSeen, key, value))
 
     /** Tells the app its settings changed; it fetches them from [ShellLinkProvider]. */
     private fun sendSettings(pkg: String) {
@@ -1172,10 +1177,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     /** Rebuilds every outdated app with the current template. */
-    fun updateAll() = rebuildAll(outdated)
+    fun updateAll() = rebuildAll(outdated, installed = true)
 
     /** Installs the apps of a restored backup that are not on the phone. */
-    fun installMissing() = rebuildAll(missing)
+    fun installMissing() = rebuildAll(missing, installed = false)
 
     /** "Not now" on the notice: keep the apps listed (each can still be installed from its menu). */
     fun hideMissing() {
@@ -1183,7 +1188,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         missing = emptyList()
     }
 
-    private fun rebuildAll(list: List<AppRecord>) {
+    /** [installed]: one removed from the phone before its turn is left alone. */
+    private fun rebuildAll(list: List<AppRecord>, installed: Boolean) {
         if (busy || list.isEmpty() || !ensureInstallPermission()) return
         updateQueue.clear()
         updateQueue.addAll(list)
@@ -1191,7 +1197,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         updating = emptySet()
         asksEveryTime = false
         confirmations.clear()
-        updateNext()
+        onlyInstalled = installed
+        continueUpdates()
     }
 
     /**
@@ -1201,7 +1208,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private fun updateNext() {
         val most = if (asksEveryTime || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) 1 else UPDATES_AT_ONCE
         while (updating.size < most) {
-            val r = updateQueue.removeFirstOrNull() ?: break
+            // As it is now: its settings may have changed while it waited.
+            val r = AppStore.get(ctx, (updateQueue.removeFirstOrNull() ?: break).packageName) ?: continue
+            if (onlyInstalled && !isInstalled(r.packageName)) continue
             updating = updating + r.packageName
             val n = updateTotal - updateQueue.size
             UpdateService.show(ctx, r.label, n, updateTotal)
@@ -1231,7 +1240,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             confirmingPackage = null
         }
         // Wrappli itself ([SelfUpdate]): its own screen tells; when it worked, Android restarts Wrappli.
-        if (e is InstallEvent.Failure && e.packageName == ctx.packageName) { SelfUpdate.failed(ctx.getString(R.string.core_failed, e.message)); return }
+        if (e is InstallEvent.Failure && e.packageName == ctx.packageName) { SelfUpdate.failed(ctx.getString(R.string.core_failed, e.message)); askNext(); return }
         when (e) {
             is InstallEvent.NeedsConfirmation -> {
                 asksEveryTime = true
@@ -1272,8 +1281,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     private fun continueUpdates() {
         askNext()
-        if (updateQueue.isNotEmpty()) updateNext() else if (updating.isEmpty() && updateTotal > 0) {
+        if (updateQueue.isNotEmpty()) updateNext()
+        if (updateQueue.isEmpty() && updating.isEmpty() && updateTotal > 0) {
             updateTotal = 0
+            busy = false
             UpdateService.stop(ctx)
             if (working === this) { working = null; scope.cancel() }
         }
@@ -1293,6 +1304,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val (pkg, intent) = confirmations.removeFirstOrNull() ?: return
         confirmingPackage = pkg
         confirmation = intent
+        // From the background Android may not show it: the notification says that the rest waits for it.
+        if (updateTotal > 0) UpdateService.show(ctx, pkg?.let { AppStore.get(ctx, it)?.label }.orEmpty(), updateTotal - updateQueue.size, updateTotal, waiting = true)
         ctx.startActivity(intent)
     }
 
@@ -1312,12 +1325,15 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         message = ctx.getString(R.string.core_building, record.label, progress).trim()
         scope.launch {
             try {
-                val apk = withContext(Dispatchers.IO) {
-                    AppStore.save(ctx, record, iconPng, siteIconPng)
-                    AppFactory.build(ctx, record, iconPng)
+                // The same app may be asked for twice (its own "Update app" during "Update all"): its files are one set.
+                buildLocks.getOrPut(record.packageName) { Mutex() }.withLock {
+                    val apk = withContext(Dispatchers.IO) {
+                        AppStore.save(ctx, record, iconPng, siteIconPng)
+                        AppFactory.build(ctx, record, iconPng)
+                    }
+                    message = ctx.getString(R.string.core_installing, record.label, progress).trim()
+                    withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
                 }
-                message = ctx.getString(R.string.core_installing, record.label, progress).trim()
-                withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
             } catch (e: Exception) {
                 ended(record.packageName)
                 message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)

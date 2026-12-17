@@ -224,6 +224,8 @@ internal fun ExtensionOfferDialog(m: ExtensionsModel, offer: ExtensionOffer, app
                                 Text(stringResource(ExtensionsModel.storeOf(e.source)?.title ?: R.string.ext_from_elsewhere), style = MaterialTheme.typography.bodySmall, color = dim)
                             }
                         }
+                        // The same id, which a file says of itself: it would take over in every app where that one is on.
+                        offer.replaces?.let { Text(stringResource(R.string.ext_replaces, it.name, it.version), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
                         if (e.description.isNotEmpty() && offer.before == null) Text(e.description, style = MaterialTheme.typography.bodyMedium)
                         AsksList(e.asks, offer.before)
                         androidx.compose.material3.HorizontalDivider()

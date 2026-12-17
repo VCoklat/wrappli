@@ -27,7 +27,7 @@ class UpdateService : Service() {
         val total = intent?.getIntExtra(EXTRA_TOTAL, 0) ?: 0
         val n = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_listening)
             .setContentTitle(strings.getString(R.string.core_updating, intent?.getStringExtra(EXTRA_LABEL).orEmpty()))
-            .setContentText(strings.getString(R.string.core_progress_of, done, total)).setProgress(total, done, false)
+            .setContentText(if (intent?.getBooleanExtra(EXTRA_WAITING, false) == true) strings.getString(R.string.main_confirm_install) else strings.getString(R.string.core_progress_of, done, total)).setProgress(total, done, false)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .build()
@@ -47,10 +47,11 @@ class UpdateService : Service() {
         private const val EXTRA_DONE = "done"
         private const val EXTRA_TOTAL = "total"
         private const val EXTRA_LABEL = "label"
+        private const val EXTRA_WAITING = "waiting"
 
         /** Refused in the background, if it ever comes to that: the update goes on without it. */
-        fun show(ctx: Context, label: String, done: Int, total: Int) {
-            val i = Intent(ctx, UpdateService::class.java).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_DONE, done).putExtra(EXTRA_TOTAL, total)
+        fun show(ctx: Context, label: String, done: Int, total: Int, waiting: Boolean = false) {
+            val i = Intent(ctx, UpdateService::class.java).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_DONE, done).putExtra(EXTRA_TOTAL, total).putExtra(EXTRA_WAITING, waiting)
             runCatching { if (running) ctx.startService(i) else ctx.startForegroundService(i) }.onFailure { Log.w("Wrappli", "update all: $it") }
         }
 

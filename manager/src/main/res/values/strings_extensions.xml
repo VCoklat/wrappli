@@ -75,4 +75,5 @@
     <string name="ext_d_technical">technical and usage data</string>
     <string name="ext_d_activity">activity on sites</string>
     <string name="ext_d_content">content of sites</string>
+    <string name="ext_replaces">Replaces %1$s (version %2$s), which is already added, in every app where it is turned on.</string>
 </resources>

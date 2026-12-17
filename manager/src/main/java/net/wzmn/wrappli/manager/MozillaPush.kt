@@ -43,8 +43,9 @@ object MozillaPush {
 
     /** From an app: whether its last message became a notification, and if not, why ([detail], for the log). */
     fun result(ctx: Context, app: String, token: String, shown: Boolean, detail: String) {
-        val r = registrations(ctx).firstOrNull { it.token == token && it.app == app } ?: return
+        // Also for a registration that is gone: the phone is kept awake until this.
         PushHold.release(token)
+        val r = registrations(ctx).firstOrNull { it.token == token && it.app == app } ?: return
         Log.i(TAG, "push listener: $app ${if (shown) "showed a notification" else "showed nothing: $detail"}")
         save(ctx, Registration(r.token, r.app, r.channelId, r.endpoint, r.serverKey, r.site, r.since, r.lastMessage, r.scope, if (shown) SHOWN else QUIET, detail.take(300)))
     }

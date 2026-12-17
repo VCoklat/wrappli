@@ -66,6 +66,10 @@ object OtherAppLinks {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("otherApps", Context.MODE_PRIVATE)
 
+    /** All of it, for Wrappli's backup. */
+    fun forBackup(ctx: Context): Map<String, Any?> = prefs(ctx).all.filterValues { it is String }
+    fun fromBackup(ctx: Context, m: Map<*, *>) = prefs(ctx).edit().apply { for ((k, v) in m) if (k is String && v is String) putString(k, v) }.apply()
+
     fun mode(ctx: Context, kind: Kind): String = prefs(ctx).getString(kind.modeKey, ASK).takeIf { it in listOf(ASK, OPEN, STAY) } ?: ASK
 
     fun setMode(ctx: Context, kind: Kind, mode: String) = prefs(ctx).edit().putString(kind.modeKey, mode).apply()

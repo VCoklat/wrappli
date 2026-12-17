@@ -155,7 +155,7 @@ class ShellLinkProvider : ContentProvider() {
             }
         } else {
             val current = AppFactory.templateVersion(ctx)
-            if (record.templateVersion != current) {
+            if (record.templateVersion != current || AppStore.isBehind(ctx, record)) {
                 out.putString("kind", "template")
                 out.putString("id", current)
                 out.putStringArrayList("notes", ArrayList(TemplateNotes.since(ctx, record.notesSeen)))
