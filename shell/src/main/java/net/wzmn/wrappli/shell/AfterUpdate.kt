@@ -107,15 +107,17 @@ object AfterUpdate {
         if (!f.exists()) return emptyList()
         val screens = runCatching {
             DataInputStream(f.inputStream().buffered()).use { i ->
-                if (i.readInt() != FORMAT) return@runCatching null
+                // 1: only the page in front (a few days of test versions).
+                val format = i.readInt()
+                if (format !in 1..FORMAT) return@runCatching null
                 val at = i.readLong()
                 val url = i.readUTF()
                 val updated = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
                 if (updated < at || System.currentTimeMillis() - at !in 0..MAX_AGE_MS) return@runCatching null
                 val asked = intent?.action == Intent.ACTION_MAIN || (intent?.action == Intent.ACTION_VIEW && url.isNotEmpty() && intent.dataString == url)
                 if (!asked) return@runCatching null
-                List(i.readInt().also { require(it in 1..MAX_SCREENS) }) {
-                    val page = i.readUTF()
+                List(if (format == 1) 1 else i.readInt().also { require(it in 1..MAX_SCREENS) }) {
+                    val page = if (format == 1) url else i.readUTF()
                     val state = Bundle()
                     repeat(i.readInt()) {
                         val k = i.readUTF()
