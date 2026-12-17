@@ -1,0 +1,230 @@
+package net.wzmn.wrappli.manager
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** "1 of 3 on" for an app's settings list. */
+@Composable
+internal fun extensionsSummary(m: ExtensionsModel, pkg: String): String {
+    val list = remember(m.version, pkg) { m.list().map { m.isOn(pkg, it.id) } }
+    return if (list.isEmpty()) stringResource(R.string.us_summary_none) else stringResource(R.string.us_summary, list.count { it }, list.size)
+}
+
+@Composable
+private fun ExtensionIcon(id: String, version: Int) {
+    val ctx = LocalContext.current
+    val icon by produceState<ImageBitmap?>(null, id, version) { value = withContext(Dispatchers.IO) { ExtensionStore.icon(ctx, id)?.asImageBitmap() } }
+    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp)) } ?: androidx.compose.foundation.layout.Spacer(Modifier.size(32.dp))
+}
+
+@Composable
+private fun sites(e: Extension): String =
+    if (e.hosts.isEmpty() || "*" in e.hosts) stringResource(R.string.ext_every_site) else stringResource(R.string.us_runs_on, e.hosts.take(6).joinToString(", "))
+
+/**
+ * The extensions. From Wrappli's settings ([app] null): the list, each with a page where it is
+ * turned on per app. From an app's settings: the same list with that app's switches.
+ */
+@Composable
+internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppRecord>, supported: (AppRecord) -> Boolean, onUpdate: (() -> Unit)?, onBack: () -> Unit) {
+    val list = remember(m.version) { m.list() }
+    val open = list.firstOrNull { it.id == m.open }
+    if (open != null) {
+        ExtensionPage(m, open, app, apps, supported) { m.open = null }
+        return
+    }
+    if (m.searching) {
+        ExtensionSearchPage(m, list.map { it.id }.toSet(), app) { m.searching = false }
+        if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
+        return
+    }
+    var askLink by remember { mutableStateOf(false) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) m.offerFile(uri, app?.packageName) }
+    SettingsFrame(stringResource(R.string.ext_title), onBack = onBack) {
+        Text(stringResource(if (app == null) R.string.ext_intro else R.string.ext_intro_app), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (app != null && !supported(app)) NeedsUpdateRow(stringResource(R.string.ext_title), onUpdate)
+        if (list.isEmpty()) Text(stringResource(R.string.ext_none), style = MaterialTheme.typography.bodyLarge)
+        for (e in list) {
+            Row(
+                Modifier.fillMaxWidth().wideRow().clickable { m.open = e.id }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ExtensionIcon(e.id, m.version)
+                Column(Modifier.weight(1f)) {
+                    Text(e.name, style = MaterialTheme.typography.bodyLarge)
+                    val on = if (app == null) apps.filter { m.isOn(it.packageName, e.id) }.joinToString(", ") { it.label } else ""
+                    Text(
+                        if (app == null) on.ifEmpty { stringResource(R.string.ext_off_everywhere) }
+                        else if (!e.runsOn(app.startUrl)) stringResource(R.string.ext_not_this_site) else e.description,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+                    )
+                }
+                if (app != null) SplitSwitch(m.isOn(app.packageName, e.id)) { m.setOn(app.packageName, e.id, it) }
+                else androidx.compose.material3.Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        // From an app: what there is for its site comes up at once.
+        androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), onClick = { m.openSearch(app?.label.orEmpty()) }) { Text(stringResource(R.string.ext_search)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { askLink = true }) { Text(stringResource(R.string.us_add_link)) }
+            OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.us_add_file)) }
+        }
+        Text(stringResource(R.string.ext_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (askLink) LinkDialog({ askLink = false }) { m.offerUrl(it, app?.packageName) }
+    if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
+}
+
+@Composable
+private fun LinkDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ext_link_title)) },
+        text = {
+            OutlinedTextField(
+                text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth().remoteLeavesField(),
+                placeholder = { Text("https://chromewebstore.google.com/…") }, keyboardOptions = remoteKeyboard(KeyboardOptions(keyboardType = KeyboardType.Uri)),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = text.trim().let { it.startsWith("https://") || ExtensionStore.isValidId(it) }, onClick = { onDismiss(); onAdd(text) }) { Text(stringResource(R.string.us_add)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}
+
+/** One extension: what it is, the apps it is on in, update, remove. */
+@Composable
+private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, apps: List<AppRecord>, supported: (AppRecord) -> Boolean, onBack: () -> Unit) {
+    var confirmRemove by remember { mutableStateOf(false) }
+    val small = MaterialTheme.typography.bodySmall
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsFrame(e.name, onBack = onBack) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExtensionIcon(e.id, m.version)
+            Column {
+                Text(stringResource(R.string.us_version, e.version), style = small, color = dim)
+                Text(sites(e), style = small, color = dim)
+            }
+        }
+        if (e.description.isNotEmpty()) Text(e.description, style = MaterialTheme.typography.bodyMedium)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        if (remember(m.version, e.id) { ExtensionStore.hasPage(ctx, e.id) }) {
+            val on = apps.filter { supported(it) && m.isOn(it.packageName, e.id) }
+            var choose by remember { mutableStateOf(false) }
+            androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), enabled = on.isNotEmpty(), onClick = {
+                if (on.size == 1) ExtensionStore.openSettings(ctx, on[0].packageName, e.id) else choose = true
+            }) { Text(stringResource(R.string.ext_settings)) }
+            Text(stringResource(if (on.isEmpty()) R.string.ext_settings_off else R.string.ext_limits), style = small, color = dim)
+            if (choose) AlertDialog(
+                onDismissRequest = { choose = false },
+                title = { Text(stringResource(R.string.ext_settings)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        for (a in on) Text(a.label, Modifier.fillMaxWidth().clickable { choose = false; ExtensionStore.openSettings(ctx, a.packageName, e.id) }.padding(vertical = 14.dp), style = MaterialTheme.typography.bodyLarge)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { choose = false }) { Text(stringResource(R.string.main_cancel)) } },
+            )
+        }
+        if (e.missing.isNotEmpty()) Text(stringResource(R.string.ext_partial, e.missing.joinToString(", ")), style = small, color = dim)
+        Text(stringResource(R.string.ext_on_in), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        // The sites it is for come first.
+        for (a in if (app != null) listOf(app) else remember(apps, e.id) { apps.sortedByDescending { e.runsOn(it.startUrl) } }) {
+            val note = when {
+                !supported(a) -> R.string.main_needs_update
+                !e.runsOn(a.startUrl) -> R.string.ext_not_this_site
+                else -> null
+            }
+            SwitchRow(a.label, note?.let { stringResource(it) }, remember(m.version, a.packageName) { m.isOn(a.packageName, e.id) }) { m.setOn(a.packageName, e.id, it) }
+        }
+        e.source?.let { from ->
+            val state = m.updates[e.id]
+            Text(stringResource(R.string.us_from_link, from), style = small, color = dim)
+            OutlinedButton(enabled = state?.first != UpdateState.CHECKING, onClick = { m.checkUpdate(e) }) { Text(stringResource(R.string.us_check_update)) }
+            when (state?.first) {
+                UpdateState.CHECKING -> CircularProgressIndicator(Modifier.size(24.dp))
+                UpdateState.LATEST -> Text(stringResource(R.string.us_up_to_date), style = small)
+                UpdateState.UPDATED -> Text(stringResource(R.string.us_updated, state.second), style = small, color = MaterialTheme.colorScheme.primary)
+                UpdateState.FAILED -> Text(state.second, style = small, color = MaterialTheme.colorScheme.error)
+                null -> {}
+            }
+        } ?: Text(stringResource(R.string.us_from_file), style = small, color = dim)
+        OutlinedButton(onClick = { confirmRemove = true }) { Text(stringResource(R.string.us_remove)) }
+    }
+    if (confirmRemove) AlertDialog(
+        onDismissRequest = { confirmRemove = false },
+        title = { Text(stringResource(R.string.ext_remove_title)) },
+        text = { Text(stringResource(R.string.ext_remove_text)) },
+        confirmButton = { TextButton(onClick = { confirmRemove = false; m.remove(e.id) }) { Text(stringResource(R.string.us_remove)) } },
+        dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}
+
+/** Before adding: what it is, where it works, and what it may read. [appName]: the app it will be on in at once. */
+@Composable
+internal fun ExtensionOfferDialog(m: ExtensionsModel, offer: ExtensionOffer, appName: String?) {
+    val e = offer.extension
+    val dismiss = { m.offer = null }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.ext_offer_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    offer.error != null -> Text(offer.error, color = MaterialTheme.colorScheme.error)
+                    e == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.ext_loading))
+                    }
+                    else -> {
+                        Text("${e.name}  ${e.version}", style = MaterialTheme.typography.titleMedium)
+                        if (e.description.isNotEmpty()) Text(e.description, style = MaterialTheme.typography.bodyMedium)
+                        Text(sites(e), style = MaterialTheme.typography.bodySmall)
+                        if (e.missing.isNotEmpty()) Text(stringResource(R.string.ext_partial, e.missing.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.ext_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        Text(if (appName != null) stringResource(R.string.ext_will_be_on, appName) else stringResource(R.string.ext_choose_next), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = { if (e != null) TextButton(onClick = { m.add(offer); dismiss() }) { Text(stringResource(R.string.us_add)) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}

@@ -167,6 +167,8 @@ class MainActivity : ComponentActivity() {
                         NotificationsScreen(controller) { controller.showNotifications = false }
                     } else if (controller.showUpdates) {
                         SelfUpdateScreen { controller.showUpdates = false }
+                    } else if (controller.showExtensions) {
+                        ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.searching = false }
                     } else if (controller.showOtherApps) {
                         OtherAppLinksScreen { controller.showOtherApps = false }
                     } else if (controller.showAdBlock || AdBlockNav.open) {
@@ -189,6 +191,8 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(controller)
                     }
                     controller.sharedLink?.let { SharedLinkDialog(controller, it) }
+                    // An extension added in Wrappli's settings, or shared with Wrappli: its page opens next.
+                    controller.extensions.offer?.takeIf { it.forPackage == null }?.let { ExtensionOfferDialog(controller.extensions, it, null) }
                     // A script shared or opened with Wrappli: which app it goes into.
                     controller.userScripts.offer?.takeIf { it.forPackage == null }?.let { offer ->
                         val rows = controller.apps
@@ -232,6 +236,7 @@ class MainActivity : ComponentActivity() {
         }
         val url = UrlInput.extractFromShare(intent.getStringExtra(Intent.EXTRA_TEXT)) ?: return
         if (ShareLink.isOne(url)) { controller.startFromLink(url); return }
+        if (ExtensionsModel.isStoreLink(url)) { controller.showExtensions = true; controller.extensions.offerUrl(url, null); return }
         // A user script's address, or its page on Greasy Fork: added to an app, not made into one.
         if (UserScriptsModel.isScriptLink(url)) { controller.userScripts.offerUrl(url, null); return }
         // What the sharing app says about the page: a title, and sometimes a preview picture
@@ -890,7 +895,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 private enum class SettingsPage(@StringRes val titleRes: Int) {
     MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), LOOK(R.string.main_appearance),
     MEDIA(R.string.main_page_media), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.main_page_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.main_page_link_handling),
-    USER_SCRIPTS(R.string.us_title),
+    USER_SCRIPTS(R.string.us_title), EXTENSIONS(R.string.ext_title),
     ;
 
     val title: String @Composable get() = stringResource(titleRes)
@@ -1476,6 +1481,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
         SettingsPage.USER_SCRIPTS -> UserScriptsPage(
             c.userScripts, r.packageName, r.label, gate.supported("userScripts", null), gate.onUpdate,
         ) { page = SettingsPage.MAIN }
+        SettingsPage.EXTENSIONS -> ExtensionsPage(
+            c.extensions, r, listOf(r), { gate.supported("extensions", null) }, gate.onUpdate,
+        ) { page = SettingsPage.MAIN }
         SettingsPage.DETAILS -> {
             // What Android reads from the app itself: changed together, with "Save", and the app
             // is built and installed again when needed (data and sign-ins kept).
@@ -1562,10 +1570,14 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                             }
                         }
                     }
-                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)) {
+                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)) {
                         // A copy not made yet has no scripts of its own.
-                        if (p == SettingsPage.USER_SCRIPTS && !live) continue
-                        NavRow(p.title, if (p == SettingsPage.USER_SCRIPTS) userScriptsSummary(c.userScripts, r.packageName) else summary(p, e)) { page = p }
+                        if ((p == SettingsPage.USER_SCRIPTS || p == SettingsPage.EXTENSIONS) && !live) continue
+                        NavRow(p.title, when (p) {
+                            SettingsPage.USER_SCRIPTS -> userScriptsSummary(c.userScripts, r.packageName)
+                            SettingsPage.EXTENSIONS -> extensionsSummary(c.extensions, r.packageName)
+                            else -> summary(p, e)
+                        }) { c.extensions.open = null; c.extensions.searching = false; page = p }
                     }
                     // Android's "Open by default" page is reached from Link handling.
                     if (installed && c.homeScreenSupported) {
@@ -1836,6 +1848,18 @@ private fun CameraSpaceRow(s: AppSettingsState, changed: (String) -> Unit) {
         },
         confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.ok)) } },
     )
+}
+
+/**
+ * A switch at the end of a row that opens something itself: a line between them, as in Android's
+ * settings, so it is clear that the name leads on and only the switch turns on and off.
+ */
+@Composable
+internal fun SplitSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.VerticalDivider(Modifier.height(32.dp))
+        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 16.dp))
+    }
 }
 
 @Composable

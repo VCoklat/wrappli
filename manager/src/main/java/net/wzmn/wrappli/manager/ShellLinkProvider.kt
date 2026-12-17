@@ -48,6 +48,13 @@ class ShellLinkProvider : ContentProvider() {
                     runCatching { android.os.ParcelFileDescriptor.open(it, android.os.ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()
                 }?.let { putParcelable("file", it) }
             }
+            // Only one that is on in the calling app.
+            "extension" -> Bundle().apply {
+                val id = extras?.getString("id").orEmpty()
+                if (ExtensionStore.isValidId(id) && ExtensionStore.isOn(ctx, record.packageName, id)) {
+                    runCatching { android.os.ParcelFileDescriptor.open(ExtensionStore.file(ctx, id), android.os.ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()?.let { putParcelable("file", it) }
+                }
+            }
             "otherAddresses" -> otherAddresses(ctx, record, extras)
             "linkPattern" -> linkPattern(ctx, record, extras)
             "pushResult" -> {

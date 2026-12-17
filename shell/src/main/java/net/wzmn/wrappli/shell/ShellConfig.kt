@@ -93,6 +93,8 @@ data class ShellConfig(
     val pullKind: String? = null,
     /** SHA-256 of the app's user scripts as Wrappli keeps them ([UserScriptRunner]); "" = none. */
     val userScripts: String = "",
+    /** The app's extensions ([Extensions]): `id:sha256` of each package, `id:` for one turned off, separated by commas. */
+    val extensions: String = "",
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
@@ -137,7 +139,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver",
+            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "extensions",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -239,6 +241,7 @@ data class ShellConfig(
                 autoRefreshSaver = json["autoRefreshSaver"] == true,
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",
+                extensions = json["extensions"] as? String ?: "",
                 live = liveText,
             )
         }

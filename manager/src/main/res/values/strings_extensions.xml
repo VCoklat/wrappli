@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_title">Extensions</string>
+    <string name="ext_intro">Chrome and Firefox extensions (experimental). Add one here once, then turn it on in the apps you choose.</string>
+    <string name="ext_intro_app">Chrome and Firefox extensions (experimental). An extension added here is turned on in this app.</string>
+    <string name="ext_none">No extensions yet.</string>
+    <string name="ext_tip">You can also share an extension\'s page from the Chrome Web Store to Wrappli.</string>
+    <string name="ext_link_title">Extension page address</string>
+    <string name="ext_offer_title">Add an extension</string>
+    <string name="ext_loading">Downloading…</string>
+    <string name="ext_warning">The extension can read and change everything on the pages of the apps you turn it on in, including what you type and your sign-ins. Add only extensions you trust.</string>
+    <string name="ext_will_be_on">It will be turned on in %1$s.</string>
+    <string name="ext_choose_next">After adding it, choose the apps to turn it on in.</string>
+    <string name="ext_partial">Some features may not work. Not fully supported: %1$s</string>
+    <string name="ext_limits">Each app keeps its own settings for the extension. They also open from the app’s menu → Extensions.</string>
+    <string name="ext_settings">Extension settings</string>
+    <string name="ext_settings_off">Turn the extension on in an app to open its settings.</string>
+    <string name="ext_every_site">Works on all sites</string>
+    <string name="ext_not_this_site">Not made for this site</string>
+    <string name="ext_off_everywhere">Off in all apps</string>
+    <string name="ext_on_in">Turned on in</string>
+    <string name="ext_remove_title">Remove this extension?</string>
+    <string name="ext_remove_text">It is removed from all apps, with what it saved in them.</string>
+    <string name="ext_error_not">This is not a browser extension.</string>
+    <string name="ext_error_old">This extension uses an old format (Manifest V2) that is not supported.</string>
+    <string name="ext_error_button_only">This extension works only through its toolbar button, which Wrappli does not have.</string>
+    <string name="ext_refused">This extension cannot work in Wrappli. It needs: %1$s</string>
+    <string name="ext_error_fetch">Could not add the extension: %1$s</string>
+    <string name="ext_error_too_big">The extension is too large.</string>
+    <string name="ext_note_61">Extensions (experimental): turn on Chrome extensions in an app, in its settings → Extensions.</string>
+    <string name="ext_search">Search extensions</string>
+    <string name="ext_search_hint">Extension or site name</string>
+    <string name="ext_search_failed">Search failed: %1$s</string>
+    <string name="ext_search_none">No extensions found.</string>
+    <string name="ext_from_chrome">Results from the Chrome Web Store</string>
+    <string name="ext_from_firefox">Results from Firefox Add-ons</string>
+    <string name="ext_users">%1$s users</string>
+    <string name="ext_added">Added</string>
+    <string name="ext_unsupported">Not supported</string>
+</resources>

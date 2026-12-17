@@ -291,6 +291,7 @@ object AppStore {
         File(dir(ctx), "$pkg.png").delete()
         File(dir(ctx), "$pkg.site.png").delete()
         File(dir(ctx), "$pkg$SCRIPTS").delete()
+        runCatching { ExtensionStore.forgetApp(ctx, pkg) }
         deletePending(ctx, pkg)
         runCatching { LegacyPushNames.update(ctx) }
         runCatching { SaverRefresh.schedule(ctx) }

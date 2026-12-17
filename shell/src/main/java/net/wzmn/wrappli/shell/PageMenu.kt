@@ -26,8 +26,13 @@ object PageMenu {
     /** Share, with a quick button for the app last shared to (as Chromium browsers do). */
     val SHARE = Item(R.string.share_page, R.drawable.ic_share, R.string.menu_share)
 
+    /** While one with a window of its own is on: its window, or which one ([Extensions.openFrom]). */
+    val EXTENSIONS = Item(R.string.extensions, R.drawable.ic_extension)
+
     /** The list under the row; null is a divider. */
-    val ITEMS: List<Item?> = listOf(
+    val ITEMS: List<Item?> get() = listOfNotNull(
+        EXTENSIONS.takeIf { Extensions.hasWindows },
+    ) + listOf(
         SHARE,
         Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.reader_view, R.drawable.ic_reader),

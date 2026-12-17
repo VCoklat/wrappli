@@ -263,6 +263,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var showNotifications by mutableStateOf(false)
     var showAdBlock by mutableStateOf(false)
     var showOtherApps by mutableStateOf(false)
+    var showExtensions by mutableStateOf(false)
     var showUpdates by mutableStateOf(false)
     /** Wrappli's own settings (the gear); the screens above open over it. */
     var showSettings by mutableStateOf(false)
@@ -273,6 +274,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         private set
     /** The apps' user scripts, and a script being added. */
     val userScripts = UserScriptsModel(ctx, scope) { pkg -> sendSettings(pkg) }
+    /** The browser extensions, and one being added. */
+    val extensions = ExtensionsModel(ctx, scope) { pkg -> sendSettings(pkg) }
     /** Apps whose sites send notifications (the home screen's card). */
     var pushApps by mutableStateOf(0)
         private set

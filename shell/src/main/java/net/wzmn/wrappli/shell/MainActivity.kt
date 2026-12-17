@@ -141,6 +141,7 @@ open class MainActivity : Activity() {
         otherApps = OtherApps(this, link)
         // Before the first page: the user scripts added in Wrappli (fetched only when they changed).
         UserScriptRunner.sync(applicationContext, config, link)
+        Extensions.sync(applicationContext, config, link)
         // A report that changed something means the manager now has an update to offer.
         reporter = MetadataReporter(applicationContext, config, actions, link) { updates.check() }
         otherAddresses = OtherAddresses(applicationContext, config, link)
@@ -270,7 +271,7 @@ open class MainActivity : Activity() {
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
-            intercept = { AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
+            intercept = { Extensions.intercept(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
@@ -321,6 +322,7 @@ open class MainActivity : Activity() {
         val opened = linkFrom(intent) ?: notificationClick(intent)
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
+        if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
         if (handleShare(intent)) {
             // Loaded by handleShare.
         } else if (opened != null && otherAddresses.isOther(opened)) {
@@ -336,6 +338,7 @@ open class MainActivity : Activity() {
         super.onNewIntent(intent)
         clearNotifications(intent)
         if (intent.action == SiteActions.ACTION_MANAGE_SELF) { updates.openSettings(::openManager); return }
+        if (intent.action == Extensions.ACTION_SETTINGS) { intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }; return }
         if (handleShare(intent)) return
         if (intent.action == WebPush.ACTION_NOTIFICATION_CLICK) {
             val target = notificationClick(intent)
@@ -620,6 +623,7 @@ open class MainActivity : Activity() {
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)
+            R.string.extensions -> Extensions.openFrom(this)
             R.string.site_permissions -> sitePermissions.showList { web.clearSslPreferences(); popups.webView?.clearSslPreferences() }
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
@@ -828,6 +832,7 @@ open class MainActivity : Activity() {
         DisplayMode.install(w, config)
         AdBlocker.install(w)
         UserScriptRunner.install(w)
+        Extensions.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true
@@ -952,7 +957,8 @@ open class MainActivity : Activity() {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            WebPush.intercept(this@MainActivity, config, request)
+            Extensions.intercept(request)
+                ?: WebPush.intercept(this@MainActivity, config, request)
                 ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 

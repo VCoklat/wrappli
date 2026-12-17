@@ -86,6 +86,7 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
             HorizontalDivider()
             Entry(UiIcons.Bell, stringResource(R.string.main_notifications)) { c.showNotifications = true }
             Entry(UiIcons.Shield, plain(stringResource(R.string.main_menu_ad_blocking))) { c.showAdBlock = true }
+            Entry(UiIcons.Extension, stringResource(R.string.ext_title)) { c.extensions.open = null; c.extensions.searching = false; c.showExtensions = true }
             Entry(UiIcons.Link, stringResource(R.string.oal_title)) { c.showOtherApps = true }
             if (c.apps.size > 1) Entry(UiIcons.DragHandle, stringResource(R.string.main_reorder_apps)) { c.arrangeApps = true; onBack() }
             HorizontalDivider()

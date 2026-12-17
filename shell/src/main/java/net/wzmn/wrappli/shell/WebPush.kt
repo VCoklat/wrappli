@@ -420,7 +420,7 @@ object WebPush {
         val app = ctx.applicationContext
         ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
             override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
-                intercept(app, config, request)
+                Extensions.intercept(request) ?: intercept(app, config, request)
                     ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
         })
     }

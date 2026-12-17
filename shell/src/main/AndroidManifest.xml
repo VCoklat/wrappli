@@ -136,6 +136,12 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:exported="false" />
 
+        <!-- An extension's own window and settings page (ExtensionActivity.kt). -->
+        <activity
+            android:name="net.wzmn.wrappli.shell.ExtensionActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:exported="false" />
+
         <!-- A new window of the site (a link opened in a new window, on the same site): another
              screen over the main one, same settings. Back past its first page returns. -->
         <activity
