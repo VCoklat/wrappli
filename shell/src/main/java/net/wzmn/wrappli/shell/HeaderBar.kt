@@ -129,7 +129,7 @@ class HeaderBar(
     /** The Share row's quick button ([PageMenu.Quick]). */
     var quick: (PageMenu.Item) -> PageMenu.Quick? = { null }
 
-    /** What this page adds at the top of the list ([PageMenu.DOWNLOAD_IMAGE]). */
+    /** What this page adds at the top of the list ([PageMenu.DOWNLOAD]). */
     var pageItems: () -> List<PageMenu.Item> = { emptyList() }
 
     /** Opens the menu as if ⋮ was pressed. */

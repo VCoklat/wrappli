@@ -628,11 +628,7 @@ open class MainActivity : Activity() {
 
     private fun pageItems(): List<PageMenu.Item> {
         val kind = kinds[popups.webView ?: web].orEmpty()
-        return when {
-            kind.startsWith("image/") -> listOf(PageMenu.DOWNLOAD_IMAGE)
-            kind.startsWith("video/") -> listOf(PageMenu.DOWNLOAD_VIDEO)
-            else -> emptyList()
-        }
+        return if ('/' in kind && kind != "text/html" && kind != "application/xhtml+xml") listOf(PageMenu.DOWNLOAD) else emptyList()
     }
 
     private fun onPageMenu(item: Int) {
@@ -643,7 +639,7 @@ open class MainActivity : Activity() {
             R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
             R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
-            R.string.download_image, R.string.download_video -> (popups.webView ?: web).let { w -> w.url?.let { downloads.start(w, it, w.settings.userAgentString, null, null) } }
+            R.string.download -> (popups.webView ?: web).let { w -> w.url?.let { downloads.start(w, it, w.settings.userAgentString, null, null) } }
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)
             R.string.extensions -> Extensions.openFrom(this)

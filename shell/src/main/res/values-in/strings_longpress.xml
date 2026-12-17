@@ -8,4 +8,5 @@
     <string name="download_video">Download video</string>
     <string name="copy_video_address">Salin alamat video</string>
     <string name="image">gambar</string>
+    <string name="download">Download</string>
 </resources>

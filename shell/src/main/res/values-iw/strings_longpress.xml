@@ -8,4 +8,5 @@
     <string name="download_video">הורדת הסרטון</string>
     <string name="copy_video_address">העתקת כתובת הסרטון</string>
     <string name="image">התמונה</string>
+    <string name="download">הורדה</string>
 </resources>

@@ -8,4 +8,5 @@
     <string name="download_video">Videoyu indir</string>
     <string name="copy_video_address">Video adresini kopyala</string>
     <string name="image">görsel</string>
+    <string name="download">İndir</string>
 </resources>

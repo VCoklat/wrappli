@@ -8,4 +8,5 @@
     <string name="download_video">動画をダウンロード</string>
     <string name="copy_video_address">動画のアドレスをコピー</string>
     <string name="image">画像</string>
+    <string name="download">ダウンロード</string>
 </resources>
