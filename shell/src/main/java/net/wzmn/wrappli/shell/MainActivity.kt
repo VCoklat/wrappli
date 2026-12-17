@@ -1101,14 +1101,12 @@ open class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_VIEW, url)
             .addCategory(Intent.CATEGORY_BROWSABLE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // With "open links in this app" on, Android would bring the site's address straight back here:
-        // then its own list of apps, without this one.
-        val here = if (url.scheme == "https" || url.scheme == "http") {
-            packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-                .map { android.content.ComponentName(it.activityInfo.packageName, it.activityInfo.name) }.filter { it.packageName == packageName }
-        } else emptyList()
-        val open = if (here.isEmpty()) intent else Intent.createChooser(intent, null)
-            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, here.toTypedArray()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // With "open links in this app" on, Android gives the site's address to this app alone: then
+        // its list of browsers (a selector: whoever opens any web address).
+        val here = (url.scheme == "https" || url.scheme == "http") &&
+            packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY).any { it.activityInfo.packageName == packageName }
+        if (here) intent.selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+        val open = if (here) Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else intent
         try {
             startActivity(open)
         } catch (_: ActivityNotFoundException) {
@@ -1291,10 +1289,8 @@ open class MainActivity : Activity() {
         android.app.AlertDialog.Builder(this)
             .setTitle(if (video) R.string.keep_video_title else R.string.keep_playing_title)
             .setMessage(R.string.keep_playing_text)
-            .setPositiveButton(R.string.keep_playing_on) { _, _ ->
-                // The page's scripts for it are set when the screen is made: made again, the page kept.
-                keepInWrappli(key, true) { if (!video) recreate() else updatePip() }
-            }
+            // The switch itself, so the user knows where it is the next time.
+            .setPositiveButton(R.string.app_settings) { _, _ -> updates.openSettings(::openManager, page = "media") }
             .setNegativeButton(R.string.keep_playing_no, null)
             .show()
     }

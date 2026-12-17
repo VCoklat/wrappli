@@ -36,7 +36,7 @@ class ShellLinkProvider : ContentProvider() {
                 val r = takeLocalSettings(ctx, record, extras)
                 status(ctx, r).apply { putString("config", AppFactory.liveConfig(ctx, r)); OtherAppLinks.putInto(ctx, this) }
             }
-            "prepareSettings" -> prepareSettings(ctx, record, extras?.getString("url"), extras?.getBoolean("adBlock") == true)
+            "prepareSettings" -> prepareSettings(ctx, record, extras?.getString("url"), extras?.getBoolean("adBlock") == true, extras?.getString("page"))
             "setSetting" -> setSetting(ctx, record, extras)
             // Settings that need no new APK, after Wrappli told the app they changed.
             "config" -> Bundle().apply { putString("config", AppFactory.liveConfig(ctx, record)) }
@@ -224,9 +224,9 @@ class ShellLinkProvider : ContentProvider() {
      * A one-time key to Wrappli's settings screen for this app only, opened over the app (not in
      * a new task: Back returns to it). The screen is not exported; this is the only way in.
      */
-    private fun prepareSettings(ctx: Context, record: AppRecord, url: String?, adBlock: Boolean = false): Bundle {
+    private fun prepareSettings(ctx: Context, record: AppRecord, url: String?, adBlock: Boolean = false, page: String? = null): Bundle {
         val intent = Intent(ctx, AppSettingsActivity::class.java).putExtra(AppSettingsActivity.EXTRA_PKG, record.packageName)
-            .putExtra(AppSettingsActivity.EXTRA_AD_BLOCK, adBlock)
+            .putExtra(AppSettingsActivity.EXTRA_AD_BLOCK, adBlock).putExtra(AppSettingsActivity.EXTRA_PAGE, page)
             .putExtra(AppSettingsActivity.EXTRA_URL, url?.takeIf { it.startsWith("https://") && it.length < 8192 })
         val pi = PendingIntent.getActivity(
             ctx, record.packageName.hashCode() xor 0x5e77, intent,

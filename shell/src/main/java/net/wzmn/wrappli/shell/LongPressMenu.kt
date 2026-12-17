@@ -181,17 +181,28 @@ class LongPressMenu(
               out.editable = !!(e && (e.isContentEditable || up(e, 'input,textarea,select')));
               out.selection = String(getSelection() || '').slice(0, 2000);
               if (a) { out.link = String(a.href && a.href.baseVal !== undefined ? a.href.baseVal : a.href); out.linkText = (a.innerText || '').trim().slice(0, 2000); }
-              // A video is mostly under the player's own buttons.
-              var all = document.elementsFromPoint(x, y), m = null;
-              if (e && e.nodeName === 'IMG') m = e;
-              for (var i = 0; !m && i < all.length; i++) if (/^(VIDEO|AUDIO)$/.test(all[i].nodeName)) m = all[i];
-              // A picture under clear layers counts, down to the first solid one: the rule Chromium's own
-              // menu follows (context_menu_controller.cc, GetContextMenuNodeWithImageContents).
-              for (i = 0; !m && i < all.length; i++) {
-                if (all[i].nodeName === 'IMG') { m = all[i]; break; }
-                var c = getComputedStyle(all[i]).backgroundColor;
-                if (/^rgb\(/.test(c)) break;
+              function find(){
+                var all = document.elementsFromPoint(x, y), i;
+                if (all[0] && all[0].nodeName === 'IMG') return all[0];
+                // A video is mostly under the player's own buttons.
+                for (i = 0; i < all.length; i++) if (/^(VIDEO|AUDIO)$/.test(all[i].nodeName)) return all[i];
+                // A picture under clear layers counts, down to the first solid one: the rule Chromium's own
+                // menu follows (context_menu_controller.cc, GetContextMenuNodeWithImageContents).
+                for (i = 0; i < all.length; i++) {
+                  if (all[i].nodeName === 'IMG') return all[i];
+                  if (/^rgb\(/.test(getComputedStyle(all[i]).backgroundColor)) return null;
+                }
+                return null;
               }
+              var m = e && e.nodeName === 'IMG' ? e : find();
+              // Facebook shuts its pictures to touch (pointer-events: none), and then nobody finds them.
+              // For this one look they are open; the page neither paints nor runs in between.
+              if (!m && !out.text && !out.editable) try {
+                var own = document.adoptedStyleSheets, open = new CSSStyleSheet();
+                open.replaceSync('*{pointer-events:auto!important}');
+                document.adoptedStyleSheets = Array.from(own).concat(open);
+                try { m = find(); } finally { document.adoptedStyleSheets = Array.from(own).filter(function(o){ return o !== open; }); }
+              } catch (err) {}
               if (m) {
                 var src = String(m.currentSrc || m.src || '');
                 if (src.length < 20000000) { out.src = src; out.media = m.nodeName === 'IMG' ? 'image' : m.nodeName.toLowerCase(); }

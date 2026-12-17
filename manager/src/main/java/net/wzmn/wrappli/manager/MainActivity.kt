@@ -1383,12 +1383,12 @@ private fun NotificationsStatus(r: AppRecord, gate: Gate) {
 private fun origin(url: String): String = android.net.Uri.parse(url).let { "${it.scheme}://${it.host?.lowercase()}:${it.port}" }
 
 @Composable
-internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
+internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, openOn: String? = null) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) c.setCustomIcon(e, uri)
     }
     val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    var page by rememberSaveable { mutableStateOf(if (openOn == "media") SettingsPage.MEDIA else SettingsPage.MAIN) }
     val r = e.record
     // A copy is made only on "Create copy"; an app that exists takes each change at once.
     val live = !e.isNewCopy

@@ -2,7 +2,6 @@
 <resources>
     <string name="keep_playing_title">Tiếp tục phát trong nền?</string>
     <string name="keep_video_title">Tiếp tục xem trong cửa sổ nhỏ?</string>
-    <string name="keep_playing_text">Quá trình phát đã dừng khi bạn rời ứng dụng. Bạn có thể thay đổi điều này sau trong phần cài đặt của ứng dụng.</string>
-    <string name="keep_playing_on">Bật</string>
+    <string name="keep_playing_text">Quá trình phát đã dừng khi bạn rời ứng dụng. Bạn có thể bật tính năng này trong phần cài đặt của ứng dụng.</string>
     <string name="keep_playing_no">Không, cảm ơn</string>
 </resources>

@@ -2,6 +2,6 @@
 <resources>
     <string name="press_note_63">Uzun basma menüsünden artık görseller kopyalanabilir, paylaşılabilir ve indirilebilir; bağlantılar ve videolar da indirilebilir.</string>
     <string name="press_note_64">Açık sayfanın kendisi bir görsel veya video ise uygulama menüsünden indirilebilir.</string>
-    <string name="press_note_65">Tarayıcıda açma seçeneği sayfayı artık uygulamanın kendisinde açmıyor: Android, sayfayı açabilecek uygulamaları gösteriyor.</string>
+    <string name="press_note_65">Tarayıcıda açma seçeneği sayfayı artık uygulamanın kendisinde açmıyor.</string>
     <string name="press_note_66">Uygulama içinden başlatılan güncellemeden sonra uygulama geçmişiyle birlikte aynı sayfaya döner; geri gitme çalışmaya devam eder.</string>
 </resources>

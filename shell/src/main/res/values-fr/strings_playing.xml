@@ -2,7 +2,6 @@
 <resources>
     <string name="keep_playing_title">Continuer la lecture en arrière-plan ?</string>
     <string name="keep_video_title">Continuer à regarder dans une petite fenêtre ?</string>
-    <string name="keep_playing_text">La lecture s’est arrêtée quand vous avez quitté l’application. Vous pourrez modifier ce choix dans les paramètres de l’application.</string>
-    <string name="keep_playing_on">Activer</string>
+    <string name="keep_playing_text">La lecture s’est arrêtée quand vous avez quitté l’application. Vous pouvez l’activer dans les paramètres de l’application.</string>
     <string name="keep_playing_no">Non merci</string>
 </resources>
