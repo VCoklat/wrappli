@@ -49,7 +49,11 @@ object Extensions {
     private const val MOST_RESTARTS = 3
     /** [Place.frame] of an extension's own page shown inside a site's. */
     private const val IN_SITE = -3
-    private const val MAX_FETCH = 20 * 1024 * 1024
+    /** Where the large values of an area are, in its file. */
+    private const val LARGE = "__wxLarge"
+    private val AREAS = setOf("local", "sync", "session", "managed", "dnr", "dnr-session")
+    /** Everything the extensions save is written and read here, one thing after another. */
+    private val disk = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "wrappli-ext-disk") }
 
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var loaded: Map<String, Extension>? = null
@@ -91,7 +95,7 @@ object Extensions {
         val before = all()
         dir.listFiles().orEmpty().filter { it !in files.values }.forEach { it.delete() }
         // What a removed extension saved goes too; one only turned off keeps it.
-        File(app.filesDir, "extensions-data").listFiles().orEmpty().filter { f -> f.name.substringBefore('.').let { it !in named && it !in files } }.forEach { it.delete() }
+        File(app.filesDir, "extensions-data").listFiles().orEmpty().filter { f -> f.name.substringBefore('.').let { it !in named && it !in files } }.forEach { it.deleteRecursively() }
         app.getSharedPreferences("extensions", Context.MODE_PRIVATE).let { p -> p.edit().apply { p.all.keys.filter { it !in named && it !in files }.forEach(::remove) }.apply() }
         if (files.isNotEmpty() && !supported) Log.w(TAG, "extensions: the phone's WebView is too old")
         val now = if (!supported) emptyMap() else files.mapNotNull { (id, f) ->
@@ -464,6 +468,7 @@ object Extensions {
             return when {
                 path == "/__wx/relay.html" -> response(200, "text/html", asset("relay.html").toByteArray())
                 path == "/__wx/before.js" -> response(200, "text/javascript", before().toByteArray())
+                path.startsWith("/__wx/body/") -> bodies.remove(path.substringAfterLast('/'))?.let { WebResourceResponse("application/octet-stream", null, 200, "OK", mapOf("Cache-Control" to "no-store"), it.body) } ?: response(404, "text/plain", ByteArray(0))
                 path == BACKGROUND -> response(200, "text/html", ("<!doctype html><meta charset=\"utf-8\"><body>" +
                     scripts.joinToString("") { "<script ${if (module) "type=\"module\" " else ""}src=\"/$it\"></script>" }).toByteArray())
                 path == workerUrl -> response(200, "text/javascript", (
@@ -588,12 +593,12 @@ object Extensions {
             if (request.isForMainFrame || request.method != "GET" || request.requestHeaders.keys.none { it.equals("Origin", true) } || hosts.none { it.containsMatchIn(url) }) return null
             return runCatching {
                 val h = JSONObject().apply { for ((k, v) in request.requestHeaders) if (!k.equals("Origin", true) && !k.equals("Referer", true)) put(k, v) }
-                val a = fetch(JSONObject().put("url", url).put("method", "GET").put("headers", h))
-                val got = a.getJSONObject("headers").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+                val a = open(JSONObject().put("url", url).put("method", "GET").put("headers", h))
+                val got = a.headers.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
                 val type = got.entries.firstOrNull { it.key.equals("content-type", true) }?.value.orEmpty()
                 WebResourceResponse(type.substringBefore(';').trim().ifEmpty { "application/octet-stream" }, Regex("charset=([^;]+)", RegexOption.IGNORE_CASE).find(type)?.groupValues?.get(1)?.trim('"', ' '),
-                    a.getInt("status").takeIf { it !in 300..399 } ?: 200, "OK", got.filterKeys { !it.startsWith("access-control-", true) } + mapOf("Access-Control-Allow-Origin" to origin, "Access-Control-Allow-Credentials" to "true", "Access-Control-Expose-Headers" to "*"),
-                    ByteArrayInputStream(Base64.decode(a.getString("body"), Base64.DEFAULT)))
+                    a.status.takeIf { it !in 300..399 } ?: 200, "OK", got.filterKeys { !it.startsWith("access-control-", true) } + mapOf("Access-Control-Allow-Origin" to origin, "Access-Control-Allow-Credentials" to "true", "Access-Control-Expose-Headers" to "*"),
+                    a.body)
             }.onFailure { Log.w(TAG, "extension $id: $url: $it") }.getOrNull()
         }
 
@@ -1019,11 +1024,34 @@ object Extensions {
                 "action.setBadge" -> { badge = a.getString("text"); Log.i(TAG, "extension $id: badge $badge"); answer(null, null) }
                 "action.getBadge" -> answer(badge, null)
                 "storage.get" -> {
-                    val all = area(a.getString("area"))
+                    val n = a.getString("area")
+                    val all = area(n)
                     val keys = a.optJSONArray("keys")?.strings() ?: all.keys().asSequence().toList()
-                    answer(JSONObject().apply { for (k in keys) if (all.has(k)) put(k, all.get(k)) }, null)
+                    val there = keys.filter(all::has)
+                    val large = JSONArray()
+                    val o = JSONObject()
+                    for (k in there) { val v = all.get(k); if (v is Large) large.put(v.note(n).put("k", k)) else o.put(k, v) }
+                    if (large.length() > 0) o.put("__wxLarge", large)
+                    answer(o, null)
                 }
-                "storage.set" -> { val v = a.getJSONObject("values"); change(a.getString("area"), v.keys().asSequence().associateWith { v.get(it) }); answer(null, null) }
+                // Pieces of large values: on the disk's thread, in the order they came.
+                "storage.part" -> {
+                    val f = piece(a.getString("area"), a.getString("id"), a.getInt("i"))
+                    area(a.getString("area"))
+                    val text = a.getString("text")
+                    disk.execute { runCatching { f.parentFile?.mkdirs(); f.writeText(text) }.fold({ answer(null, null) }, { f.delete(); answer(null, it.toString()) }) }
+                }
+                "storage.read" -> {
+                    val f = piece(a.getString("area"), a.getString("id"), a.getInt("i"))
+                    disk.execute { runCatching { f.readText() }.fold({ answer(it, null) }, { answer(null, it.toString()) }) }
+                }
+                "storage.set" -> {
+                    val n = a.getString("area")
+                    val v = a.getJSONObject("values")
+                    val large = a.optJSONArray("large")?.let { l -> (0 until l.length()).map(l::getJSONObject) }.orEmpty()
+                    change(n, v.keys().asSequence().associateWith { v.get(it) } + large.associate { it.getString("k") to Large(it.getString("id"), it.getInt("n")) })
+                    disk.execute { answer(null, null) }
+                }
                 "storage.remove" -> { change(a.getString("area"), a.getJSONArray("keys").strings().associateWith { null }); answer(null, null) }
                 "storage.clear" -> { val n = a.getString("area"); change(n, area(n).keys().asSequence().toList().associateWith { null }); answer(null, null) }
                 "alarms.create" -> { alarm(a.getString("name"), a.getJSONObject("o")); answer(null, null) }
@@ -1031,7 +1059,7 @@ object Extensions {
                 "alarms.clearAll" -> { alarms.values.forEach { main.removeCallbacks(it.second) }; alarms.clear(); answer(true, null) }
                 "alarms.get" -> answer(alarms[a.getString("name")]?.first, null)
                 "alarms.getAll" -> answer(JSONArray(alarms.values.map { it.first }), null)
-                "fetch" -> thread(name = "wrappli-ext-fetch") { runCatching { fetch(a) }.fold({ answer(it, null) }, { answer(null, it.toString()) }) }
+                "fetch" -> thread(name = "wrappli-ext-fetch") { runCatching { open(a) }.fold({ answer(keep(it), null) }, { answer(null, it.toString()) }) }
                 else -> answer(null, "$m is not supported")
             }
         }
@@ -1070,15 +1098,45 @@ object Extensions {
         private fun file(area: String) = File(File(app.filesDir, "extensions-data").apply { mkdirs() }, "$id.$area.json")
 
         private fun area(name: String) = storage.getOrPut(name) {
-            require(name in listOf("local", "sync", "session", "managed", "dnr", "dnr-session"))
-            if (name == "session" || name == "managed" || name == "dnr-session") JSONObject() else runCatching { JSONObject(file(name).readText()) }.getOrDefault(JSONObject())
+            require(name in AREAS)
+            val kept = name != "session" && name != "managed" && name != "dnr-session"
+            // After what is still being written.
+            val o = if (!kept) JSONObject() else disk.submit(java.util.concurrent.Callable { runCatching { JSONObject(file(name).readText()) }.getOrDefault(JSONObject()) }).get()
+            (o.remove(LARGE) as? JSONObject)?.let { l -> for (k in l.keys()) l.getJSONObject(k).let { o.put(k, Large(it.getString("id"), it.getInt("n"))) } }
+            val used = o.keys().asSequence().mapNotNull { (o.get(it) as? Large)?.id }.toSet()
+            // Pieces of a value that was never finished, or was replaced just before the app ended.
+            disk.execute { largeDir.listFiles().orEmpty().filter { it.name.startsWith("$name.") && it.name.split('.')[1] !in used }.forEach { it.delete() } }
+            o
+        }
+
+        /** A value kept in [n] files of its own, as JSON text cut in pieces; memory holds only where it is. */
+        private inner class Large(val id: String, val n: Int) {
+            init { require(id.matches(Regex("[0-9a-f]{32}")) && n in 1..100_000) }
+            fun note(area: String): JSONObject = JSONObject().put("area", area).put("id", id).put("n", n)
+            override fun toString() = id
+        }
+
+        private val largeDir get() = File(File(app.filesDir, "extensions-data"), "$id.large")
+
+        private fun piece(area: String, value: String, i: Int): File {
+            require(area in AREAS && value.matches(Regex("[0-9a-f]{32}")) && i in 0..100_000)
+            return File(largeDir, "$area.$value.$i")
         }
 
         private fun change(name: String, values: Map<String, Any?>) {
             val all = area(name)
             val changes = JSONObject()
+            val large = JSONArray()
+            val gone = ArrayList<Large>()
             for ((k, v) in values) {
                 val old = all.opt(k)
+                if (old is Large || v is Large) {
+                    changes.put(k, JSONObject().apply { if (old != null && old !is Large) put("oldValue", old); if (v != null && v !is Large) put("newValue", v) })
+                    if (old is Large) { large.put(old.note(name).put("k", k).put("w", "oldValue")); gone += old }
+                    if (v is Large) large.put(v.note(name).put("k", k).put("w", "newValue"))
+                    if (v == null) all.remove(k) else all.put(k, v)
+                    continue
+                }
                 // 1 and "1" are not the same value.
                 if (old?.toString() == v?.toString() && (old is String) == (v is String)) continue
                 changes.put(k, JSONObject().apply { if (old != null) put("oldValue", old); if (v != null) put("newValue", v) })
@@ -1086,20 +1144,39 @@ object Extensions {
             }
             if (changes.length() == 0) return
             if (name == "local" || name == "sync" || name == "dnr") {
-                val text = all.toString()
+                val kept = JSONObject()
+                val notes = JSONObject()
+                for (k in all.keys()) { val v = all.get(k); if (v is Large) notes.put(k, v.note(name)) else kept.put(k, v) }
+                if (notes.length() > 0) kept.put(LARGE, notes)
                 val f = file(name)
-                runCatching { val tmp = File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f) }
+                val text = kept.toString()
+                disk.execute { runCatching { val tmp = File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f) }.onFailure { Log.w(TAG, "extension $id: not saved: $it") } }
             }
+            // Not at once: somebody may be reading them.
+            if (gone.isNotEmpty()) main.postDelayed({ disk.execute { for (g in gone) for (i in 0 until g.n) piece(name, g.id, i).delete() } }, 60_000)
             if (name.startsWith("dnr")) return
             for (ev in listOf("storage.onChanged" to JSONArray().put(changes).put(name), "storage.$name" to JSONArray().put(changes))) {
-                event(ev.first, ev.second)
-                val t = JSONObject().put("k", "event").put("name", ev.first).put("args", ev.second).toString()
+                val o = JSONObject().put("k", "event").put("name", ev.first).put("args", ev.second).apply { if (large.length() > 0) put("large", large) }
+                tellWorker(o)
+                val t = o.toString()
                 (places + pages).forEach { if (it.web?.get() != null) it.reply.postMessage(t) }
             }
         }
 
-        /** A request of the service worker to another site, only where its host permissions allow. No cookies. */
-        private fun fetch(a: JSONObject): JSONObject {
+        private inner class Answer(val status: Int, val url: String, val headers: JSONObject, val body: java.io.InputStream)
+
+        /** Answers whose contents were not asked for yet ([serve] gives each once). */
+        private val bodies = java.util.concurrent.ConcurrentHashMap<String, Answer>()
+
+        private fun keep(a: Answer): JSONObject {
+            val key = java.util.UUID.randomUUID().toString()
+            bodies[key] = a
+            main.postDelayed({ bodies.remove(key)?.let { thread { runCatching { it.body.close() } } } }, 60_000)
+            return JSONObject().put("status", a.status).put("url", a.url).put("headers", a.headers).put("body", key)
+        }
+
+        /** A request to another site, only where its host permissions allow. No cookies. What comes is read by whoever asked, as it comes. */
+        private fun open(a: JSONObject): Answer {
             val url = a.getString("url")
             require(mayTouch(url)) { "$url is not in host_permissions" }
             val c = URL(url).openConnection() as HttpURLConnection
@@ -1111,17 +1188,15 @@ object Extensions {
             if (!a.isNull("body")) { c.doOutput = true; c.outputStream.use { it.write(Base64.decode(a.getString("body"), Base64.DEFAULT)) } }
             try {
                 val status = c.responseCode
-                val body = (if (status >= 400) c.errorStream else c.inputStream)?.use { s ->
-                    val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(16384)
-                    while (true) { val n = s.read(buf); if (n < 0) break; out.write(buf, 0, n); check(out.size() <= MAX_FETCH) { "too large" } }
-                    out.toByteArray()
-                } ?: ByteArray(0)
                 val headers = JSONObject()
                 for ((k, v) in c.headerFields) if (k != null && !k.equals("content-encoding", true) && !k.equals("content-length", true) && !k.equals("set-cookie", true)) headers.put(k, v.joinToString(", "))
                 // Sent on to a site it was not given.
                 require(mayTouch(c.url.toString())) { "${c.url.host} is not in host_permissions" }
-                return JSONObject().put("status", status).put("url", c.url.toString()).put("headers", headers).put("body", Base64.encodeToString(body, Base64.NO_WRAP))
-            } finally { c.disconnect() }
+                val from = (if (status >= 400) c.errorStream else c.inputStream) ?: ByteArrayInputStream(ByteArray(0))
+                return Answer(status, c.url.toString(), headers, object : java.io.FilterInputStream(from) {
+                    override fun close() = try { super.close() } finally { c.disconnect() }
+                })
+            } catch (e: Exception) { c.disconnect(); throw e }
         }
     }
 

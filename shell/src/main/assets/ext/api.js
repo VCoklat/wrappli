@@ -58,8 +58,35 @@
       // other end hears that it was cut, and connects again as it does in browsers.
       else if (o.op === 'msg') call('port.close', { pid: o.pid });
     }
-    else if (o.k === 'event') fire(o.name, o.args || []);
+    else if (o.k === 'event') {
+      // Large values come as a note of where they are: read only when somebody listens.
+      if (!o.large) fire(o.name, o.args || []);
+      else if ((listeners[o.name] || new Set()).size) {
+        Promise.all(o.large.map(function (b) { return whole(b).then(function (v) { (o.args[0][b.k] = o.args[0][b.k] || {})[b.w] = v; }); }))
+          .then(function () { fire(o.name, o.args); }, function () {});
+      }
+    }
   };
+
+  // A large value of the storage goes to the app, and comes back, in pieces: whole, a few of an ad blocker's
+  // lists fill the app's memory. Messages keep their order, so no need to wait for one before the next.
+  var PIECE = 262144;
+  function pieces(name, id, text) {
+    var sent = [], i = 0;
+    for (var at = 0; at < text.length;) {
+      var end = Math.min(at + PIECE, text.length), c = text.charCodeAt(end - 1);
+      // Never between the two halves of one character.
+      if (end < text.length && c >= 0xd800 && c < 0xdc00) end--;
+      sent.push(call('storage.part', { area: name, id: id, i: i++, text: text.slice(at, end) }));
+      at = end;
+    }
+    return sent;
+  }
+  async function whole(b) {
+    var text = [];
+    for (var i = 0; i < b.n; i++) text.push(await call('storage.read', { area: b.area, id: b.id, i: i }));
+    return JSON.parse(text.join(''));
+  }
 
   function area(name) {
     var changed = event('storage.' + name);
@@ -68,11 +95,30 @@
         if (typeof keys === 'function') { cb = keys; keys = null; }
         var defaults = keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : null;
         var want = keys == null ? null : defaults ? Object.keys(defaults) : [].concat(keys);
-        var p = call('storage.get', { area: name, keys: want }).then(function (v) { return defaults ? Object.assign({}, defaults, v) : v; });
+        var p = call('storage.get', { area: name, keys: want }).then(async function (v) {
+          var large = v.__wxLarge || [];
+          delete v.__wxLarge;
+          for (var i = 0; i < large.length; i++) try { v[large[i].k] = await whole(large[i]); } catch (e) { /* not all of it was saved (a full phone): as if it was not there */ }
+          return defaults ? Object.assign({}, defaults, v) : v;
+        });
         if (typeof cb !== 'function') return p;
         p.then(function (v) { cb(v); });
       },
-      set: function (v, cb) { return call('storage.set', { area: name, values: v }, cb); },
+      set: function (v, cb) {
+        var values = {}, large = [], sent = [];
+        Object.keys(v || {}).forEach(function (k) {
+          var x = v[k], text = (typeof x === 'string' && x.length > 16384) || (x && typeof x === 'object') ? JSON.stringify(x) : '';
+          if (!text || text.length <= 65536) { values[k] = x; return; }
+          var id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          var p = pieces(name, id, text);
+          large.push({ k: k, id: id, n: p.length });
+          sent = sent.concat(p);
+        });
+        var last = call('storage.set', { area: name, values: values, large: large });
+        var all = Promise.all(sent.concat(last)).then(function () {});
+        if (typeof cb !== 'function') return all;
+        all.then(function () { cb(); }, function (e) { lastError = { message: String(e && e.message || e) }; try { cb(); } finally { lastError = undefined; } });
+      },
       remove: function (k, cb) { return call('storage.remove', { area: name, keys: [].concat(k) }, cb); },
       clear: function (cb) { return call('storage.clear', { area: name }, cb); },
       getBytesInUse: function (k, cb) { return now(0, typeof k === 'function' ? k : cb); },
@@ -387,8 +433,9 @@
       var body = null;
       if (r.method !== 'GET' && r.method !== 'HEAD') body = b64(new Uint8Array(await r.arrayBuffer()));
       var a = await call('fetch', { url: r.url, method: r.method, headers: headers, body: body }).catch(function (e) { throw new TypeError('Failed to fetch: ' + e.message); });
-      var bytes = Uint8Array.from(atob(a.body), function (c) { return c.charCodeAt(0); });
-      var res = new Response([101, 204, 205, 304].indexOf(a.status) >= 0 ? null : bytes, { status: a.status, headers: a.headers });
+      // What was answered is read as it comes, from an address of the extension's own: no limit on its size.
+      var none = [101, 204, 205, 304].indexOf(a.status) >= 0;
+      var res = new Response(none ? null : (await own(cfg.origin + '/__wx/body/' + a.body)).body, { status: a.status, headers: a.headers });
       Object.defineProperty(res, 'url', { value: a.url });
       return res;
     };
