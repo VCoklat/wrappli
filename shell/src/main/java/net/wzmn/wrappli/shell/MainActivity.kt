@@ -226,6 +226,9 @@ open class MainActivity : Activity() {
             home = { web.loadUrl(config.startUrl.toString()) },
             isStart = { it.host.equals(config.startUrl.host, true) && it.path.orEmpty().trimEnd('/') == config.startUrl.path.orEmpty().trimEnd('/') },
             titleChanged = { header?.setPageTitle(it) })
+        // Under the floating menu button: a page that does not come can still be left for another, or for the settings.
+        cover = LoadingCover(this, web, config, withIcon = !isWindow, midAccent()) { errors.isShown || popups.isOpen || findOpen }
+        pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
@@ -627,6 +630,12 @@ open class MainActivity : Activity() {
      * A middle tone of the wallpaper palette: visible on white pages and on dark ones alike
      * (the theme's accent is too pale on white in dark mode, too dark on black in light mode).
      */
+    /** Until the first page has drawn something. */
+    private var cover: LoadingCover? = null
+
+    /** What holds the page up, or null: nothing any more. False: nothing here to say it on. */
+    fun sayLoading(text: String?): Boolean = cover?.say(text) == true
+
     private fun midAccent(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getColor(android.R.color.system_accent1_500) else 0xff6750a4.toInt()
 
@@ -1031,6 +1040,7 @@ open class MainActivity : Activity() {
         override fun onPageFinished(view: WebView, url: String?) {
             refresh.isRefreshing = false
             errors.onPageFinished(view, url)
+            if (view === web) cover?.onPageFinished()
             installWindowClose(view)
             VideoPosters.install(view)
             DownloadHooks.install(view)

@@ -1,0 +1,159 @@
+package net.wzmn.wrappli.shell
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.TextView
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Over the page from the moment the app opens until the site has drawn something (its first text or
+ * picture, which the engine reports as "first-contentful-paint"), in place of an empty white page:
+ * the app's icon, as on Android's own opening screen just before, with a ring turning around it.
+ */
+class LoadingCover(context: Context, private val web: WebView, config: ShellConfig, withIcon: Boolean, accent: Int, private val over: () -> Boolean) : FrameLayout(context) {
+    private val density = resources.displayMetrics.density
+    private val shownAt = SystemClock.uptimeMillis()
+    private val status = TextView(context)
+    private var asking = false
+    private var finishedAt = 0L
+    private var leaving = false
+
+    init {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        // The site's own opening color, but never a bright one in the dark.
+        val site = config.backgroundColor?.let { it or 0xff000000.toInt() }?.takeIf { !night || Color.luminance(it) < 0.2f }
+        val back = site ?: if (night) 0xff121212.toInt() else Color.WHITE
+        setBackgroundColor(back)
+        // What is under it cannot be seen, so it cannot be touched either.
+        isClickable = true
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription = config.name
+        val ring = listOfNotNull(config.themeColor?.let { it or 0xff000000.toInt() }, accent).firstOrNull { contrast(it, back) >= 1.8f }
+            ?: if (Color.luminance(back) > 0.5f) Color.BLACK else Color.WHITE
+        val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
+        val size = ((if (withIcon) 168 else 48) * density).toInt()
+        addView(Emblem(context, icon, ring), LayoutParams(size, size, Gravity.CENTER))
+        addView(status.apply {
+            setTextColor(if (Color.luminance(back) > 0.5f) 0xff5f6368.toInt() else 0xffc4c7c5.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            gravity = Gravity.CENTER
+            alpha = 0f
+            translationY = size / 2 + 36 * density
+        }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply { marginStart = (32 * density).toInt(); marginEnd = marginStart })
+    }
+
+    private fun contrast(a: Int, b: Int): Float {
+        val x = Color.luminance(a) + 0.05f
+        val y = Color.luminance(b) + 0.05f
+        return maxOf(x, y) / minOf(x, y)
+    }
+
+    /** What the wait is for, under the ring, or null to take it off. False: the cover is gone already. */
+    fun say(text: String?): Boolean {
+        if (leaving || !isAttachedToWindow) return false
+        if (text == null) { status.animate().alpha(0f).setDuration(200); return true }
+        status.text = text
+        status.animate().alpha(1f).setDuration(200)
+        announceForAccessibility(text)
+        return true
+    }
+
+    /** The page has loaded all it asked for: one that draws no text or picture (a canvas, a file) is shown soon after. */
+    fun onPageFinished() { if (finishedAt == 0L) finishedAt = SystemClock.uptimeMillis() }
+
+    private val look = object : Runnable {
+        override fun run() {
+            if (leaving) return
+            val now = SystemClock.uptimeMillis()
+            if (over() || now - shownAt > LONGEST_MS || (finishedAt != 0L && now - finishedAt > AFTER_FINISH_MS)) { leave(); return }
+            if (!asking) {
+                asking = true
+                web.evaluateJavascript("performance.getEntriesByName('first-contentful-paint').length>0&&/^http/.test(location.protocol)") {
+                    asking = false
+                    if (it == "true") leave()
+                }
+            }
+            postDelayed(this, LOOK_MS)
+        }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); post(look) }
+    override fun onDetachedFromWindow() { removeCallbacks(look); leaving = true; super.onDetachedFromWindow() }
+
+    /** Fades into the page, the icon growing a little on its way out. */
+    private fun leave() {
+        if (leaving) return
+        leaving = true
+        removeCallbacks(look)
+        isClickable = false
+        getChildAt(0).animate().scaleX(1.25f).scaleY(1.25f).setDuration(LEAVE_MS)
+        animate().alpha(0f).setDuration(LEAVE_MS).withEndAction { visibility = GONE; post { (parent as? android.view.ViewGroup)?.removeView(this) } }
+    }
+
+    /** The icon in a circle, breathing slowly, and the ring. Drawn by the clock, so it turns also where Android's animations are off. */
+    private class Emblem(context: Context, private val icon: Drawable?, color: Int) : View(context) {
+        private val density = resources.displayMetrics.density
+        private val from = SystemClock.uptimeMillis()
+        private val still = !ValueAnimator.areAnimatorsEnabled()
+        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.5f * density; strokeCap = Paint.Cap.ROUND; this.color = color }
+        private val track = Paint(line).apply { alpha = 36 }
+        private val circle = Path()
+        private val box = RectF()
+
+        override fun onDraw(canvas: Canvas) {
+            val t = (SystemClock.uptimeMillis() - from) / 1000f
+            val mid = width / 2f
+            val r = mid - line.strokeWidth
+            if (icon != null) {
+                val breath = if (still) 1f else 1f + 0.025f * sin(t * 2.6f)
+                val s = r - 11 * density
+                canvas.save()
+                canvas.scale(breath, breath, mid, mid)
+                circle.rewind()
+                circle.addCircle(mid, mid, s, Path.Direction.CW)
+                canvas.clipPath(circle)
+                if (icon is AdaptiveIconDrawable) {
+                    // Its layers are half as large again as what is seen of them.
+                    val half = (s * 1.5f).toInt()
+                    for (layer in listOf(icon.background, icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
+                } else icon.run { setBounds((mid - s).toInt(), (mid - s).toInt(), (mid + s).toInt(), (mid + s).toInt()); draw(canvas) }
+                canvas.restore()
+            }
+            // The ring comes a moment later: an app that opens at once does not flash it.
+            val seen = ((t - 0.25f) / 0.35f).coerceIn(0f, 1f)
+            if (seen > 0f) {
+                box.set(mid - r, mid - r, mid + r, mid + r)
+                track.alpha = (36 * seen).toInt()
+                line.alpha = (255 * seen).toInt()
+                canvas.drawOval(box, track)
+                canvas.drawArc(box, t * 250f - 90f, 70f - 45f * cos(t * 2.4f), false, line)
+            }
+            postInvalidateOnAnimation()
+        }
+    }
+
+    private companion object {
+        const val LOOK_MS = 80L
+        const val LEAVE_MS = 260L
+        const val AFTER_FINISH_MS = 2_500L
+        /** A page that never comes nor fails: its own state, with the loading line, says more by then. */
+        const val LONGEST_MS = 30_000L
+    }
+}

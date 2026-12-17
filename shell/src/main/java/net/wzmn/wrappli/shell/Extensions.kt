@@ -276,6 +276,14 @@ object Extensions {
 
     /** The WebView in front: what they call the active tab. */
     private var front = WeakReference<WebView>(null)
+
+    /** The extensions that hold the page up while they get ready (an ad blocker reading its lists, mostly in its first run): named to the user, all of them, until each has answered. */
+    private fun sayStarting() {
+        val w = front.get()?.takeIf { it.isShown } ?: return
+        val names = all().values.filter { it.holding }.map { it.name }.sorted()
+        val text = if (names.isEmpty()) null else w.context.getString(R.string.extension_starting, android.icu.text.ListFormatter.getInstance(w.resources.configuration.locales[0]).format(names))
+        if ((w.context as? MainActivity)?.sayLoading(text) != true && text != null) android.widget.Toast.makeText(w.context, text, android.widget.Toast.LENGTH_LONG).show()
+    }
     fun inFront(w: WebView) { front = WeakReference(w) }
 
     /** [w] is about to be destroyed: none of its pages is there any more. */
@@ -328,6 +336,11 @@ object Extensions {
         /** Until when nobody waits for it: it was too slow just now (the page keeps the engine busy, or it is still starting). */
         @Volatile private var hurryUntil = 0L
 
+        /** It answered about a request once: it is past its start. */
+        @Volatile private var answered = false
+        /** It held a page up before that. */
+        var holding = false
+
         fun decide(details: JSONObject, wait: Boolean): WebResourceResponse? {
             val now = android.os.SystemClock.elapsedRealtime()
             val hurry = !wait || now < hurryUntil
@@ -344,8 +357,10 @@ object Extensions {
                 main.post { waiting.remove(rid) }
                 hurryUntil = android.os.SystemClock.elapsedRealtime() + WAIT_MS
                 Log.i(TAG, "extension $id: no answer in time about ${details.optString("url").take(120)}")
+                if (!answered) main.post { if (!answered && !holding) { holding = true; sayStarting() } }
                 return null
             }
+            if (!answered) { answered = true; main.post { if (holding) { holding = false; sayStarting() } } }
             val o = answer.get() ?: return null
             if (o.optBoolean("cancel")) return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
             // Something harmless of its own in place of what it stopped.
