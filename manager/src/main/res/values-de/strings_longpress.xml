@@ -2,4 +2,5 @@
 <resources>
     <string name="press_note_63">Im Menü beim langen Drücken lassen sich jetzt auch Bilder kopieren, teilen und herunterladen sowie Links und Videos herunterladen.</string>
     <string name="press_note_64">Ist die geöffnete Seite selbst ein Bild oder Video, lässt es sich über das App-Menü herunterladen.</string>
+    <string name="press_note_65">Das Öffnen im Browser führt nicht mehr in die App selbst zurück: Android zeigt die Apps, die die Seite öffnen können.</string>
 </resources>

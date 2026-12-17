@@ -2,4 +2,5 @@
 <resources>
     <string name="press_note_63">长按菜单现在还可以复制、分享和下载图片，以及下载链接和视频。</string>
     <string name="press_note_64">当打开的页面本身就是图片或视频时，可以从应用菜单下载。</string>
+    <string name="press_note_65">在浏览器中打开时，页面不会再回到本应用中打开：Android 会显示可以打开它的应用。</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="press_note_63">O menu ao tocar e segurar agora também permite copiar, compartilhar e baixar imagens, e baixar links e vídeos.</string>
     <string name="press_note_64">Quando a página aberta é uma imagem ou um vídeo, dá para baixá-la pelo menu do app.</string>
+    <string name="press_note_65">Abrir no navegador não abre mais a página no próprio app: o Android mostra os apps que podem abri-la.</string>
 </resources>

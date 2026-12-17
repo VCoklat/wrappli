@@ -1099,8 +1099,16 @@ open class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_VIEW, url)
             .addCategory(Intent.CATEGORY_BROWSABLE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // With "open links in this app" on, Android would bring the site's address straight back here:
+        // then its own list of apps, without this one.
+        val here = if (url.scheme == "https" || url.scheme == "http") {
+            packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                .map { android.content.ComponentName(it.activityInfo.packageName, it.activityInfo.name) }.filter { it.packageName == packageName }
+        } else emptyList()
+        val open = if (here.isEmpty()) intent else Intent.createChooser(intent, null)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, here.toTypedArray()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
-            startActivity(intent)
+            startActivity(open)
         } catch (_: ActivityNotFoundException) {
             // Nothing can open it; ignore.
         }

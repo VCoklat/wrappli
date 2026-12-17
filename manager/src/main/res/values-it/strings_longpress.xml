@@ -2,4 +2,5 @@
 <resources>
     <string name="press_note_63">Il menu della pressione prolungata ora permette anche di copiare, condividere e scaricare immagini, e di scaricare link e video.</string>
     <string name="press_note_64">Quando la pagina aperta è un\'immagine o un video, si può scaricare dal menu dell\'app.</string>
+    <string name="press_note_65">L\'apertura nel browser non riapre più la pagina nell\'app stessa: Android mostra le app che possono aprirla.</string>
 </resources>

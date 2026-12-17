@@ -2,4 +2,5 @@
 <resources>
     <string name="press_note_63">長押しメニューから、画像のコピー、共有、ダウンロードと、リンクや動画のダウンロードができるようになりました。</string>
     <string name="press_note_64">開いているページが画像や動画そのものの場合、アプリのメニューからダウンロードできます。</string>
+    <string name="press_note_65">ブラウザで開く操作で、ページがこのアプリ自体で開かれることはなくなりました。開けるアプリの一覧を Android が表示します。</string>
 </resources>
