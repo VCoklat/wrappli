@@ -133,7 +133,11 @@ class MetadataReporter(
             // Android cannot decode SVG, and some icons need the page's own session: then let the
             // WebView draw the icon into a canvas inside the page.
             val native = if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES)?.let(::normalizeIcon) else null
-            if (native == null && leadsToSignIn(icon.url, userAgent)) return false
+            if (native == null && leadsToSignIn(icon.url, userAgent)) {
+                // The site's own file: its login has ended. A picture kept elsewhere is just not there.
+                if (sameHost(URL(icon.url).host, Uri.parse(page.url).host)) return false
+                continue
+            }
             val png = native ?: rasterizeInPage(web, icon.url)?.let(::normalizeIcon)
             Log.i(TAG, "icon ${icon.url} (${icon.source}, ${icon.size}px, maskable=${icon.maskable}): " +
                 when { native != null -> "ok"; png != null -> "ok, drawn in page"; else -> "failed" })
@@ -219,6 +223,9 @@ class MetadataReporter(
         }
     }
 
+    /** With and without www. is the same site. */
+    private fun sameHost(a: String?, b: String?) = a?.lowercase()?.removePrefix("www.") == b?.lowercase()?.removePrefix("www.")
+
     /**
      * Whether [url] now sends to a page of another site: the login in front of the site has ended.
      * Asked from inside the page, it would begin a sign-in of its own, whose cookie replaces the one
@@ -235,7 +242,7 @@ class MetadataReporter(
             CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
             try {
                 conn.responseCode
-                val away = !conn.url.host.equals(URL(url).host, ignoreCase = true) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
+                val away = !sameHost(conn.url.host, URL(url).host) && !BOT_CHECK.containsMatchIn(conn.url.host) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
                 if (away) Log.i(TAG, "$url leads to a page of ${conn.url.host}: not asked from the page")
                 away
             } finally {
@@ -305,6 +312,8 @@ class MetadataReporter(
 
     companion object {
         private const val TAG = "Wrappli"
+        /** Where bot managers send a request that is not a browser's; the page itself has passed the check. */
+        private val BOT_CHECK = Regex("perfdrive|captcha|challenge", RegexOption.IGNORE_CASE)
         private const val KEY_LAST = "lastMetadataReport"
         /** Not again within this time, even if the app is opened again (it is cheap, not free). */
         private const val INTERVAL_MS = 10L * 60 * 1000

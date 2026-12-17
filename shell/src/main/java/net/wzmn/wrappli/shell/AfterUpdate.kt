@@ -85,8 +85,14 @@ object AfterUpdate {
         if (!f.exists()) return
         val updated = updatedAt(ctx)
         // Just updated: Android 17 is about to start the app once more ([AGAIN_MS]).
-        if (updated >= f.lastModified() && System.currentTimeMillis() - updated in 0..AGAIN_MS) return
+        if (updated >= f.lastModified() && System.currentTimeMillis() - updated in 0..AGAIN_MS) { deleteSoon(f); return }
         f.delete()
+    }
+
+    /** Kept for that second start only, not until the app is next opened. */
+    private fun deleteSoon(f: File) {
+        val written = f.lastModified()
+        Handler(Looper.getMainLooper()).postDelayed({ if (f.lastModified() == written) f.delete() }, AGAIN_MS)
     }
 
     private fun updatedAt(ctx: Context) = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
@@ -147,7 +153,7 @@ object AfterUpdate {
             }
         }.getOrNull().orEmpty()
         // At once: if the engine cannot take it, the next start is an ordinary one.
-        if (!leave) f.delete()
+        if (!leave) f.delete() else deleteSoon(f)
         Log.i("Wrappli", "after update: kept ${screens.size} screens, asked for ${intent?.action?.substringAfterLast('.')}")
         return screens
     }

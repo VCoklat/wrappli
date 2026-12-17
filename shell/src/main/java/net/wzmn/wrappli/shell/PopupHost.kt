@@ -158,9 +158,10 @@ class PopupHost(
                 "https" -> false
                 "http" -> {
                     if (httpAllowed(url)) return false
+                    val secure = url.buildUpon().scheme("https").build()
+                    if (decided && tapped && otherApp(secure, view.url?.let { Uri.parse(it).host }, { upgradedFrom = url; view.loadUrl(secure.toString()) }, {}, {})) return true
                     upgradedFrom = url
-                    val secure = url.buildUpon().scheme("https").build().toString()
-                    view.post { view.loadUrl(secure) }
+                    view.post { view.loadUrl(secure.toString()) }
                     true
                 }
                 "mailto", "tel", "sms", "geo" -> { openExternally(url); true }
@@ -169,6 +170,7 @@ class PopupHost(
             }
         }
         web.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = route(view, request.url, request.hasGesture())
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = intercept(request)
@@ -222,6 +224,7 @@ class PopupHost(
                 val temp = WebView(activity)
                 fun drop() { if (!temp.isAttachedToWindow) temp.post { temp.destroy() } }
                 temp.webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
                     override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                         val url = request.url
                         if (popup === web && !route(web, url, isUserGesture)) web.loadUrl(url.toString())
@@ -311,7 +314,7 @@ class PopupHost(
         popup = null
         container = null
         onChange()
-        fun remove() { box?.let(root::removeView); p.destroy() }
+        fun remove() { box?.let(root::removeView); Extensions.closed(p); p.destroy() }
         if (box != null && box.visibility == View.VISIBLE) {
             // Back down the way it came.
             box.animate().translationY(root.height.toFloat()).setDuration(SLIDE_MS)

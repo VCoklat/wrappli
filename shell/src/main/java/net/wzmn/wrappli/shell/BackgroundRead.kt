@@ -25,6 +25,8 @@ class BackgroundRead(private val context: Context, private val onDone: () -> Uni
 
     fun start() {
         val config = ShellConfig.load(context)
+        // The site's worker may be checked for a new version now: without our part it could not show notifications.
+        WebPush.installServiceWorkerClient(context, config)
         val reporter = MetadataReporter(context, config, SiteActions(context), ManagerLink(context, config)) {}
         val w = WebView(context)
         web = w
@@ -39,6 +41,7 @@ class BackgroundRead(private val context: Context, private val onDone: () -> Uni
         Identity.apply(w, config)
         var reading = false
         w.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                 !request.url.scheme.equals("https", ignoreCase = true)
 

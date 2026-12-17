@@ -54,6 +54,9 @@
       if (o.op === 'connect') { if ((listeners['runtime.onConnect'] || new Set()).size) fire('runtime.onConnect', [port(o.pid, o.name, o.sender)]); return; }
       var t = ports.get(o.pid);
       if (t) { if (o.op === 'msg') t.got(o.data); else t.end(o.e); }
+      // The engine stopped an idle worker and started it again: it knows nothing of the connection, so the
+      // other end hears that it was cut, and connects again as it does in browsers.
+      else if (o.op === 'msg') call('port.close', { pid: o.pid });
     }
     else if (o.k === 'event') fire(o.name, o.args || []);
   };
@@ -425,7 +428,7 @@
     document.addEventListener('error', function (e) {
       var i = e.target;
       if (!i || i.nodeName !== 'IMG' || String(i.src).indexOf(cfg.origin + '/') !== 0) return;
-      call('file', { path: new URL(i.src).pathname }).then(function (f) { i.src = 'data:' + f.type + ';base64,' + f.body; }, function () {});
+      call('file', { path: new URL(i.src).pathname, seen: true }).then(function (f) { i.src = 'data:' + f.type + ';base64,' + f.body; }, function () {});
     }, true);
     // And its own files by fetch().
     var pageFetch = g.fetch.bind(g);

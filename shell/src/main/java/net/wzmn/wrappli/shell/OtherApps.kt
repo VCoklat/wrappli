@@ -41,9 +41,8 @@ class OtherApps(private val activity: Activity, private val link: ManagerLink) {
     fun handle(url: Uri, fromHost: String?, stay: () -> Unit, left: () -> Unit = {}, cancel: () -> Unit = {}): Boolean {
         if (url.scheme != "https") return false
         val host = url.host ?: return false
-        if (fromHost != null && sameSite(host, fromHost)) return false
         // A site the user listed in Wrappli, with the app or browser for it, comes before everything else.
-        siteRule(host)?.let { rule ->
+        siteRule(host)?.takeIf { fromHost == null || !under(fromHost, it.host) }?.let { rule ->
             when (rule.mode) {
                 MODE_STAY -> return false
                 MODE_OPEN -> if (open(url, rule.app.pkg, browserToo = true)) { left(); return true }
@@ -54,6 +53,7 @@ class OtherApps(private val activity: Activity, private val link: ManagerLink) {
             }
             // Its app is gone: as if the site was not listed.
         }
+        if (fromHost != null && sameSite(host, fromHost)) return false
         val apps = handlers(url).ifEmpty { return false }
         // The user's choice for those apps first (one chosen to open; all chosen to stay), then the general one.
         val opens = prefs.getStringSet(KEY_OPEN, emptySet())!!
@@ -129,6 +129,14 @@ class OtherApps(private val activity: Activity, private val link: ManagerLink) {
 
     /** A site listed in Wrappli: links to [host] and the addresses under it go to [app]. */
     private class SiteRule(val host: String, val app: App, val mode: String)
+
+    /** [url]'s site is listed in Wrappli, on its own and not together with [own], the app's: "docs.example.com" in the app of mail.example.com. */
+    fun isListed(url: Uri, own: String?): Boolean {
+        val h = url.host ?: return false
+        return prefs.getStringSet(KEY_SITES, emptySet())!!.map { it.substringBefore('\n') }.any { under(h, it) && (own == null || !under(own, it)) }
+    }
+
+    private fun under(host: String, site: String) = host.lowercase().trimEnd('.').let { it == site || it.endsWith(".$site") }
 
     /** The listed site closest to [host] (music.example.com before example.com). */
     private fun siteRule(host: String): SiteRule? {

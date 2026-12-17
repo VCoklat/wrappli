@@ -53,6 +53,7 @@ class ExtensionActivity : Activity() {
             displayZoomControls = false
         }
         w.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive().also { if (it) finish() }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = Extensions.intercept(request) ?: Extensions.crossSite(extension, request)
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url

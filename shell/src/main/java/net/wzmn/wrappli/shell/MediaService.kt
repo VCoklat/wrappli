@@ -24,6 +24,7 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.lang.ref.WeakReference
 import kotlin.concurrent.thread
 
 /**
@@ -40,8 +41,15 @@ class MediaService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_UPDATE -> { instance = this; last?.let(::show) }
-            ACTION_STOP -> { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+            ACTION_UPDATE -> {
+                // Started as a foreground service: Android stops the app unless it goes to the front, also when
+                // the page paused or was closed in the moment since.
+                val must = intent.getBooleanExtra(EXTRA_FRONT, false)
+                val st = last
+                if (st != null) { instance = this; show(st, must) }
+                else { if (must) show(NOTHING, true); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(startId) }
+            }
+            ACTION_STOP -> { resting(false); inFront = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(startId) }
             ACTION_PLAY, ACTION_PAUSE, ACTION_NEXT, ACTION_PREVIOUS -> control?.invoke(
                 when (intent.action.also { if (it == ACTION_PAUSE) userPause = SystemClock.elapsedRealtime() }) { ACTION_PLAY -> "play"; ACTION_PAUSE -> "pause"; ACTION_NEXT -> "nexttrack"; else -> "previoustrack" },
             )
@@ -49,7 +57,9 @@ class MediaService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun show(st: MediaWatch.State) {
+    private fun show(st: MediaWatch.State, must: Boolean = false) {
+        // The page that played is gone, and nothing is held for a next song: no card whose buttons do nothing.
+        if (st.over && !must && !inFront) { end(); return }
         val playing = st.playing
         val title = st.title.ifEmpty { applicationInfo.loadLabel(packageManager).toString() }
         val artist = st.artist
@@ -111,7 +121,7 @@ class MediaService : Service() {
         b.setStyle(Notification.MediaStyle().setMediaSession(s.sessionToken).setShowActionsInCompactView(*compact.toIntArray()))
         val n = b.build()
         val between = inFront && !playing && SystemClock.elapsedRealtime() - userPause > 2000
-        if (playing || between) {
+        if (playing || between || must) {
             // Refused when the page starts playing on its own in the background: the card is shown all the same.
             runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -120,14 +130,23 @@ class MediaService : Service() {
             }.onFailure { nm.notify(NOTIFICATION_ID, n) }
             // Paused, and not from the card: often only the moment between two songs. Were the app let go now, the battery
             // saver would cut its network and the next song would never load. Held a little longer, awake.
-            if (playing) resting(false) else if (!waiting) resting(true)
-        } else {
+            if (playing) resting(false) else if (between && !waiting) resting(true)
+        }
+        if (!playing && !between) {
             resting(false)
             inFront = false
             // Paused: the card stays (to play again) but can be swiped away, and Android may stop the app.
             stopForeground(STOP_FOREGROUND_DETACH)
-            nm.notify(NOTIFICATION_ID, n)
+            if (st.over) end() else nm.notify(NOTIFICATION_ID, n)
         }
+    }
+
+    private fun end() {
+        last = null
+        if (instance === this) instance = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        stopSelf()
     }
 
     // ---- between songs ----
@@ -139,7 +158,7 @@ class MediaService : Service() {
     private val letGo = Runnable {
         waiting = false
         inFront = false
-        last?.let(::show)
+        last?.let { show(it) }
     }
     private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wrappli:media").apply { setReferenceCounted(false) } }
 
@@ -165,7 +184,7 @@ class MediaService : Service() {
         thread(name = "wrappli-cover") {
             val b = runCatching { decode(bytes(url)) }.getOrNull() ?: return@thread
             Handler(Looper.getMainLooper()).post {
-                if (instance === this && coverUrl == url) { cover = b; last?.let(::show) }
+                if (instance === this && coverUrl == url) { cover = b; last?.let { show(it) } }
             }
         }
         return null
@@ -209,6 +228,8 @@ class MediaService : Service() {
         private const val NOTIFICATION_ID = 7
         private const val ACTION_UPDATE = "update"
         private const val ACTION_STOP = "stop"
+        private const val EXTRA_FRONT = "front"
+        private val NOTHING = MediaWatch.State(false, false, 0, 0, "", "", false, false)
         private const val ACTION_PLAY = "play"
         private const val ACTION_PAUSE = "pause"
         private const val ACTION_NEXT = "next"
@@ -226,11 +247,18 @@ class MediaService : Service() {
         /** Set by the activity: what the card's buttons do in the page. */
         var control: ((String) -> Unit)? = null
 
+        /** The screen whose page the card is about. */
+        private var owner = WeakReference<Context>(null)
+        fun isOf(context: Context) = owner.get() === context
+
         fun update(context: Context, s: MediaWatch.State) {
+            // Nothing was shown, and there is nothing to show.
+            if (s.over && last == null) return
             last = s
+            owner = WeakReference(context)
             // Running already: no new start, which Android may refuse in the background.
             instance?.let { it.show(s); return }
-            val i = Intent(context, MediaService::class.java).setAction(ACTION_UPDATE)
+            val i = Intent(context, MediaService::class.java).setAction(ACTION_UPDATE).putExtra(EXTRA_FRONT, s.playing)
             // Starting it is allowed while the app is in front (where playback starts).
             runCatching { if (s.playing) context.startForegroundService(i) else context.startService(i) }
         }
@@ -238,6 +266,8 @@ class MediaService : Service() {
         fun stop(context: Context) {
             instance = null
             last = null
+            owner.clear()
+            control = null
             runCatching { context.startService(Intent(context, MediaService::class.java).setAction(ACTION_STOP)) }
             context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         }

@@ -27,7 +27,7 @@ import net.wzmn.wrappli.webmanifest.Json
  * only claim that something plays: the worst a lying one does is show the card or let the
  * full-screen view float.
  */
-class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (State) -> Unit) {
+class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, private val onState: (State) -> Unit) {
     class State(
         val playing: Boolean,
         val video: Boolean,
@@ -46,6 +46,8 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
         val rate: Float = 1f,
         /** Where the video is, in fractions of the page as seen; null: out of sight, small, or in a frame of another site. */
         val place: RectF? = null,
+        /** The page that played was left. */
+        val over: Boolean = false,
     )
 
     /** The frame painting the floating window's picture. */
@@ -69,7 +71,7 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
         runCatching {
             WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, mainFrame, reply ->
                 val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
-                (m["float"] as? List<*>)?.let { l -> rect(l)?.let(onFloat); return@addWebMessageListener }
+                (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
                 val playing = m["state"] == "playing"
                 // A pause from a frame other than the one playing changes nothing.
                 if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
@@ -81,7 +83,13 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
         }
     }
 
-    /** play, pause, nexttrack, previoustrack, seekto:<seconds>, to the frame that is playing. */
+    /** Another page opened: the one that played ends without a word. */
+    fun onPageStarted(was: State?) {
+        playingFrame = null
+        if (was != null && !was.over) onState(State(false, was.video, was.width, was.height, was.title, was.artist, false, false, was.album, was.artwork, over = true))
+    }
+
+    /** play, pause, nexttrack, previoustrack, seekto:<seconds>, say (tell the state again), to the frame that is playing. */
     fun control(view: WebView, action: String) {
         val frame = playingFrame
         if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(view, action)
@@ -118,7 +126,7 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
         channel[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
                 val m = runCatching { Json.parseObject(message.data ?: return) }.getOrNull() ?: return
-                (m["float"] as? List<*>)?.let { l -> rect(l)?.let(onFloat); return }
+                (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, true) }; return }
                 onState(state(m))
             }
         })
@@ -175,7 +183,7 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
                   var sps = ms.setPositionState.bind(ms);
                   ms.setPositionState = function(p){
                     var r = sps.apply(null, arguments);
-                    M.pos = p && p.duration > 0 ? {d: p.duration, p: p.position || 0, r: p.playbackRate || 1, at: performance.now()} : null;
+                    M.pos = p && p.duration > 0 ? {d: p.duration, p: p.position || 0, r: p.playbackRate || 1, at: performance.now(), set: performance.now(), on: M.state === 'playing'} : null;
                     M.soon(); return r;
                   };
                 }
@@ -206,7 +214,9 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
                   var el = M.el; if (!M.port || !el) return;
                   M.state = state;
                   var P = M.pos, d = P ? P.d : el.duration, r = P ? P.r : el.playbackRate;
-                  var p = P ? Math.min(P.d, P.p + (state === 'playing' ? (performance.now() - P.at) / 1000 * P.r : 0)) : el.currentTime;
+                  // The site tells its position only now and then: it moves on while playing, and stands while paused.
+                  if (P) { var now = performance.now(); if (P.on) P.p = Math.min(P.d, P.p + (now - P.at) / 1000 * P.r); P.at = now; P.on = state === 'playing'; }
+                  var p = P ? P.p : el.currentTime;
                   if (!isFinite(d) || !(d > 0)) { d = -1; p = -1; }
                   var md = navigator.mediaSession && navigator.mediaSession.metadata;
                   var v = el.tagName === 'VIDEO';
@@ -221,6 +231,8 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
                 var on = {
                   playing: function(e){
                     if (!(e.target instanceof HTMLMediaElement) || !audible(e.target)) return;
+                    // Another player: what the site said of the one before is of no use.
+                    if (M.el && M.el !== e.target && M.pos && performance.now() - M.pos.set > 2000) M.pos = null;
                     M.el = e.target; M.send('playing'); M.look(M.el);
                     // The next video: the floating window goes on with it.
                     if (M.floating && M.floating.el !== M.el) M.float();
@@ -260,11 +272,13 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
                   if (v.tagName !== 'VIDEO' || M.looked === v || !window.IntersectionObserver) return;
                   M.looked = v;
                   if (M.eye) M.eye.disconnect();
-                  M.eye = new IntersectionObserver(function(){ M.soon(); }, {threshold: [0, 0.5, 1]});
+                  M.eye = new IntersectionObserver(function(){ if (M.state === 'playing') M.soon(); }, {threshold: [0, 0.5, 1]});
                   M.eye.observe(v);
                 };
                 var moved = 0;
-                addEventListener('scroll', function(){ clearTimeout(moved); moved = setTimeout(function(){ if (M.el && M.el.tagName === 'VIDEO') M.soon(); }, 300); }, true);
+                addEventListener('scroll', function(){ clearTimeout(moved); moved = setTimeout(function(){ if (M.state === 'playing' && M.el.tagName === 'VIDEO') M.soon(); }, 300); }, true);
+                // A frame taken out of the page while it plays: its player ends with no event.
+                addEventListener('pagehide', function(){ if (M.state === 'playing') M.send('paused'); });
                 // The floating window: the video's pictures alone, on a layer of ours over everything. The
                 // site's own elements are not touched, and its full screen goes on under it.
                 M.float = function(){
@@ -295,14 +309,15 @@ class MediaWatch(private val onFloat: (RectF) -> Unit, private val onState: (Sta
                   host.attachShadow({mode: 'closed'}).appendChild(c);
                   document.documentElement.appendChild(host);
                   if (host.showPopover) { host.setAttribute('popover', 'manual'); try { host.showPopover(); } catch (e) {} }
-                  v.addEventListener('resize', fit);
-                  M.floating = {el: v, stop: function(){ on = false; v.removeEventListener('resize', fit); host.remove(); }};
+                  v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
+                  M.floating = {el: v, stop: function(){ on = false; v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove(); }};
                   fit(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next); tick();
                 };
                 M.unfloat = function(){ if (M.floating) { M.floating.stop(); M.floating = null; } };
                 M.control = function(a){
                   if (a === 'float') { M.float(); return; }
                   if (a === 'unfloat') { M.unfloat(); return; }
+                  if (a === 'say') { if (M.state) M.send(M.state); return; }
                   if (a.indexOf('seekto:') === 0) {
                     var to = parseFloat(a.slice(7));
                     if (M.handlers.seekto) { try { M.handlers.seekto({action: 'seekto', seekTime: to}); return; } catch (e) {} }

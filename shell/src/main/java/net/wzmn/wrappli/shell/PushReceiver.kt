@@ -33,9 +33,10 @@ class PushReceiver : BroadcastReceiver() {
                 // A registration this app no longer has (an old attempt): the distributor forgets it.
                 val sub = WebPush.byToken(context, token) ?: run {
                     sendingPackage(context)?.let { context.sendBroadcast(WebPush.distIntent(context, it, register = false).putExtra("token", token)) }
+                    tell(context, token, false, "not registered", goAsync())
                     return
                 }
-                val body = intent.getByteArrayExtra("bytesMessage") ?: return
+                val body = intent.getByteArrayExtra("bytesMessage") ?: run { tell(context, token, false, "no message", goAsync()); return }
                 intent.getStringExtra("id")?.let { id ->
                     context.sendBroadcast(Intent(WebPush.DIST_ACK).setPackage(sendingPackage(context)).putExtra("token", token).putExtra("id", id))
                 }
@@ -112,6 +113,7 @@ class PushDelivery(
         }
         Identity.apply(w, config)
         w.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
                 WebPush.intercept(context, config, request)
         }

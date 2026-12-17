@@ -95,7 +95,7 @@ open class MainActivity : Activity() {
     private val showHeader get() = headerShown && !config.fullScreen
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
-    private val mediaWatch = MediaWatch({ at -> if (floats) floating?.show(at) }) { s -> onMedia(s) }
+    private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
     private val downloads by lazy { Downloads(this) }
     private val sitePermissions by lazy { SitePermissions(this, config) }
     private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
@@ -115,7 +115,12 @@ open class MainActivity : Activity() {
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
-    private val fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }, { config.backgroundPlay }) { updateBackCallback(); updatePip(); updateMenuTab() } }
+    private val fullscreen: Fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }, { config.backgroundPlay }) {
+        updateBackCallback(); updatePip(); updateMenuTab()
+        fullscreen.shown?.let { floating?.watch(it) }
+        // Full screen began or ended inside the floating window: it shows the other view from now on.
+        if (floats) { floating?.show(if (fullscreen.isOn) null else media?.place); mediaWatch.float(web, true) }
+    } }
     private var scrollWatch: ScrollWatch? = null
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
@@ -272,7 +277,7 @@ open class MainActivity : Activity() {
         }
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
-        popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
+        popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, { updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web) }, ::chooseFiles, { sitePermissions },
             intercept = { Extensions.forSite(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
@@ -280,7 +285,7 @@ open class MainActivity : Activity() {
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
-            otherApp = { u, from, stay, left, cancel -> !leavesForOwn(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
+            otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
@@ -305,7 +310,8 @@ open class MainActivity : Activity() {
                 return
             }
             signInReturn = back
-            if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) web.loadUrl(url.toString())
+            // Only once an app lock is open (onResume): a site already signed in answers by itself, at once.
+            signInStart = { if (savedInstanceState == null || !KeptPage.restore(web, savedInstanceState)) web.loadUrl(url.toString()) }
             return
         }
         AfterUpdate.opened(web, isWindow)
@@ -323,12 +329,12 @@ open class MainActivity : Activity() {
         if (savedInstanceState == null) clearNotifications(intent)
         val opened = linkFrom(intent) ?: notificationClick(intent)
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
-        if (intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
+        if (savedInstanceState == null && intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
         if (AfterUpdate.restore(web, intent, again = savedInstanceState != null)) {
             // The page from before the update, with its history, and the windows that were over it.
             if (savedInstanceState == null) for ((i, u) in AfterUpdate.windows()) startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u).putExtra(AfterUpdate.EXTRA_INDEX, i))
-        } else if (handleShare(intent)) {
+        } else if (savedInstanceState == null && handleShare(intent)) {
             // Loaded by handleShare.
         } else if (savedInstanceState != null && KeptPage.restore(web, savedInstanceState)) {
             // Made again: the page as it was, not the link it once began with.
@@ -345,7 +351,12 @@ open class MainActivity : Activity() {
         super.onNewIntent(intent)
         clearNotifications(intent)
         if (intent.action == SiteActions.ACTION_MANAGE_SELF) { updates.openSettings(::openManager); return }
-        if (intent.action == Extensions.ACTION_SETTINGS) { intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }; return }
+        if (intent.action == Extensions.ACTION_SETTINGS) {
+            // It may have been turned on just now, while this screen was open.
+            Extensions.sync(applicationContext, ShellConfig.load(this), link)
+            intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
+            return
+        }
         if (handleShare(intent)) return
         if (intent.action == WebPush.ACTION_NOTIFICATION_CLICK) {
             val target = notificationClick(intent)
@@ -939,6 +950,9 @@ open class MainActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
+            if (view === web) mediaWatch.onPageStarted(media)
+            // Back on this site: its next sign-in may be asked about again.
+            if (signInHere != null && url?.let { leavesForOwn(Uri.parse(it)) } == true) signInHere = null
             errors.onPageStarted(url)
             if (findOpen) find.onNavigated(view)
             tv?.pageChanged()
@@ -958,14 +972,17 @@ open class MainActivity : Activity() {
                 "https" -> {
                     // Signing in for another app: the answer is that app's to open (SignInActivity).
                     if (signInReturn?.let { SignIn.isAnswer(url, it) } == true) {
-                        setResult(RESULT_OK, Intent().putExtra(SignIn.EXTRA_URL, url.toString()))
-                        finish()
+                        // Not from behind the app lock: the answer lets the other app in as this account.
+                        AppLock.whenOpen(this@MainActivity) {
+                            setResult(RESULT_OK, Intent().putExtra(SignIn.EXTRA_URL, url.toString()))
+                            finish()
+                        }
                         return true
                     }
                     // This site signs in with another site's account: through that site's app, if there is one.
                     if (isOwnSignIn(url)) return signInElsewhere(url, request.hasGesture())
                     // A tapped link to another site that an app on the phone opens: ask (OtherApps).
-                    if (!request.hasGesture() || leavesForOwn(url)) return false
+                    if (!request.hasGesture() || staysHere(url)) return false
                     return otherApps.handle(url, pageHost, stay = { view.loadUrl(url.toString()) })
                 }
                 // Cleartext is not allowed; try the same page over https.
@@ -973,11 +990,13 @@ open class MainActivity : Activity() {
                 // secure version, and a clear message if that fails too.
                 "http" -> {
                     if (problems.httpAllowed(url)) return false
+                    // A listed site, or one an app opens, is asked about by its secure address.
+                    val safe = url.buildUpon().scheme("https").build()
+                    if (request.hasGesture() && !staysHere(safe) && otherApps.handle(safe, pageHost, stay = { upgradedFrom = url; view.loadUrl(safe.toString()) })) return true
                     upgradedFrom = url
                     // Not from inside this callback: WebView crashes (native CHECK) when a new
                     // load starts while it is still deciding about this one (an http link on a home dashboard).
-                    val secure = url.buildUpon().scheme("https").build().toString()
-                    view.post { view.loadUrl(secure) }
+                    view.post { view.loadUrl(safe.toString()) }
                 }
                 "mailto", "tel", "sms", "geo" -> openExternally(url)
                 // A site sending to its own Android app: its web fallback, here.
@@ -990,11 +1009,17 @@ open class MainActivity : Activity() {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            Extensions.forSite(request)
+            Extensions.forSite(request, page = view)
                 ?: WebPush.intercept(this@MainActivity, config, request)
                 ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
                 ?: Extensions.filter(view, request)
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
+
+        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+            if (!RendererGone.survive()) return false
+            view.post { if (!isFinishing && !isDestroyed) recreate() }
+            return true
+        }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
             if (view === web) cameraStrip.sampleSoon()
@@ -1056,6 +1081,9 @@ open class MainActivity : Activity() {
         return appHosts.isOwn(host) || config.startUrl.host?.let { OtherApps.sameSite(host, it) } == true
     }
 
+    /** A link that is not another app's or browser's to open: this site's, unless the user listed its address in Wrappli. */
+    private fun staysHere(url: Uri): Boolean = leavesForOwn(url) && (appHosts.isOwn(url.host ?: return true) || !otherApps.isListed(url, config.startUrl.host))
+
     // ---- signing in with another site's account, through its own app (SignIn) ----
 
     /** In [SignInActivity]: the address whose loading is the answer to the app that asked. */
@@ -1063,16 +1091,23 @@ open class MainActivity : Activity() {
     /** The sign-in another app is busy with. */
     private var signInAsked: Uri? = null
     private var signInEnded = 0L
+    /** In [SignInActivity]: what opens its page, once the app is unlocked. */
+    private var signInStart: (() -> Unit)? = null
+    /** The user chose to sign in here: the address this sign-in comes back to. Its steps on the way are not asked about. */
+    private var signInHere: Uri? = null
+
+    private fun signInInside(url: Uri) { signInHere = SignIn.returnAddress(url); web.loadUrl(url.toString()) }
 
     /** An OAuth request of this site to another one: its answer comes back to this site. */
     private fun isOwnSignIn(url: Uri): Boolean = !leavesForOwn(url) && SignIn.returnAddress(url)?.let(::leavesForOwn) == true
 
     private fun signInElsewhere(url: Uri, tapped: Boolean): Boolean {
+        if (signInHere != null && signInHere == SignIn.returnAddress(url)) return false
         if (!tapped && android.os.SystemClock.elapsedRealtime() - signInEnded < SIGN_IN_AGAIN_MS && signInEnded != 0L) return false
         if (otherApps.knowsSignInApp(url)) return askSignIn(url)
         if (config.managerPackage == null) return false
         // The other app may have been made or updated after this one was opened: ask Wrappli before going on.
-        otherApps.refresh { if (!askSignIn(url)) web.loadUrl(url.toString()) }
+        otherApps.refresh { if (!askSignIn(url)) signInInside(url) }
         return true
     }
 
@@ -1088,7 +1123,7 @@ open class MainActivity : Activity() {
                 AppLock.expectReturn(false)
                 false
             }
-        }, stay = { web.loadUrl(url.toString()) })
+        }, stay = { signInInside(url) })
     }
 
     private fun onSignInResult(resultCode: Int, data: Intent?) {
@@ -1099,7 +1134,7 @@ open class MainActivity : Activity() {
         val back = SignIn.returnAddress(asked)
         when {
             resultCode == RESULT_OK && answer != null && back != null && SignIn.isAnswer(answer, back) -> web.loadUrl(answer.toString())
-            resultCode == SignIn.RESULT_REFUSED -> web.loadUrl(asked.toString())
+            resultCode == SignIn.RESULT_REFUSED -> signInInside(asked)
             // Left with Back: the page with the sign-in button is still here, unless the app began with the sign-in.
             web.url == null -> web.loadUrl(asked.toString())
         }
@@ -1201,8 +1236,11 @@ open class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         AfterUpdate.forget(this)
-        MediaService.control = { a -> mediaWatch.control(web, a) }
+        signInStart?.let { signInStart = null; AppLock.whenOpen(this, it) }
+        // A window over this page had the "now playing" card; this page still plays.
+        if (media?.playing == true && !MediaService.isOf(this)) mediaWatch.control(web, "say")
         web.onResume()
+        Extensions.inFront(popups.webView ?: web)
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
         if (ShellConfig.liveText(this) != config.live && reloadConfig()) return
@@ -1213,10 +1251,16 @@ open class MainActivity : Activity() {
             listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
         }
         autoRefresh.onResume()
-        offerToKeepPlaying()
+        if (offerPlaying != null) AppLock.whenOpen(this, ::offerToKeepPlaying)
         updates.check()
         // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
         AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The phone's screen is on again with the floating window open: it starts again but does not resume.
+        if (isInPictureInPictureMode) web.onResume()
     }
 
     override fun onPause() {
@@ -1232,7 +1276,7 @@ open class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        KeptPage.save(web, outState)
+        runCatching { KeptPage.save(web, outState) }
         signInAsked?.let { outState.putString(KEY_SIGN_IN, it.toString()) }
     }
 
@@ -1319,9 +1363,24 @@ open class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && config.pictureInPicture) pipParams()?.let { runCatching { setPictureInPictureParams(it) } }
     }
 
+    private var startedOther = -10_000L
+
+    @Deprecated("Every way to start a screen from here passes through it")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        startedOther = android.os.SystemClock.uptimeMillis()
+        @Suppress("DEPRECATION") super.startActivityForResult(intent, requestCode, options)
+    }
+
+    @Deprecated("The same, for what Wrappli gives to open")
+    override fun startIntentSenderForResult(intent: android.content.IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?) {
+        startedOther = android.os.SystemClock.uptimeMillis()
+        @Suppress("DEPRECATION") super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && wantsPip()) {
+        // Told also when the app opens a screen itself (sharing, its settings): not leaving.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && android.os.SystemClock.uptimeMillis() - startedOther > 1000 && wantsPip()) {
             pipParams()?.let { runCatching { enterPictureInPictureMode(it) } }
         }
     }
@@ -1342,10 +1401,12 @@ open class MainActivity : Activity() {
         AdBlocker.changed = null
         if (::errors.isInitialized) errors.hide()
         if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
-        if (media != null) MediaService.stop(this)
+        if (MediaService.isOf(this)) MediaService.stop(this)
+        if (isFinishing) KeptPage.closed(web)
         popups.close()
         updates.close()
         AfterUpdate.closed(web)
+        Extensions.closed(web)
         web.destroy()
         super.onDestroy()
     }

@@ -34,6 +34,9 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
         decor.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (shown != null && (r - l != or - ol || b - t != ob - ot)) decor.post(::apply) }
     }
 
+    /** A video's full-screen view: laid out after the page under it, so its size is taken from itself. */
+    fun watch(v: View) = v.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (full() === v) remember() }
+
     /** Taken on every layout until the window floats; by then Android has made it small. */
     fun remember() {
         if (activity.isInPictureInPictureMode || shown != null) return
