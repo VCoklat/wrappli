@@ -98,13 +98,16 @@ class MetadataReporter(
             }
             val userAgent = web.settings.userAgentString ?: WebSettings.getDefaultUserAgent(context)
             thread(name = "wrappli-metadata") {
-                try { collectAndSend(web, page, userAgent) } finally { main.post { done(true) } }
+                var read = true
+                try { read = collectAndSend(web, page, userAgent) } finally { main.post { done(read) } }
             }
         }
     }
 
-    private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String) {
+    /** False when the site's files are behind a login that has ended: nothing is reported then, rather than half of it. */
+    private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String): Boolean {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
+        if (page.manifestUrl?.let { leadsToSignIn(it, userAgent) } == true) return false
         val manifest = page.manifestUrl?.let { url ->
             // A bot manager may refuse the plain request (its TLS handshake is not a browser's)
             // but not the page itself, which has passed the check: ask the page (yad2, 2026-11-29).
@@ -130,6 +133,7 @@ class MetadataReporter(
             // Android cannot decode SVG, and some icons need the page's own session: then let the
             // WebView draw the icon into a canvas inside the page.
             val native = if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES)?.let(::normalizeIcon) else null
+            if (native == null && leadsToSignIn(icon.url, userAgent)) return false
             val png = native ?: rasterizeInPage(web, icon.url)?.let(::normalizeIcon)
             Log.i(TAG, "icon ${icon.url} (${icon.source}, ${icon.size}px, maskable=${icon.maskable}): " +
                 when { native != null -> "ok"; png != null -> "ok, drawn in page"; else -> "failed" })
@@ -144,12 +148,13 @@ class MetadataReporter(
             putString("iconUrl", iconUrl)
             putBoolean("iconMaskable", maskable)
         }
-        if (config.managerPackage == null || config.managerCertSha256 == null) return
+        if (config.managerPackage == null || config.managerCertSha256 == null) return true
         val reply = link.call("report", extras)
         Log.i(TAG, "sent to manager: label=${meta.label}, icon=${iconUrl ?: "none"}, reply=${reply?.getBoolean("changed")}")
-        if (reply == null) return
+        if (reply == null) return true
         prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
         if (reply.getBoolean("changed")) Handler(context.mainLooper).post(onChanged)
+        return true
     }
 
     /**
@@ -211,6 +216,33 @@ class MetadataReporter(
             }
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /**
+     * Whether [url] now sends to a page of another site: the login in front of the site has ended.
+     * Asked from inside the page, it would begin a sign-in of its own, whose cookie replaces the one
+     * of the sign-in the user is in the middle of, and the login server then refuses the user's
+     * (oauth2-proxy: 403). This request keeps no cookies, so it changes nothing.
+     */
+    private fun leadsToSignIn(url: String, userAgent: String): Boolean {
+        if (!url.startsWith("https://", ignoreCase = true)) return false
+        return try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("User-Agent", userAgent)
+            CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
+            try {
+                conn.responseCode
+                val away = !conn.url.host.equals(URL(url).host, ignoreCase = true) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
+                if (away) Log.i(TAG, "$url leads to a page of ${conn.url.host}: not asked from the page")
+                away
+            } finally {
+                conn.disconnect()
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 
