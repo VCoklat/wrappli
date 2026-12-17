@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import android.view.ActionMode
 import android.view.ContextMenu
 import android.view.Menu
@@ -52,6 +53,7 @@ class LongPressMenu(
         val under = answered
         if (under == null) {
             ask(web) { u ->
+                Log.i("Wrappli", "long press: engine $type, page ${u.media.ifEmpty { "nothing" }}${if (u.text) ", text" else ""}")
                 if (u.text || u.editable || !web.isAttachedToWindow) return@ask
                 answered = u
                 try { web.showContextMenu() } finally { answered = null }
@@ -183,7 +185,13 @@ class LongPressMenu(
               var all = document.elementsFromPoint(x, y), m = null;
               if (e && e.nodeName === 'IMG') m = e;
               for (var i = 0; !m && i < all.length; i++) if (/^(VIDEO|AUDIO)$/.test(all[i].nodeName)) m = all[i];
-              for (i = 0; !m && i < Math.min(all.length, 4); i++) if (all[i].nodeName === 'IMG') m = all[i];
+              // A picture under clear layers counts, down to the first solid one: the rule Chromium's own
+              // menu follows (context_menu_controller.cc, GetContextMenuNodeWithImageContents).
+              for (i = 0; !m && i < all.length; i++) {
+                if (all[i].nodeName === 'IMG') { m = all[i]; break; }
+                var c = getComputedStyle(all[i]).backgroundColor;
+                if (/^rgb\(/.test(c)) break;
+              }
               if (m) {
                 var src = String(m.currentSrc || m.src || '');
                 if (src.length < 20000000) { out.src = src; out.media = m.nodeName === 'IMG' ? 'image' : m.nodeName.toLowerCase(); }
