@@ -138,6 +138,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Refreshes the web apps the user chose to keep fresh, also while the battery saver is on." />
         </service>
+        <!-- Until "Update all" is done (UpdateService.kt). -->
+        <service
+            android:name=".UpdateService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Finishes updating the apps the user chose to update" />
+        </service>
 
         <!-- Push notifications for the apps' sites: a UnifiedPush distributor for our own apps
              only (callers checked in code), one connection to Mozilla's push server. -->

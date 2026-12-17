@@ -149,7 +149,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ThemeSetting.load(applicationContext)
-        controller = ManagerController(applicationContext, lifecycleScope)
+        controller = ManagerController.forMainScreen(applicationContext)
         runCatching { AdBlock.clearIdleSwitches(applicationContext) }
         runCatching { SelfUpdate.schedule(applicationContext); SelfUpdate.load(applicationContext) }
         // Made again (a new language, chosen in these very settings): stay in them.
@@ -160,7 +160,6 @@ class MainActivity : ComponentActivity() {
             val dark = ThemeSetting.isDark()
             WrappliTheme(colorScheme = appColors(context, dark)) {
                 Surface(Modifier.fillMaxSize()) {
-                    LaunchedEffect(Unit) { Installer.events.collect(controller::onInstallEvent) }
                     val draft = controller.draft
                     val edit = controller.edit
                     if (controller.showNotifications) {
@@ -272,6 +271,11 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         unregisterReceiver(packageReceiver)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        controller.leave()
+        super.onDestroy()
     }
 }
 

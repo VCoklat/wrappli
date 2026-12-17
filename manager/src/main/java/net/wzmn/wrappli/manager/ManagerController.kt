@@ -11,6 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.wzmn.wrappli.webmanifest.PlainHttp
@@ -236,8 +239,20 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
 /** "Update all" builds and installs this many apps at the same time. */
 private const val UPDATES_AT_ONCE = 3
 
-/** Holds the manager's screen state and runs its actions. One per activity. */
+/** Holds the manager's screen state and runs its actions. One per activity; the main screen's outlives it while "Update all" runs ([leave]). */
 class ManagerController(private val ctx: Context, private val scope: CoroutineScope) {
+    companion object {
+        /** Updating apps after its screen was closed. */
+        private var working: ManagerController? = null
+
+        /** The main screen's: the one still updating apps, else a new one. */
+        fun forMainScreen(ctx: Context): ManagerController = working?.also { working = null }
+            ?: ManagerController(ctx, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)).also { c -> c.scope.launch { Installer.events.collect(c::onInstallEvent) } }
+    }
+
+    /** The main screen is gone, often because Android wanted its memory: what it was doing ends with it, but not "Update all". */
+    fun leave() { if (updateTotal > 0) working = this else scope.cancel() }
+
     var apps by mutableStateOf<List<AppRow>>(emptyList())
         private set
     /** Installed apps built from an older template. */
@@ -305,6 +320,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun refresh() {
         val mine = ++refreshes
         scope.launch {
+            // "Update all" asks for this several times an app, and it draws every app's icon: once is enough.
+            if (updateTotal > 0) { delay(700); if (mine != refreshes) return@launch }
             val (a, p) = withContext(Dispatchers.IO) {
                 val records = AppStore.all(ctx)
                 AppsWidget.refresh(ctx)
@@ -1187,6 +1204,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val r = updateQueue.removeFirstOrNull() ?: break
             updating = updating + r.packageName
             val n = updateTotal - updateQueue.size
+            UpdateService.show(ctx, r.label, n, updateTotal)
             buildAndInstall(
                 r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()),
                 AppStore.icon(ctx, r.packageName),
@@ -1254,7 +1272,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     private fun continueUpdates() {
         askNext()
-        if (updateQueue.isNotEmpty()) updateNext() else if (updating.isEmpty()) updateTotal = 0
+        if (updateQueue.isNotEmpty()) updateNext() else if (updating.isEmpty() && updateTotal > 0) {
+            updateTotal = 0
+            UpdateService.stop(ctx)
+            if (working === this) { working = null; scope.cancel() }
+        }
     }
 
     /** One install is over, well or not. */
