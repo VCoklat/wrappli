@@ -7,4 +7,7 @@
     <string name="main_video_orientation_landscape">Always landscape</string>
     <string name="main_video_orientation_system">As the phone is held</string>
     <string name="media_note_71">Full-screen video turns by its shape (Shorts stay upright), has a rotate button, and its orientation can be chosen in Media.</string>
+    <string name="main_saver">Data and battery saver</string>
+    <string name="main_saver_desc">H.264 video, 360p (up to 480p) and pictures on demand on mobile data, lazy loading, idle pages rest in the background</string>
+    <string name="media_note_72">Data and battery saver, in Media, can be turned off for each app.</string>
 </resources>

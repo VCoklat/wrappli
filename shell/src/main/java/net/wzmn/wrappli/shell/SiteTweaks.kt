@@ -32,6 +32,7 @@ object SiteTweaks {
         add(setOf("https://facebook.com", "https://*.facebook.com"), FACEBOOK)
         add(setOf("https://reddit.com", "https://*.reddit.com"), REDDIT)
         add(setOf("https://instagram.com", "https://*.instagram.com"), INSTAGRAM)
+        runCatching { list += WebViewCompat.addDocumentStartJavaScript(w, RESUME, setOf("*")) }
         scripts[w] = list
     }
 
@@ -79,6 +80,32 @@ object SiteTweaks {
       p.__wrChecked = true;
     });
   }
+"""
+
+    /**
+     * Videos longer than two minutes go on where they were left, on this site, kept in the page's
+     * own storage (not for live streams; not in the last ten seconds).
+     */
+    private val RESUME = """
+(function(){
+  if (window.__wrappliResume) return; window.__wrappliResume = true;
+  function key(v){
+    var u = location.href.replace(/([?&])(t|start|time_continue)=[^&#]*/g, '${'$'}1').replace(/#.*${'$'}/, '');
+    return 'wrappli-pos:' + u + '|' + Math.round(v.duration);
+  }
+  function ok(v){ return isFinite(v.duration) && v.duration > 120; }
+  document.addEventListener('loadedmetadata', function(e){
+    var v = e.target; if (!(v instanceof HTMLVideoElement) || !ok(v)) return;
+    if (/[?&](t|start)=/.test(location.search)) return;
+    try { var t = +localStorage.getItem(key(v)); if (t > 10 && t < v.duration - 10) v.currentTime = t; } catch(x){}
+  }, true);
+  var last = 0;
+  document.addEventListener('timeupdate', function(e){
+    var v = e.target; if (!(v instanceof HTMLVideoElement) || !ok(v)) return;
+    var now = Date.now(); if (now - last < 5000) return; last = now;
+    try { if (v.currentTime > v.duration - 10) localStorage.removeItem(key(v)); else localStorage.setItem(key(v), String(Math.floor(v.currentTime))); } catch(x){}
+  }, true);
+})();
 """
 
     private const val TIKTOK = """

@@ -123,4 +123,7 @@
     <string name="pull_to_reader">Tarik untuk tampilan pembaca</string>
     <string name="rotate_screen">Putar layar</string>
     <string name="load_images">Muat gambar</string>
+    <string name="download_video">Unduh video</string>
+    <string name="download_video_stream">Video ini di-streaming per bagian dan tidak bisa disimpan.</string>
+    <string name="download_video_none">Tidak ada video di halaman ini.</string>
 </resources>

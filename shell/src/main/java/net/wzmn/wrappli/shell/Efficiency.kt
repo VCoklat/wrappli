@@ -33,8 +33,11 @@ object Efficiency {
     /** Pictures asked for from the menu on mobile data (until the app is closed). */
     var imagesWanted = false
 
+    /** The app's "Data and battery saver" setting. */
+    var on = true
+
     /** On mobile data pictures wait for the menu's "Load images", unless asked for. */
-    fun imagesOff(ctx: Context) = metered(ctx) && !imagesWanted
+    fun imagesOff(ctx: Context) = on && metered(ctx) && !imagesWanted
 
     /** Third-party trackers, analytics and chat widgets: slow to load, run on every page, cost battery. */
     private val TRACKERS = listOf(
@@ -83,13 +86,13 @@ object Efficiency {
         val ctx = w.context
         ytScripts.remove(w)?.remove()
         saverScripts.remove(w)?.remove()
-        runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(metered(ctx)), YT) }
+        if (on) runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(metered(ctx)), YT) }
         // On mobile data, other sites' streaming video too (those that ask the browser by size).
-        if (metered(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
+        if (on && metered(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
         saver2.remove(w)?.remove()
         if (powerSave(ctx)) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
         lazyScripts.remove(w)?.remove()
-        runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
+        if (on) runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
         w.settings.loadsImagesAutomatically = !imagesOff(ctx)
         applyCacheMode(w, online(ctx))
     }

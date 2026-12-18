@@ -110,6 +110,9 @@
     <string name="reset">Reset</string>
     <string name="block_ads">Block ads</string>
     <string name="load_images">Load images</string>
+    <string name="download_video">Download video</string>
+    <string name="download_video_stream">This video is streamed in pieces and cannot be saved.</string>
+    <string name="download_video_none">No video on this page.</string>
     <string name="cert_kind">certificate</string>
     <string name="cert_until">trusted until %1$s</string>
     <string name="cert_trusted">trusted</string>

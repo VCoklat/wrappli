@@ -99,6 +99,9 @@ open class MainActivity : Activity() {
     private var media: MediaWatch.State? = null
     /** A page that could not load while offline: loaded again when the connection is back. */
     private var failedOffline = false
+    private fun isYouTube() = web.url?.let { android.net.Uri.parse(it).host }?.let { it == "youtube.com" || it.endsWith(".youtube.com") } == true
+    private val YT_QUALITY = "(function(){var p=document.getElementById('movie_player')||document.querySelector('.html5-video-player');try{if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange(Q);}catch(e){}})()"
+    private val VIDEO_SOURCE = """(function(){var vs=[].slice.call(document.querySelectorAll('video'));if(!vs.length)return '';var v=vs.filter(function(x){return !x.paused})[0]||vs.sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight})[0];var s=v.currentSrc||v.src;if(!s||s.indexOf('blob:')===0){var so=v.querySelector('source[src]');if(so)s=so.src;}return s||'';})()"""
     private var offlineRetry: android.net.Uri? = null
     private var stopWatchingNetwork: (() -> Unit)? = null
     private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
@@ -223,7 +226,7 @@ open class MainActivity : Activity() {
         }
         val refreshToggle = HeaderBar.Toggle(PageMenu.AUTO_REFRESH, { autoRefresh.isOn }) { on -> autoRefresh.setOn(on) }
         val remoteToggle = HeaderBar.Toggle(PageMenu.TV_LINKS, { tv?.links == true }) { on -> tv?.links = on; keepInWrappli("tvLinks", on) }
-        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), imagesToggle.takeIf { Efficiency.metered(this) }, adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
+        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), imagesToggle.takeIf { config.saver && Efficiency.metered(this) }, adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         h.topItems = ::topItems
@@ -325,6 +328,7 @@ open class MainActivity : Activity() {
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
+        Efficiency.on = config.saver
         Efficiency.warmUp(config.startUrl.host)
         configureWebView()
         stopWatchingNetwork = Efficiency.watch(this, { web }, { failedOffline }) { failedOffline = false; offlineRetry = null; web.reload() }
@@ -734,6 +738,15 @@ open class MainActivity : Activity() {
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
             R.string.find_in_page -> find.open(popups.webView ?: web)
+            R.string.download_video -> (popups.webView ?: web).let { w ->
+                // The video playing (or the largest): only one that is a file of its own. Streams
+                // in pieces (YouTube, TikTok and most large sites: "blob:") cannot be saved this way.
+                w.evaluateJavascript(VIDEO_SOURCE) { r ->
+                    val src = r?.trim('"')?.replace("\\u0026", "&").orEmpty()
+                    if (src.startsWith("http")) downloads.start(w, src, w.settings.userAgentString, null, "video/mp4")
+                    else android.widget.Toast.makeText(this, if (src.startsWith("blob:")) R.string.download_video_stream else R.string.download_video_none, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             R.string.reader_view -> { readerInPopup = popups.webView != null; autoReader.openedByHand(); Reader.open(this, popups.webView ?: web, REQUEST_READER) }
         }
     }
@@ -1349,6 +1362,7 @@ open class MainActivity : Activity() {
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
         web.resumeTimers()
+        if (config.saver && isYouTube()) web.evaluateJavascript(YT_QUALITY.replace("Q", if (Efficiency.metered(this)) "'medium','large'" else "'auto','highres'"), null)
     }
 
     override fun onPause() {
@@ -1376,7 +1390,9 @@ open class MainActivity : Activity() {
         } else {
             offerPlaying = null
             // Background play, but nothing is playing: the page rests (no timers, no drawing) until the app is back.
-            if (media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); web.pauseTimers() }
+            if (config.saver && media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); web.pauseTimers() }
+            // YouTube heard in the background: the picture at its lowest, as good as sound only.
+            else if (config.saver && media?.playing == true && !isInPictureInPictureMode && isYouTube()) web.evaluateJavascript(YT_QUALITY.replace("Q", "'tiny','tiny'"), null)
         }
         super.onStop()
     }

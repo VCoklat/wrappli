@@ -26,15 +26,27 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
 
+      # Release build (R8: smaller and faster) signed with the key in the repository's secrets
+      # KEYSTORE_B64 and KEYSTORE_PASSWORD; without them, the debug build as before.
       - name: Build
-        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleDebug
-
-      - name: Name the APK
-        run: cp manager/build/outputs/apk/debug/*.apk wrappli-android9.apk
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$RUNNER_TEMP/ks"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ks/release.jks"
+            printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=wrappli\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/ks/release.properties"
+            WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleRelease
+            cp manager/build/outputs/apk/release/manager-release.apk wrappli-android9.apk
+          else
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleDebug
+            cp manager/build/outputs/apk/debug/*.apk wrappli-android9.apk
+          fi
 
       - uses: actions/upload-artifact@v5
         with:
-          name: wrappli-android9-debug
+          name: wrappli-android9
           path: wrappli-android9.apk
 
       - name: Release (tags only)

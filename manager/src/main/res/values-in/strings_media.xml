@@ -7,4 +7,7 @@
     <string name="main_video_orientation_landscape">Selalu lanskap</string>
     <string name="main_video_orientation_system">Ikuti posisi HP</string>
     <string name="media_note_71">Video layar penuh berputar sesuai bentuknya (Shorts tetap tegak), ada tombol putar, dan orientasinya bisa dipilih di Media.</string>
+    <string name="main_saver">Hemat data dan baterai</string>
+    <string name="main_saver_desc">Video H.264, 360p (maks. 480p) dan gambar saat diminta di data seluler, lazy loading, halaman diam diistirahatkan di latar belakang</string>
+    <string name="media_note_72">Hemat data dan baterai, di Media, bisa dimatikan per aplikasi.</string>
 </resources>

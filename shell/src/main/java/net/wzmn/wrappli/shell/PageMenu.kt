@@ -37,6 +37,7 @@ object PageMenu {
         Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.reader_view, R.drawable.ic_reader),
         Item(R.string.text_and_zoom, R.drawable.ic_text_size, R.string.menu_text_and_zoom),
+        Item(R.string.download_video, R.drawable.ic_download),
         null,
         Item(R.string.site_permissions, R.drawable.ic_lock, R.string.menu_site_permissions),
         Item(R.string.app_settings, R.drawable.ic_settings),

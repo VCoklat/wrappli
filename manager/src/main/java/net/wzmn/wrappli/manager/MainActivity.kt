@@ -1162,6 +1162,9 @@ private fun SettingsGroup(
             Gated(g, "pictureInPicture", stringResource(R.string.main_floating_video)) {
                 SwitchRow(stringResource(R.string.main_floating_video), stringResource(R.string.main_floating_video_desc), s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
             }
+            Gated(g, "saver", stringResource(R.string.main_saver)) {
+                SwitchRow(stringResource(R.string.main_saver), stringResource(R.string.main_saver_desc), s.saver) { s.saver = it; changed("saver") }
+            }
             Gated(g, "videoOrientation", stringResource(R.string.main_video_orientation)) { VideoOrientationRow(s, changed) }
         }
         SettingsPage.NOTIFICATIONS -> {

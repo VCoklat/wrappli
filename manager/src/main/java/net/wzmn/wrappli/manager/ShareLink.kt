@@ -55,7 +55,7 @@ object ShareLink {
         "label", "startUrl", "scope", "display", "themeColor",
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation",
+        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver",
         "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
@@ -161,7 +161,7 @@ object ShareLink {
         d.blockedPermissions = r.blockedPermissions
         d.theme = r.theme; d.darkenSites = r.darkenSites
         d.backgroundPlay = r.backgroundPlay; d.pictureInPicture = r.pictureInPicture
-        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.videoOrientation = r.videoOrientation
+        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.videoOrientation = r.videoOrientation; d.saver = r.saver
         d.readerAlways = r.readerAlways; d.readerLinks = r.readerLinks; d.tvLinks = r.tvLinks
         d.clearOnOpen = r.clearOnOpen
         d.autoRefresh = r.autoRefresh; d.autoRefreshEvery = r.autoRefreshEvery; d.autoRefreshBackground = r.autoRefreshBackground
