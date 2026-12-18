@@ -28,6 +28,28 @@ class ShellWebView(context: Context) : WebView(context) {
         super.onWindowVisibilityChanged(if (keepVisible) android.view.View.VISIBLE else visibility)
     }
 
+    /**
+     * The floating window ([FloatingVideo]): the engine is told the page is seen as it was before. It takes what is seen
+     * from this rect, and the small window cut it to the window's height in unscaled pixels (the top 598 of 2201): the
+     * page then had 228 of its 838 points in sight, and Facebook paused its reel as one scrolled away (2026-12-19).
+     */
+    var seenAsBefore = false
+    private val seenBefore = android.graphics.Rect()
+    private val offsetBefore = android.graphics.Point()
+
+    override fun getGlobalVisibleRect(r: android.graphics.Rect, globalOffset: android.graphics.Point?): Boolean {
+        if (seenAsBefore && !seenBefore.isEmpty) {
+            r.set(seenBefore)
+            globalOffset?.set(offsetBefore.x, offsetBefore.y)
+            return true
+        }
+        val p = android.graphics.Point()
+        val seen = super.getGlobalVisibleRect(r, p)
+        globalOffset?.set(p.x, p.y)
+        if (seen && !seenAsBefore) { seenBefore.set(r); offsetBefore.set(p.x, p.y) }
+        return seen
+    }
+
     /** This touch began on the strip where Android's home gesture starts: the page never sees it. */
     private var systemSwipe = false
 

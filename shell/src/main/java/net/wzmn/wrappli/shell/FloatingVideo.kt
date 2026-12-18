@@ -54,10 +54,12 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
         val v = full() ?: root
         if (shown !== v) { shown?.let(::restore); shown = v }
         picture = at ?: picture ?: whole
+        (page as? ShellWebView)?.let { if (!it.seenAsBefore) { it.seenAsBefore = true; it.invalidate() } }
         apply()
     }
 
     fun end() {
+        (page as? ShellWebView)?.let { it.seenAsBefore = false; it.invalidate() }
         shown?.let(::restore)
         shown = null
         picture = null
