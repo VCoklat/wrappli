@@ -159,11 +159,18 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
             androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), enabled = on.isNotEmpty(), onClick = {
                 // Shared: the same settings in any of them.
                 if (on.size == 1 || shared) ExtensionStore.openSettings(ctx, (on.firstOrNull { it.packageName == app?.packageName } ?: on[0]).packageName, e.id) else choose = true
-            }) { Text(stringResource(R.string.ext_settings)) }
+            }) {
+                // Each app has its own: the button says whose (Wrappli's list, not shared).
+                Text(when {
+                    shared || app != null || on.isEmpty() -> stringResource(R.string.ext_settings)
+                    on.size == 1 -> stringResource(R.string.ext_settings_in, on[0].label)
+                    else -> stringResource(R.string.ext_settings_pick)
+                })
+            }
             Text(stringResource(when { on.isEmpty() -> R.string.ext_settings_off; shared -> R.string.ext_limits_shared; else -> R.string.ext_limits }), style = small, color = dim)
             if (choose) AlertDialog(
                 onDismissRequest = { choose = false },
-                title = { Text(stringResource(R.string.ext_settings)) },
+                title = { Text(stringResource(R.string.ext_settings_which)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         for (a in on) Text(a.label, Modifier.fillMaxWidth().clickable { choose = false; ExtensionStore.openSettings(ctx, a.packageName, e.id) }.padding(vertical = 14.dp), style = MaterialTheme.typography.bodyLarge)
