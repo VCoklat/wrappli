@@ -56,6 +56,7 @@ interface AppSettingsState {
     var fullScreen: Boolean
     var safeBrowsing: Boolean
     var keepNavigationBar: Boolean
+    var videoOrientation: String
     var readerAlways: Boolean
     var autoRefresh: Boolean
     var autoRefreshBackground: Boolean
@@ -136,6 +137,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var fullScreen by mutableStateOf(false)
     override var safeBrowsing by mutableStateOf(false)
     override var keepNavigationBar by mutableStateOf(false)
+    override var videoOrientation by mutableStateOf("")
     override var readerAlways by mutableStateOf(false)
     override var autoRefresh by mutableStateOf(false)
     override var autoRefreshBackground by mutableStateOf(false)
@@ -189,6 +191,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var fullScreen by mutableStateOf(record.fullScreen)
     override var safeBrowsing by mutableStateOf(record.safeBrowsing)
     override var keepNavigationBar by mutableStateOf(record.keepNavigationBar)
+    override var videoOrientation by mutableStateOf(record.videoOrientation)
     override var readerAlways by mutableStateOf(record.readerAlways)
     override var autoRefresh by mutableStateOf(record.autoRefresh)
     override var autoRefreshBackground by mutableStateOf(record.autoRefreshBackground)
@@ -626,6 +629,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             fullScreen = d.fullScreen,
             safeBrowsing = d.safeBrowsing,
             keepNavigationBar = d.keepNavigationBar,
+            videoOrientation = d.videoOrientation,
             readerAlways = d.readerAlways,
             autoRefresh = d.autoRefresh,
             autoRefreshBackground = d.autoRefreshBackground,
@@ -989,6 +993,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
+            videoOrientation = e.videoOrientation,
             readerAlways = e.readerAlways,
             autoRefresh = e.autoRefresh,
             autoRefreshBackground = e.autoRefreshBackground,
@@ -1089,6 +1094,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
+            videoOrientation = e.videoOrientation,
             readerAlways = e.readerAlways,
             autoRefresh = e.autoRefresh,
             autoRefreshBackground = e.autoRefreshBackground,

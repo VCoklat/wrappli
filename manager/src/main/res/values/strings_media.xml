@@ -2,4 +2,9 @@
 <resources>
     <string name="media_note_60">The card of what is playing now shows the cover, and a progress bar you can drag.</string>
     <string name="media_note_62">Leaving the app while watching a video: it goes on in a small window, also without full screen, and only the video is in it.</string>
+    <string name="main_video_orientation">Full-screen video orientation</string>
+    <string name="main_video_orientation_auto">By the video (upright videos stay portrait)</string>
+    <string name="main_video_orientation_landscape">Always landscape</string>
+    <string name="main_video_orientation_system">As the phone is held</string>
+    <string name="media_note_71">Full-screen video turns by its shape (Shorts stay upright), has a rotate button, and its orientation can be chosen in Media.</string>
 </resources>

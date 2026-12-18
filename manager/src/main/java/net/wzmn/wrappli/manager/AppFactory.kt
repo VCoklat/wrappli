@@ -86,6 +86,7 @@ object AppFactory {
         "fullScreen" to record.fullScreen,
         "safeBrowsing" to record.safeBrowsing,
         "keepNavigationBar" to record.keepNavigationBar,
+        "videoOrientation" to record.videoOrientation,
         "readerAlways" to record.readerAlways,
         "autoRefresh" to record.autoRefresh,
         "autoRefreshBackground" to record.autoRefreshBackground,

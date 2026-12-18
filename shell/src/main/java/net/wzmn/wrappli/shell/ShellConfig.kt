@@ -46,6 +46,8 @@ data class ShellConfig(
     val fullScreen: Boolean = false,
     /** In full screen, keep Android's navigation bar (only the status bar is hidden). */
     val keepNavigationBar: Boolean = false,
+    /** Full-screen video: "" turned by the video's shape, "landscape" always, "system" as the phone is held. */
+    val videoOrientation: String = "",
     /** In full screen, a strip keeps the page clear of the camera cut-out: "" none, or its color ("page", "app", "black"). */
     val cameraSpace: String = "",
     /** The strip as tall as the status bar, not just past the camera. */
@@ -138,7 +140,7 @@ data class ShellConfig(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-            "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
+            "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
             "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "extensions",
         )
 
@@ -222,6 +224,7 @@ data class ShellConfig(
                 fullScreen = json["fullScreen"] == true,
                 safeBrowsing = json["safeBrowsing"] == true,
                 keepNavigationBar = json["keepNavigationBar"] == true,
+                videoOrientation = json["videoOrientation"] as? String ?: "",
                 cameraSpace = json["cameraSpace"] as? String ?: "",
                 cameraSpaceTall = json["cameraSpaceTall"] == true,
                 appLock = json["appLock"] == true,

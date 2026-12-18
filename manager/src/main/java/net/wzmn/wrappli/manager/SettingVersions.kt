@@ -18,7 +18,7 @@ object SettingVersions {
         "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
         "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
         "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-        "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
+        "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
         "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "extensions",
     )
 
@@ -30,7 +30,7 @@ object SettingVersions {
 
     /** Since which note: settings (and features) newer than [LIVE]. */
     val SINCE = mapOf(
-        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22, "fullScreen" to 37, "safeBrowsing" to 41, "keepNavigationBar" to 42, "cameraSpace" to 52, "cameraSpaceTall" to 52, "appLock" to 43, "appLockAfter" to 43, "language" to 44, "userScripts" to 46, "readerAlways" to 53, "readerLinks" to 53, "tvLinks" to 54, "autoRefresh" to 54, "autoRefreshEvery" to 54, "autoRefreshBackground" to 54, "clearOnOpen" to 55, "autoRefreshSaver" to 58, "extensions" to 61,
+        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22, "fullScreen" to 37, "safeBrowsing" to 41, "keepNavigationBar" to 42, "videoOrientation" to 71, "cameraSpace" to 52, "cameraSpaceTall" to 52, "appLock" to 43, "appLockAfter" to 43, "language" to 44, "userScripts" to 46, "readerAlways" to 53, "readerLinks" to 53, "tvLinks" to 54, "autoRefresh" to 54, "autoRefreshEvery" to 54, "autoRefreshBackground" to 54, "clearOnOpen" to 55, "autoRefreshSaver" to 58, "extensions" to 61,
         SITE_DATA to 21, SET_PERMISSION to 24,
     )
 

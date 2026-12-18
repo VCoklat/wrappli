@@ -2,4 +2,9 @@
 <resources>
     <string name="media_note_60">Kartu pemutaran menampilkan sampul dan bilah progres yang dapat digeser.</string>
     <string name="media_note_62">Saat Anda keluar dari aplikasi ketika menonton video, video tetap berjalan di jendela kecil, juga tanpa layar penuh, dan hanya video yang tampil di dalamnya.</string>
+    <string name="main_video_orientation">Orientasi video layar penuh</string>
+    <string name="main_video_orientation_auto">Sesuai video (video tegak tetap potret)</string>
+    <string name="main_video_orientation_landscape">Selalu lanskap</string>
+    <string name="main_video_orientation_system">Ikuti posisi HP</string>
+    <string name="media_note_71">Video layar penuh berputar sesuai bentuknya (Shorts tetap tegak), ada tombol putar, dan orientasinya bisa dipilih di Media.</string>
 </resources>

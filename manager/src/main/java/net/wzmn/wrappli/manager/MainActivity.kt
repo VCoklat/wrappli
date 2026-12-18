@@ -1162,6 +1162,7 @@ private fun SettingsGroup(
             Gated(g, "pictureInPicture", stringResource(R.string.main_floating_video)) {
                 SwitchRow(stringResource(R.string.main_floating_video), stringResource(R.string.main_floating_video_desc), s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
             }
+            Gated(g, "videoOrientation", stringResource(R.string.main_video_orientation)) { VideoOrientationRow(s, changed) }
         }
         SettingsPage.NOTIFICATIONS -> {
             Gated(g, "blockedPermissions", stringResource(R.string.main_notifications)) {
@@ -1810,6 +1811,42 @@ private fun BlockAdsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
             }) { Text(stringResource(R.string.ab_ask_turn_on)) }
         },
         dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun videoOrientationLabel(v: String) = when (v) {
+    VideoOrientation.LANDSCAPE -> stringResource(R.string.main_video_orientation_landscape)
+    VideoOrientation.SYSTEM -> stringResource(R.string.main_video_orientation_system)
+    else -> stringResource(R.string.main_video_orientation_auto)
+}
+
+/** How a full-screen video turns the screen: by the video's shape, always landscape, or as the phone is held. */
+@Composable
+private fun VideoOrientationRow(s: AppSettingsState, changed: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().wideRow().clickable { open = true }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp)) {
+        Text(stringResource(R.string.main_video_orientation), style = MaterialTheme.typography.bodyLarge)
+        Text(videoOrientationLabel(s.videoOrientation), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.main_video_orientation)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                for (v in VideoOrientation.ALL) Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = s.videoOrientation == v, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                        if (s.videoOrientation != v) { s.videoOrientation = v; changed("videoOrientation") }
+                        open = false
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = s.videoOrientation == v, onClick = null)
+                    Text(videoOrientationLabel(v), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.cancel)) } },
     )
 }
 

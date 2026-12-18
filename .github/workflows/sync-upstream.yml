@@ -1,0 +1,47 @@
+# Weekly (and on demand): brings arikw/wrappli's new commits into a branch and opens a pull
+# request, so this fork keeps up without losing its own changes.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream into a branch
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/arikw/wrappli.git
+          git fetch upstream master
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "Nothing new upstream."; echo "new=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git checkout -B sync-upstream
+          if git merge --no-edit upstream/master; then echo "conflict=false" >> "$GITHUB_OUTPUT"
+          else git merge --abort; git reset --hard upstream/master; echo "conflict=true" >> "$GITHUB_OUTPUT"; fi
+          git push -f origin sync-upstream
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open the pull request
+        if: steps.merge.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="New commits from arikw/wrappli."
+          [ "${{ steps.merge.outputs.conflict }}" = "true" ] && body="$body Merge conflicts: this branch is upstream as is; resolve by hand."
+          gh pr list --head sync-upstream --state open --json number -q '.[0].number' | grep -q . \
+            || gh pr create --head sync-upstream --base "${{ github.event.repository.default_branch }}" \
+                 --title "Sync with arikw/wrappli" --body "$body"

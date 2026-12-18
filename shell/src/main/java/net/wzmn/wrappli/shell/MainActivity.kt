@@ -117,7 +117,13 @@ open class MainActivity : Activity() {
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
-    private val fullscreen: Fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }, { config.backgroundPlay }) {
+    private val fullscreen: Fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }, { config.backgroundPlay }, { config.videoOrientation }, { answer ->
+        // The full-screen element's video (or the first playing one): its own size, not the screen's.
+        web.evaluateJavascript("""(function(){var f=document.fullscreenElement||document.webkitFullscreenElement;var v=f&&(f.tagName==='VIDEO'?f:f.querySelector('video'));if(!v){var a=document.querySelectorAll('video');for(var i=0;i<a.length;i++){if(!a[i].paused){v=a[i];break}}}return v&&v.videoWidth?v.videoWidth+'x'+v.videoHeight:''})()""") { r ->
+            val p = r?.trim('"')?.split('x')?.mapNotNull { it.toIntOrNull() }
+            answer(if (p != null && p.size == 2) p[0] to p[1] else null)
+        }
+    }) {
         updateBackCallback(); updatePip(); updateMenuTab()
         fullscreen.shown?.let { floating?.watch(it) }
         // Full screen began or ended inside the floating window: it shows the other view from now on.
