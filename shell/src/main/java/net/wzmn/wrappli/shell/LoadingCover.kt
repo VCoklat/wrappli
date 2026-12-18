@@ -48,7 +48,8 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         val ring = listOfNotNull(config.themeColor?.let { it or 0xff000000.toInt() }, accent).firstOrNull { contrast(it, back) >= 1.8f }
             ?: if (Color.luminance(back) > 0.5f) Color.BLACK else Color.WHITE
         val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
-        val size = ((if (withIcon) 168 else 48) * density).toInt()
+        // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
+        val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f) else 48f) * density).toInt()
         addView(Emblem(context, icon, ring), LayoutParams(size, size, Gravity.CENTER))
         addView(status.apply {
             setTextColor(if (Color.luminance(back) > 0.5f) 0xff5f6368.toInt() else 0xffc4c7c5.toInt())
@@ -57,6 +58,17 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             alpha = 0f
             translationY = size / 2 + 36 * density
         }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply { marginStart = (32 * density).toInt(); marginEnd = marginStart })
+    }
+
+    /** In the middle of the screen, where Android's opening screen had it, not of the page under the bars. */
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        val at = IntArray(2).also(::getLocationInWindow)
+        val screen = rootView.height
+        if (screen <= 0) return
+        val shift = screen / 2f - (at[1] + height / 2f)
+        getChildAt(0).translationY = shift
+        status.translationY = shift + getChildAt(0).height / 2 + 36 * density
     }
 
     private fun contrast(a: Int, b: Int): Float {
@@ -123,7 +135,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             val r = mid - line.strokeWidth
             if (icon != null) {
                 val breath = if (still) 1f else 1f + 0.025f * sin(t * 2.6f)
-                val s = r - 11 * density
+                val s = r - GAP_DP * density
                 canvas.save()
                 canvas.scale(breath, breath, mid, mid)
                 circle.rewind()
@@ -150,6 +162,9 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     }
 
     private companion object {
+        const val ICON_DP = 192f
+        /** Between the icon and the ring. */
+        const val GAP_DP = 10f
         const val LOOK_MS = 80L
         const val LEAVE_MS = 260L
         const val AFTER_FINISH_MS = 2_500L
