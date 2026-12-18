@@ -95,6 +95,10 @@ class Draft(val inputUrl: String) : AppSettingsState {
     var stage by mutableStateOf(0)
     /** The reading screen has shown what it found (the site's icon turning up): the form may show. */
     var revealed by mutableStateOf(false)
+    /** "Find a high-resolution icon" is looking, and what it said last (none found, or the size found). */
+    var searchingIcon by mutableStateOf(false)
+    var iconNote by mutableStateOf<String?>(null)
+    val iconIsSmall get() = iconPng != null && SiteFetcher.iconSide(iconPng) < SiteFetcher.SMALL_ICON
     /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
     var step by mutableStateOf<SiteFetcher.Step?>(null)
     var stepSince by mutableStateOf(0L)
@@ -815,6 +819,24 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         }
     }
 
+    /** The same search for a new app: Wrappli's own only, since there is no app yet to ask. */
+    fun findLargerIcon(d: Draft) {
+        if (d.searchingIcon) return
+        d.searchingIcon = true
+        d.iconNote = null
+        scope.launch {
+            val than = SiteFetcher.iconSide(d.iconPng)
+            val found = runCatching { SiteFetcher.largerIcon(ctx, d.startUrl, than, alsoPhone = true) }.onFailure { android.util.Log.w("Wrappli", "larger icon: $it") }.getOrNull()
+            d.searchingIcon = false
+            if (found == null) { d.iconNote = ctx.getString(R.string.main_larger_icon_none); return@launch }
+            d.iconPng = found.png
+            d.iconUrl = found.url
+            d.iconMaskable = found.maskable
+            d.iconNote = ctx.getString(R.string.main_larger_icon_found, SiteFetcher.iconSide(found.png))
+            updateDraftPreview(d)
+        }
+    }
+
     // One field back to what the site says. Changing it again later makes it the user's again.
     fun resetLabel(e: EditState) { e.site.label?.let { e.label = it }; e.reset += Field.LABEL }
     fun resetColor(e: EditState) { e.themeHex = e.site.themeColor?.let(CssColor::toHex).orEmpty(); e.reset += Field.COLOR }
@@ -1323,6 +1345,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 missing = missing.filter { it.packageName != pkg }
                 if (pkg != null && !e.uninstalled) AppStore.get(ctx, pkg)?.let { r ->
                     HomeScreen.update(ctx, r)
+                    // A small icon: the daily look for a larger one starts now, not when the app is first opened
+                    // (it asks the app too, which may reach the site where Wrappli cannot). Not during "Update all".
+                    val side = SiteFetcher.iconSide(AppStore.siteIcon(ctx, pkg))
+                    if (updateTotal == 0 && side in 1 until SiteFetcher.SMALL_ICON && Field.ICON !in r.overrides) LargerIcons.lookLater(ctx, pkg, r.startUrl, side)
                 }
                 if (pkg != null && e.uninstalled) HomeScreen.disable(ctx, pkg)
                 if (e.uninstalled) {

@@ -820,6 +820,11 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     }
     if (iconScreen && d.iconPng != null) {
         IconScreen(d.preview, onBack = { iconScreen = false }) {
+            // As in an app's icon screen: a small icon is blurred on large screens; the site may have a sharper one.
+            if (d.iconIsSmall || d.searchingIcon) OutlinedButton(onClick = { c.findLargerIcon(d) }, enabled = !d.searchingIcon, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(if (d.searchingIcon) R.string.main_larger_icon_searching else R.string.main_larger_icon))
+            }
+            d.iconNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally)) }
             val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
             val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
             ColorField(stringResource(R.string.main_icon_background), d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
