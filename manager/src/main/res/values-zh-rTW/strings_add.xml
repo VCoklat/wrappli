@@ -15,4 +15,8 @@
     <string name="add_step_icon">正在製作圖示</string>
     <string name="add_step_install">正在安裝</string>
     <string name="add_open">開啟</string>
+    <string name="read_reading">正在讀取網站…</string>
+    <string name="read_step_open">開啟網站</string>
+    <string name="read_step_name">名稱與顏色</string>
+    <string name="read_step_icon">圖示</string>
 </resources>

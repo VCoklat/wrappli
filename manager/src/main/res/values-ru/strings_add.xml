@@ -15,4 +15,8 @@
     <string name="add_step_icon">Создание значка</string>
     <string name="add_step_install">Установка</string>
     <string name="add_open">Открыть</string>
+    <string name="read_reading">Чтение сайта…</string>
+    <string name="read_step_open">Открытие сайта</string>
+    <string name="read_step_name">Название и цвета</string>
+    <string name="read_step_icon">Значок</string>
 </resources>

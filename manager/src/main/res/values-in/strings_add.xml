@@ -15,4 +15,8 @@
     <string name="add_step_icon">Membuat ikon</string>
     <string name="add_step_install">Memasang</string>
     <string name="add_open">Buka</string>
+    <string name="read_reading">Membaca situs…</string>
+    <string name="read_step_open">Membuka situs</string>
+    <string name="read_step_name">Nama dan warna</string>
+    <string name="read_step_icon">Ikon</string>
 </resources>

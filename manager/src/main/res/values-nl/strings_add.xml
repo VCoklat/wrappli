@@ -15,4 +15,8 @@
     <string name="add_step_icon">Pictogram maken</string>
     <string name="add_step_install">Installeren</string>
     <string name="add_open">Openen</string>
+    <string name="read_reading">Site lezen…</string>
+    <string name="read_step_open">Site openen</string>
+    <string name="read_step_name">Naam en kleuren</string>
+    <string name="read_step_icon">Pictogram</string>
 </resources>

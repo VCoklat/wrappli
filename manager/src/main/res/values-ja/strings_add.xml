@@ -15,4 +15,8 @@
     <string name="add_step_icon">アイコンを作成中</string>
     <string name="add_step_install">インストール中</string>
     <string name="add_open">開く</string>
+    <string name="read_reading">サイトを読み込み中…</string>
+    <string name="read_step_open">サイトを開く</string>
+    <string name="read_step_name">名前と色</string>
+    <string name="read_step_icon">アイコン</string>
 </resources>

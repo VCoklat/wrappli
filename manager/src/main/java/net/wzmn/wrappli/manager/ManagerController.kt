@@ -91,6 +91,10 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var userHosts by mutableStateOf<List<String>>(emptyList())
     override var siteHosts by mutableStateOf<List<String>>(emptyList())
     var fetching by mutableStateOf(true)
+    /** How far the reading got: 1 the page, 2 its name and colors, 3 its icon (the reading screen's steps). */
+    var stage by mutableStateOf(0)
+    /** The reading screen has shown what it found (the site's icon turning up): the form may show. */
+    var revealed by mutableStateOf(false)
     /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
     var step by mutableStateOf<SiteFetcher.Step?>(null)
     var stepSince by mutableStateOf(0L)
@@ -483,7 +487,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         message = ""
         scope.launch {
             try {
-                val site = SiteFetcher.fetch(ctx, uri.toString()) { st -> d.step = st; d.stepSince = System.currentTimeMillis() }
+                val site = SiteFetcher.fetch(ctx, uri.toString(), { st -> d.step = st; d.stepSince = System.currentTimeMillis() }) { n -> d.stage = maxOf(d.stage, n) }
                 val m = site.metadata
                 d.label = m.label
                 d.siteLabel = m.label
@@ -839,7 +843,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 message = ctx.getString(R.string.core_reading_site)
                 // The address in the form: it may have just been changed.
                 val address = UrlInput.normalize(e.startUrl, e.plainHttp)?.toString() ?: e.record.startUrl
-                val s = SiteFetcher.fetch(ctx, address) { st -> message = st.maxMs?.let { ctx.getString(R.string.core_step_up_to, st.text, it / 1000) } ?: st.text }
+                val s = SiteFetcher.fetch(ctx, address, onStep = { st -> message = st.maxMs?.let { ctx.getString(R.string.core_step_up_to, st.text, it / 1000) } ?: st.text })
                 if (s.redirectedAway) {
                     // A sign-in page, not the site: the app reads it after you sign in there.
                     e.askApp = true

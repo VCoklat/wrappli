@@ -15,4 +15,8 @@
     <string name="add_step_icon">Створення значка</string>
     <string name="add_step_install">Встановлення</string>
     <string name="add_open">Відкрити</string>
+    <string name="read_reading">Читання сайту…</string>
+    <string name="read_step_open">Відкриття сайту</string>
+    <string name="read_step_name">Назва й кольори</string>
+    <string name="read_step_icon">Значок</string>
 </resources>

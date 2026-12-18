@@ -835,6 +835,8 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
         }
         return
     }
+    // The reading, then the site's icon turning up, before the form.
+    if (d.fetching || !d.revealed) { ReadingScreen(c, d); return }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(stringResource(R.string.main_new_app), onBack = { c.cancelDraft() })
         Column(

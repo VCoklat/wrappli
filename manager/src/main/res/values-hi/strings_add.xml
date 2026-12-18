@@ -15,4 +15,8 @@
     <string name="add_step_icon">आइकन बनाया जा रहा है</string>
     <string name="add_step_install">इंस्टॉल हो रहा है</string>
     <string name="add_open">खोलें</string>
+    <string name="read_reading">साइट पढ़ी जा रही है…</string>
+    <string name="read_step_open">साइट खोलना</string>
+    <string name="read_step_name">नाम और रंग</string>
+    <string name="read_step_icon">आइकन</string>
 </resources>

@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -242,6 +243,122 @@ private fun Step(done: Boolean, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (done) Icon(UiIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         else androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * While the site is read: Wrappli's icon in the ring, the steps one after another; at the end the site's name and a glow
+ * in its color, and the icon turns over like a card to show the site's own. Then [Draft.revealed] lets the form show.
+ * A site that could not be read: Wrappli's icon stays, the ring closes in grey.
+ */
+@Composable
+internal fun ReadingScreen(c: ManagerController, d: Draft) {
+    val ctx = LocalContext.current
+    val own = remember {
+        val dr = ctx.packageManager.getApplicationIcon(ctx.packageName)
+        android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+            dr.setBounds(0, 0, 256, 256); dr.draw(android.graphics.Canvas(b))
+        }
+    }
+    val host = android.net.Uri.parse(d.inputUrl).host?.removePrefix("www.") ?: d.inputUrl
+    val failed = !d.fetching && (d.fetchError != null || d.preview == null)
+    // After the reading: the name and the glow, then the turn, then the form.
+    var named by remember { mutableStateOf(false) }
+    var turned by remember { mutableStateOf(false) }
+    LaunchedEffect(d.fetching, d.preview) {
+        if (d.fetching) return@LaunchedEffect
+        // The preview is drawn a moment after the reading ends.
+        if (d.fetchError == null && d.preview == null && d.iconPng != null) return@LaunchedEffect
+        named = true
+        kotlinx.coroutines.delay(350)
+        if (!failed) { turned = true; kotlinx.coroutines.delay(900) } else kotlinx.coroutines.delay(500)
+        d.revealed = true
+    }
+    val turn by animateFloatAsState(if (turned) 180f else 0f, tween(650), label = "turn")
+    val siteColor = (androidx.compose.ui.graphics.Color(
+        (net.wzmn.wrappli.webmanifest.CssColor.parse(d.themeHex) ?: d.backgroundColor ?: 0x00000000) or 0xff000000.toInt()
+    )).takeIf { named && !failed && (net.wzmn.wrappli.webmanifest.CssColor.parse(d.themeHex) ?: d.backgroundColor) != null }
+    val glow by androidx.compose.animation.core.animateFloatAsState(if (siteColor != null) 0.38f else 0f, tween(500), label = "glow")
+    val stage = if (d.fetching) d.stage else 3
+    val progress by animateFloatAsState(stage / 3f, tween(500), label = "progress")
+    val spin by rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "spin")
+    val ring = when { failed -> MaterialTheme.colorScheme.outline; turned && siteColor != null -> siteColor; else -> MaterialTheme.colorScheme.primary }
+    val track = MaterialTheme.colorScheme.outlineVariant
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar(stringResource(R.string.main_new_app), onBack = { c.cancelDraft() })
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (siteColor != null) Canvas(Modifier.fillMaxSize()) {
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        listOf(siteColor.copy(alpha = glow), siteColor.copy(alpha = 0f)),
+                        center = Offset(size.width / 2, 88.dp.toPx() + 48.dp.toPx()), radius = size.width * 0.75f,
+                    ),
+                    radius = size.width * 0.75f, center = Offset(size.width / 2, 88.dp.toPx() + 48.dp.toPx()),
+                )
+            }
+            Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val w = 4.dp.toPx()
+                        val box = Size(size.width - w, size.height - w)
+                        drawArc(track, 0f, 360f, false, Offset(w / 2, w / 2), box, style = Stroke(w))
+                        val sweep = if (d.fetching) 40f + 300f * progress else 360f
+                        drawArc(ring, -90f + if (d.fetching) spin else 0f, sweep, false, Offset(w / 2, w / 2), box, style = Stroke(w, cap = StrokeCap.Round))
+                    }
+                    // A card: Wrappli's icon on the front, the site's on the back.
+                    val back = turn > 90f
+                    Box(
+                        Modifier.size(120.dp).graphicsLayer {
+                            rotationY = if (back) turn - 180f else turn
+                            cameraDistance = 12f * density
+                        },
+                    ) {
+                        if (back) AppIcon(d.preview, 120)
+                        else Image(own.asImageBitmap(), contentDescription = null, modifier = Modifier.size(120.dp).clip(CircleShape))
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+                Text(if (named && !failed && d.label.isNotBlank()) d.label else host, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+                Text(
+                    if (named && !failed) host else stringResource(R.string.read_reading),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(20.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReadStep(stage >= 1, stage == 0, stringResource(R.string.read_step_open))
+                    ReadStep(stage >= 2, stage == 1, stringResource(R.string.read_step_name))
+                    ReadStep(stage >= 3, stage == 2, stringResource(R.string.read_step_icon))
+                }
+                // A longer wait with a known end (a browser check): its own line and bar, as before.
+                val step = d.step
+                val max = step?.maxMs
+                if (d.fetching && step != null && max != null) {
+                    var now by remember(step) { mutableStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(step) { while (true) { kotlinx.coroutines.delay(100); now = System.currentTimeMillis() } }
+                    val elapsed = (now - d.stepSince).coerceIn(0, max)
+                    Spacer(Modifier.height(20.dp))
+                    Column(Modifier.padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(step.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        androidx.compose.material3.LinearProgressIndicator(progress = { elapsed.toFloat() / max }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadStep(done: Boolean, now: Boolean, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            when {
+                done -> Icon(UiIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                now -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                else -> Box(Modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
+            }
+        }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = if (done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

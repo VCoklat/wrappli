@@ -15,4 +15,8 @@
     <string name="add_step_icon">إعداد الأيقونة</string>
     <string name="add_step_install">التثبيت</string>
     <string name="add_open">فتح</string>
+    <string name="read_reading">قراءة الموقع…</string>
+    <string name="read_step_open">فتح الموقع</string>
+    <string name="read_step_name">الاسم والألوان</string>
+    <string name="read_step_icon">الأيقونة</string>
 </resources>

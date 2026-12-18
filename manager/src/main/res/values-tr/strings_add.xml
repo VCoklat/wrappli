@@ -15,4 +15,8 @@
     <string name="add_step_icon">Simge hazırlanıyor</string>
     <string name="add_step_install">Yükleniyor</string>
     <string name="add_open">Aç</string>
+    <string name="read_reading">Site okunuyor…</string>
+    <string name="read_step_open">Site açılıyor</string>
+    <string name="read_step_name">Ad ve renkler</string>
+    <string name="read_step_icon">Simge</string>
 </resources>

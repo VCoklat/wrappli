@@ -15,4 +15,8 @@
     <string name="add_step_icon">아이콘 만드는 중</string>
     <string name="add_step_install">설치 중</string>
     <string name="add_open">열기</string>
+    <string name="read_reading">사이트 읽는 중…</string>
+    <string name="read_step_open">사이트 열기</string>
+    <string name="read_step_name">이름과 색상</string>
+    <string name="read_step_icon">아이콘</string>
 </resources>

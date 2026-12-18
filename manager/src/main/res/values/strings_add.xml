@@ -15,4 +15,8 @@
     <string name="add_step_icon">Making the icon</string>
     <string name="add_step_install">Installing</string>
     <string name="add_open">Open</string>
+    <string name="read_reading">Reading the site…</string>
+    <string name="read_step_open">Opening the site</string>
+    <string name="read_step_name">Name and colors</string>
+    <string name="read_step_icon">Icon</string>
 </resources>

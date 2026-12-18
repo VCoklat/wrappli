@@ -15,4 +15,8 @@
     <string name="add_step_icon">Symbol wird erstellt</string>
     <string name="add_step_install">Wird installiert</string>
     <string name="add_open">Öffnen</string>
+    <string name="read_reading">Website wird gelesen…</string>
+    <string name="read_step_open">Website öffnen</string>
+    <string name="read_step_name">Name und Farben</string>
+    <string name="read_step_icon">Symbol</string>
 </resources>

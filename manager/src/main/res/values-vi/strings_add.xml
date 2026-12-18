@@ -15,4 +15,8 @@
     <string name="add_step_icon">Đang tạo biểu tượng</string>
     <string name="add_step_install">Đang cài đặt</string>
     <string name="add_open">Mở</string>
+    <string name="read_reading">Đang đọc trang…</string>
+    <string name="read_step_open">Mở trang</string>
+    <string name="read_step_name">Tên và màu sắc</string>
+    <string name="read_step_icon">Biểu tượng</string>
 </resources>

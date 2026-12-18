@@ -53,11 +53,11 @@ object SiteFetcher {
     class Step(val text: String, val maxMs: Long? = null)
 
     /** @throws IOException when the page cannot be loaded at all. */
-    suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}): FetchedSite {
+    suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}, onStage: (Int) -> Unit = {}): FetchedSite {
         val t0 = android.os.SystemClock.elapsedRealtime()
         fun ms() = android.os.SystemClock.elapsedRealtime() - t0
         Log.i("Wrappli", "$url: reading the site")
-        val site = fetchAsPhone(context, url, onStep)
+        val site = fetchAsPhone(context, url, onStep, onStage)
         val side = iconSide(site.iconPng)
         Log.i("Wrappli", "$url: site read in ${ms()} ms, icon ${side}px")
         if (site.redirectedAway || side >= SMALL_ICON) return site
@@ -65,13 +65,13 @@ object SiteFetcher {
         return FetchedSite(site.metadata, larger.png, larger.url, larger.maskable, site.redirectedAway, site.realStart, site.links)
     }
 
-    private suspend fun fetchAsPhone(context: Context, url: String, onStep: (Step) -> Unit): FetchedSite {
+    private suspend fun fetchAsPhone(context: Context, url: String, onStep: (Step) -> Unit, onStage: (Int) -> Unit = {}): FetchedSite {
         val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
         val plain = Source(
             page = { withContext(Dispatchers.IO) { get(context, url, ua, MAX_HTML, page = true) } },
             file = { u, max, manifest -> withContext(Dispatchers.IO) { get(context, u, ua, max, manifest = manifest)?.second } },
         )
-        val first = runCatching { readSite(context, url, plain) }
+        val first = runCatching { readSite(context, url, plain, onStage) }
         // No answer at all (nothing listens, no route, a refused secure connection): a browser
         // engine would not get one either, so do not wait for it.
         (first.exceptionOrNull() as? NoAnswer)?.let { throw it }
@@ -94,7 +94,7 @@ object SiteFetcher {
                 page = { reader.url to reader.html.encodeToByteArray() },
                 file = { u, max, _ -> reader.get(u, max) },
             )
-            val read = readSite(context, url, web)
+            val read = readSite(context, url, web, onStage)
             // The WebView got no further (still elsewhere, as a sign-in page is): keep the plain
             // reading, which knows where a sign-in page returns to.
             if (read.manifestMissed || read.away) first.getOrNull()?.let { return withIcon(context, it, plain) }
@@ -177,8 +177,9 @@ object SiteFetcher {
     }
 
     /** The site's details, and whether the page came from another host than [url]'s. */
-    private suspend fun readSite(context: Context, url: String, source: Source): Read {
+    private suspend fun readSite(context: Context, url: String, source: Source, onStage: (Int) -> Unit = {}): Read {
         val (finalUrl, html) = source.page() ?: throw IOException(context.getString(R.string.core_page_not_loaded))
+        onStage(1)
         val finalHost = android.net.Uri.parse(finalUrl).host
         val askedHost = android.net.Uri.parse(url).host
         // yad2.co.il → www.yad2.co.il is the same site: the app's address must be where the site
@@ -205,6 +206,7 @@ object SiteFetcher {
         val missed = page.manifestUrl != null && manifest == null
         if (missed) Log.i("Wrappli", "$url: its manifest could not be read")
         val meta = SiteMetadataResolver.resolve(page, manifest)
+        onStage(2)
         // Without a start_url the page's own address is used; after a redirect that is often a
         // one-time URL (Facebook's login hand-off with tracking codes). Keep what the user gave.
         if (manifest?.startUrl == null && finalUrl != url) {

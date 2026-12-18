@@ -15,4 +15,8 @@
     <string name="add_step_icon">מכינים את הסמל</string>
     <string name="add_step_install">מתקינים</string>
     <string name="add_open">פתיחה</string>
+    <string name="read_reading">קוראים את האתר…</string>
+    <string name="read_step_open">פתיחת האתר</string>
+    <string name="read_step_name">שם וצבעים</string>
+    <string name="read_step_icon">סמל</string>
 </resources>
