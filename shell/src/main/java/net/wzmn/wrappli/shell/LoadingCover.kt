@@ -252,11 +252,12 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 android.graphics.Rect(cx - p.width / 2, cy - p.height / 2, cx - p.width / 2 + p.width, cy - p.height / 2 + p.height)
             }
             if (picture != null && at != null) {
-                // Where Android had it, as it was; the ring around what is seen of it (two thirds of its layers' side).
+                // Where Android had it, as it was; the ring around it at the usual gap (Android's icon view is the size of what
+                // is seen of the icon: 192dp, not its layers' 288).
                 getLocationInWindow(place)
                 val r = android.graphics.RectF(at).apply { offset(-place[0].toFloat(), -place[1].toFloat()) }
                 canvas.drawBitmap(picture, null, r, null)
-                val k = (r.width() / 3f) / (mid - (3.5f + GAP_DP) * density)
+                val k = (r.width() / 2f) / (mid - (3.5f + GAP_DP) * density)
                 canvas.save()
                 canvas.translate(r.centerX() - mid, r.centerY() - height / 2f)
                 canvas.scale(k, k, mid, height / 2f)
