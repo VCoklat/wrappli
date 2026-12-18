@@ -1871,6 +1871,8 @@ private fun CameraSpaceRow(s: AppSettingsState, changed: (String) -> Unit) {
 @Composable
 internal fun SplitSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        // The name beside it opens more, as Android's settings show it: a chevron, a line, the switch.
+        Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
         // The theme's faintest line all but vanished on a dark screen: the plain outline, as Android's settings show it.
         androidx.compose.material3.VerticalDivider(Modifier.height(36.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
         Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.padding(start = 16.dp))

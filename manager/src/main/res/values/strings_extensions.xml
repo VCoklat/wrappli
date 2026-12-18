@@ -87,7 +87,5 @@
     <string name="ext_experimental">Experimental</string>
     <string name="ext_experimental_title">An experimental feature</string>
     <string name="ext_experimental_text">Extensions are new in Wrappli. Some may not work, or may slow an app down. If that happens, turn the extension off in that app.</string>
-    <string name="ext_settings_in">Settings in %1$s</string>
-    <string name="ext_settings_pick">Settings in an app…</string>
-    <string name="ext_settings_which">Which app’s settings?</string>
+    <string name="ext_own_settings">Its own settings</string>
 </resources>

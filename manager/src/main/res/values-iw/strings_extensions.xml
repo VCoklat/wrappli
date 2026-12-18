@@ -87,7 +87,5 @@
     <string name="ext_experimental">ניסיוני</string>
     <string name="ext_experimental_title">תכונה ניסיונית</string>
     <string name="ext_experimental_text">תוספים הם חדשים ב-Wrappli. חלקם עלולים לא לעבוד או להאט אפליקציה. אם זה קורה, כבו את התוסף באותה אפליקציה.</string>
-    <string name="ext_settings_in">ההגדרות ב-%1$s</string>
-    <string name="ext_settings_pick">ההגדרות באפליקציה…</string>
-    <string name="ext_settings_which">ההגדרות של איזו אפליקציה?</string>
+    <string name="ext_own_settings">הגדרות משלה</string>
 </resources>

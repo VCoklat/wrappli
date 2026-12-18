@@ -152,32 +152,15 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
         }
         if (e.description.isNotEmpty()) Text(e.description, style = MaterialTheme.typography.bodyMedium)
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        if (remember(m.version, e.id) { ExtensionStore.hasPage(ctx, e.id) }) {
+        val hasPage = remember(m.version, e.id) { ExtensionStore.hasPage(ctx, e.id) }
+        val shared = remember(m.version, e.id) { m.isShared(e.id) }
+        // Shared: one button, the same settings in any app. Else each app's own, from its row below (name ›).
+        if (hasPage && shared) {
             val on = apps.filter { supported(it) && m.isOn(it.packageName, e.id) }
-            var choose by remember { mutableStateOf(false) }
-            val shared = remember(m.version, e.id) { m.isShared(e.id) }
             androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), enabled = on.isNotEmpty(), onClick = {
-                // Shared: the same settings in any of them.
-                if (on.size == 1 || shared) ExtensionStore.openSettings(ctx, (on.firstOrNull { it.packageName == app?.packageName } ?: on[0]).packageName, e.id) else choose = true
-            }) {
-                // Each app has its own: the button says whose (Wrappli's list, not shared).
-                Text(when {
-                    shared || app != null || on.isEmpty() -> stringResource(R.string.ext_settings)
-                    on.size == 1 -> stringResource(R.string.ext_settings_in, on[0].label)
-                    else -> stringResource(R.string.ext_settings_pick)
-                })
-            }
-            Text(stringResource(when { on.isEmpty() -> R.string.ext_settings_off; shared -> R.string.ext_limits_shared; else -> R.string.ext_limits }), style = small, color = dim)
-            if (choose) AlertDialog(
-                onDismissRequest = { choose = false },
-                title = { Text(stringResource(R.string.ext_settings_which)) },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        for (a in on) Text(a.label, Modifier.fillMaxWidth().clickable { choose = false; ExtensionStore.openSettings(ctx, a.packageName, e.id) }.padding(vertical = 14.dp), style = MaterialTheme.typography.bodyLarge)
-                    }
-                },
-                confirmButton = { TextButton(onClick = { choose = false }) { Text(stringResource(R.string.main_cancel)) } },
-            )
+                ExtensionStore.openSettings(ctx, (on.firstOrNull { it.packageName == app?.packageName } ?: on[0]).packageName, e.id)
+            }) { Text(stringResource(R.string.ext_settings)) }
+            Text(stringResource(if (on.isEmpty()) R.string.ext_settings_off else R.string.ext_limits_shared), style = small, color = dim)
         }
         var confirmShare by remember { mutableStateOf(false) }
         var confirmApart by remember { mutableStateOf(false) }
@@ -211,7 +194,18 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
                 !e.runsOn(a.startUrl) -> R.string.ext_not_this_site
                 else -> null
             }
-            SwitchRow(a.label, note?.let { stringResource(it) }, remember(m.version, a.packageName) { m.isOn(a.packageName, e.id) }) { m.setOn(a.packageName, e.id, it) }
+            val isOn = remember(m.version, a.packageName) { m.isOn(a.packageName, e.id) }
+            // Its own settings in this app: the name opens them, the switch beside it turns it on and off (as Android's settings).
+            if (hasPage && !shared && isOn && supported(a)) Row(
+                Modifier.fillMaxWidth().wideRow().padding(end = ROW_INSET),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).clickable { ExtensionStore.openSettings(ctx, a.packageName, e.id) }.padding(start = ROW_INSET).padding(vertical = 8.dp)) {
+                    Text(a.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(note ?: R.string.ext_own_settings), style = small, color = dim)
+                }
+                SplitSwitch(true) { m.setOn(a.packageName, e.id, it) }
+            } else SwitchRow(a.label, note?.let { stringResource(it) }, isOn) { m.setOn(a.packageName, e.id, it) }
         }
         Text(stringResource(R.string.ext_permissions), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         AsksList(e.asks)
