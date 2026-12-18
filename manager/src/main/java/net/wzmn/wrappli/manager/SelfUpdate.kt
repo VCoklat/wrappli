@@ -239,15 +239,23 @@ object SelfUpdate {
         return Connection(c)
     }
 
-    /** Is version [a] ("0.1.10") after [b]? By its numbers, not as text. */
+    /**
+     * Is version [a] ("0.1.10") after [b]? By its numbers, not as text. A pre-release ("0.1.12-beta.1") comes before
+     * the release of the same numbers, and pre-releases go by their own numbers ("-beta.2" after "-beta.1").
+     */
     fun newer(a: String, b: String): Boolean {
-        fun parts(v: String) = v.substringBefore('-').split('.').map { p -> p.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
-        val x = parts(a); val y = parts(b)
-        for (i in 0 until maxOf(x.size, y.size)) {
-            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
-            if (d != 0) return d > 0
+        fun parts(v: String) = v.split('.').map { p -> p.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        fun compare(x: List<Int>, y: List<Int>): Int {
+            for (i in 0 until maxOf(x.size, y.size)) (x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }).let { if (it != 0) return it }
+            return 0
         }
-        return false
+        compare(parts(a.substringBefore('-')), parts(b.substringBefore('-'))).let { if (it != 0) return it > 0 }
+        val pa = a.substringAfter('-', ""); val pb = b.substringAfter('-', "")
+        return when {
+            pa.isEmpty() -> pb.isNotEmpty()
+            pb.isEmpty() -> false
+            else -> compare(parts(pa.filter { it.isDigit() || it == '.' }.trim('.')), parts(pb.filter { it.isDigit() || it == '.' }.trim('.'))) > 0
+        }
     }
 
     /** Wrappli's own language also outside its screens (Android 12 and before). */
