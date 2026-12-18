@@ -340,10 +340,7 @@ object LargerIcons {
     private val flow = kotlinx.coroutines.flow.MutableSharedFlow<Found>(extraBufferCapacity = 8)
     val found: kotlinx.coroutines.flow.SharedFlow<Found> = flow
 
-    /**
-     * Once a day for a small icon: Wrappli looks itself, and when it cannot reach the site (it may have no network of its
-     * own: a firewall lets only the apps out) asks the app, which answers through the provider ([answer]).
-     */
+    /** Once a day for a small icon: Wrappli looks itself, and when it finds none asks the app (signed in, its own network), which answers through the provider ([answer]). */
     fun lookLater(ctx: Context, pkg: String, url: String, side: Int) {
         val prefs = ctx.getSharedPreferences("largerIcon", Context.MODE_PRIVATE)
         if (System.currentTimeMillis() - prefs.getLong(pkg, 0) < DAY_MS || !busy.add(pkg)) return

@@ -783,13 +783,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         scope.launch {
             val than = SiteFetcher.iconSide(e.iconPng)
             val pkg = e.record.packageName
-            // The app first: it has the network and the sign-in Wrappli may lack (a firewall may let only the apps out).
-            val fromApp = if (e.isNewCopy || apps.none { it.record.packageName == pkg && it.installed }) null else coroutineScope {
-                val answer = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(60_000L) { LargerIcons.found.first { it.pkg == pkg } } }
-                LargerIcons.ask(ctx, pkg, than, auto = false)
-                answer.await()
-            }
-            val found = fromApp?.icon ?: runCatching { SiteFetcher.largerIcon(ctx, e.startUrl, than, alsoPhone = true) }.getOrNull()
+            // Wrappli itself, then the app: it is signed in, and its network may reach what Wrappli's does not.
+            val found = runCatching { SiteFetcher.largerIcon(ctx, e.startUrl, than, alsoPhone = true) }.onFailure { android.util.Log.w("Wrappli", "larger icon: $it") }.getOrNull()
+                ?: if (e.isNewCopy || apps.none { it.record.packageName == pkg && it.installed }) null else coroutineScope {
+                    val answer = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(60_000L) { LargerIcons.found.first { it.pkg == pkg } } }
+                    LargerIcons.ask(ctx, pkg, than, auto = false)
+                    answer.await()?.icon
+                }
             e.searchingIcon = false
             if (found == null) { message = ctx.getString(R.string.main_larger_icon_none); return@launch }
             e.iconPng = found.png

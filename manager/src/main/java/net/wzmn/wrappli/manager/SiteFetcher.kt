@@ -132,14 +132,18 @@ object SiteFetcher {
             page = { withContext(Dispatchers.IO) { runCatching { get(context, url, ua, MAX_HTML, page = true) }.getOrNull()?.also { landed = it.first } } },
             file = { u, max, manifest -> withContext(Dispatchers.IO) { runCatching { get(context, u, ua, max, manifest = manifest)?.second }.getOrNull() } },
         )
-        val read = runCatching { readSite(context, url, desktop) }.getOrNull() ?: return null
+        val read = runCatching { readSite(context, url, desktop) }.onFailure { Log.i("Wrappli", "larger icon, $url: not read: $it") }.getOrNull() ?: return null
         // Only the same site (m.youtube.com → www.youtube.com), never a sign-in page or a check elsewhere.
         val host = landed?.let { android.net.Uri.parse(it).host } ?: return null
-        if (read.blocked || read.signIn || LinkDomains.registrable(host) != LinkDomains.registrable(asked)) return null
+        if (read.blocked || read.signIn || LinkDomains.registrable(host) != LinkDomains.registrable(asked)) {
+            Log.i("Wrappli", "larger icon, $url: landed on $host, blocked=${read.blocked} signIn=${read.signIn}: not used"); return null
+        }
+        Log.i("Wrappli", "larger icon, $url: ${read.meta.icons.size} icons on $host")
         for (icon in read.meta.icons.take(10)) {
             if (!icon.decodable) continue
-            val png = desktop.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } } ?: continue
-            if (iconSide(png) > than) return LargerIcon(icon.url, png, icon.maskable).also { Log.i("Wrappli", "$url: a larger icon on its full site, ${icon.url}") }
+            val png = desktop.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
+            Log.i("Wrappli", "larger icon? ${icon.url}: ${iconSide(png)} px (more than $than wanted)")
+            if (png != null && iconSide(png) > than) return LargerIcon(icon.url, png, icon.maskable)
         }
         return null
     }
