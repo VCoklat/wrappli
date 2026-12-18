@@ -51,7 +51,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
         // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
         val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f) else 48f) * density).toInt()
-        addView(Emblem(context, icon, ring), LayoutParams(size, size, Gravity.CENTER))
+        addView(Emblem(context, icon, ring, back), LayoutParams(size, size, Gravity.CENTER))
         addView(status.apply {
             setTextColor(if (Color.luminance(back) > 0.5f) 0xff5f6368.toInt() else 0xffc4c7c5.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -147,19 +147,44 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
      * Android runs it on its drawing thread, so it does not stutter while the main thread is busy with the site's first page
      * (drawn here by the clock, it did, just before the cover left).
      */
-    private class Emblem(context: Context, private val icon: Drawable?, color: Int) : View(context) {
+    private class Emblem(context: Context, private val icon: Drawable?, color: Int, back: Int) : View(context) {
         private val density = resources.displayMetrics.density
         private val ring = (context.getDrawable(R.drawable.cover_ring) as AnimatedVectorDrawable).apply { setTint(color); callback = this@Emblem }
         private val circle = Path()
-        /** The icon's background is one color: a site's picture made to fill the icon is drawn there instead. */
-        private val plainBack = (icon as? AdaptiveIconDrawable)?.background?.let { b ->
+        /**
+         * Android's own opening screen draws only the icon's front layer when its background is one color and that color is
+         * near the screen's, or is grey while the front stands out from the screen; else the whole icon (LinkedIn: its blue
+         * square). The same rule here, so nothing changes when this cover takes its place.
+         */
+        private val foregroundOnly = (icon as? AdaptiveIconDrawable)?.let { a ->
+            val bg = a.background?.let(::colors) ?: return@let true
+            val first = bg.first()
+            fun near(c: Int) = listOf(16, 8, 0).all { sh -> kotlin.math.abs((c shr sh and 255) - (first shr sh and 255)) <= 12 }
+            if (!bg.all(::near)) return@let false
+            val fg = a.foreground?.let(::colors)?.filter { it ushr 24 >= 128 }?.groupingBy { it and 0xf0f0f0 }?.eachCount()?.maxByOrNull { it.value }?.key?.let { it or 0xff080808.toInt() }
+            similar(back, first) || (grey(first) && (fg == null || !similar(back, fg)))
+        } ?: true
+
+        /** Its pixels, drawn small. */
+        private fun colors(d: Drawable): List<Int> {
             val n = 24
             val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
-            b.setBounds(0, 0, n, n); b.draw(Canvas(bmp))
-            val first = bmp.getPixel(n / 2, n / 2)
-            fun near(a: Int) = listOf(16, 8, 0).all { sh -> kotlin.math.abs((a shr sh and 255) - (first shr sh and 255)) <= 12 }
-            (0 until n).all { x -> (0 until n).all { y -> near(bmp.getPixel(x, y)) } }.also { bmp.recycle() }
-        } ?: true
+            d.setBounds(0, 0, n, n); d.draw(Canvas(bmp))
+            return IntArray(n * n).also { bmp.getPixels(it, 0, n, 0, 0, n, n); bmp.recycle() }.toList()
+        }
+
+        private fun grey(c: Int) = FloatArray(3).also { Color.colorToHSV(c, it) }[1] < 0.1f
+
+        /** Android's test (its splash screen's): little contrast, or close in hue, saturation and value. */
+        private fun similar(a: Int, b: Int): Boolean {
+            if ((a or 0xff000000.toInt()) == (b or 0xff000000.toInt())) return true
+            val la = Color.luminance(a); val lb = Color.luminance(b)
+            if ((maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f) < 2f) return true
+            val x = FloatArray(3).also { Color.colorToHSV(a, it) }; val y = FloatArray(3).also { Color.colorToHSV(b, it) }
+            val angle = ((kotlin.math.abs(x[0] - y[0]).toInt() + 180) % 360 - 180) / 180f
+            val d = (angle * angle + (x[1] - y[1]).let { it * it } + (x[2] - y[2]).let { it * it }) / 3f
+            return kotlin.math.sqrt(d) < 0.1f
+        }
 
         override fun verifyDrawable(who: Drawable) = who === ring || super.verifyDrawable(who)
 
@@ -168,6 +193,9 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
 
         override fun onDraw(canvas: Canvas) {
             val mid = width / 2f
+            // Android draws a whole icon smaller than a front layer alone: 160 against 192.
+            val whole = icon is AdaptiveIconDrawable && !foregroundOnly
+            if (whole) { canvas.save(); canvas.scale(160f / 192f, 160f / 192f, mid, height / 2f) }
             if (icon != null) {
                 val s = mid - (3.5f + GAP_DP) * density
                 canvas.save()
@@ -175,15 +203,16 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 circle.addCircle(mid, mid, s, Path.Direction.CW)
                 canvas.clipPath(circle)
                 if (icon is AdaptiveIconDrawable) {
-                    // Its layers are half as large again as what is seen of them. As on Android's opening screen: a background
-                    // of one color is left out (it would appear as a circle out of nowhere), one with a picture is drawn.
+                    // Its layers are half as large again as what is seen of them. The background only where Android's opening
+                    // screen draws it ([foregroundOnly]).
                     val half = (s * 1.5f).toInt()
-                    for (layer in if (plainBack) listOf(icon.foreground) else listOf(icon.background, icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
+                    for (layer in if (foregroundOnly) listOf(icon.foreground) else listOf(icon.background, icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
                 } else icon.run { setBounds((mid - s).toInt(), (mid - s).toInt(), (mid + s).toInt(), (mid + s).toInt()); draw(canvas) }
                 canvas.restore()
             }
             ring.setBounds(0, 0, width, height)
             ring.draw(canvas)
+            if (whole) canvas.restore()
         }
     }
 
