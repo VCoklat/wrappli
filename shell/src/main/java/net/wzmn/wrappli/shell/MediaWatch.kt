@@ -71,7 +71,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         runCatching {
             WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, mainFrame, reply ->
                 val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
-                (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
+                (m["float"] as? List<*>)?.let { l -> android.util.Log.i("Wrappli", "floating: page script ${m["info"]}"); rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
                 val playing = m["state"] == "playing"
                 // A pause from a frame other than the one playing changes nothing.
                 if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
@@ -126,7 +126,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         channel[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
                 val m = runCatching { Json.parseObject(message.data ?: return) }.getOrNull() ?: return
-                (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, true) }; return }
+                (m["float"] as? List<*>)?.let { l -> android.util.Log.i("Wrappli", "floating: page script ${m["info"]}"); rect(l)?.let { onFloat(it, true) }; return }
                 onState(state(m))
             }
         })
@@ -284,7 +284,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 M.float = function(){
                   M.unfloat();
                   var v = M.el; if (!v || v.tagName !== 'VIDEO' || !v.videoWidth || !M.port) return;
-                  function say(r){ if (r) M.port.postMessage(JSON.stringify({float: r})); }
+                  function say(r){ if (r) { var q = window.visualViewport; M.port.postMessage(JSON.stringify({float: r, info: 'view ' + q.width.toFixed(1) + 'x' + q.height.toFixed(1) + ' zoom ' + q.scale.toFixed(3) + ' at ' + q.offsetLeft.toFixed(0) + ',' + q.offsetTop.toFixed(0) + ', inner ' + innerWidth + 'x' + innerHeight + ', dpr ' + devicePixelRatio + ', video ' + v.videoWidth + 'x' + v.videoHeight})); } }
                   // A protected film cannot be painted: its place on the page, as it is.
                   if (v.mediaKeys) { M.floating = {el: v, stop: function(){}}; say(M.place(v)); return; }
                   var vv = window.visualViewport, host = document.createElement('div'), c = document.createElement('canvas'), g = c.getContext('2d');

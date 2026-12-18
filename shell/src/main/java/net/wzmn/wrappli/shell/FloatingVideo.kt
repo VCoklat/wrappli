@@ -83,7 +83,7 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
         if (w == 0 || h == 0 || width <= 0 || height <= 0) return
         if (v.layoutParams.let { it.width != p.width || it.height != p.height }) v.layoutParams = FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP or Gravity.LEFT)
         val scale = maxOf(w / width, h / height)
-        android.util.Log.i("Wrappli", "floating: window ${w}x$h, ${if (v === root) "page" else "full screen"} ${p.width}x${p.height} page ${p.page}, picture $a = ${width.toInt()}x${height.toInt()}, scale $scale")
+        android.util.Log.i("Wrappli", "floating: window ${w}x$h, ${if (v === root) "page" else "full screen"} ${p.width}x${p.height} page ${p.page}, picture $a = ${width.toInt()}x${height.toInt()}, scale $scale; page view now ${page.width}x${page.height}, shown view ${v.width}x${v.height}")
         v.pivotX = 0f; v.pivotY = 0f
         v.scaleX = scale; v.scaleY = scale
         v.translationX = w / 2f - scale * (p.page.left + a.centerX() * p.page.width())
