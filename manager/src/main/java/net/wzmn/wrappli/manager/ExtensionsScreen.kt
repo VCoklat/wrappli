@@ -163,7 +163,18 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
                 confirmButton = { TextButton(onClick = { choose = false }) { Text(stringResource(R.string.main_cancel)) } },
             )
         }
-        SwitchRow(stringResource(R.string.ext_shared), stringResource(R.string.ext_shared_note), remember(m.version, e.id) { m.isShared(e.id) }) { m.setShared(e.id, it) }
+        var confirmShare by remember { mutableStateOf(false) }
+        SwitchRow(stringResource(R.string.ext_shared), stringResource(R.string.ext_shared_note), remember(m.version, e.id) { m.isShared(e.id) }) {
+            // Settings of all but one app are about to be dropped: asked first.
+            if (it && apps.count { a -> m.isOn(a.packageName, e.id) } > 1) confirmShare = true else m.setShared(e.id, it)
+        }
+        if (confirmShare) AlertDialog(
+            onDismissRequest = { confirmShare = false },
+            title = { Text(stringResource(R.string.ext_shared_confirm_title)) },
+            text = { Text(stringResource(R.string.ext_shared_confirm_text, e.name)) },
+            confirmButton = { TextButton(onClick = { confirmShare = false; m.setShared(e.id, true) }) { Text(stringResource(R.string.ext_shared_confirm_yes)) } },
+            dismissButton = { TextButton(onClick = { confirmShare = false }) { Text(stringResource(R.string.main_cancel)) } },
+        )
         Text(stringResource(R.string.ext_on_in), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         // The sites it is for come first.
         for (a in if (app != null) listOf(app) else remember(apps, e.id) { apps.sortedByDescending { e.runsOn(it.startUrl) } }) {
