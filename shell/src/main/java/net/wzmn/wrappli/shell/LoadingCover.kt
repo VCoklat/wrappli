@@ -31,11 +31,16 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     private var finishedAt = 0L
     private var leaving = false
 
+    private val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    /**
+     * The site's own opening color, but never a bright one in the dark; else the color of Android's opening screen just
+     * before (the theme's window background), so nothing changes when this one takes its place.
+     */
+    private val back = config.backgroundColor?.let { it or 0xff000000.toInt() }?.takeIf { !night || Color.luminance(it) < 0.2f }
+        ?: TypedValue().takeIf { context.theme.resolveAttribute(android.R.attr.windowBackground, it, true) && it.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT }?.data
+        ?: if (night) 0xff121212.toInt() else Color.WHITE
+
     init {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        // The site's own opening color, but never a bright one in the dark.
-        val site = config.backgroundColor?.let { it or 0xff000000.toInt() }?.takeIf { !night || Color.luminance(it) < 0.2f }
-        val back = site ?: if (night) 0xff121212.toInt() else Color.WHITE
         setBackgroundColor(back)
         // What is under it cannot be seen, so it cannot be touched either.
         isClickable = true
@@ -60,7 +65,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     private val brand: View? = if (!withIcon) null else android.widget.LinearLayout(context).apply {
         orientation = android.widget.LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        val c = if (Color.luminance((background as? android.graphics.drawable.ColorDrawable)?.color ?: Color.WHITE) > 0.5f) 0x70000000 else 0x80ffffff.toInt()
+        val c = if (Color.luminance(back) > 0.5f) 0x70000000 else 0x80ffffff.toInt()
         addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.cover_brand); imageTintList = android.content.res.ColorStateList.valueOf(c) },
             android.widget.LinearLayout.LayoutParams((20 * density).toInt(), (23 * density).toInt()))
         addView(TextView(context).apply {
@@ -138,7 +143,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     }
 
     /**
-     * The icon in a circle, still, and the ring turning around it. The ring is an animated vector ([R.drawable.cover_ring]):
+     * The icon, still, and the ring turning around it. The ring is an animated vector ([R.drawable.cover_ring]):
      * Android runs it on its drawing thread, so it does not stutter while the main thread is busy with the site's first page
      * (drawn here by the clock, it did, just before the cover left).
      */
@@ -161,9 +166,10 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 circle.addCircle(mid, mid, s, Path.Direction.CW)
                 canvas.clipPath(circle)
                 if (icon is AdaptiveIconDrawable) {
-                    // Its layers are half as large again as what is seen of them.
+                    // Its layers are half as large again as what is seen of them. Only the drawing in front, as on
+                    // Android's opening screen: its background would appear as a circle out of nowhere.
                     val half = (s * 1.5f).toInt()
-                    for (layer in listOf(icon.background, icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
+                    for (layer in listOf(icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
                 } else icon.run { setBounds((mid - s).toInt(), (mid - s).toInt(), (mid + s).toInt(), (mid + s).toInt()); draw(canvas) }
                 canvas.restore()
             }
