@@ -1408,6 +1408,10 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 OutlinedButton(onClick = pickIcon) { Text(stringResource(R.string.main_choose_image)) }
                 if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text(stringResource(R.string.main_site_icon)) }
             }) {
+                // A small icon is blurred on large screens: the site may have a sharper one.
+                if (e.iconIsSmall || e.searchingIcon) OutlinedButton(onClick = { c.findLargerIcon(e) }, enabled = !e.searchingIcon, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(stringResource(if (e.searchingIcon) R.string.main_larger_icon_searching else R.string.main_larger_icon))
+                }
                 val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
                 val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
                 // Show the color actually drawn behind the icon, default included.

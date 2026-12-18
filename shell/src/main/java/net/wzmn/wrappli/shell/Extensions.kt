@@ -100,6 +100,12 @@ object Extensions {
             runCatching { f.writeBytes(zipOf(app.assets.open("extensions/$name").use { it.readBytes() })); files[name.removeSuffix(".crx")] = f }
         }
         val before = all()
+        // Removed from Wrappli (not only turned off): what it kept in the engine itself goes too, its databases, caches and
+        // worker (uBlock Origin: 11–33 MB in every app).
+        val removed = dir.listFiles().orEmpty().map { it.name.substringBefore('.') }.filter { it.matches(Regex("[a-p]{32}")) && it !in named && it !in files }.toSet()
+        if (removed.isNotEmpty()) android.os.Handler(android.os.Looper.getMainLooper()).post {
+            removed.forEach { id -> runCatching { android.webkit.WebStorage.getInstance().deleteOrigin("https://$id$SUFFIX") }; Log.i(TAG, "extension $id removed: its storage deleted") }
+        }
         dir.listFiles().orEmpty().filter { it !in files.values }.forEach { it.delete() }
         // What a removed extension saved goes too; one only turned off keeps it.
         File(app.filesDir, "extensions-data").listFiles().orEmpty().filter { f -> f.name.substringBefore('.').let { it !in named && it !in files } }.forEach { it.deleteRecursively() }

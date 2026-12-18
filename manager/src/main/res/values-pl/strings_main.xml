@@ -285,4 +285,8 @@
         <item quantity="many">%1$d adresów</item>
         <item quantity="other">%1$d adresu</item>
     </plurals>
+    <string name="main_larger_icon">Znajdź ostrzejszą ikonę</string>
+    <string name="main_larger_icon_searching">Szukanie…</string>
+    <string name="main_larger_icon_none">Brak większej ikony na stronie.</string>
+    <string name="main_larger_icon_found">Znaleziono ikonę %1$d px. Zapisz, aby ją zachować.</string>
 </resources>

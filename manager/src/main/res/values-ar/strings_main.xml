@@ -293,4 +293,8 @@
         <item quantity="many">%1$d عنوانًا</item>
         <item quantity="other">%1$d عنوان</item>
     </plurals>
+    <string name="main_larger_icon">ابحث عن أيقونة أوضح</string>
+    <string name="main_larger_icon_searching">جارٍ البحث…</string>
+    <string name="main_larger_icon_none">لا توجد أيقونة أكبر على الموقع.</string>
+    <string name="main_larger_icon_found">تم العثور على أيقونة بحجم %1$d بكسل. احفظ للاحتفاظ بها.</string>
 </resources>

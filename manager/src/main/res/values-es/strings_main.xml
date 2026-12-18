@@ -281,4 +281,8 @@
         <item quantity="many">%1$d de direcciones</item>
         <item quantity="other">%1$d direcciones</item>
     </plurals>
+    <string name="main_larger_icon">Buscar un icono más nítido</string>
+    <string name="main_larger_icon_searching">Buscando…</string>
+    <string name="main_larger_icon_none">No hay un icono más grande en el sitio.</string>
+    <string name="main_larger_icon_found">Se encontró un icono de %1$d píxeles. Guarda para conservarlo.</string>
 </resources>

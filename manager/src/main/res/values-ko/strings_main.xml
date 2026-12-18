@@ -273,4 +273,8 @@
     <plurals name="main_addresses">
         <item quantity="other">주소 %1$d개</item>
     </plurals>
+    <string name="main_larger_icon">더 선명한 아이콘 찾기</string>
+    <string name="main_larger_icon_searching">찾는 중…</string>
+    <string name="main_larger_icon_none">사이트에 더 큰 아이콘이 없습니다.</string>
+    <string name="main_larger_icon_found">%1$d픽셀 아이콘을 찾았습니다. 저장하면 사용됩니다.</string>
 </resources>

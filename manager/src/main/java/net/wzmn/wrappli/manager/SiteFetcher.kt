@@ -118,8 +118,14 @@ object SiteFetcher {
      * lighter mobile site with only a small icon (m.youtube.com: 32 pixels), while their full site names large ones.
      * Blocking for a few seconds at most; null when there is none.
      */
-    suspend fun largerIcon(context: Context, url: String, than: Int): LargerIcon? {
-        val ua = net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(WebSettings.getDefaultUserAgent(context))
+    suspend fun largerIcon(context: Context, url: String, than: Int, alsoPhone: Boolean = false): LargerIcon? {
+        val engine = WebSettings.getDefaultUserAgent(context)
+        // Asked for by the user: also the icons further down the phone page's list, past the first one taken.
+        return largerIcon(context, url, than, net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(engine))
+            ?: if (alsoPhone) largerIcon(context, url, than, net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(engine)) else null
+    }
+
+    private suspend fun largerIcon(context: Context, url: String, than: Int, ua: String): LargerIcon? {
         val asked = android.net.Uri.parse(url).host ?: return null
         var landed: String? = null
         val desktop = Source(
@@ -130,7 +136,7 @@ object SiteFetcher {
         // Only the same site (m.youtube.com → www.youtube.com), never a sign-in page or a check elsewhere.
         val host = landed?.let { android.net.Uri.parse(it).host } ?: return null
         if (read.blocked || read.signIn || LinkDomains.registrable(host) != LinkDomains.registrable(asked)) return null
-        for (icon in read.meta.icons.take(6)) {
+        for (icon in read.meta.icons.take(10)) {
             if (!icon.decodable) continue
             val png = desktop.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } } ?: continue
             if (iconSide(png) > than) return LargerIcon(icon.url, png, icon.maskable).also { Log.i("Wrappli", "$url: a larger icon on its full site, ${icon.url}") }

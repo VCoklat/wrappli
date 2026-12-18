@@ -277,4 +277,8 @@
         <item quantity="one">%1$d adres</item>
         <item quantity="other">%1$d adres</item>
     </plurals>
+    <string name="main_larger_icon">Daha net simge bul</string>
+    <string name="main_larger_icon_searching">Aranıyor…</string>
+    <string name="main_larger_icon_none">Sitede daha büyük simge yok.</string>
+    <string name="main_larger_icon_found">%1$d piksellik simge bulundu. Kullanmak için kaydedin.</string>
 </resources>

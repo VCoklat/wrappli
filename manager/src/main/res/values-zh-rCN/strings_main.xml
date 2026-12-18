@@ -273,4 +273,8 @@
     <plurals name="main_addresses">
         <item quantity="other">%1$d 个地址</item>
     </plurals>
+    <string name="main_larger_icon">查找更清晰的图标</string>
+    <string name="main_larger_icon_searching">正在查找…</string>
+    <string name="main_larger_icon_none">网站上没有更大的图标。</string>
+    <string name="main_larger_icon_found">找到 %1$d 像素的图标。保存后即可使用。</string>
 </resources>

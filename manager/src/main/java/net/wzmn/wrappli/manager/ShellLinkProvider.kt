@@ -276,11 +276,13 @@ class ShellLinkProvider : ContentProvider() {
         var iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
         SiteReports.publish(SiteReports.Report(caller, meta, icon, iconUrl, extras.getBoolean("iconMaskable")))
         val side = SiteFetcher.iconSide(icon)
-        if (icon != null && side < SiteFetcher.SMALL_ICON) {
-            // A larger one taken from the site's full site before stays: the app's small one is no news.
-            if (SiteFetcher.iconSide(AppStore.siteIcon(ctx, caller)) > side) { icon = null; iconUrl = null }
-            else LargerIcons.lookLater(ctx, caller, record.startUrl, side)
-        }
+        val kept = SiteFetcher.iconSide(AppStore.siteIcon(ctx, caller))
+        // A larger one taken from the site's full site before stays: the app's small one is no news.
+        if (icon != null && side < SiteFetcher.SMALL_ICON && kept > side) { icon = null; iconUrl = null }
+        // Looked for whenever the icon Wrappli has is small, whatever the app sent (it sends one only when it read
+        // one); not for an icon the user chose, which the site's are never offered in place of.
+        val have = if (icon != null) maxOf(side, kept) else kept
+        if (have in 1 until SiteFetcher.SMALL_ICON && Field.ICON !in record.overrides) LargerIcons.lookLater(ctx, caller, record.startUrl, have)
 
         val reported = SiteSnapshot(meta.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
         if (reported == record.site) return Bundle().apply { putBoolean("changed", false) }

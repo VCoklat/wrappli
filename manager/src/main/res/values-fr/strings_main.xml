@@ -281,4 +281,8 @@
         <item quantity="many">%1$d d\'adresses</item>
         <item quantity="other">%1$d adresses</item>
     </plurals>
+    <string name="main_larger_icon">Chercher une icône plus nette</string>
+    <string name="main_larger_icon_searching">Recherche…</string>
+    <string name="main_larger_icon_none">Aucune icône plus grande sur le site.</string>
+    <string name="main_larger_icon_found">Icône de %1$d pixels trouvée. Enregistrez pour la garder.</string>
 </resources>

@@ -296,4 +296,8 @@
         <item quantity="one">%1$d address</item>
         <item quantity="other">%1$d addresses</item>
     </plurals>
+    <string name="main_larger_icon">Find a sharper icon</string>
+    <string name="main_larger_icon_searching">Looking…</string>
+    <string name="main_larger_icon_none">No larger icon on the site.</string>
+    <string name="main_larger_icon_found">Found an icon of %1$d pixels. Save to keep it.</string>
 </resources>

@@ -230,6 +230,10 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     var pickedIcon: ByteArray? = null
     /** "Read the site again" met a sign-in page: ask the app to read its site itself. */
     var askApp = false
+    /** "Find a sharper icon" is looking. */
+    var searchingIcon by mutableStateOf(false)
+    /** The icon is small: blurred on large screens; a sharper one may be found. */
+    val iconIsSmall get() = iconPng != null && pickedIcon?.let { iconPng === it } != true && SiteFetcher.iconSide(iconPng) < SiteFetcher.SMALL_ICON
 
     // What differs from the site: each such field gets a "back to the site's" button.
     val labelIsOwn get() = site.label != null && label.trim() != site.label
@@ -765,6 +769,26 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             e.pickedIcon = png
             e.iconChanged = true
             e.reset = e.reset - Field.ICON
+            updateEditPreview(e)
+        }
+    }
+
+    /**
+     * "Find a sharper icon": a larger icon on the site, as a computer or a phone sees it. What is found becomes the
+     * user's own choice, so the site's later icons are not offered in its place.
+     */
+    fun findLargerIcon(e: EditState) {
+        if (e.searchingIcon) return
+        e.searchingIcon = true
+        scope.launch {
+            val found = runCatching { SiteFetcher.largerIcon(ctx, e.startUrl, SiteFetcher.iconSide(e.iconPng), alsoPhone = true) }.getOrNull()
+            e.searchingIcon = false
+            if (found == null) { message = ctx.getString(R.string.main_larger_icon_none); return@launch }
+            e.iconPng = found.png
+            e.iconMaskable = found.maskable
+            e.iconChanged = true
+            e.reset = e.reset - Field.ICON
+            message = ctx.getString(R.string.main_larger_icon_found, SiteFetcher.iconSide(found.png))
             updateEditPreview(e)
         }
     }

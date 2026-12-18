@@ -277,4 +277,8 @@
         <item quantity="one">%1$d نشانی</item>
         <item quantity="other">%1$d نشانی</item>
     </plurals>
+    <string name="main_larger_icon">یافتن نماد واضح‌تر</string>
+    <string name="main_larger_icon_searching">در حال جستجو…</string>
+    <string name="main_larger_icon_none">نماد بزرگ‌تری در سایت نیست.</string>
+    <string name="main_larger_icon_found">نمادی با %1$d پیکسل پیدا شد. برای نگه داشتن آن ذخیره کنید.</string>
 </resources>

@@ -285,4 +285,8 @@
         <item quantity="many">%1$d адресов</item>
         <item quantity="other">%1$d адреса</item>
     </plurals>
+    <string name="main_larger_icon">Найти более чёткий значок</string>
+    <string name="main_larger_icon_searching">Поиск…</string>
+    <string name="main_larger_icon_none">На сайте нет значка крупнее.</string>
+    <string name="main_larger_icon_found">Найден значок %1$d пикселей. Сохраните, чтобы оставить его.</string>
 </resources>
