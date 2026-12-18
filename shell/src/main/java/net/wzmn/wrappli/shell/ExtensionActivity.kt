@@ -120,6 +120,12 @@ class ExtensionActivity : Activity() {
         files = null
     }
 
+    override fun finish() {
+        // Opened from Wrappli's extension page: the app goes behind first, so Wrappli shows again, not the site.
+        if (intent.getBooleanExtra(EXTRA_BACK, false) && !isTaskRoot) moveTaskToBack(true)
+        super.finish()
+    }
+
     override fun onDestroy() {
         web?.let { Extensions.detachWindow(extension, it); (it.parent as? android.view.ViewGroup)?.removeView(it); it.destroy() }
         web = null
@@ -131,7 +137,9 @@ class ExtensionActivity : Activity() {
         private const val EXTRA_PATH = "net.wzmn.wrappli.extra.EXTENSION_PAGE"
         private const val REQUEST_FILES = 1
 
-        fun open(activity: Activity, id: String, path: String) =
-            activity.startActivity(Intent(activity, ExtensionActivity::class.java).putExtra(EXTRA_ID, id).putExtra(EXTRA_PATH, path))
+        private const val EXTRA_BACK = "net.wzmn.wrappli.extra.BACK_TO_WRAPPLI"
+
+        fun open(activity: Activity, id: String, path: String, backToWrappli: Boolean = false) =
+            activity.startActivity(Intent(activity, ExtensionActivity::class.java).putExtra(EXTRA_ID, id).putExtra(EXTRA_PATH, path).putExtra(EXTRA_BACK, backToWrappli))
     }
 }

@@ -77,8 +77,10 @@
     <string name="ext_d_content">תוכן האתרים</string>
     <string name="ext_replaces">מחליף את %1$s (גרסה %2$s) שכבר נוסף, בכל האפליקציות שבהן הוא מופעל.</string>
     <string name="ext_limits_shared">ההגדרות שלו משותפות לכל האפליקציות. אפשר לפתוח אותן גם מתפריט האפליקציה ← תוספים.</string>
-    <string name="ext_shared">משותף לכל האפליקציות</string>
-    <string name="ext_shared_note">ההגדרות שלו ומה שהוא שומר נשמרים פעם אחת, ב-Wrappli, לכל האפליקציות שבהן הוא מופעל. כשמדליקים את זה, האפליקציה הראשונה שמפעילה אותו נותנת את ההגדרות שלה, וההגדרות של שאר האפליקציות נמחקות. מסד הנתונים הפרטי שלו בכל אפליקציה מתרוקן בכל הפעלה.</string>
+    <string name="ext_shared">הגדרות גלובליות</string>
+    <string name="ext_apart_title">הגדרות נפרדות לכל אפליקציה?</string>
+    <string name="ext_apart_text">כל אפליקציה תשמור הגדרות משלה ל-%1$s, החל מהעתק של ההגדרות הנוכחיות. זה תופס יותר מקום בטלפון.</string>
+    <string name="ext_apart_yes">כיבוי</string>
     <string name="ext_shared_confirm_title">לשתף בין כל האפליקציות?</string>
     <string name="ext_shared_confirm_text">%1$s מופעל בכמה אפליקציות, ולכל אחת הגדרות משלה. האפליקציה הראשונה שתפעיל אותו מעכשיו תיתן את ההגדרות שלה לכולן, וההגדרות של השאר יימחקו לתמיד.</string>
     <string name="ext_shared_confirm_yes">שיתוף</string>

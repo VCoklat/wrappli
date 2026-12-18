@@ -153,9 +153,10 @@ object Extensions {
     }
 
     /** From Wrappli's "Extension settings": its settings page, or the window it has in place of one. */
+    /** Asked by Wrappli: closing the window goes back there, not to the site under it. */
     fun openSettings(activity: android.app.Activity, id: String) {
         val e = all()[id] ?: return
-        (e.options ?: e.popup)?.let { ExtensionActivity.open(activity, id, it) }
+        (e.options ?: e.popup)?.let { ExtensionActivity.open(activity, id, it, backToWrappli = true) }
     }
 
     const val ACTION_SETTINGS = "net.wzmn.wrappli.shell.action.EXTENSION"

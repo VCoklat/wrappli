@@ -164,10 +164,22 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
             )
         }
         var confirmShare by remember { mutableStateOf(false) }
-        SwitchRow(stringResource(R.string.ext_shared), stringResource(R.string.ext_shared_note), remember(m.version, e.id) { m.isShared(e.id) }) {
-            // Settings of all but one app are about to be dropped: asked first.
-            if (it && apps.count { a -> m.isOn(a.packageName, e.id) } > 1) confirmShare = true else m.setShared(e.id, it)
+        var confirmApart by remember { mutableStateOf(false) }
+        SwitchRow(stringResource(R.string.ext_shared), null, remember(m.version, e.id) { m.isShared(e.id) }) {
+            // On: settings of all but one app are about to be dropped. Off: each app keeps a copy, which takes space. Asked first.
+            when {
+                !it -> confirmApart = true
+                apps.count { a -> m.isOn(a.packageName, e.id) } > 1 -> confirmShare = true
+                else -> m.setShared(e.id, true)
+            }
         }
+        if (confirmApart) AlertDialog(
+            onDismissRequest = { confirmApart = false },
+            title = { Text(stringResource(R.string.ext_apart_title)) },
+            text = { Text(stringResource(R.string.ext_apart_text, e.name)) },
+            confirmButton = { TextButton(onClick = { confirmApart = false; m.setShared(e.id, false) }) { Text(stringResource(R.string.ext_apart_yes)) } },
+            dismissButton = { TextButton(onClick = { confirmApart = false }) { Text(stringResource(R.string.main_cancel)) } },
+        )
         if (confirmShare) AlertDialog(
             onDismissRequest = { confirmShare = false },
             title = { Text(stringResource(R.string.ext_shared_confirm_title)) },

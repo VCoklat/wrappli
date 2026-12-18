@@ -140,7 +140,8 @@ object ExtensionStore {
         require(isValidId(e.id))
         write(file(ctx, e.id), zip)
         val o = read(listFile(ctx))
-        val shared = o.optJSONObject(e.id)?.optBoolean("shared") == true
+        // A new one starts with its settings shared by all the apps (no app has any of its own yet).
+        val shared = o.optJSONObject(e.id)?.optBoolean("shared") ?: true
         o.put(e.id, JSONObject().put("shared", shared).put("name", e.name).put("version", e.version).put("description", e.description).put("source", e.source.orEmpty())
             .put("sha256", e.sha256).put("sites", JSONArray(e.sites)))
         write(listFile(ctx), o.toString().toByteArray())
