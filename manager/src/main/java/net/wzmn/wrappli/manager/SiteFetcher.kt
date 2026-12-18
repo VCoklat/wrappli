@@ -54,6 +54,14 @@ object SiteFetcher {
 
     /** @throws IOException when the page cannot be loaded at all. */
     suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}): FetchedSite {
+        val site = fetchAsPhone(context, url, onStep)
+        val side = iconSide(site.iconPng)
+        if (site.redirectedAway || side >= SMALL_ICON) return site
+        val larger = largerIcon(context, site.metadata.startUrl, side) ?: return site
+        return FetchedSite(site.metadata, larger.png, larger.url, larger.maskable, site.redirectedAway, site.realStart, site.links)
+    }
+
+    private suspend fun fetchAsPhone(context: Context, url: String, onStep: (Step) -> Unit): FetchedSite {
         val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
         val plain = Source(
             page = { withContext(Dispatchers.IO) { get(context, url, ua, MAX_HTML, page = true) } },
@@ -90,6 +98,44 @@ object SiteFetcher {
         } finally {
             reader.close()
         }
+    }
+
+    /** Narrower than this, an icon is blurred on Android's opening screen (about 750 pixels there) and in large launchers. */
+    const val SMALL_ICON = 128
+
+    /** The width of a picture, 0 when it cannot be read. */
+    fun iconSide(png: ByteArray?): Int {
+        if (png == null) return 0
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size, o)
+        return minOf(o.outWidth, o.outHeight).coerceAtLeast(0)
+    }
+
+    class LargerIcon(val url: String, val png: ByteArray, val maskable: Boolean)
+
+    /**
+     * A larger icon of the same site than [than] pixels, from the page it shows a computer: many sites send phones to a
+     * lighter mobile site with only a small icon (m.youtube.com: 32 pixels), while their full site names large ones.
+     * Blocking for a few seconds at most; null when there is none.
+     */
+    suspend fun largerIcon(context: Context, url: String, than: Int): LargerIcon? {
+        val ua = net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(WebSettings.getDefaultUserAgent(context))
+        val asked = android.net.Uri.parse(url).host ?: return null
+        var landed: String? = null
+        val desktop = Source(
+            page = { withContext(Dispatchers.IO) { runCatching { get(context, url, ua, MAX_HTML, page = true) }.getOrNull()?.also { landed = it.first } } },
+            file = { u, max, manifest -> withContext(Dispatchers.IO) { runCatching { get(context, u, ua, max, manifest = manifest)?.second }.getOrNull() } },
+        )
+        val read = runCatching { readSite(context, url, desktop) }.getOrNull() ?: return null
+        // Only the same site (m.youtube.com → www.youtube.com), never a sign-in page or a check elsewhere.
+        val host = landed?.let { android.net.Uri.parse(it).host } ?: return null
+        if (read.blocked || read.signIn || LinkDomains.registrable(host) != LinkDomains.registrable(asked)) return null
+        for (icon in read.meta.icons.take(6)) {
+            if (!icon.decodable) continue
+            val png = desktop.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } } ?: continue
+            if (iconSide(png) > than) return LargerIcon(icon.url, png, icon.maskable).also { Log.i("Wrappli", "$url: a larger icon on its full site, ${icon.url}") }
+        }
+        return null
     }
 
     /** The picture at [url] as an app's icon, or null when it cannot be had. */

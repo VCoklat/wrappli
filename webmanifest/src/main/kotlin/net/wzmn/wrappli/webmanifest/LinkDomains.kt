@@ -132,7 +132,7 @@ object LinkDomains {
     private fun hostOf(site: String): String? = runCatching { URI(site).host?.lowercase()?.trimEnd('.') }.getOrNull()
 
     /** The last two labels, or three for a two-letter country code under a short second level (co.il, co.uk). */
-    internal fun registrable(host: String): String {
+    fun registrable(host: String): String {
         val l = host.lowercase().trimEnd('.').split('.')
         if (l.size <= 2) return l.joinToString(".")
         val second = l[l.size - 2]

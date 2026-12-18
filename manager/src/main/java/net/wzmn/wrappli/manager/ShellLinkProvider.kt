@@ -272,9 +272,15 @@ class ShellLinkProvider : ContentProvider() {
             record = record.copy(siteHosts = meta.scopeHosts)
             AppStore.save(ctx, record)
         }
-        val icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
-        val iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
+        var icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        var iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
         SiteReports.publish(SiteReports.Report(caller, meta, icon, iconUrl, extras.getBoolean("iconMaskable")))
+        val side = SiteFetcher.iconSide(icon)
+        if (icon != null && side < SiteFetcher.SMALL_ICON) {
+            // A larger one taken from the site's full site before stays: the app's small one is no news.
+            if (SiteFetcher.iconSide(AppStore.siteIcon(ctx, caller)) > side) { icon = null; iconUrl = null }
+            else LargerIcons.lookLater(ctx, caller, record.startUrl, side)
+        }
 
         val reported = SiteSnapshot(meta.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
         if (reported == record.site) return Bundle().apply { putBoolean("changed", false) }
@@ -316,4 +322,31 @@ class ShellLinkProvider : ContentProvider() {
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+}
+
+/**
+ * An app reported a small icon (its site's mobile pages name only a favicon): Wrappli looks for a larger one on the
+ * site's full site ([SiteFetcher.largerIcon]), at most once a day per app, and offers it as any new icon of the site.
+ */
+object LargerIcons {
+    private const val DAY_MS = 24 * 60 * 60 * 1000L
+    private val busy = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    fun lookLater(ctx: Context, pkg: String, url: String, side: Int) {
+        val prefs = ctx.getSharedPreferences("largerIcon", Context.MODE_PRIVATE)
+        if (System.currentTimeMillis() - prefs.getLong(pkg, 0) < DAY_MS || !busy.add(pkg)) return
+        prefs.edit().putLong(pkg, System.currentTimeMillis()).apply()
+        kotlin.concurrent.thread(name = "wrappli-larger-icon") {
+            try {
+                val found = kotlinx.coroutines.runBlocking { SiteFetcher.largerIcon(ctx, url, side) } ?: return@thread
+                val r = AppStore.get(ctx, pkg) ?: return@thread
+                if (found.url == r.site.iconUrl) return@thread
+                val reported = r.site.copy(iconUrl = found.url)
+                if (siteChanges(ctx, r, reported, AppStore.sameAsSiteIcon(ctx, pkg, found.png)).isNotEmpty()) AppStore.savePending(ctx, PendingUpdate(pkg, reported, found.maskable), found.png)
+                else AppStore.save(ctx, r.copy(site = reported), siteIconPng = found.png)
+            } catch (e: Exception) {
+                android.util.Log.w("Wrappli", "$pkg: no larger icon: $e")
+            } finally { busy.remove(pkg) }
+        }
+    }
 }
