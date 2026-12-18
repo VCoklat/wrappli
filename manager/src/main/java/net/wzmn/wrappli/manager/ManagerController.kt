@@ -501,7 +501,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 d.iconMaskable = site.iconMaskable
                 d.redirectedAway = site.redirectedAway
                 // The address the sign-in page returns to is the site itself.
-                site.realStart?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
+                site.realStart?.let(net.wzmn.wrappli.webmanifest.StartUrls::clean)?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
                 d.linkHandlers = m.linkHandlers
                 d.siteHosts = m.scopeHosts
                 // The site's other addresses (t.me…), checked while the user looks at the form.

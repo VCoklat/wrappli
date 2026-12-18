@@ -54,10 +54,14 @@ object SiteFetcher {
 
     /** @throws IOException when the page cannot be loaded at all. */
     suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}): FetchedSite {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        fun ms() = android.os.SystemClock.elapsedRealtime() - t0
+        Log.i("Wrappli", "$url: reading the site")
         val site = fetchAsPhone(context, url, onStep)
         val side = iconSide(site.iconPng)
+        Log.i("Wrappli", "$url: site read in ${ms()} ms, icon ${side}px")
         if (site.redirectedAway || side >= SMALL_ICON) return site
-        val larger = largerIcon(context, site.metadata.startUrl, side) ?: return site
+        val larger = largerIcon(context, site.metadata.startUrl, side).also { Log.i("Wrappli", "$url: larger icon looked for, ${ms()} ms in all") } ?: return site
         return FetchedSite(site.metadata, larger.png, larger.url, larger.maskable, site.redirectedAway, site.realStart, site.links)
     }
 
