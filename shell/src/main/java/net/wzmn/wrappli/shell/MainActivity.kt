@@ -227,8 +227,12 @@ open class MainActivity : Activity() {
             isStart = { it.host.equals(config.startUrl.host, true) && it.path.orEmpty().trimEnd('/') == config.startUrl.path.orEmpty().trimEnd('/') },
             titleChanged = { header?.setPageTitle(it) })
         // Under the floating menu button: a page that does not come can still be left for another, or for the settings.
-        cover = LoadingCover(this, web, config, withIcon = !isWindow, midAccent()) { errors.isShown || popups.isOpen || findOpen }
-        pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // Only when the app opens: a screen made again (settings changed in Wrappli, the language) keeps its page, and
+        // covered it in the site's color until the page drew again.
+        if (savedInstanceState == null) {
+            cover = LoadingCover(this, web, config, withIcon = !isWindow, midAccent()) { errors.isShown || popups.isOpen || findOpen }
+            pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
