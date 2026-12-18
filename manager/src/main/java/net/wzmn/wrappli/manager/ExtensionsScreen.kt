@@ -106,6 +106,16 @@ internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppR
                 else androidx.compose.material3.Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        // One tap, without the store: uBlock Origin is no longer in Chrome's store (Manifest V2), and
+        // searching Firefox's from an old WebView may not work. Firefox's package, which runs here.
+        val have = list.flatMap { e -> listOfNotNull(e.id, e.source?.let(ExtensionsModel::storeKey)) }.toSet()
+        Text(stringResource(R.string.ext_recommended), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        for ((name, link) in RECOMMENDED) {
+            val added = ExtensionsModel.storeKey(link) in have
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !added, onClick = { m.offerUrl(link, app?.packageName) }) {
+                Text(if (added) name + " ✓" else name)
+            }
+        }
         Text(stringResource(R.string.ext_find), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         for (st in Store.entries) androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), onClick = { m.store = st }) { Text(stringResource(st.title)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,6 +126,11 @@ internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppR
     if (askLink) LinkDialog({ askLink = false }) { m.offerUrl(it, app?.packageName) }
     if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
 }
+
+private val RECOMMENDED = listOf(
+    "uBlock Origin" to "https://addons.mozilla.org/android/addon/ublock-origin/",
+    "SponsorBlock (YouTube)" to "https://addons.mozilla.org/android/addon/sponsorblock/",
+)
 
 @Composable
 private fun LinkDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {

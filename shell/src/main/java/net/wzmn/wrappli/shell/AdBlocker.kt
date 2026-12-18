@@ -154,6 +154,7 @@ internal object AdBlocker {
     fun install(w: WebView) {
         scripts.remove(w)?.remove()
         YouTubeAds.install(w, siteOn)
+        SiteTweaks.install(w, siteOn)
         val s = hideScript ?: return
         if (!siteOn) return
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {

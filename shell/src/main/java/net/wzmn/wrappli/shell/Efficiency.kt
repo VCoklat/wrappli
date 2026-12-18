@@ -27,6 +27,7 @@ import java.util.WeakHashMap
 object Efficiency {
     private val ytScripts = WeakHashMap<WebView, ScriptHandler>()
     private val saverScripts = WeakHashMap<WebView, ScriptHandler>()
+    private val saver2 = WeakHashMap<WebView, ScriptHandler>()
     private val YT = setOf("https://youtube.com", "https://*.youtube.com")
 
     fun metered(ctx: Context): Boolean =
@@ -48,8 +49,11 @@ object Efficiency {
         val ctx = w.context
         ytScripts.remove(w)?.remove()
         saverScripts.remove(w)?.remove()
-        runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(maxHeight = if (metered(ctx)) 720 else 0), YT) }
-        if (powerSave(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
+        runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(metered(ctx)), YT) }
+        // On mobile data, other sites' streaming video too (those that ask the browser by size).
+        if (metered(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
+        saver2.remove(w)?.remove()
+        if (powerSave(ctx)) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
         applyCacheMode(w, online(ctx))
     }
 
@@ -83,10 +87,25 @@ object Efficiency {
         return { runCatching { cm.unregisterNetworkCallback(cb) } }
     }
 
-    private fun youTube(maxHeight: Int) = """
+    private fun youTube(metered: Boolean) = """
 (function(){
   if (window.__wrappliYtCodec) return; window.__wrappliYtCodec = true;
-  var MAX = $maxHeight;
+  var METERED = $metered, MAX = METERED ? 480 : 0;
+  // On mobile data: each video starts at 360p; 480p is the most that can be chosen.
+  if (METERED) {
+    try {
+      var now = Date.now();
+      localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: 360, previousQuality: 360 }), expiration: now + 2592000000, creation: now }));
+    } catch(e){}
+    var setFor = '';
+    document.addEventListener('loadeddata', function(e){
+      if (!(e.target instanceof HTMLVideoElement)) return;
+      var id = (location.search.match(/[?&]v=([^&]+)/) || location.pathname.match(/shorts\/([^/?]+)/) || [])[1] || location.href;
+      if (id === setFor) return; setFor = id;
+      var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
+      try { if (p && p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large'); if (p && p.setPlaybackQuality) p.setPlaybackQuality('medium'); } catch(e2){}
+    }, true);
+  }
   function bad(t){
     if (typeof t !== 'string') return false;
     if (/vp0?9|av01|av1/i.test(t)) return true;
@@ -108,6 +127,17 @@ object Efficiency {
       return d(c);
     };
   }
+})();
+""".trimIndent()
+
+    private val CAP_480 = """
+(function(){
+  if (window.__wrappliCap || /(^|\.)youtube\.com${'$'}/.test(location.hostname)) return; window.__wrappliCap = true;
+  function big(t){ var h = /height=(\d+)/.exec(t || ''); return h && +h[1] > 480; }
+  var MS = window.MediaSource;
+  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported.bind(MS); MS.isTypeSupported = function(t){ return big(t) ? false : o(t); }; }
+  var mc = navigator.mediaCapabilities;
+  if (mc && mc.decodingInfo) { var d = mc.decodingInfo.bind(mc); mc.decodingInfo = function(c){ return (c && c.video && c.video.height > 480) ? Promise.resolve({ supported: false, smooth: false, powerEfficient: false }) : d(c); }; }
 })();
 """.trimIndent()
 
