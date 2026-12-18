@@ -50,6 +50,7 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
 
     /** The window floats now, or the picture moved. [at]: its part of the page, in fractions of it; null: not known yet. */
     fun show(at: RectF?) {
+        android.util.Log.i("Wrappli", "floating: picture at $at")
         val v = full() ?: root
         if (shown !== v) { shown?.let(::restore); shown = v }
         picture = at ?: picture ?: whole
@@ -82,6 +83,7 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
         if (w == 0 || h == 0 || width <= 0 || height <= 0) return
         if (v.layoutParams.let { it.width != p.width || it.height != p.height }) v.layoutParams = FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP or Gravity.LEFT)
         val scale = maxOf(w / width, h / height)
+        android.util.Log.i("Wrappli", "floating: window ${w}x$h, ${if (v === root) "page" else "full screen"} ${p.width}x${p.height} page ${p.page}, picture $a = ${width.toInt()}x${height.toInt()}, scale $scale")
         v.pivotX = 0f; v.pivotY = 0f
         v.scaleX = scale; v.scaleY = scale
         v.translationX = w / 2f - scale * (p.page.left + a.centerX() * p.page.width())

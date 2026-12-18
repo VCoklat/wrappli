@@ -97,7 +97,7 @@ open class MainActivity : Activity() {
     private val showHeader get() = headerShown && !config.fullScreen
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
-    private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
+    private val mediaWatch = MediaWatch({ at, inPage -> android.util.Log.i("Wrappli", "floating: script says $at, main frame $inPage, full screen ${fullscreen.isOn}, floats $floats"); if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
     private val downloads by lazy { Downloads(this) }
     private val sitePermissions by lazy { SitePermissions(this, config) }
     private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
@@ -1364,6 +1364,7 @@ open class MainActivity : Activity() {
         if (m.width > 0 && m.height > 0) {
             // Android takes ratios between 1:2.39 and 2.39:1 only.
             val r = (m.width.toFloat() / m.height).coerceIn(1 / 2.3f, 2.3f)
+            android.util.Log.i("Wrappli", "floating: video ${m.width}x${m.height}, window ratio $r")
             b.setAspectRatio(android.util.Rational((r * 1000).toInt(), 1000))
         }
         // The window grows out of the video, not out of the whole screen.
