@@ -62,6 +62,15 @@ private fun sites(e: Extension): String =
 internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppRecord>, supported: (AppRecord) -> Boolean, onUpdate: (() -> Unit)?, onBack: () -> Unit) {
     val list = remember(m.version) { m.list() }
     val open = list.firstOrNull { it.id == m.open }
+    // Once: the feature is experimental.
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+    var note by remember { mutableStateOf(!prefs.getBoolean("extExperimentalSeen", false)) }
+    if (note) AlertDialog(
+        onDismissRequest = { note = false; prefs.edit().putBoolean("extExperimentalSeen", true).apply() },
+        title = { Text(stringResource(R.string.ext_experimental_title)) },
+        text = { Text(stringResource(R.string.ext_experimental_text)) },
+        confirmButton = { TextButton(onClick = { note = false; prefs.edit().putBoolean("extExperimentalSeen", true).apply() }) { Text(stringResource(android.R.string.ok)) } },
+    )
     if (open != null) {
         ExtensionPage(m, open, app, apps, supported) { m.open = null }
         if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }

@@ -148,6 +148,11 @@
             android:name="net.wzmn.wrappli.shell.ExtensionActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:exported="false" />
+        <activity
+            android:name="net.wzmn.wrappli.shell.ExtensionSheetActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:theme="@style/ShellSheet"
+            android:exported="false" />
 
         <!-- A new window of the site (a link opened in a new window, on the same site): another
              screen over the main one, same settings. Back past its first page returns. -->

@@ -141,15 +141,11 @@ object Extensions {
     /** Some extension here has something to open, or a button to press. */
     val hasWindows get() = all().values.any { it.hasWindow }
 
-    /** The page menu's "Extensions": the one there is, or a list to pick from. */
+    /** The page menu's "Extensions": a list from the bottom of the ones on here, each with its picture; a tap is its toolbar button. */
     fun openFrom(activity: android.app.Activity) {
         val list = all().values.filter { it.hasWindow }.sortedBy { it.name.lowercase() }
-        when (list.size) {
-            0 -> Unit
-            1 -> list[0].press(activity)
-            else -> android.app.AlertDialog.Builder(activity).setTitle(R.string.extensions)
-                .setItems(list.map { it.name }.toTypedArray()) { _, i -> list[i].press(activity) }.show()
-        }
+        if (list.isEmpty()) return
+        BottomList.show(activity, activity.getString(R.string.extensions), list.map { e -> BottomList.Row(e.icon(), e.name) { e.press(activity) } })
     }
 
     /** From Wrappli's "Extension settings": its settings page, or the window it has in place of one. */
@@ -394,9 +390,17 @@ object Extensions {
         val hasWindow get() = popup != null || options != null || action != null
         val name: String by lazy { JSONObject(config).getJSONObject("manifest").optString("name") }
 
-        /** Its toolbar button: its window, else the click itself, else its settings. */
+        /** The picture of its toolbar button (else its own), as Android can draw it: not SVG. */
+        fun icon(): android.graphics.Bitmap? {
+            val sets = listOfNotNull(action?.opt("default_icon"), manifest.opt("icons"))
+            val paths = sets.flatMap { s -> if (s is JSONObject) s.keys().asSequence().sortedByDescending { it.toIntOrNull() ?: 0 }.map(s::optString).toList() else listOf(s.toString()) }
+            for (p in paths) if (!p.endsWith(".svg", true)) runCatching { read(p)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull()?.let { return it }
+            return null
+        }
+
+        /** Its toolbar button: its window (a panel from the bottom, as a browser's pop-up over the page), else the click itself, else its settings. */
         fun press(activity: android.app.Activity) {
-            if (popup != null) { granted = webs().firstOrNull()?.url; ExtensionActivity.open(activity, id, popup) }
+            if (popup != null) { granted = webs().firstOrNull()?.url; ExtensionActivity.open(activity, id, popup, sheet = true) }
             else if (action != null) { val w = webs().firstOrNull(); granted = w?.url; if (w != null) event("action.onClicked", JSONArray().put(tab(w))) else options?.let { ExtensionActivity.open(activity, id, it) } }
             else options?.let { ExtensionActivity.open(activity, id, it) }
         }

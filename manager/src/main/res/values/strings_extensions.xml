@@ -84,4 +84,7 @@
     <string name="ext_shared_confirm_title">Share by all the apps?</string>
     <string name="ext_shared_confirm_text">%1$s is on in several apps, each with its own settings. The first app that starts it from now on gives its settings to all of them; the settings of the others are deleted for good.</string>
     <string name="ext_shared_confirm_yes">Share</string>
+    <string name="ext_experimental">Experimental</string>
+    <string name="ext_experimental_title">An experimental feature</string>
+    <string name="ext_experimental_text">Extensions are new in Wrappli. Some may not work, or may slow an app down. If that happens, turn the extension off in that app.</string>
 </resources>

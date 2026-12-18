@@ -84,4 +84,7 @@
     <string name="ext_shared_confirm_title">לשתף בין כל האפליקציות?</string>
     <string name="ext_shared_confirm_text">%1$s מופעל בכמה אפליקציות, ולכל אחת הגדרות משלה. האפליקציה הראשונה שתפעיל אותו מעכשיו תיתן את ההגדרות שלה לכולן, וההגדרות של השאר יימחקו לתמיד.</string>
     <string name="ext_shared_confirm_yes">שיתוף</string>
+    <string name="ext_experimental">ניסיוני</string>
+    <string name="ext_experimental_title">תכונה ניסיונית</string>
+    <string name="ext_experimental_text">תוספים הם חדשים ב-Wrappli. חלקם עלולים לא לעבוד או להאט אפליקציה. אם זה קורה, כבו את התוסף באותה אפליקציה.</string>
 </resources>
