@@ -233,6 +233,8 @@ open class MainActivity : Activity() {
             cover = LoadingCover(this, web, config, withIcon = !isWindow, midAccent()) { errors.isShown || popups.isOpen || findOpen }
             pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
+        // Android's opening screen, when it showed one (its choice): its icon goes on in the cover, as it was drawn.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener(::takeSplash)
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
@@ -636,6 +638,29 @@ open class MainActivity : Activity() {
      */
     /** Until the first page has drawn something. */
     private var cover: LoadingCover? = null
+
+    /**
+     * The icon of Android's opening screen, copied pixel for pixel (it may be drawn on a surface of its own, which only a
+     * pixel copy sees) and given to the cover; then Android's screen goes. On any failure the cover keeps its own drawing.
+     */
+    @android.annotation.TargetApi(Build.VERSION_CODES.S)
+    private fun takeSplash(splash: android.window.SplashScreenView) {
+        val icon = splash.iconView
+        val c = cover
+        if (icon == null || c == null || icon.width <= 0 || icon.height <= 0 || !c.isAttachedToWindow) { splash.remove(); return }
+        val at = IntArray(2).also(icon::getLocationInWindow)
+        val rect = android.graphics.Rect(at[0], at[1], at[0] + icon.width, at[1] + icon.height)
+        val picture = android.graphics.Bitmap.createBitmap(icon.width, icon.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val done = android.view.PixelCopy.OnPixelCopyFinishedListener { result ->
+            if (result == android.view.PixelCopy.SUCCESS) c.adopt(picture, rect)
+            splash.remove()
+        }
+        val main = android.os.Handler(mainLooper)
+        runCatching {
+            if (icon is android.view.SurfaceView) android.view.PixelCopy.request(icon, picture, done, main)
+            else android.view.PixelCopy.request(window, rect, picture, done, main)
+        }.onFailure { splash.remove() }
+    }
 
     /** What holds the page up, or null: nothing any more. False: nothing here to say it on. */
     fun sayLoading(text: String?): Boolean = cover?.say(text) == true

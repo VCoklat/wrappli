@@ -1168,7 +1168,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** [from]: where its card or icon is in [view], so the app grows out of it, as from the home screen. */
     fun open(pkg: String, view: android.view.View? = null, from: androidx.compose.ui.geometry.Rect? = null) {
-        val options = if (view != null && from != null) android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt()).toBundle() else null
+        val options = (if (view != null && from != null) android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt()) else android.app.ActivityOptions.makeBasic())
+            // Android's opening screen with the app's icon, as from the home screen (opened by another app it is a plain color).
+            .apply { if (android.os.Build.VERSION.SDK_INT >= 33) setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON) }.toBundle()
         ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options) }
             ?: run { message = ctx.getString(R.string.core_cannot_open, pkg) }
     }

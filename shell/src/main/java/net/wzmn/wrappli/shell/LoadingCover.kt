@@ -36,6 +36,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
      * The site's own opening color, but never a bright one in the dark; else the color of Android's opening screen just
      * before (the theme's window background), so nothing changes when this one takes its place.
      */
+    private var emblem: Emblem? = null
     private val back = config.backgroundColor?.let { it or 0xff000000.toInt() }?.takeIf { !night || Color.luminance(it) < 0.2f }
         ?: TypedValue().takeIf { context.theme.resolveAttribute(android.R.attr.windowBackground, it, true) && it.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT }?.data
         ?: if (night) 0xff121212.toInt() else Color.WHITE
@@ -51,7 +52,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
         // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
         val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f) else 48f) * density).toInt()
-        addView(Emblem(context, icon, ring, back), LayoutParams(size, size, Gravity.CENTER))
+        addView(emblem ?: Emblem(context, icon, ring, back).also { emblem = it }, LayoutParams(size, size, Gravity.CENTER))
         addView(status.apply {
             setTextColor(if (Color.luminance(back) > 0.5f) 0xff5f6368.toInt() else 0xffc4c7c5.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -59,6 +60,17 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             alpha = 0f
             translationY = size / 2 + 36 * density
         }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply { marginStart = (32 * density).toInt(); marginEnd = marginStart })
+    }
+
+    /**
+     * Android's own opening screen as it leaves (Android 12+): its icon, exactly as Android drew it ([picture], at [at] in
+     * the window), takes the place of this cover's own drawing of it, and the cover takes the color around it. Android
+     * decides the icon's background, size and shape, which differ between phones; nothing is guessed then.
+     */
+    fun adopt(picture: android.graphics.Bitmap, at: android.graphics.Rect) {
+        emblem?.adopt(picture, at)
+        val around = picture.getPixel(1, 1)
+        if (Color.alpha(around) == 255) setBackgroundColor(around)
     }
 
     /** Wrappli's mark and name at the foot, quiet, from the first moment. */
@@ -191,8 +203,30 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         override fun onAttachedToWindow() { super.onAttachedToWindow(); ring.start() }
         override fun onDetachedFromWindow() { ring.stop(); super.onDetachedFromWindow() }
 
+        private var adopted: android.graphics.Bitmap? = null
+        private var adoptedAt: android.graphics.Rect? = null
+        private val place = IntArray(2)
+
+        fun adopt(picture: android.graphics.Bitmap, at: android.graphics.Rect) { adopted = picture; adoptedAt = at; invalidate() }
+
         override fun onDraw(canvas: Canvas) {
             val mid = width / 2f
+            val picture = adopted
+            val at = adoptedAt
+            if (picture != null && at != null) {
+                // Where Android had it, as it was; the ring around what is seen of it (two thirds of its layers' side).
+                getLocationInWindow(place)
+                val r = android.graphics.RectF(at).apply { offset(-place[0].toFloat(), -place[1].toFloat()) }
+                canvas.drawBitmap(picture, null, r, null)
+                val k = (r.width() / 3f) / (mid - (3.5f + GAP_DP) * density)
+                canvas.save()
+                canvas.translate(r.centerX() - mid, r.centerY() - height / 2f)
+                canvas.scale(k, k, mid, height / 2f)
+                ring.setBounds(0, 0, width, height)
+                ring.draw(canvas)
+                canvas.restore()
+                return
+            }
             // Android draws a whole icon smaller than a front layer alone: 160 against 192.
             val whole = icon is AdaptiveIconDrawable && !foregroundOnly
             if (whole) { canvas.save(); canvas.scale(160f / 192f, 160f / 192f, mid, height / 2f) }
