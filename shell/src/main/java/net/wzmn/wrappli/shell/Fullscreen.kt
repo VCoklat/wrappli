@@ -47,12 +47,21 @@ class Fullscreen(
     fun show(v: View, cb: WebChromeClient.CustomViewCallback) {
         if (view != null) { cb.onCustomViewHidden(); return }
         val holder = Holder()
+        holder.fitsSystemWindows = false
+        // The activity handles orientation changes itself (configChanges), so the video's view is
+        // not recreated: lay it out again at the new size whenever the window changes.
+        holder.addOnLayoutChangeListener { h, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) h.post {
+                (h as ViewGroup).getChildAt(0)?.requestLayout(); h.requestLayout(); h.invalidate()
+                if (view === h) setBars(visible = false)
+            }
+        }
         holder.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view = holder; callback = cb
         orientationBefore = activity.requestedOrientation
-        // Turn first, then show: the video's view is laid out once, at its final size.
-        // Landscape either way round; the phone's rotation lock still decides which.
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+        // Turn first, then show. SENSOR_LANDSCAPE: the screen follows the phone's sensor into
+        // landscape (either way round) even with the rotation lock on, as YouTube's own app does.
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             activity.window.attributes = activity.window.attributes.apply {
