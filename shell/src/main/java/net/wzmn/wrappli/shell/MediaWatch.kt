@@ -254,10 +254,14 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 });
                 // Where a video in sight is, in fractions of what is seen of the page; null when it is
                 // mostly out of sight, small or hidden (a music site's player behind its cover).
+                // What is seen of the page, in its pixels. Not visualViewport's height: in the floating window the
+                // engine says only a part of the page is seen (371 of 838 on a Pixel 7, 2026-12-19), though the page
+                // keeps its whole size there; the picture was drawn in that part and the window showed the page under it.
+                M.seen = function(){ var q = window.visualViewport; return {W: innerWidth / q.scale, H: innerHeight / q.scale}; };
                 M.place = function(v){
                   if (!v.videoWidth || !v.isConnected) return null;
                   if (v.checkVisibility && !v.checkVisibility({opacityProperty: true, visibilityProperty: true})) return null;
-                  var vv = window.visualViewport, W = vv.width, H = vv.height, b = v.getBoundingClientRect();
+                  var vv = window.visualViewport, S = M.seen(), W = S.W, H = S.H, b = v.getBoundingClientRect();
                   // The picture itself: without the bars its box leaves beside it.
                   var a = v.videoWidth / v.videoHeight, w = b.width, h = b.height, x = b.left - vv.offsetLeft, y = b.top - vv.offsetTop;
                   if (getComputedStyle(v).objectFit !== 'cover') {
@@ -295,7 +299,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                     background: 'rgba(0,0,0,.996)'});
                   function fit(){
                     if (!v.videoWidth) return;
-                    var W = vv.width, H = vv.height, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a;
+                    var S = M.seen(), W = S.W, H = S.H, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a;
                     s(host, {left: vv.offsetLeft + 'px', top: vv.offsetTop + 'px', width: W + 'px', height: H + 'px'});
                     s(c, {display: 'block', width: w + 'px', height: h + 'px'});
                     var k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
