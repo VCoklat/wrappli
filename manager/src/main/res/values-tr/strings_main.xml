@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">Uygulamalarınızdan güncellemeler</string>
     <string name="main_reorder_hint">Uygulamaları istediğiniz sıraya sürükleyin.</string>
     <string name="main_your_apps">Uygulamalarınız</string>
-    <string name="main_add_app">"+  Uygulama ekle"</string>
+    <string name="main_add_app">"Uygulama ekle"</string>
     <string name="main_confirm_install">Yüklemeyi onayla</string>
     <string name="main_open_app">Uygulamayı aç</string>
     <string name="main_open_this_link">Bu bağlantıyı aç</string>

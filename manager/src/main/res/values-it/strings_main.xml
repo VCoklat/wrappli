@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">Aggiornamenti dalle tue app</string>
     <string name="main_reorder_hint">Trascina le app nell\'ordine che preferisci.</string>
     <string name="main_your_apps">Le tue app</string>
-    <string name="main_add_app">"+  Aggiungi app"</string>
+    <string name="main_add_app">"Aggiungi app"</string>
     <string name="main_confirm_install">Conferma l\'installazione</string>
     <string name="main_open_app">Apri app</string>
     <string name="main_open_this_link">Apri questo link</string>

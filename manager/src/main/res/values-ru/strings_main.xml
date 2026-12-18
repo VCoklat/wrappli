@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">Обновления ваших приложений</string>
     <string name="main_reorder_hint">Перетащите приложения в нужном порядке.</string>
     <string name="main_your_apps">Ваши приложения</string>
-    <string name="main_add_app">"+  Добавить приложение"</string>
+    <string name="main_add_app">"Добавить приложение"</string>
     <string name="main_confirm_install">Подтвердить установку</string>
     <string name="main_open_app">Открыть приложение</string>
     <string name="main_open_this_link">Открыть эту ссылку</string>

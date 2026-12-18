@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">앱에서 온 업데이트</string>
     <string name="main_reorder_hint">앱을 원하는 순서로 드래그하세요.</string>
     <string name="main_your_apps">내 앱</string>
-    <string name="main_add_app">"+  앱 추가"</string>
+    <string name="main_add_app">"앱 추가"</string>
     <string name="main_confirm_install">설치 확인</string>
     <string name="main_open_app">앱 열기</string>
     <string name="main_open_this_link">이 링크 열기</string>

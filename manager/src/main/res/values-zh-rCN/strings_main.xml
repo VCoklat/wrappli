@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">来自应用的更新</string>
     <string name="main_reorder_hint">将应用拖动到你想要的顺序。</string>
     <string name="main_your_apps">我的应用</string>
-    <string name="main_add_app">"+  添加应用"</string>
+    <string name="main_add_app">"添加应用"</string>
     <string name="main_confirm_install">确认安装</string>
     <string name="main_open_app">打开应用</string>
     <string name="main_open_this_link">打开此链接</string>

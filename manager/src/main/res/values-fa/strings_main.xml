@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">به‌روزرسانی‌ها از برنامه‌های شما</string>
     <string name="main_reorder_hint">برنامه‌ها را به ترتیب دلخواه بکشید.</string>
     <string name="main_your_apps">برنامه‌های شما</string>
-    <string name="main_add_app">"+  افزودن برنامه"</string>
+    <string name="main_add_app">"افزودن برنامه"</string>
     <string name="main_confirm_install">تأیید نصب</string>
     <string name="main_open_app">باز کردن برنامه</string>
     <string name="main_open_this_link">باز کردن این پیوند</string>

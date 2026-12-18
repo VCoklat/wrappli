@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">تحديثات من تطبيقاتك</string>
     <string name="main_reorder_hint">اسحب التطبيقات إلى الترتيب الذي تريده.</string>
     <string name="main_your_apps">تطبيقاتك</string>
-    <string name="main_add_app">"+  إضافة تطبيق"</string>
+    <string name="main_add_app">"إضافة تطبيق"</string>
     <string name="main_confirm_install">تأكيد التثبيت</string>
     <string name="main_open_app">فتح التطبيق</string>
     <string name="main_open_this_link">فتح هذا الرابط</string>

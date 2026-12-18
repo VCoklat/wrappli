@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">アプリからの更新</string>
     <string name="main_reorder_hint">アプリをドラッグして好きな順に並べ替えます。</string>
     <string name="main_your_apps">マイアプリ</string>
-    <string name="main_add_app">"+  アプリを追加"</string>
+    <string name="main_add_app">"アプリを追加"</string>
     <string name="main_confirm_install">インストールの確認</string>
     <string name="main_open_app">アプリを開く</string>
     <string name="main_open_this_link">このリンクを開く</string>

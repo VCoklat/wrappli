@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">Оновлення від ваших застосунків</string>
     <string name="main_reorder_hint">Перетягніть застосунки в потрібному порядку.</string>
     <string name="main_your_apps">Ваші застосунки</string>
-    <string name="main_add_app">"+  Додати застосунок"</string>
+    <string name="main_add_app">"Додати застосунок"</string>
     <string name="main_confirm_install">Підтвердити встановлення</string>
     <string name="main_open_app">Відкрити застосунок</string>
     <string name="main_open_this_link">Відкрити це посилання</string>
