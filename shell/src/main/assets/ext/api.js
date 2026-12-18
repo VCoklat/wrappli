@@ -4,6 +4,17 @@
   'use strict';
   var v2 = wx.config.manifest.manifest_version === 2;
   var cfg = wx.config, calls = new Map(), next = 1, lastError;
+  // Shared by all the apps: what it saves through chrome.storage is one copy in Wrappli, but its own database stays
+  // in each app, behind the others' changes (an ad blocker keeps its compiled lists there, read before the storage).
+  // So its background starts with each such database empty, and it falls back on the storage.
+  if (cfg.shared && (wx.worker || cfg.background) && g.IDBFactory) {
+    var idbOpen = IDBFactory.prototype.open, emptied = new Set();
+    IDBFactory.prototype.open = function (name) {
+      // Asked first, so done first: the engine takes a database's requests in order.
+      if (!emptied.has(String(name))) { emptied.add(String(name)); try { this.deleteDatabase(name); } catch (e) { /* a name it refuses anyway */ } }
+      return idbOpen.apply(this, arguments);
+    };
+  }
   var listeners = {};
   function event(name) {
     var l = listeners[name] = listeners[name] || new Set();

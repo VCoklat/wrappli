@@ -140,7 +140,8 @@ object ExtensionStore {
         require(isValidId(e.id))
         write(file(ctx, e.id), zip)
         val o = read(listFile(ctx))
-        o.put(e.id, JSONObject().put("name", e.name).put("version", e.version).put("description", e.description).put("source", e.source.orEmpty())
+        val shared = o.optJSONObject(e.id)?.optBoolean("shared") == true
+        o.put(e.id, JSONObject().put("shared", shared).put("name", e.name).put("version", e.version).put("description", e.description).put("source", e.source.orEmpty())
             .put("sha256", e.sha256).put("sites", JSONArray(e.sites)))
         write(listFile(ctx), o.toString().toByteArray())
         return appsWith(ctx, e.id)
@@ -157,6 +158,19 @@ object ExtensionStore {
         write(appsFile(ctx), a.toString().toByteArray())
     }
 
+    /** Its saved data kept once in Wrappli for all the apps ([ExtensionData]), not in each. */
+    @Synchronized fun isShared(ctx: Context, id: String) = read(listFile(ctx)).optJSONObject(id)?.optBoolean("shared") == true
+
+    /** @return the apps it is on in, to tell them. */
+    @Synchronized fun setShared(ctx: Context, id: String, on: Boolean): List<String> {
+        val o = read(listFile(ctx))
+        val e = o.optJSONObject(id) ?: return emptyList()
+        // What was kept from an earlier time would be older than what the apps have now.
+        if (on) ExtensionData.clear(ctx, id)
+        write(listFile(ctx), o.put(id, e.put("shared", on)).toString().toByteArray())
+        return appsWith(ctx, id)
+    }
+
     /** @return the apps that had it, to tell them. */
     @Synchronized fun remove(ctx: Context, id: String): List<String> {
         val a = read(appsFile(ctx))
@@ -165,6 +179,7 @@ object ExtensionStore {
         write(appsFile(ctx), a.toString().toByteArray())
         write(listFile(ctx), read(listFile(ctx)).apply { remove(id) }.toString().toByteArray())
         file(ctx, id).delete()
+        ExtensionData.clear(ctx, id)
         return had
     }
 
@@ -174,11 +189,17 @@ object ExtensionStore {
         if (a.remove(pkg) != null) write(appsFile(ctx), a.toString().toByteArray())
     }
 
-    /** For the app's config: `id:sha256` for each that is on, `id:` for one turned off (the app keeps its data), "" for none. */
-    @Synchronized fun configOf(ctx: Context, pkg: String): String {
+    /**
+     * For the app's config: `id:sha256` for each that is on (`id:sha256:s` when its data is shared), `id:` for one
+     * turned off (the app keeps its data), "" for none.
+     */
+    @Synchronized fun configOf(ctx: Context, pkg: String, sharedKnown: Boolean = true): String {
         val mine = read(appsFile(ctx)).optJSONObject(pkg) ?: return ""
         val all = read(listFile(ctx))
-        return mine.keys().asSequence().filter { all.has(it) }.sorted().joinToString(",") { id -> "$id:" + if (mine.optBoolean(id)) all.getJSONObject(id).optString("sha256") else "" }
+        return mine.keys().asSequence().filter { all.has(it) }.sorted().joinToString(",") { id ->
+            val e = all.getJSONObject(id)
+            "$id:" + if (mine.optBoolean(id)) e.optString("sha256") + if (sharedKnown && e.optBoolean("shared")) ":s" else "" else ""
+        }
     }
 
     private fun manifest(ctx: Context, id: String): JSONObject? = runCatching { ZipFile(file(ctx, id)).use(::manifest) }.getOrNull()

@@ -52,6 +52,8 @@ object Extensions {
     /** Where the large values of an area are, in its file. */
     private const val LARGE = "__wxLarge"
     private val AREAS = setOf("local", "sync", "session", "managed", "dnr", "dnr-session")
+    /** The areas kept in Wrappli for an extension shared by all the apps. */
+    private val SHARED = setOf("local", "sync")
     /** Everything the extensions save is written and read here, one thing after another. */
     private val disk = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "wrappli-ext-disk") }
 
@@ -60,6 +62,7 @@ object Extensions {
     /** The config's list the loaded ones are from; null: not read yet, or some are missing. */
     private var wanted: String? = null
     private lateinit var app: Context
+    private lateinit var link: ManagerLink
 
     val supported get() = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD) &&
         WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
@@ -73,12 +76,16 @@ object Extensions {
      */
     fun sync(ctx: Context, config: ShellConfig, link: ManagerLink) {
         app = ctx.applicationContext
+        this.link = link
         val packed = app.assets.list("extensions").orEmpty()
         if (wanted == config.extensions || (config.extensions.isEmpty() && packed.isEmpty() && !File(app.filesDir, "extensions").exists())) return
         wanted = config.extensions
         val dir = File(app.filesDir, "extensions").apply { mkdirs() }
         // id to the package's hash; "" for one turned off.
-        val named = config.extensions.split(',').mapNotNull { e -> e.split(':').takeIf { it.size == 2 && it[0].matches(Regex("[a-p]{32}")) && it[1].matches(Regex("([0-9a-f]{64})?")) } }.associate { it[0] to it[1] }
+        val parts = config.extensions.split(',').mapNotNull { e -> e.split(':').takeIf { (it.size == 2 || it.size == 3 && it[2] == "s") && it[0].matches(Regex("[a-p]{32}")) && it[1].matches(Regex("([0-9a-f]{64})?")) } }
+        val named = parts.associate { it[0] to it[1] }
+        // Its data kept in Wrappli for all the apps.
+        val shared = parts.filter { it.size == 3 }.map { it[0] }.toSet()
         val files = HashMap<String, File>()
         for ((id, hash) in named) {
             if (hash.isEmpty()) continue
@@ -97,9 +104,10 @@ object Extensions {
         // What a removed extension saved goes too; one only turned off keeps it.
         File(app.filesDir, "extensions-data").listFiles().orEmpty().filter { f -> f.name.substringBefore('.').let { it !in named && it !in files } }.forEach { it.deleteRecursively() }
         app.getSharedPreferences("extensions", Context.MODE_PRIVATE).let { p -> p.edit().apply { p.all.keys.filter { it !in named && it !in files }.forEach(::remove) }.apply() }
+        app.getSharedPreferences(SHARED_PREFS, Context.MODE_PRIVATE).let { p -> p.edit().apply { p.all.keys.filter { it.substringBefore('.') !in named }.forEach(::remove) }.apply() }
         if (files.isNotEmpty() && !supported) Log.w(TAG, "extensions: the phone's WebView is too old")
         val now = if (!supported) emptyMap() else files.mapNotNull { (id, f) ->
-            before[id]?.takeIf { it.file == f && packed.isEmpty() } ?: runCatching { Extension(id, f) }.onFailure { Log.w(TAG, "extension $id: $it") }.getOrNull()
+            before[id]?.takeIf { it.file == f && it.shared == (id in shared) && packed.isEmpty() } ?: runCatching { Extension(id, f, id in shared) }.onFailure { Log.w(TAG, "extension $id: $it") }.getOrNull()
         }.associateBy { it.id }
         loaded = now
         before.values.filter { now[it.id] !== it }.forEach { it.stop() }
@@ -296,7 +304,10 @@ object Extensions {
     /** One place a script of the extension runs: a page's frame, or the service worker (through its page). */
     private class Place(val reply: JavaScriptReplyProxy, val web: WeakReference<WebView>?, val frame: Int, val doc: String, var url: String)
 
-    private class Extension(val id: String, val file: File) {
+    /** `<id>.<area>`: this app's data of that area was given to Wrappli, or taken from it ([Extension.fromShared]). */
+    private const val SHARED_PREFS = "extensions-shared"
+
+    private class Extension(val id: String, val file: File, val shared: Boolean = false) {
         private val zip = ZipFile(file)
         val manifest = JSONObject(read("manifest.json")!!.decodeToString().removePrefix("\uFEFF"))
         val origin = "https://$id$SUFFIX"
@@ -475,7 +486,7 @@ object Extensions {
                 val m = Regex("__MSG_(.+)__").matchEntire(shown.optString(k))?.groupValues?.get(1) ?: continue
                 messages.optJSONObject(m.lowercase())?.let { shown.put(k, it.optString("message")) }
             }
-            JSONObject().put("id", id).put("origin", origin).put("lang", java.util.Locale.getDefault().toLanguageTag()).put("manifest", shown).put("messages", messages).put("firefox", firefox).toString()
+            JSONObject().put("id", id).put("origin", origin).put("lang", java.util.Locale.getDefault().toLanguageTag()).put("manifest", shown).put("messages", messages).put("firefox", firefox).put("shared", shared).toString()
         }
 
         fun serve(url: Uri): WebResourceResponse? {
@@ -502,6 +513,8 @@ object Extensions {
 
         /** Turned off, removed or replaced: its worker and timers end. Pages made before keep its scripts until they close. */
         fun stop() {
+            observer?.let { runCatching { app.contentResolver.unregisterContentObserver(it) } }
+            observer = null
             alarms.values.forEach { main.removeCallbacks(it.second) }
             alarms.clear()
             worker = null
@@ -1051,14 +1064,20 @@ object Extensions {
                 }
                 // Pieces of large values: on the disk's thread, in the order they came.
                 "storage.part" -> {
-                    val f = piece(a.getString("area"), a.getString("id"), a.getInt("i"))
-                    area(a.getString("area"))
+                    val n = a.getString("area")
+                    val value = a.getString("id")
+                    val i = a.getInt("i")
+                    piece(n, value, i)
+                    area(n)
                     val text = a.getString("text")
-                    disk.execute { runCatching { f.parentFile?.mkdirs(); f.writeText(text) }.fold({ answer(null, null) }, { f.delete(); answer(null, it.toString()) }) }
+                    disk.execute { runCatching { writePiece(n, value, i, text) }.fold({ answer(null, null) }, { answer(null, it.toString()) }) }
                 }
                 "storage.read" -> {
-                    val f = piece(a.getString("area"), a.getString("id"), a.getInt("i"))
-                    disk.execute { runCatching { f.readText() }.fold({ answer(it, null) }, { answer(null, it.toString()) }) }
+                    val n = a.getString("area")
+                    val value = a.getString("id")
+                    val i = a.getInt("i")
+                    piece(n, value, i)
+                    disk.execute { runCatching { readPiece(n, value, i) }.fold({ answer(it, null) }, { answer(null, it.toString()) }) }
                 }
                 "storage.set" -> {
                     val n = a.getString("area")
@@ -1116,12 +1135,163 @@ object Extensions {
             require(name in AREAS)
             val kept = name != "session" && name != "managed" && name != "dnr-session"
             // After what is still being written.
-            val o = if (!kept) JSONObject() else disk.submit(java.util.concurrent.Callable { runCatching { JSONObject(file(name).readText()) }.getOrDefault(JSONObject()) }).get()
-            (o.remove(LARGE) as? JSONObject)?.let { l -> for (k in l.keys()) l.getJSONObject(k).let { o.put(k, Large(it.getString("id"), it.getInt("n"))) } }
-            val used = o.keys().asSequence().mapNotNull { (o.get(it) as? Large)?.id }.toSet()
-            // Pieces of a value that was never finished, or was replaced just before the app ended.
-            disk.execute { largeDir.listFiles().orEmpty().filter { it.name.startsWith("$name.") && it.name.split('.')[1] !in used }.forEach { it.delete() } }
+            val o = when {
+                !kept -> JSONObject()
+                isShared(name) -> disk.submit(java.util.concurrent.Callable { fromShared(name) }).get()
+                else -> disk.submit(java.util.concurrent.Callable { runCatching { takeBack(name); JSONObject(file(name).readText()) }.getOrDefault(JSONObject()) }).get()
+            }
+            withLarge(o)
+            if (isShared(name)) watch()
+            else {
+                val used = o.keys().asSequence().mapNotNull { (o.get(it) as? Large)?.id }.toSet()
+                // Pieces of a value that was never finished, or was replaced just before the app ended. Wrappli sweeps its own.
+                disk.execute { largeDir.listFiles().orEmpty().filter { it.name.startsWith("$name.") && it.name.split('.')[1] !in used }.forEach { it.delete() } }
+            }
             o
+        }
+
+        private fun withLarge(o: JSONObject) = o.apply {
+            (remove(LARGE) as? JSONObject)?.let { l -> for (k in l.keys()) l.getJSONObject(k).let { put(k, Large(it.getString("id"), it.getInt("n"))) } }
+        }
+
+        // ---- shared by all the apps: kept in Wrappli (its ExtensionData) ----
+
+        private fun isShared(area: String) = shared && area in SHARED
+
+        private val sharedPrefs get() = app.getSharedPreferences(SHARED_PREFS, Context.MODE_PRIVATE)
+
+        private fun ask(op: String, area: String, more: android.os.Bundle.() -> Unit = {}) =
+            link.call("extData", android.os.Bundle().apply { putString("op", op); putString("id", id); putString("area", area); more() })
+
+        /** The area as Wrappli keeps it (`__wxLarge` not yet read); null: Wrappli did not answer. On the disk's thread. */
+        private fun readShared(area: String): Pair<Boolean, JSONObject>? {
+            val b = ask("read", area) ?: return null
+            if (!b.getBoolean("exists")) return false to JSONObject()
+            @Suppress("DEPRECATION") val fd = b.getParcelable<android.os.ParcelFileDescriptor>("file") ?: return null
+            return true to JSONObject(android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes().decodeToString() })
+        }
+
+        @Suppress("DEPRECATION")
+        private fun sharedPiece(area: String, value: String, i: Int, write: Boolean) =
+            ask("piece", area) { putString("value", value); putInt("i", i); putBoolean("write", write) }?.getParcelable<android.os.ParcelFileDescriptor>("file")
+                ?: throw java.io.IOException("Wrappli did not answer")
+
+        private fun writePiece(area: String, value: String, i: Int, text: String) {
+            if (isShared(area)) android.os.ParcelFileDescriptor.AutoCloseOutputStream(sharedPiece(area, value, i, true)).use { it.write(text.toByteArray()) }
+            else { val f = piece(area, value, i); try { f.parentFile?.mkdirs(); f.writeText(text) } catch (e: Exception) { f.delete(); throw e } }
+        }
+
+        private fun readPiece(area: String, value: String, i: Int): String =
+            if (isShared(area)) android.os.ParcelFileDescriptor.AutoCloseInputStream(sharedPiece(area, value, i, false)).use { it.readBytes().decodeToString() }
+            else piece(area, value, i).readText()
+
+        /**
+         * The first time here since it became shared: what this app kept goes to Wrappli when Wrappli has nothing yet
+         * (the first app to start it gives its settings), and is deleted either way. On the disk's thread.
+         */
+        private fun fromShared(name: String): JSONObject {
+            val r = readShared(name) ?: return JSONObject().also { Log.w(TAG, "extension $id: Wrappli did not give its $name data") }
+            val key = "$id.$name"
+            if (sharedPrefs.getBoolean(key, false)) return r.second
+            val local = file(name)
+            var o = r.second
+            if (!r.first && local.isFile) {
+                val mine = runCatching { JSONObject(local.readText()) }.getOrNull()
+                if (mine != null && runCatching { give(name, mine) }.onFailure { Log.w(TAG, "extension $id: not given to Wrappli: $it") }.isFailure) return mine
+                o = mine ?: o
+                Log.i(TAG, "extension $id: its $name data given to Wrappli, for all the apps")
+            }
+            local.delete()
+            largeDir.listFiles().orEmpty().filter { it.name.startsWith("$name.") }.forEach { it.delete() }
+            sharedPrefs.edit().putBoolean(key, true).commit()
+            return o
+        }
+
+        private fun give(name: String, o: JSONObject) {
+            val notes = o.optJSONObject(LARGE) ?: JSONObject()
+            for (k in notes.keys()) {
+                val n = notes.getJSONObject(k)
+                for (i in 0 until n.getInt("n")) android.os.ParcelFileDescriptor.AutoCloseOutputStream(sharedPiece(name, n.getString("id"), i, true)).use { out -> piece(name, n.getString("id"), i).inputStream().use { it.copyTo(out) } }
+            }
+            val values = o.keys().asSequence().filter { it != LARGE }.associateWith { o.get(it) } + notes.keys().asSequence().associateWith { notes.getJSONObject(it) }
+            for (c in batches(values.keys, { values[it] }, notes.keys().asSequence().toSet())) if (ask("change", name) { putString("change", c.toString()) } == null) throw java.io.IOException("Wrappli did not answer")
+        }
+
+        /** No longer shared: the first time, what Wrappli kept becomes this app's own again. On the disk's thread. */
+        private fun takeBack(name: String) {
+            val key = "$id.$name"
+            if (!sharedPrefs.getBoolean(key, false)) return
+            val r = readShared(name) ?: return
+            if (r.first) {
+                val notes = r.second.optJSONObject(LARGE) ?: JSONObject()
+                for (k in notes.keys()) {
+                    val n = notes.getJSONObject(k)
+                    for (i in 0 until n.getInt("n")) {
+                        val f = piece(name, n.getString("id"), i).apply { parentFile?.mkdirs() }
+                        ask("piece", name) { putString("value", n.getString("id")); putInt("i", i); putBoolean("write", false) }
+                            ?.let { @Suppress("DEPRECATION") it.getParcelable<android.os.ParcelFileDescriptor>("file") }
+                            ?.let { fd -> android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { s -> f.outputStream().use { s.copyTo(it) } } } ?: return
+                    }
+                }
+                val f = file(name)
+                File(f.path + ".tmp").apply { writeText(r.second.toString()) }.renameTo(f)
+            }
+            sharedPrefs.edit().remove(key).commit()
+            Log.i(TAG, "extension $id: its $name data taken back from Wrappli")
+        }
+
+        /** Changes for Wrappli, each small enough for one call. [large]: keys whose value is a note of where it is. */
+        private fun batches(keys: Collection<String>, value: (String) -> Any?, large: Set<String>): List<JSONObject> {
+            val out = ArrayList<JSONObject>()
+            var c = JSONObject(); var size = 0
+            for (k in keys) {
+                val v = value(k)
+                val text = v?.toString().orEmpty()
+                if (size > 0 && size + text.length > 200_000) { out += c; c = JSONObject(); size = 0 }
+                when {
+                    v == null -> (c.optJSONArray("remove") ?: JSONArray().also { c.put("remove", it) }).put(k)
+                    k in large -> (c.optJSONObject("large") ?: JSONObject().also { c.put("large", it) }).put(k, v)
+                    else -> (c.optJSONObject("set") ?: JSONObject().also { c.put("set", it) }).put(k, v)
+                }
+                size += text.length + k.length
+            }
+            if (c.length() > 0) out += c
+            return out
+        }
+
+        private var observer: android.database.ContentObserver? = null
+        /** When each key was last changed here ([edits] counts): a reading from Wrappli older than that does not undo it. */
+        private val editedAt = HashMap<String, Long>()
+        private var edits = 0L
+
+        /** Another app changed what Wrappli keeps: read again, and tell the extension what changed. */
+        private fun watch() {
+            if (observer != null) return
+            val authority = link.authority ?: return
+            val o = object : android.database.ContentObserver(main) {
+                override fun onChange(self: Boolean, uri: Uri?) {
+                    if (uri == null || uri.getQueryParameter("by") == app.packageName) return
+                    uri.lastPathSegment?.takeIf { it in SHARED && storage.containsKey(it) && all()[id] === this@Extension }?.let(::reload)
+                }
+            }
+            runCatching { app.contentResolver.registerContentObserver(Uri.parse("content://$authority/ext/$id"), true, o); observer = o }
+                .onFailure { Log.w(TAG, "extension $id: cannot hear of changes from other apps: $it") }
+        }
+
+        private fun reload(name: String) {
+            val at = edits
+            disk.execute {
+                val r = runCatching { readShared(name) }.getOrNull() ?: return@execute
+                main.post {
+                    if (all()[id] !== this || !storage.containsKey(name)) return@post
+                    val fresh = withLarge(r.second)
+                    val now = area(name)
+                    val values = HashMap<String, Any?>()
+                    for (k in fresh.keys()) if ((editedAt["$name/$k"] ?: 0) <= at) values[k] = fresh.get(k)
+                    for (k in now.keys()) if (!fresh.has(k) && (editedAt["$name/$k"] ?: 0) <= at) values[k] = null
+                    change(name, values, fromHere = false)
+                }
+            }
         }
 
         /** A value kept in [n] files of its own, as JSON text cut in pieces; memory holds only where it is. */
@@ -1138,13 +1308,14 @@ object Extensions {
             return File(largeDir, "$area.$value.$i")
         }
 
-        private fun change(name: String, values: Map<String, Any?>) {
+        private fun change(name: String, values: Map<String, Any?>, fromHere: Boolean = true) {
             val all = area(name)
             val changes = JSONObject()
             val large = JSONArray()
             val gone = ArrayList<Large>()
             for ((k, v) in values) {
                 val old = all.opt(k)
+                if (old is Large && v is Large && old.id == v.id) continue
                 if (old is Large || v is Large) {
                     changes.put(k, JSONObject().apply { if (old != null && old !is Large) put("oldValue", old); if (v != null && v !is Large) put("newValue", v) })
                     if (old is Large) { large.put(old.note(name).put("k", k).put("w", "oldValue")); gone += old }
@@ -1158,7 +1329,15 @@ object Extensions {
                 if (v == null) all.remove(k) else all.put(k, v)
             }
             if (changes.length() == 0) return
-            if (name == "local" || name == "sync" || name == "dnr") {
+            if (isShared(name)) {
+                if (fromHere) {
+                    val keys = changes.keys().asSequence().toList()
+                    for (k in keys) editedAt["$name/$k"] = ++edits
+                    val large = keys.filter { all.opt(it) is Large }.toSet()
+                    val sent = batches(keys, { k -> all.opt(k)?.let { if (it is Large) it.note(name).apply { remove("area") } else it } }, large)
+                    disk.execute { for (c in sent) if (runCatching { ask("change", name) { putString("change", c.toString()) } }.getOrNull() == null) Log.w(TAG, "extension $id: Wrappli did not keep a change") }
+                }
+            } else if (name == "local" || name == "sync" || name == "dnr") {
                 val kept = JSONObject()
                 val notes = JSONObject()
                 for (k in all.keys()) { val v = all.get(k); if (v is Large) notes.put(k, v.note(name)) else kept.put(k, v) }
@@ -1168,7 +1347,7 @@ object Extensions {
                 disk.execute { runCatching { val tmp = File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f) }.onFailure { Log.w(TAG, "extension $id: not saved: $it") } }
             }
             // Not at once: somebody may be reading them.
-            if (gone.isNotEmpty()) main.postDelayed({ disk.execute { for (g in gone) for (i in 0 until g.n) piece(name, g.id, i).delete() } }, 60_000)
+            if (gone.isNotEmpty() && !isShared(name)) main.postDelayed({ disk.execute { for (g in gone) for (i in 0 until g.n) piece(name, g.id, i).delete() } }, 60_000)
             if (name.startsWith("dnr")) return
             for (ev in listOf("storage.onChanged" to JSONArray().put(changes).put(name), "storage.$name" to JSONArray().put(changes))) {
                 val o = JSONObject().put("k", "event").put("name", ev.first).put("args", ev.second).apply { if (large.length() > 0) put("large", large) }

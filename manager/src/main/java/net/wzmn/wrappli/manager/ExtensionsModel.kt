@@ -79,6 +79,10 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
 
     fun setOn(pkg: String, id: String, on: Boolean) { written { ExtensionStore.setOn(ctx, pkg, id, on) }; version++; changed(pkg) }
 
+    fun isShared(id: String) = ExtensionStore.isShared(ctx, id)
+
+    fun setShared(id: String, on: Boolean) { written { ExtensionStore.setShared(ctx, id, on) }?.forEach(changed); version++ }
+
     fun remove(id: String) { val had = written { ExtensionStore.remove(ctx, id) }.orEmpty(); open = null; version++; had.forEach(changed) }
 
     /** Nothing could be written (the phone is full): said, not a crash. */

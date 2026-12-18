@@ -146,10 +146,12 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
         if (remember(m.version, e.id) { ExtensionStore.hasPage(ctx, e.id) }) {
             val on = apps.filter { supported(it) && m.isOn(it.packageName, e.id) }
             var choose by remember { mutableStateOf(false) }
+            val shared = remember(m.version, e.id) { m.isShared(e.id) }
             androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), enabled = on.isNotEmpty(), onClick = {
-                if (on.size == 1) ExtensionStore.openSettings(ctx, on[0].packageName, e.id) else choose = true
+                // Shared: the same settings in any of them.
+                if (on.size == 1 || shared) ExtensionStore.openSettings(ctx, (on.firstOrNull { it.packageName == app?.packageName } ?: on[0]).packageName, e.id) else choose = true
             }) { Text(stringResource(R.string.ext_settings)) }
-            Text(stringResource(if (on.isEmpty()) R.string.ext_settings_off else R.string.ext_limits), style = small, color = dim)
+            Text(stringResource(when { on.isEmpty() -> R.string.ext_settings_off; shared -> R.string.ext_limits_shared; else -> R.string.ext_limits }), style = small, color = dim)
             if (choose) AlertDialog(
                 onDismissRequest = { choose = false },
                 title = { Text(stringResource(R.string.ext_settings)) },
@@ -161,6 +163,7 @@ private fun ExtensionPage(m: ExtensionsModel, e: Extension, app: AppRecord?, app
                 confirmButton = { TextButton(onClick = { choose = false }) { Text(stringResource(R.string.main_cancel)) } },
             )
         }
+        SwitchRow(stringResource(R.string.ext_shared), stringResource(R.string.ext_shared_note), remember(m.version, e.id) { m.isShared(e.id) }) { m.setShared(e.id, it) }
         Text(stringResource(R.string.ext_on_in), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         // The sites it is for come first.
         for (a in if (app != null) listOf(app) else remember(apps, e.id) { apps.sortedByDescending { e.runsOn(it.startUrl) } }) {

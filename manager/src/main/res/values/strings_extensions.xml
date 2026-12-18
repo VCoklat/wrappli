@@ -76,4 +76,7 @@
     <string name="ext_d_activity">activity on sites</string>
     <string name="ext_d_content">content of sites</string>
     <string name="ext_replaces">Replaces %1$s (version %2$s), which is already added, in every app where it is turned on.</string>
+    <string name="ext_limits_shared">All the apps share its settings. They also open from an app’s menu → Extensions.</string>
+    <string name="ext_shared">Shared by all the apps</string>
+    <string name="ext_shared_note">Its settings and what it saves are kept once, in Wrappli, for every app it is on in. When this is turned on, the first app that starts it gives its settings, and the other apps’ own ones are dropped. Its private database in each app is emptied every time it starts.</string>
 </resources>

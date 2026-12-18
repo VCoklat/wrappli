@@ -55,6 +55,7 @@ class ShellLinkProvider : ContentProvider() {
                     runCatching { android.os.ParcelFileDescriptor.open(ExtensionStore.file(ctx, id), android.os.ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()?.let { putParcelable("file", it) }
                 }
             }
+            "extData" -> extras?.let { runCatching { ExtensionData.call(ctx, caller, it) }.getOrNull() }
             "otherAddresses" -> otherAddresses(ctx, record, extras)
             "linkPattern" -> linkPattern(ctx, record, extras)
             "pushResult" -> {

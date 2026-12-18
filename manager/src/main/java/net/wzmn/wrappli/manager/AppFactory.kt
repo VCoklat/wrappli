@@ -101,7 +101,8 @@ object AppFactory {
         "language" to record.language,
         // Only the scripts' hash: the app fetches the list itself when it changed (ShellLinkProvider "userScripts").
         "userScripts" to AppStore.userScriptsHash(context, record.packageName),
-        "extensions" to ExtensionStore.configOf(context, record.packageName),
+        // Apps from before note 70 cannot read a shared one's mark, and would drop it.
+        "extensions" to ExtensionStore.configOf(context, record.packageName, sharedKnown = record.notesSeen >= 70),
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,
