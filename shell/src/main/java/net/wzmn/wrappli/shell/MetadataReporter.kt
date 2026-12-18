@@ -141,7 +141,7 @@ class MetadataReporter(
     /** False when the site's files are behind a login that has ended, or its manifest did not load: nothing is reported then, rather than half of it. */
     private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String): Boolean {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
-        if (page.manifestUrl?.let { leadsToSignIn(it, userAgent) } == true) return false
+        if (page.manifestUrl?.let { leadsToSignIn(it, userAgent, manifest = true) } == true) return false
         val manifest = page.manifestUrl?.let { url ->
             // A bot manager may refuse the plain request (its TLS handshake is not a browser's)
             // but not the page itself, which has passed the check: ask the page (yad2, 2026-11-29).
@@ -242,12 +242,7 @@ class MetadataReporter(
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
             CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
-            // As the browser asks for a manifest; some sites (Facebook) refuse requests without it.
-            if (manifest) {
-                conn.setRequestProperty("Sec-Fetch-Mode", "cors")
-                conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
-                conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
-            }
+            if (manifest) asManifest(conn)
             try {
                 val code = conn.responseCode
                 if (code !in 200..299 || !conn.url.protocol.equals("https", true)) {
@@ -264,6 +259,16 @@ class MetadataReporter(
         }
     }
 
+    /**
+     * As the browser asks for a manifest. Facebook answers a request without these with an error page (HTML, 400) on
+     * m.facebook.com, which the check for a sign-in page took for one (2026-12-19), and the manifest with them.
+     */
+    private fun asManifest(conn: HttpURLConnection) {
+        conn.setRequestProperty("Sec-Fetch-Mode", "cors")
+        conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
+        conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
+    }
+
     /** With and without www. is the same site. */
     private fun sameHost(a: String?, b: String?) = a?.lowercase()?.removePrefix("www.") == b?.lowercase()?.removePrefix("www.")
 
@@ -273,7 +278,7 @@ class MetadataReporter(
      * of the sign-in the user is in the middle of, and the login server then refuses the user's
      * (oauth2-proxy: 403). This request keeps no cookies, so it changes nothing.
      */
-    private fun leadsToSignIn(url: String, userAgent: String): Boolean {
+    private fun leadsToSignIn(url: String, userAgent: String, manifest: Boolean = false): Boolean {
         if (!url.startsWith("https://", ignoreCase = true)) return false
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -281,6 +286,7 @@ class MetadataReporter(
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
             CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
+            if (manifest) asManifest(conn)
             try {
                 conn.responseCode
                 val away = !sameHost(conn.url.host, URL(url).host) && !BOT_CHECK.containsMatchIn(conn.url.host) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
