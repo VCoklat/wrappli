@@ -649,11 +649,14 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
     val tv = Tv.isTv(LocalContext.current)
     val card = remember { androidx.compose.ui.focus.FocusRequester() }
     val more = remember { androidx.compose.ui.focus.FocusRequester() }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val from = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
     Card(
         modifier.fillMaxWidth().clip(CardDefaults.shape)
             .then(if (tv && !arranging) Modifier.focusRequester(card).focusProperties { end = more } else Modifier)
+            .onGloballyPositioned { from[0] = it.boundsInRoot() }
             .holdOk { menu = true }
-            .clickable(enabled = !arranging && (row.installed || !c.busy)) { if (row.installed) c.open(r.packageName) else c.reinstall(r) }
+            .clickable(enabled = !arranging && (row.installed || !c.busy)) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
             .gesture { menu = it },
     ) {
         Row(
@@ -734,10 +737,13 @@ private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modi
         if (tv) IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.BottomCenter)) {
             Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        val view = androidx.compose.ui.platform.LocalView.current
+        val from = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
         Column(
             Modifier.padding(bottom = if (tv) 48.dp else 0.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .onGloballyPositioned { from[0] = it.boundsInRoot() }
                 .holdOk { menu = true }
-                .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName) else c.reinstall(r) }
+                .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
                 .gesture { menu = it }
                 .padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

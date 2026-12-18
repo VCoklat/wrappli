@@ -1142,8 +1142,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     fun saveOrder() = AppOrder.set(ctx, apps.map { it.record.packageName })
 
-    fun open(pkg: String) {
-        ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    /** [from]: where its card or icon is in [view], so the app grows out of it, as from the home screen. */
+    fun open(pkg: String, view: android.view.View? = null, from: androidx.compose.ui.geometry.Rect? = null) {
+        val options = if (view != null && from != null) android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt()).toBundle() else null
+        ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options) }
             ?: run { message = ctx.getString(R.string.core_cannot_open, pkg) }
     }
 
