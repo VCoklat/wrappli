@@ -141,6 +141,7 @@ internal object AdBlocker {
     /** Call from `shouldInterceptRequest`: a refusal for an ad, else null. */
     fun intercept(request: WebResourceRequest, pageHost: String?): WebResourceResponse? {
         YouTubeAds.intercept(request, siteOn)?.let { return it }
+        if (siteOn) Efficiency.intercept(request, pageHost)?.let { return it }
         if (!siteOn || request.isForMainFrame) return null
         val f = filters ?: return null
         val url = request.url.toString()

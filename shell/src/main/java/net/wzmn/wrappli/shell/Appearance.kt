@@ -50,6 +50,8 @@ object Appearance {
         }
         // Keep the page's renderer as important as when it is on screen, so it is not put to sleep.
         if (config.backgroundPlay) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        // Otherwise Android may stop a hidden page's renderer first when memory runs low (it is made again on return).
+        else w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
         if (config.backgroundPlay && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(w, ALWAYS_VISIBLE, setOf("*")) }
         }

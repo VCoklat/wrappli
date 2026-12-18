@@ -109,6 +109,7 @@
     <string name="done">Done</string>
     <string name="reset">Reset</string>
     <string name="block_ads">Block ads</string>
+    <string name="load_images">Load images</string>
     <string name="cert_kind">certificate</string>
     <string name="cert_until">trusted until %1$s</string>
     <string name="cert_trusted">trusted</string>

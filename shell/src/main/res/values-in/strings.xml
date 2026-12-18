@@ -122,4 +122,5 @@
     <string name="desktop_site">Situs desktop</string>
     <string name="pull_to_reader">Tarik untuk tampilan pembaca</string>
     <string name="rotate_screen">Putar layar</string>
+    <string name="load_images">Muat gambar</string>
 </resources>

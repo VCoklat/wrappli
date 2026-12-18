@@ -60,6 +60,7 @@ object PageMenu {
     /** On/off items, after a divider. */
     /** Only while the manager's ad blocking is on. */
     val BLOCK_ADS = Item(R.string.block_ads, R.drawable.ic_shield)
+    val LOAD_IMAGES = Item(R.string.load_images, R.drawable.ic_image)
     val SHOW_ADDRESS = Item(R.string.show_address, R.drawable.ic_link)
     val PULL_TO_REFRESH = Item(R.string.pull_to_refresh, R.drawable.ic_arrow_downward)
     val PULL_TO_READER = Item(R.string.pull_to_reader, R.drawable.ic_arrow_downward)

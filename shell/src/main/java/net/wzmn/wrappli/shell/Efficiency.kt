@@ -28,6 +28,40 @@ object Efficiency {
     private val ytScripts = WeakHashMap<WebView, ScriptHandler>()
     private val saverScripts = WeakHashMap<WebView, ScriptHandler>()
     private val saver2 = WeakHashMap<WebView, ScriptHandler>()
+    private val lazyScripts = WeakHashMap<WebView, ScriptHandler>()
+
+    /** Pictures asked for from the menu on mobile data (until the app is closed). */
+    var imagesWanted = false
+
+    /** On mobile data pictures wait for the menu's "Load images", unless asked for. */
+    fun imagesOff(ctx: Context) = metered(ctx) && !imagesWanted
+
+    /** Third-party trackers, analytics and chat widgets: slow to load, run on every page, cost battery. */
+    private val TRACKERS = listOf(
+        "google-analytics.com", "googletagmanager.com", "analytics.google.com", "hotjar.com", "hotjar.io", "clarity.ms",
+        "segment.io", "segment.com", "mixpanel.com", "amplitude.com", "fullstory.com", "newrelic.com", "nr-data.net",
+        "intercom.io", "intercomcdn.com", "crisp.chat", "tawk.to", "zopim.com", "zdassets.com", "livechatinc.com",
+        "quantserve.com", "scorecardresearch.com", "chartbeat.com", "chartbeat.net", "criteo.com", "criteo.net",
+        "taboola.com", "outbrain.com", "adnxs.com", "moatads.com", "branch.io", "app.link", "onesignal.com",
+        "bat.bing.com", "ads-twitter.com", "static.ads-twitter.com", "analytics.tiktok.com", "snap.licdn.com", "sentry.io", "sentry-cdn.com",
+    )
+
+    private fun registrable(host: String) = host.split('.').takeLast(2).joinToString(".")
+
+    /** Call from `shouldInterceptRequest`: a tracker of another site is refused. */
+    fun intercept(request: android.webkit.WebResourceRequest, pageHost: String?): android.webkit.WebResourceResponse? {
+        if (request.isForMainFrame) return null
+        val host = request.url.host?.lowercase() ?: return null
+        if (pageHost != null && registrable(pageHost.lowercase()) == registrable(host)) return null
+        if (TRACKERS.none { host == it || host.endsWith(".$it") }) return null
+        return android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+    }
+
+    /** The site's address looked up before the page asks for it: a faster first screen. */
+    fun warmUp(host: String?) {
+        if (host.isNullOrEmpty()) return
+        Thread { runCatching { java.net.InetAddress.getAllByName(host) } }.start()
+    }
     private val YT = setOf("https://youtube.com", "https://*.youtube.com")
 
     fun metered(ctx: Context): Boolean =
@@ -54,6 +88,9 @@ object Efficiency {
         if (metered(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
         saver2.remove(w)?.remove()
         if (powerSave(ctx)) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
+        lazyScripts.remove(w)?.remove()
+        runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
+        w.settings.loadsImagesAutomatically = !imagesOff(ctx)
         applyCacheMode(w, online(ctx))
     }
 
@@ -138,6 +175,20 @@ object Efficiency {
   if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported.bind(MS); MS.isTypeSupported = function(t){ return big(t) ? false : o(t); }; }
   var mc = navigator.mediaCapabilities;
   if (mc && mc.decodingInfo) { var d = mc.decodingInfo.bind(mc); mc.decodingInfo = function(c){ return (c && c.video && c.video.height > 480) ? Promise.resolve({ supported: false, smooth: false, powerEfficient: false }) : d(c); }; }
+})();
+""".trimIndent()
+
+    /** Pictures and frames far below the screen load when scrolled near. */
+    private val LAZY = """
+(function(){
+  if (window.__wrappliLazy) return; window.__wrappliLazy = true;
+  function mark(n){
+    if (n.nodeType !== 1) return;
+    if ((n.tagName === 'IMG' || n.tagName === 'IFRAME') && !n.hasAttribute('loading')) n.setAttribute('loading', 'lazy');
+    if (n.querySelectorAll) n.querySelectorAll('img:not([loading]),iframe:not([loading])').forEach(function(e){ e.setAttribute('loading', 'lazy'); });
+  }
+  new MutationObserver(function(ms){ for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) mark(ms[i].addedNodes[j]); })
+    .observe(document.documentElement, { childList: true, subtree: true });
 })();
 """.trimIndent()
 

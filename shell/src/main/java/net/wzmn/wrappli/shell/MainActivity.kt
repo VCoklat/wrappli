@@ -216,9 +216,14 @@ open class MainActivity : Activity() {
                 listOfNotNull(web, popups.webView).forEach { applyDesktop(it); it.reload() }
             }
         }
+        // Mobile data: pictures wait until asked for here.
+        val imagesToggle = HeaderBar.Toggle(PageMenu.LOAD_IMAGES, { !Efficiency.imagesOff(this) }) { on ->
+            Efficiency.imagesWanted = on
+            listOfNotNull(web, popups.webView).forEach { it.settings.loadsImagesAutomatically = !Efficiency.imagesOff(this) }
+        }
         val refreshToggle = HeaderBar.Toggle(PageMenu.AUTO_REFRESH, { autoRefresh.isOn }) { on -> autoRefresh.setOn(on) }
         val remoteToggle = HeaderBar.Toggle(PageMenu.TV_LINKS, { tv?.links == true }) { on -> tv?.links = on; keepInWrappli("tvLinks", on) }
-        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
+        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), imagesToggle.takeIf { Efficiency.metered(this) }, adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         h.topItems = ::topItems
@@ -320,6 +325,7 @@ open class MainActivity : Activity() {
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
+        Efficiency.warmUp(config.startUrl.host)
         configureWebView()
         stopWatchingNetwork = Efficiency.watch(this, { web }, { failedOffline }) { failedOffline = false; offlineRetry = null; web.reload() }
         AdBlocker.changed = { if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() } }
