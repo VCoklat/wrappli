@@ -174,9 +174,13 @@ class MainActivity : ComponentActivity() {
                         AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
                     } else if (controller.showSettings && draft == null && edit == null) {
                         WrappliSettingsScreen(controller) { controller.showSettings = false }
+                    } else if (controller.creating != null) {
+                        CreatingScreen(controller, controller.creating!!)
                     } else if (draft != null) {
                         BackHandler { controller.cancelDraft() }
                         DraftScreen(controller, draft)
+                    } else if (controller.showAdd) {
+                        AddAppScreen(controller) { controller.showAdd = false }
                     } else if (edit != null) {
                         val leave = {
                             val fromApp = controller.returnTo != null
@@ -281,20 +285,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun HomeScreen(c: ManagerController) {
-    var url by remember { mutableStateOf("") }
-    var adding by remember { mutableStateOf(false) }
-    // With no apps yet, the address field is the whole point of the screen.
-    val showInput = adding || c.apps.isEmpty()
-    if (adding && c.apps.isNotEmpty()) BackHandler { adding = false }
-    // "Add app" from anywhere in a long list: the field is at the top, so go there and type.
+    // With no apps yet, the way to add one is the whole point of the screen.
+    val showInput = c.apps.isEmpty()
+    val adding = false
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    androidx.compose.runtime.LaunchedEffect(adding) {
-        if (adding) {
-            list.animateScrollToItem(0)
-            runCatching { focus.requestFocus() }
-        }
-    }
 
     // On a TV the remote starts on the first app: opening one is what most visits are for, and it was
     // several presses away, past the update cards and the rows/grid buttons.
@@ -336,18 +330,24 @@ private fun HomeScreen(c: ManagerController) {
                     }
                     if (showInput) {
                         Text(stringResource(R.string.main_home_intro), style = MaterialTheme.typography.bodyMedium)
-                        OutlinedTextField(
-                            value = url, onValueChange = { url = it }, label = { Text(stringResource(R.string.main_website_address)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().then(if (adding) Modifier.focusRequester(focus) else Modifier).remoteLeavesField(),
-                            keyboardOptions = remoteKeyboard(KeyboardOptions(keyboardType = KeyboardType.Uri), tvAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(onGo = { if (!c.busy && url.isNotBlank()) { c.startDraft(url); url = ""; adding = false } }),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !c.busy && url.isNotBlank(), onClick = { c.startDraft(url); url = ""; adding = false }) {
-                                Text(stringResource(R.string.main_continue))
+                        // Looks like the search field it opens.
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { c.showAdd = true }.padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(UiIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.add_field), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    // Just made: its name and Open, until opened or another screen is visited.
+                    c.newApp?.let { pkg -> c.apps.firstOrNull { it.record.packageName == pkg } }?.let { row ->
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                            Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AppIcon(row.icon, 40)
+                                Text(stringResource(R.string.add_ready, row.record.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { c.newApp = null; c.open(row.record.packageName) }) { Text(stringResource(R.string.add_open)) }
                             }
-                            if (c.apps.isNotEmpty()) TextButton(onClick = { adding = false; url = "" }) { Text(stringResource(R.string.main_cancel)) }
                         }
                     }
                     StatusLine(c)
@@ -462,9 +462,9 @@ private fun HomeScreen(c: ManagerController) {
         }
         if (!showInput && !arranging) {
             ExtendedFloatingActionButton(
-                onClick = { adding = true },
+                onClick = { c.showAdd = true },
                 modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
-            ) { Text(stringResource(R.string.main_add_app)) }
+            ) { Icon(UiIcons.Add, contentDescription = null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.main_add_app)) }
         }
     }
 }
@@ -633,7 +633,16 @@ private fun SharedLinkDialog(c: ManagerController, s: SharedLink) {
 @Composable
 internal fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
     if (bitmap != null) {
-        Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(size.dp))
+        // A white icon on a light screen has no edge: a thin grey line around it, of its own shape (a grey copy
+        // slightly larger behind it).
+        val pale = !ThemeSetting.isDark() && remember(bitmap) { Icons.paleEdge(bitmap) }
+        Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+            if (pale) Image(
+                bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(size.dp),
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.outlineVariant),
+            )
+            Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(if (pale) size.dp - 2.dp else size.dp))
+        }
     } else {
         Box(Modifier.size(size.dp).clip(CircleShape).background(Color(0xFF37474F)))
     }
@@ -664,7 +673,10 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppIcon(row.icon)
+            Box {
+                AppIcon(row.icon)
+                if (c.isUnopened(r.packageName)) NewDot(Modifier.align(Alignment.TopEnd))
+            }
             Column(Modifier.weight(1f)) {
                 Text(r.label, style = MaterialTheme.typography.titleMedium)
                 if (row.installed) {
@@ -688,6 +700,12 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             }
         }
     }
+}
+
+/** Made here and never opened: the color of "new", as the launcher marks a new app. */
+@Composable
+private fun NewDot(modifier: Modifier) {
+    Box(modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
 }
 
 /** An app's actions: from ⋮ on its card, or a long press on its icon in the grid. */
@@ -753,6 +771,7 @@ private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modi
                 Box(Modifier.graphicsLayer { alpha = if (row.installed) 1f else 0.4f }) { AppIcon(row.icon, size = 56) }
                 // An update waits, as the dot on ⋮ in the rows.
                 if (outdated) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                else if (c.isUnopened(r.packageName)) NewDot(Modifier.align(Alignment.TopEnd))
             }
             Text(
                 r.label, style = MaterialTheme.typography.bodySmall, maxLines = 2,

@@ -247,6 +247,7 @@ private const val UPDATES_AT_ONCE = 3
 
 /** Holds the manager's screen state and runs its actions. One per activity; the main screen's outlives it while "Update all" runs ([leave]). */
 class ManagerController(private val ctx: Context, private val scope: CoroutineScope) {
+    val context: Context get() = ctx
     companion object {
         /** Updating apps after its screen was closed. */
         private var working: ManagerController? = null
@@ -283,6 +284,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         private set
     var draft by mutableStateOf<Draft?>(null)
         private set
+    /** The new-app screen: a site's name or address, with what Wikidata knows by that name. */
+    var showAdd by mutableStateOf(false)
+    /** A new app being made, shown on its own screen until it is ready ([Creating]). */
+    var creating by mutableStateOf<Creating?>(null)
+        private set
+    /** Just made: it glows on the home screen, and a message offers to open it. */
+    var newApp by mutableStateOf<String?>(null)
     /** The Notifications screen is open. */
     var showNotifications by mutableStateOf(false)
     var showAdBlock by mutableStateOf(false)
@@ -660,6 +668,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             updatedAt = now,
         )
         draft = null
+        creating = Creating(pkg, label, d.preview)
+        unopened(pkg, true)
         if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
         buildAndInstall(record, d.iconPng, siteIconPng = d.iconPng)
     }
@@ -1175,7 +1185,25 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun saveOrder() = AppOrder.set(ctx, apps.map { it.record.packageName })
 
     /** [from]: where its card or icon is in [view], so the app grows out of it, as from the home screen. */
+    /** The new app's screen is left: back home, where it glows and can be opened from a message. */
+    fun leaveCreating() {
+        val c = creating ?: return
+        creating = null
+        if (c.phase == Creating.Phase.READY) newApp = c.packageName
+        message = ""
+    }
+
+    /** Made here and never opened yet: a dot on its icon until it is. */
+    fun isUnopened(pkg: String) = pkg in unopenedApps
+    private var unopenedApps by mutableStateOf(ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getStringSet("unopened", emptySet()).orEmpty())
+    private fun unopened(pkg: String, on: Boolean) {
+        unopenedApps = if (on) unopenedApps + pkg else unopenedApps - pkg
+        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putStringSet("unopened", unopenedApps).apply()
+    }
+
     fun open(pkg: String, view: android.view.View? = null, from: androidx.compose.ui.geometry.Rect? = null) {
+        if (pkg in unopenedApps) unopened(pkg, false)
+        if (newApp == pkg) newApp = null
         val options = (if (view != null && from != null) android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt()) else android.app.ActivityOptions.makeBasic())
             // Android's opening screen with the app's icon, as from the home screen (opened by another app it is a plain color).
             .apply { if (android.os.Build.VERSION.SDK_INT >= 33) setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON) }.toBundle()
@@ -1297,6 +1325,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     message = ctx.getString(R.string.core_removed)
                 } else if (updateTotal > 0) {
                     message = if (updateQueue.isEmpty() && updating.isEmpty()) ctx.getString(R.string.core_all_done) else message
+                } else if (creating?.packageName == e.packageName) {
+                    // Its own screen says it is ready, with Open: no line on the home screen.
+                    creating?.phase = Creating.Phase.READY
+                    message = ""
                 } else {
                     message = ctx.getString(R.string.core_installed)
                     justInstalled = e.packageName
@@ -1311,7 +1343,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 continueUpdates()
             }
             is InstallEvent.Failure -> {
-                ended(e.packageName); message = ctx.getString(R.string.core_failed, e.message); lastError = message; refresh(); continueUpdates()
+                ended(e.packageName); message = ctx.getString(R.string.core_failed, e.message); lastError = message
+                creating?.takeIf { it.packageName == e.packageName }?.let { it.phase = Creating.Phase.FAILED; it.error = message }
+                refresh(); continueUpdates()
             }
         }
     }
@@ -1369,12 +1403,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                         AppFactory.build(ctx, record, iconPng)
                     }
                     message = ctx.getString(R.string.core_installing, record.label, progress).trim()
+                    creating?.takeIf { it.packageName == record.packageName }?.phase = Creating.Phase.INSTALLING
                     withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
                 }
             } catch (e: Exception) {
                 ended(record.packageName)
                 message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
                 lastError = message
+                creating?.takeIf { it.packageName == record.packageName }?.let { it.phase = Creating.Phase.FAILED; it.error = message }
                 continueUpdates()
             }
             refresh()
@@ -1456,4 +1492,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         )
         return false
     }
+}
+
+/** A new app on its way: the site was read, its icon made, then it is installed ([ManagerController.creating]). */
+class Creating(val packageName: String, val label: String, val icon: Bitmap?) {
+    enum class Phase { BUILDING, INSTALLING, READY, FAILED }
+    var phase by mutableStateOf(Phase.BUILDING)
+    var error by mutableStateOf<String?>(null)
 }
