@@ -97,6 +97,10 @@ open class MainActivity : Activity() {
     private val showHeader get() = headerShown && !config.fullScreen
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
+    /** A page that could not load while offline: loaded again when the connection is back. */
+    private var failedOffline = false
+    private var offlineRetry: android.net.Uri? = null
+    private var stopWatchingNetwork: (() -> Unit)? = null
     private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
     private val downloads by lazy { Downloads(this) }
     private val sitePermissions by lazy { SitePermissions(this, config) }
@@ -317,6 +321,7 @@ open class MainActivity : Activity() {
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
         configureWebView()
+        stopWatchingNetwork = Efficiency.watch(this, { web }, { failedOffline }) { failedOffline = false; offlineRetry = null; web.reload() }
         AdBlocker.changed = { if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() } }
         AdBlocker.start(this, config, link) {
             AdBlocker.install(web)
@@ -928,6 +933,7 @@ open class MainActivity : Activity() {
         WorkerMessages.install(w)
         DisplayMode.install(w, config)
         AdBlocker.install(w)
+        Efficiency.install(w)
         UserScriptRunner.install(w)
         Extensions.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
@@ -985,6 +991,16 @@ open class MainActivity : Activity() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
             val from = upgradedFrom
             if (from == null) {
+                // Offline: the page from the cache, once, before any error page.
+                if (request.isForMainFrame && !Efficiency.online(this@MainActivity)) {
+                    failedOffline = true
+                    if (offlineRetry != request.url) {
+                        offlineRetry = request.url
+                        Efficiency.applyCacheMode(view, false)
+                        view.post { view.loadUrl(request.url.toString()) }
+                        return
+                    }
+                }
                 if (request.isForMainFrame) errors.onLoadError(request.url, error.description?.toString())
                 return
             }
@@ -1302,6 +1318,9 @@ open class MainActivity : Activity() {
         // A window over this page had the "now playing" card; this page still plays.
         if (media?.playing == true && !MediaService.isOf(this)) mediaWatch.control(web, "say")
         web.onResume()
+        web.resumeTimers()
+        // Mobile data or battery saver may have changed while away: for the next pages.
+        Efficiency.install(web)
         Extensions.inFront(popups.webView ?: web)
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
@@ -1323,6 +1342,7 @@ open class MainActivity : Activity() {
         super.onStart()
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
+        web.resumeTimers()
     }
 
     override fun onPause() {
@@ -1347,7 +1367,11 @@ open class MainActivity : Activity() {
         if (!config.backgroundPlay) {
             offerPlaying = media?.takeIf { it.playing && !isChangingConfigurations && !isFinishing }?.let { if (it.video && (fullscreen.isOn || it.place != null) && !config.pictureInPicture) "pictureInPicture" else "backgroundPlay" }
             web.onPause()
-        } else offerPlaying = null
+        } else {
+            offerPlaying = null
+            // Background play, but nothing is playing: the page rests (no timers, no drawing) until the app is back.
+            if (media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); web.pauseTimers() }
+        }
         super.onStop()
     }
 
@@ -1466,6 +1490,7 @@ open class MainActivity : Activity() {
 
     override fun onDestroy() {
         AdBlocker.changed = null
+        stopWatchingNetwork?.invoke(); stopWatchingNetwork = null
         if (::errors.isInitialized) errors.hide()
         if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
         if (MediaService.isOf(this)) MediaService.stop(this)
