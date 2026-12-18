@@ -273,7 +273,7 @@
     <plurals name="main_addresses">
         <item quantity="other">%1$d 件のアドレス</item>
     </plurals>
-    <string name="main_larger_icon">より鮮明なアイコンを探す</string>
+    <string name="main_larger_icon">高解像度のアイコンを探す</string>
     <string name="main_larger_icon_searching">検索中…</string>
     <string name="main_larger_icon_none">サイトにより大きなアイコンはありません。</string>
     <string name="main_larger_icon_found">%1$d ピクセルのアイコンが見つかりました。保存すると使われます。</string>

@@ -104,6 +104,40 @@ class MetadataReporter(
         }
     }
 
+    /**
+     * Wrappli's search for a sharper icon: the first of the page's icons wider than [than] pixels, sent as "largerIcon"
+     * ([auto]: Wrappli's own daily look, else the user's button). [done] is told whether one was found.
+     */
+    fun findLarger(web: WebView, than: Int, auto: Boolean, done: (Boolean) -> Unit) {
+        val main = Handler(Looper.getMainLooper())
+        web.evaluateJavascript(READ_PAGE_JS) { result ->
+            val page = runCatching { PageInfo.fromJson(Json.parseObject(Json.parse(result) as String)) }.getOrNull()
+            if (page == null || page.blocked || !page.url.startsWith("https://")) { done(false); return@evaluateJavascript }
+            val userAgent = web.settings.userAgentString ?: WebSettings.getDefaultUserAgent(context)
+            thread(name = "wrappli-larger-icon") {
+                var found = false
+                try {
+                    val manifest = page.manifestUrl?.let { url ->
+                        (fetch(url, userAgent, MAX_MANIFEST_BYTES, manifest = true) ?: fetchInPage(web, url, MAX_MANIFEST_BYTES))
+                            ?.let { runCatching { WebManifestParser.parse(it.decodeToString(), url, page.url) }.getOrNull() }
+                    }
+                    for (icon in SiteMetadataResolver.resolve(page, manifest).icons.take(10)) {
+                        val png = (if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES)?.let(::normalizeIcon) else null)
+                            ?: rasterizeInPage(web, icon.url)?.let(::normalizeIcon) ?: continue
+                        val side = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(png, 0, png.size, it) }.let { minOf(it.outWidth, it.outHeight) }
+                        Log.i(TAG, "larger icon? ${icon.url}: $side px (more than $than wanted)")
+                        if (side <= than) continue
+                        link.call("largerIcon", Bundle().apply { putByteArray("icon", png); putString("iconUrl", icon.url); putBoolean("iconMaskable", icon.maskable); putBoolean("auto", auto) })
+                        found = true
+                        break
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "larger icon: $e")
+                } finally { main.post { done(found) } }
+            }
+        }
+    }
+
     /** False when the site's files are behind a login that has ended: nothing is reported then, rather than half of it. */
     private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String): Boolean {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")

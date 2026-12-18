@@ -53,6 +53,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
         val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f) else 48f) * density).toInt()
         addView(emblem ?: Emblem(context, icon, ring, back).also { emblem = it }, LayoutParams(size, size, Gravity.CENTER))
+        if (withIcon) Remembered.load(context)?.let { show(it, null) }
         addView(status.apply {
             setTextColor(if (Color.luminance(back) > 0.5f) 0xff5f6368.toInt() else 0xffc4c7c5.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -68,9 +69,42 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
      * decides the icon's background, size and shape, which differ between phones; nothing is guessed then.
      */
     fun adopt(picture: android.graphics.Bitmap, at: android.graphics.Rect) {
+        show(picture, at)
+        Remembered.save(context, picture)
+    }
+
+    private fun show(picture: android.graphics.Bitmap, at: android.graphics.Rect?) {
         emblem?.adopt(picture, at)
         val around = picture.getPixel(1, 1)
         if (Color.alpha(around) == 255) setBackgroundColor(around)
+    }
+
+    /**
+     * The icon of Android's opening screen as it was last copied for this app, this version, theme and screen: shown
+     * from the first moment, in the middle of the screen as Android places it, so also when Android's opening screen
+     * comes without an icon (opened by another app on some versions) the cover looks the same.
+     */
+    private object Remembered {
+        private fun key(c: Context): String {
+            val dm = c.resources.displayMetrics
+            @Suppress("DEPRECATION") val version = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode }.getOrDefault(0L)
+            val night = c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            return "splash-icon-$version-$night-${dm.widthPixels}x${dm.heightPixels}-${dm.densityDpi}.png"
+        }
+
+        fun load(c: Context): android.graphics.Bitmap? = runCatching { java.io.File(c.filesDir, key(c)).takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path) } }.getOrNull()
+
+        fun save(c: Context, picture: android.graphics.Bitmap) {
+            val name = key(c)
+            kotlin.concurrent.thread(name = "wrappli-splash-icon") {
+                runCatching {
+                    c.filesDir.listFiles { f -> f.name.startsWith("splash-icon-") && f.name != name }?.forEach { it.delete() }
+                    val tmp = java.io.File(c.filesDir, "$name.tmp")
+                    tmp.outputStream().use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    tmp.renameTo(java.io.File(c.filesDir, name))
+                }
+            }
+        }
     }
 
     /** Wrappli's mark and name at the foot, quiet, from the first moment. */
@@ -207,12 +241,16 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         private var adoptedAt: android.graphics.Rect? = null
         private val place = IntArray(2)
 
-        fun adopt(picture: android.graphics.Bitmap, at: android.graphics.Rect) { adopted = picture; adoptedAt = at; invalidate() }
+        /** [at]: in the window; null, in the middle of the screen, where Android puts it. */
+        fun adopt(picture: android.graphics.Bitmap, at: android.graphics.Rect?) { adopted = picture; adoptedAt = at; invalidate() }
 
         override fun onDraw(canvas: Canvas) {
             val mid = width / 2f
             val picture = adopted
-            val at = adoptedAt
+            val at = adoptedAt ?: picture?.let { p ->
+                val cx = rootView.width / 2; val cy = rootView.height / 2
+                android.graphics.Rect(cx - p.width / 2, cy - p.height / 2, cx - p.width / 2 + p.width, cy - p.height / 2 + p.height)
+            }
             if (picture != null && at != null) {
                 // Where Android had it, as it was; the ring around what is seen of it (two thirds of its layers' side).
                 getLocationInWindow(place)

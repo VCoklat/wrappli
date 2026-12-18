@@ -277,7 +277,7 @@
         <item quantity="one">%1$d adres</item>
         <item quantity="other">%1$d adressen</item>
     </plurals>
-    <string name="main_larger_icon">Scherper pictogram zoeken</string>
+    <string name="main_larger_icon">Pictogram in hoge resolutie zoeken</string>
     <string name="main_larger_icon_searching">Zoeken…</string>
     <string name="main_larger_icon_none">Geen groter pictogram op de site.</string>
     <string name="main_larger_icon_found">Pictogram van %1$d pixels gevonden. Sla op om het te houden.</string>

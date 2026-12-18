@@ -37,6 +37,8 @@ open class MainActivity : Activity() {
 
 
     companion object {
+        /** Wrappli opened this app from its list. */
+        const val EXTRA_FROM_WRAPPLI = "net.wzmn.wrappli.extra.FROM_WRAPPLI"
         /** The remote's arrows, and the edge each leads to. */
         private val EDGES = mapOf("u" to MenuTab.Edge.TOP, "d" to MenuTab.Edge.BOTTOM, "l" to MenuTab.Edge.LEFT, "r" to MenuTab.Edge.RIGHT)
         private const val ACTION_COPY = "net.wzmn.wrappli.action.COPY_LINK"
@@ -232,6 +234,13 @@ open class MainActivity : Activity() {
         if (savedInstanceState == null) {
             cover = LoadingCover(this, web, config, withIcon = !isWindow, midAccent()) { errors.isShown || popups.isOpen || findOpen }
             pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
+        // Opened from Wrappli's list: Android lets only the home screen choose how another app opens, but an app may choose
+        // for itself. It grows from the middle, as from the home screen.
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_FROM_WRAPPLI, false) == true) {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.open_from_wrappli, R.anim.stay)
+            else overridePendingTransition(R.anim.open_from_wrappli, R.anim.stay)
         }
         // Android's opening screen, when it showed one (its choice): its icon goes on in the cover, as it was drawn.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener(::takeSplash)

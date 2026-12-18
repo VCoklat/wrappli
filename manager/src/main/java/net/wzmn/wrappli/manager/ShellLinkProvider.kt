@@ -31,6 +31,7 @@ class ShellLinkProvider : ContentProvider() {
         val record = AppStore.get(ctx, caller) ?: return null
         return when (method) {
             "report" -> extras?.let { report(ctx, caller, record, it) }
+            "largerIcon" -> { LargerIcons.answer(ctx, caller, extras ?: Bundle()); Bundle() }
             "status" -> {
                 AppUsage.opened(ctx, record.packageName)
                 val r = takeLocalSettings(ctx, record, extras)
@@ -334,21 +335,49 @@ object LargerIcons {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
     private val busy = java.util.Collections.synchronizedSet(HashSet<String>())
 
+    /** What an app found when asked ([ask]); null: nothing. Waited for by the icon screen's button. */
+    class Found(val pkg: String, val icon: SiteFetcher.LargerIcon?)
+    private val flow = kotlinx.coroutines.flow.MutableSharedFlow<Found>(extraBufferCapacity = 8)
+    val found: kotlinx.coroutines.flow.SharedFlow<Found> = flow
+
+    /**
+     * Once a day for a small icon: Wrappli looks itself, and when it cannot reach the site (it may have no network of its
+     * own: a firewall lets only the apps out) asks the app, which answers through the provider ([answer]).
+     */
     fun lookLater(ctx: Context, pkg: String, url: String, side: Int) {
         val prefs = ctx.getSharedPreferences("largerIcon", Context.MODE_PRIVATE)
         if (System.currentTimeMillis() - prefs.getLong(pkg, 0) < DAY_MS || !busy.add(pkg)) return
         prefs.edit().putLong(pkg, System.currentTimeMillis()).apply()
         kotlin.concurrent.thread(name = "wrappli-larger-icon") {
             try {
-                val found = kotlinx.coroutines.runBlocking { SiteFetcher.largerIcon(ctx, url, side) } ?: return@thread
-                val r = AppStore.get(ctx, pkg) ?: return@thread
-                if (found.url == r.site.iconUrl) return@thread
-                val reported = r.site.copy(iconUrl = found.url)
-                if (siteChanges(ctx, r, reported, AppStore.sameAsSiteIcon(ctx, pkg, found.png)).isNotEmpty()) AppStore.savePending(ctx, PendingUpdate(pkg, reported, found.maskable), found.png)
-                else AppStore.save(ctx, r.copy(site = reported), siteIconPng = found.png)
+                val found = runCatching { kotlinx.coroutines.runBlocking { SiteFetcher.largerIcon(ctx, url, side) } }.getOrNull()
+                if (found != null) offer(ctx, pkg, found) else ask(ctx, pkg, side, auto = true)
             } catch (e: Exception) {
                 android.util.Log.w("Wrappli", "$pkg: no larger icon: $e")
             } finally { busy.remove(pkg) }
         }
+    }
+
+    /** Asks the app to look, from its own network and with its sign-in. */
+    fun ask(ctx: Context, pkg: String, than: Int, auto: Boolean) {
+        ctx.sendBroadcast(android.content.Intent("net.wzmn.wrappli.shell.action.FIND_ICON").setClassName(pkg, SiteReports.READ_SITE_RECEIVER)
+            .addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES).putExtra("than", than).putExtra("auto", auto))
+    }
+
+    /** An app's answer: offered as the site's new icon when Wrappli looked by itself; else for the waiting icon screen. */
+    fun answer(ctx: Context, pkg: String, extras: android.os.Bundle) {
+        val png = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        val url = extras.getString("iconUrl")
+        val icon = if (png != null && url != null) SiteFetcher.LargerIcon(url, png, extras.getBoolean("iconMaskable")) else null
+        if (extras.getBoolean("auto")) { if (icon != null) offer(ctx, pkg, icon) } else flow.tryEmit(Found(pkg, icon))
+    }
+
+    private fun offer(ctx: Context, pkg: String, found: SiteFetcher.LargerIcon) {
+        val r = AppStore.get(ctx, pkg) ?: return
+        // An icon the user chose stays: the site's are not offered in its place.
+        if (found.url == r.site.iconUrl || Field.ICON in r.overrides) return
+        val reported = r.site.copy(iconUrl = found.url)
+        if (siteChanges(ctx, r, reported, AppStore.sameAsSiteIcon(ctx, pkg, found.png)).isNotEmpty()) AppStore.savePending(ctx, PendingUpdate(pkg, reported, found.maskable), found.png)
+        else AppStore.save(ctx, r.copy(site = reported), siteIconPng = found.png)
     }
 }

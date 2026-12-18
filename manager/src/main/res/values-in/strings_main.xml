@@ -273,7 +273,7 @@
     <plurals name="main_addresses">
         <item quantity="other">%1$d alamat</item>
     </plurals>
-    <string name="main_larger_icon">Cari ikon yang lebih tajam</string>
+    <string name="main_larger_icon">Cari ikon resolusi tinggi</string>
     <string name="main_larger_icon_searching">Mencari…</string>
     <string name="main_larger_icon_none">Tidak ada ikon yang lebih besar di situs.</string>
     <string name="main_larger_icon_found">Ditemukan ikon %1$d piksel. Simpan untuk memakainya.</string>

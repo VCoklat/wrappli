@@ -273,7 +273,7 @@
     <plurals name="main_addresses">
         <item quantity="other">%1$d địa chỉ</item>
     </plurals>
-    <string name="main_larger_icon">Tìm biểu tượng nét hơn</string>
+    <string name="main_larger_icon">Tìm biểu tượng độ phân giải cao</string>
     <string name="main_larger_icon_searching">Đang tìm…</string>
     <string name="main_larger_icon_none">Trang không có biểu tượng lớn hơn.</string>
     <string name="main_larger_icon_found">Đã tìm thấy biểu tượng %1$d pixel. Lưu để dùng.</string>

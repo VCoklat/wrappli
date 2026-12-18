@@ -285,7 +285,7 @@
         <item quantity="many">%1$d адрес</item>
         <item quantity="other">%1$d адреси</item>
     </plurals>
-    <string name="main_larger_icon">Знайти чіткіший значок</string>
+    <string name="main_larger_icon">Знайти значок у високій роздільній здатності</string>
     <string name="main_larger_icon_searching">Пошук…</string>
     <string name="main_larger_icon_none">На сайті немає більшого значка.</string>
     <string name="main_larger_icon_found">Знайдено значок %1$d пікселів. Збережіть, щоб залишити його.</string>

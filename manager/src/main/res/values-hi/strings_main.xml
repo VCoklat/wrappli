@@ -277,7 +277,7 @@
         <item quantity="one">%1$d पता</item>
         <item quantity="other">%1$d पते</item>
     </plurals>
-    <string name="main_larger_icon">अधिक साफ़ आइकन खोजें</string>
+    <string name="main_larger_icon">उच्च रिज़ॉल्यूशन वाला आइकन खोजें</string>
     <string name="main_larger_icon_searching">खोज रहे हैं…</string>
     <string name="main_larger_icon_none">साइट पर कोई बड़ा आइकन नहीं है।</string>
     <string name="main_larger_icon_found">%1$d पिक्सेल का आइकन मिला। रखने के लिए सहेजें।</string>

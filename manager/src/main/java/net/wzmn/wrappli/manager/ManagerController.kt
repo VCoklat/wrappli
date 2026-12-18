@@ -781,7 +781,15 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         if (e.searchingIcon) return
         e.searchingIcon = true
         scope.launch {
-            val found = runCatching { SiteFetcher.largerIcon(ctx, e.startUrl, SiteFetcher.iconSide(e.iconPng), alsoPhone = true) }.getOrNull()
+            val than = SiteFetcher.iconSide(e.iconPng)
+            val pkg = e.record.packageName
+            // The app first: it has the network and the sign-in Wrappli may lack (a firewall may let only the apps out).
+            val fromApp = if (e.isNewCopy || apps.none { it.record.packageName == pkg && it.installed }) null else coroutineScope {
+                val answer = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(60_000L) { LargerIcons.found.first { it.pkg == pkg } } }
+                LargerIcons.ask(ctx, pkg, than, auto = false)
+                answer.await()
+            }
+            val found = fromApp?.icon ?: runCatching { SiteFetcher.largerIcon(ctx, e.startUrl, than, alsoPhone = true) }.getOrNull()
             e.searchingIcon = false
             if (found == null) { message = ctx.getString(R.string.main_larger_icon_none); return@launch }
             e.iconPng = found.png
@@ -1171,7 +1179,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val options = (if (view != null && from != null) android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt()) else android.app.ActivityOptions.makeBasic())
             // Android's opening screen with the app's icon, as from the home screen (opened by another app it is a plain color).
             .apply { if (android.os.Build.VERSION.SDK_INT >= 33) setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON) }.toBundle()
-        ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options) }
+        // The app itself makes it grow from the middle (Android lets no other app choose how it opens).
+        ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("net.wzmn.wrappli.extra.FROM_WRAPPLI", true), options) }
             ?: run { message = ctx.getString(R.string.core_cannot_open, pkg) }
     }
 

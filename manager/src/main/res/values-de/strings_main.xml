@@ -277,7 +277,7 @@
         <item quantity="one">%1$d Adresse</item>
         <item quantity="other">%1$d Adressen</item>
     </plurals>
-    <string name="main_larger_icon">Schärferes Symbol suchen</string>
+    <string name="main_larger_icon">Symbol in hoher Auflösung suchen</string>
     <string name="main_larger_icon_searching">Suche…</string>
     <string name="main_larger_icon_none">Keine größere Symbolgrafik auf der Website.</string>
     <string name="main_larger_icon_found">Symbol mit %1$d Pixeln gefunden. Speichern, um es zu behalten.</string>
