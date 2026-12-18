@@ -43,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,13 +62,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * A new app: one field for a site's name or its address. A name is looked up in Wikidata as it is typed ([SiteSearch]):
+ * A new app: one field for a site's name or its address. A name is looked up in Wikidata ([SiteSearch]):
  * each result shows its official address, and is picked with a tap, never on its own. An address goes straight to the
- * site's preview ([DraftScreen]). Enter: the address, or the search now.
+ * site's preview ([DraftScreen]). A name is searched only on the keyboard's Search or a space, never letter by letter.
  */
 @Composable
 internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
@@ -80,16 +77,14 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf(0) }
-    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val address = SiteSearch.isAddress(text)
-    // Half a second after the last letter; a newer search replaces an older one.
-    LaunchedEffect(text, asked) {
+    // Only when asked: the keyboard's Search, or a space after a word. Nothing is sent while a word is being typed.
+    LaunchedEffect(asked) {
         val q = text.trim()
         failed = false
-        if (address || q.length < 2) { results = null; searching = false; return@LaunchedEffect }
-        if (asked == 0) delay(450)
+        if (asked == 0 || address || q.length < 2) return@LaunchedEffect
         searching = true
         results = try { SiteSearch.search(ctx, q) } catch (_: Exception) { failed = true; null }
         searching = false
@@ -99,7 +94,11 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         TopBar(stringResource(R.string.add_title), onBack)
         OutlinedTextField(
-            value = text, onValueChange = { text = it; asked = 0 },
+            value = text, onValueChange = { v ->
+                val spaced = v.endsWith(' ') && !text.endsWith(' ') && v.length > text.length
+                text = v
+                if (spaced) asked++
+            },
             placeholder = { Text(stringResource(R.string.add_field)) },
             leadingIcon = { Icon(UiIcons.Search, contentDescription = null) },
             singleLine = true,
@@ -119,7 +118,7 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
             if (address) item {
                 ResultRow(null, text.trim(), stringResource(R.string.add_open_address), null, onClick = { go(text) })
             }
-            results?.let { list ->
+            results?.takeIf { !address }?.let { list ->
                 items(list, key = { it.host }) { r ->
                     val logo by produceState<android.graphics.Bitmap?>(null, r.logo) { value = r.logo?.let { SiteSearch.logoBitmap(ctx, it) } }
                     ResultRow(logo, r.name, r.plainHost, r.description, official = true, warn = r.confusable, letter = r.name) { go(r.url) }
@@ -132,7 +131,7 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
                     androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 }
             }
-            if (results != null && !searching) item {
+            if (results != null && !address && !searching) item {
                 Text(
                     stringResource(R.string.add_source), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
