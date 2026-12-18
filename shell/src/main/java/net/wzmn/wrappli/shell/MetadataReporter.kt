@@ -138,7 +138,7 @@ class MetadataReporter(
         }
     }
 
-    /** False when the site's files are behind a login that has ended: nothing is reported then, rather than half of it. */
+    /** False when the site's files are behind a login that has ended, or its manifest did not load: nothing is reported then, rather than half of it. */
     private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String): Boolean {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
         if (page.manifestUrl?.let { leadsToSignIn(it, userAgent) } == true) return false
@@ -154,6 +154,9 @@ class MetadataReporter(
             }
         }
         Log.i(TAG, if (manifest != null) "manifest read: ${manifest.icons.size} icons, ${manifest.shortcuts.size} shortcuts, share=${manifest.shareTarget != null}" else "no manifest")
+        // The page links a manifest that did not load: what the page says instead (its color tag, its icons) is not the
+        // site's, so nothing is reported this time. Facebook's failed and its page's white tag became an offer (2026-12-19).
+        if (manifest == null && page.manifestUrl != null) return false
         // Only apply "no actions" when the manifest is really missing, not when it failed to load.
         if (manifest != null || page.manifestUrl == null) {
             actions.apply(manifest) { url -> fetch(url, userAgent, MAX_ICON_BYTES) }
@@ -246,13 +249,17 @@ class MetadataReporter(
                 conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
             }
             try {
-                if (conn.responseCode !in 200..299) return null
-                if (!conn.url.protocol.equals("https", true)) return null
+                val code = conn.responseCode
+                if (code !in 200..299 || !conn.url.protocol.equals("https", true)) {
+                    if (manifest) Log.i(TAG, "manifest $url: HTTP $code at ${conn.url}")
+                    return null
+                }
                 conn.inputStream.use { readLimited(it, maxBytes) }
             } finally {
                 conn.disconnect()
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (manifest) Log.i(TAG, "manifest $url: $e")
             null
         }
     }
