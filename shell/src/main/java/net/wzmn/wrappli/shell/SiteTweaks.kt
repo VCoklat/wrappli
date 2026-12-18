@@ -12,8 +12,7 @@ import java.util.WeakHashMap
  *
  * - TikTok: the "open the app" and log-in walls that stop the feed after a few videos are
  *   removed and scrolling is given back.
- * - Facebook: sponsored and suggested posts, Reels and the stories tray hidden; videos do not
- *   play by themselves and are not loaded before they are tapped.
+ * - Facebook: sponsored and suggested posts hidden; videos and Reels kept as they are.
  * - Reddit: promoted posts and "use the app" banners and walls hidden.
  * - Instagram (as Instagram Lite): sponsored and suggested posts, the Reels tab and app banners
  *   hidden; videos play only when tapped.
@@ -125,10 +124,9 @@ object SiteTweaks {
 """
 
     private const val FACEBOOK = """
-  css('[data-sigil*="reel"],[aria-label*="Reels"],div[data-pagelet*="Stories"],div[data-mcomponent="MContainer"] [data-tracking-duration-id] ~ [data-sigil="m-promo-jewel"],' +
-      'a[href*="/reel/"],[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}' +
+  // Videos and Reels stay as they are; only app banners go, and animations.
+  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}' +
       '*{animation:none!important;transition:none!important}');
-  noAutoplay();
   if (ADS) watch(function(){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i); });
 """
 
