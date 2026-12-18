@@ -140,6 +140,7 @@ internal object AdBlocker {
 
     /** Call from `shouldInterceptRequest`: a refusal for an ad, else null. */
     fun intercept(request: WebResourceRequest, pageHost: String?): WebResourceResponse? {
+        YouTubeAds.intercept(request, siteOn)?.let { return it }
         if (!siteOn || request.isForMainFrame) return null
         val f = filters ?: return null
         val url = request.url.toString()
@@ -152,6 +153,7 @@ internal object AdBlocker {
     /** Puts the hiding style sheet into every page of [w] from its start (and into the page now). */
     fun install(w: WebView) {
         scripts.remove(w)?.remove()
+        YouTubeAds.install(w, siteOn)
         val s = hideScript ?: return
         if (!siteOn) return
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
