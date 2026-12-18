@@ -321,8 +321,10 @@ object SiteFetcher {
                 conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
                 conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
             }
+            val t0 = android.os.SystemClock.elapsedRealtime()
             try {
                 val code = try { conn.responseCode } catch (e: IOException) { if (page) throw NoAnswer(context, e) else throw e }
+                Log.i("Wrappli", "GET $url: HTTP $code after ${android.os.SystemClock.elapsedRealtime() - t0} ms")
                 if (code !in 200..299) { Log.w("Wrappli", "GET $url: HTTP $code"); return null }
                 if (!conn.url.protocol.equals("https", true)) return null
                 val out = ByteArrayOutputStream()
@@ -335,6 +337,7 @@ object SiteFetcher {
                         out.write(buf, 0, n)
                     }
                 }
+                Log.i("Wrappli", "GET $url: ${out.size()} bytes in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
                 conn.url.toString() to out.toByteArray()
             } finally {
                 conn.disconnect()
