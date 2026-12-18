@@ -151,6 +151,15 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         private val density = resources.displayMetrics.density
         private val ring = (context.getDrawable(R.drawable.cover_ring) as AnimatedVectorDrawable).apply { setTint(color); callback = this@Emblem }
         private val circle = Path()
+        /** The icon's background is one color: a site's picture made to fill the icon is drawn there instead. */
+        private val plainBack = (icon as? AdaptiveIconDrawable)?.background?.let { b ->
+            val n = 24
+            val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+            b.setBounds(0, 0, n, n); b.draw(Canvas(bmp))
+            val first = bmp.getPixel(n / 2, n / 2)
+            fun near(a: Int) = listOf(16, 8, 0).all { sh -> kotlin.math.abs((a shr sh and 255) - (first shr sh and 255)) <= 12 }
+            (0 until n).all { x -> (0 until n).all { y -> near(bmp.getPixel(x, y)) } }.also { bmp.recycle() }
+        } ?: true
 
         override fun verifyDrawable(who: Drawable) = who === ring || super.verifyDrawable(who)
 
@@ -166,10 +175,10 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 circle.addCircle(mid, mid, s, Path.Direction.CW)
                 canvas.clipPath(circle)
                 if (icon is AdaptiveIconDrawable) {
-                    // Its layers are half as large again as what is seen of them. Only the drawing in front, as on
-                    // Android's opening screen: its background would appear as a circle out of nowhere.
+                    // Its layers are half as large again as what is seen of them. As on Android's opening screen: a background
+                    // of one color is left out (it would appear as a circle out of nowhere), one with a picture is drawn.
                     val half = (s * 1.5f).toInt()
-                    for (layer in listOf(icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
+                    for (layer in if (plainBack) listOf(icon.foreground) else listOf(icon.background, icon.foreground)) layer?.run { setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half); draw(canvas) }
                 } else icon.run { setBounds((mid - s).toInt(), (mid - s).toInt(), (mid + s).toInt(), (mid + s).toInt()); draw(canvas) }
                 canvas.restore()
             }
