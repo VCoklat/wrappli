@@ -188,9 +188,14 @@ object SiteFetcher {
         val real = if (away) returnAddress(finalUrl, url)
             else if (!finalHost.equals(askedHost, ignoreCase = true)) android.net.Uri.parse(url).buildUpon().authority(finalHost).build().toString() else null
         if (away) Log.i("Wrappli", "$url sent the manager to $finalUrl (back to: $real): the app will read its site itself")
+        var t = android.os.SystemClock.elapsedRealtime()
+        fun lap(what: String) { val n = android.os.SystemClock.elapsedRealtime(); Log.i("Wrappli", "$url: $what in ${n - t} ms"); t = n }
         val text = html.decodeToString()
+        lap("page decoded (${text.length} chars)")
         val page = withContext(Dispatchers.Default) { HtmlPageReader.read(text, finalUrl) }
+        lap("page parsed")
         val links = if (away) emptyList() else withContext(Dispatchers.Default) { LinkDomains.linksIn(text) }
+        lap("links found (${links.size})")
         if (page.blocked) Log.i("Wrappli", "$url showed the manager a bot check")
         val manifest = page.manifestUrl?.let { mUrl ->
             source.file(mUrl, MAX_MANIFEST, true)?.let { bytes ->
