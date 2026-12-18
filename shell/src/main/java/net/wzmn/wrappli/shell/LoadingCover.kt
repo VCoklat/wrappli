@@ -1,14 +1,12 @@
 package net.wzmn.wrappli.shell
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.util.TypedValue
@@ -19,8 +17,6 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.TextView
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * Over the page from the moment the app opens until the site has drawn something (its first text or
@@ -60,6 +56,23 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply { marginStart = (32 * density).toInt(); marginEnd = marginStart })
     }
 
+    /** Wrappli's mark and name at the foot, quiet, from the first moment. */
+    private val brand: View? = if (!withIcon) null else android.widget.LinearLayout(context).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val c = if (Color.luminance((background as? android.graphics.drawable.ColorDrawable)?.color ?: Color.WHITE) > 0.5f) 0x70000000 else 0x80ffffff.toInt()
+        addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.cover_brand); imageTintList = android.content.res.ColorStateList.valueOf(c) },
+            android.widget.LinearLayout.LayoutParams((20 * density).toInt(), (23 * density).toInt()))
+        addView(TextView(context).apply {
+            text = "Wrappli"
+            setTextColor(c)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            letterSpacing = 0.02f
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        }, android.widget.LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = (8 * density).toInt() })
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }?.also { addView(it, LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)) }
+
     /** In the middle of the screen, where Android's opening screen had it, not of the page under the bars. */
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
@@ -69,6 +82,11 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         val shift = screen / 2f - (at[1] + height / 2f)
         getChildAt(0).translationY = shift
         status.translationY = shift + getChildAt(0).height / 2 + 36 * density
+        // At the same height on every app, from the screen's foot, above the navigation bar.
+        brand?.let { v ->
+            @Suppress("DEPRECATION") val nav = rootWindowInsets?.stableInsetBottom ?: 0
+            v.translationY = (screen - nav - (40 * density)) - (at[1] + height) + 0f
+        }
     }
 
     private fun contrast(a: Int, b: Int): Float {
@@ -119,25 +137,26 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         animate().alpha(0f).setDuration(LEAVE_MS).withEndAction { visibility = GONE; post { (parent as? android.view.ViewGroup)?.removeView(this) } }
     }
 
-    /** The icon in a circle, breathing slowly, and the ring. Drawn by the clock, so it turns also where Android's animations are off. */
+    /**
+     * The icon in a circle, still, and the ring turning around it. The ring is an animated vector ([R.drawable.cover_ring]):
+     * Android runs it on its drawing thread, so it does not stutter while the main thread is busy with the site's first page
+     * (drawn here by the clock, it did, just before the cover left).
+     */
     private class Emblem(context: Context, private val icon: Drawable?, color: Int) : View(context) {
         private val density = resources.displayMetrics.density
-        private val from = SystemClock.uptimeMillis()
-        private val still = !ValueAnimator.areAnimatorsEnabled()
-        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.5f * density; strokeCap = Paint.Cap.ROUND; this.color = color }
-        private val track = Paint(line).apply { alpha = 36 }
+        private val ring = (context.getDrawable(R.drawable.cover_ring) as AnimatedVectorDrawable).apply { setTint(color); callback = this@Emblem }
         private val circle = Path()
-        private val box = RectF()
+
+        override fun verifyDrawable(who: Drawable) = who === ring || super.verifyDrawable(who)
+
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); ring.start() }
+        override fun onDetachedFromWindow() { ring.stop(); super.onDetachedFromWindow() }
 
         override fun onDraw(canvas: Canvas) {
-            val t = (SystemClock.uptimeMillis() - from) / 1000f
             val mid = width / 2f
-            val r = mid - line.strokeWidth
             if (icon != null) {
-                val breath = if (still) 1f else 1f + 0.025f * sin(t * 2.6f)
-                val s = r - GAP_DP * density
+                val s = mid - (3.5f + GAP_DP) * density
                 canvas.save()
-                canvas.scale(breath, breath, mid, mid)
                 circle.rewind()
                 circle.addCircle(mid, mid, s, Path.Direction.CW)
                 canvas.clipPath(circle)
@@ -148,16 +167,8 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 } else icon.run { setBounds((mid - s).toInt(), (mid - s).toInt(), (mid + s).toInt(), (mid + s).toInt()); draw(canvas) }
                 canvas.restore()
             }
-            // The ring comes a moment later: an app that opens at once does not flash it.
-            val seen = ((t - 0.25f) / 0.35f).coerceIn(0f, 1f)
-            if (seen > 0f) {
-                box.set(mid - r, mid - r, mid + r, mid + r)
-                track.alpha = (36 * seen).toInt()
-                line.alpha = (255 * seen).toInt()
-                canvas.drawOval(box, track)
-                canvas.drawArc(box, t * 250f - 90f, 70f - 45f * cos(t * 2.4f), false, line)
-            }
-            postInvalidateOnAnimation()
+            ring.setBounds(0, 0, width, height)
+            ring.draw(canvas)
         }
     }
 
