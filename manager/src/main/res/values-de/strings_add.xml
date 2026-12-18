@@ -2,7 +2,7 @@
 <resources>
     <string name="add_title">Neue App</string>
     <string name="add_field">Name oder Adresse der Website</string>
-    <string name="add_hint">Zum Beispiel: YouTube Music oder example.com</string>
+    <string name="add_hint">Zum Beispiel: Wikipedia oder wikipedia.org</string>
     <string name="add_open_address">Diese Adresse öffnen</string>
     <string name="add_none">Keine Website mit diesem Namen gefunden. Gib ihre Adresse ein, zum Beispiel example.com</string>
     <string name="add_failed">Suche gerade nicht möglich. Gib die Adresse der Website ein, zum Beispiel example.com</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="add_title">新應用程式</string>
     <string name="add_field">網站名稱或網址</string>
-    <string name="add_hint">例如：YouTube Music 或 example.com</string>
+    <string name="add_hint">例如：Wikipedia 或 wikipedia.org</string>
     <string name="add_open_address">開啟此網址</string>
     <string name="add_none">找不到這個名稱的網站。請輸入網址，例如 example.com</string>
     <string name="add_failed">目前無法搜尋。請輸入網站網址，例如 example.com</string>

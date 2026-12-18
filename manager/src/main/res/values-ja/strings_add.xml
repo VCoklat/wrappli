@@ -2,7 +2,7 @@
 <resources>
     <string name="add_title">新しいアプリ</string>
     <string name="add_field">サイト名またはアドレス</string>
-    <string name="add_hint">例: YouTube Music、example.com</string>
+    <string name="add_hint">例: Wikipedia、wikipedia.org</string>
     <string name="add_open_address">このアドレスを開く</string>
     <string name="add_none">この名前のサイトは見つかりません。アドレスを入力してください (例: example.com)</string>
     <string name="add_failed">今は検索できません。サイトのアドレスを入力してください (例: example.com)</string>
