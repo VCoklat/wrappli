@@ -288,6 +288,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private var confirmingPackage: String? = null
 
     fun isInstalling(pkg: String) = installing == pkg || pkg in updating
+    /**
+     * This app's actions are off: something is being built, and during "Update all" only for the apps still waiting or
+     * being updated. One already updated (or not in the round) is fully usable (owner, 2026-12-19).
+     */
+    fun locked(pkg: String) = busy && (updateTotal == 0 || installing == pkg || pkg in updating || updateQueue.any { it.packageName == pkg })
     var pending by mutableStateOf<List<PendingRow>>(emptyList())
         private set
     var draft by mutableStateOf<Draft?>(null)

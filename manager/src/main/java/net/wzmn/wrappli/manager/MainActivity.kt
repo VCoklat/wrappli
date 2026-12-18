@@ -665,7 +665,7 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             .then(if (tv && !arranging) Modifier.focusRequester(card).focusProperties { end = more } else Modifier)
             .onGloballyPositioned { from[0] = it.boundsInRoot() }
             .holdOk { menu = true }
-            .clickable(enabled = !arranging && (row.installed || !c.busy)) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
+            .clickable(enabled = !arranging && (row.installed || !c.locked(r.packageName))) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
             .gesture { menu = it },
     ) {
         Row(
@@ -718,13 +718,13 @@ private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expand
     DropdownMenu(expanded = expanded, onDismissRequest = close) {
                     if (outdated) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_update_the_app)) }, leadingIcon = { Icon(UiIcons.Download, null) },
-                            enabled = !c.busy, onClick = { close(); c.reinstall(r) })
+                            enabled = !c.locked(r.packageName), onClick = { close(); c.reinstall(r) })
                     }
                     if (row.installed) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_settings)) }, leadingIcon = { Icon(UiIcons.Edit, null) },
-                            enabled = !c.busy, onClick = { close(); c.startEdit(r) })
+                            enabled = !c.locked(r.packageName), onClick = { close(); c.startEdit(r) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_make_copy)) }, leadingIcon = { Icon(UiIcons.Copy, null) },
-                            enabled = !c.busy, onClick = { close(); c.startCopy(r) })
+                            enabled = !c.locked(r.packageName), onClick = { close(); c.startCopy(r) })
                         // A TV has nothing to send it with.
                         if (!tv) DropdownMenuItem(text = { Text(stringResource(R.string.share_menu)) }, leadingIcon = { Icon(UiIcons.Share, null) },
                             onClick = { close(); sharing = true })
@@ -733,10 +733,10 @@ private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expand
                                 onClick = { close(); c.addToHomeScreen(r) })
                         }
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_remove)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
-                            enabled = !c.busy, onClick = { close(); c.remove(r.packageName) })
+                            enabled = !c.locked(r.packageName), onClick = { close(); c.remove(r.packageName) })
                     } else {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_install)) }, leadingIcon = { Icon(UiIcons.Download, null) },
-                            enabled = !c.busy, onClick = { close(); c.reinstall(r) })
+                            enabled = !c.locked(r.packageName), onClick = { close(); c.reinstall(r) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_forget)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
                             onClick = { close(); c.forget(r.packageName) })
                     }
@@ -761,7 +761,7 @@ private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modi
             Modifier.padding(bottom = if (tv) 48.dp else 0.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .onGloballyPositioned { from[0] = it.boundsInRoot() }
                 .holdOk { menu = true }
-                .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
+                .clickable(enabled = row.installed || !c.locked(r.packageName)) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
                 .gesture { menu = it }
                 .padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -801,7 +801,7 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = !c.busy, onClick = { c.applyPending(row) }) { Text(stringResource(R.string.main_update_app)) }
+                Button(enabled = !c.locked(row.record.packageName), onClick = { c.applyPending(row) }) { Text(stringResource(R.string.main_update_app)) }
                 TextButton(onClick = { c.dismissPending(row) }) { Text(stringResource(R.string.main_ignore)) }
             }
         }
@@ -1484,7 +1484,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 SettingsPage.OPEN_LINKS.title, onBack = { if (dirty) confirmLeave = true else page = SettingsPage.MAIN },
                 note = if (dirty) stringResource(R.string.main_saving_installs_again) else null,
                 bottom = if (live) ({
-                    Button(enabled = !c.busy && dirty, modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = { c.saveEdit() }) { Text(stringResource(R.string.main_save)) }
+                    Button(enabled = !c.locked(e.record.packageName) && dirty, modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = { c.saveEdit() }) { Text(stringResource(R.string.main_save)) }
                 }) else null,
             ) {
                 // The app's own record: addresses it found arrive while this page is open.
@@ -1513,7 +1513,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                     if (!differs) OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_turn_on_off_android)) }
                     val unbuilt = !dirty && fresh.hostsUnbuilt
                     if (unbuilt || (states != null && e.extraHosts.any { LinkApproval.of(states, it) == LinkApproval.State.NOT_IN_APP })) {
-                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !c.busy, onClick = { c.reinstall(fresh) }) { Text(stringResource(R.string.main_update_app_now)) }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !c.locked(e.record.packageName), onClick = { c.reinstall(fresh) }) { Text(stringResource(R.string.main_update_app_now)) }
                     }
                 }
             }
@@ -1546,7 +1546,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                     DropdownMenuItem(text = { Text(stringResource(R.string.main_read_site_again)) }, onClick = { close(); c.readSiteAgain(e) })
                 },
                 bottom = if (live) ({
-                    Button(enabled = !c.busy && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text(stringResource(R.string.main_save)) }
+                    Button(enabled = !c.locked(e.record.packageName) && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text(stringResource(R.string.main_save)) }
                 }) else null,
             ) {
                 if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
@@ -1606,7 +1606,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(R.string.main_older_wrappli), style = MaterialTheme.typography.bodyMedium)
-                                Button(enabled = !c.busy, onClick = { c.reinstall(r) }) { Text(stringResource(R.string.main_update_the_app)) }
+                                Button(enabled = !c.locked(e.record.packageName), onClick = { c.reinstall(r) }) { Text(stringResource(R.string.main_update_the_app)) }
                             }
                         }
                     }
@@ -1627,7 +1627,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 }
                 if (e.isNewCopy) {
                     Button(
-                        enabled = !c.busy && e.label.isNotBlank(),
+                        enabled = !c.locked(e.record.packageName) && e.label.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         onClick = { c.saveEdit() },
                     ) { Text(stringResource(R.string.main_create_copy)) }
