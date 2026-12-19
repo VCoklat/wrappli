@@ -657,8 +657,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         // whose app is gone is made again under its own name (same data).
         val base = PackageNames.forHost(start.host!!)
         val taken = AppStore.all(ctx).map { it.packageName }.toSet()
+        // A name is also taken by an app another Wrappli made (another phone's key restored, a test copy of Wrappli):
+        // Android refuses an app signed with another key over it.
+        val mine = runCatching { KeyRepository.existing(ctx)?.certificate?.encoded }.getOrNull()
+            ?.let { java.security.MessageDigest.getInstance("SHA-256").digest(it) }
+        fun othersApp(p: String) = isInstalled(p) && mine != null &&
+            runCatching { !ctx.packageManager.hasSigningCertificate(p, mine, android.content.pm.PackageManager.CERT_INPUT_SHA256) }.getOrDefault(false)
         val pkg = (1..99).map { if (it == 1) base else "$base.c$it" }
-            .firstOrNull { it !in taken || !isInstalled(it) } ?: base
+            .firstOrNull { (it !in taken || !isInstalled(it)) && !othersApp(it) } ?: base
         val existing = AppStore.get(ctx, pkg)
         val now = System.currentTimeMillis()
         val theme = CssColor.parse(d.themeHex)
