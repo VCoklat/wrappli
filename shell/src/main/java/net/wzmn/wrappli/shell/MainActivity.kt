@@ -211,7 +211,7 @@ open class MainActivity : Activity(), PageFeatures {
         val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles,
-            firstItems = { listOfNotNull(PageMenu.LOAD_LIVE.takeIf { config.offlineOnly }) })
+            lead = ::menuLead)
         h.topItems = ::topItems
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
@@ -250,7 +250,7 @@ open class MainActivity : Activity(), PageFeatures {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener(::takeSplash)
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
-            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }, PageMenu.LOAD_LIVE.takeIf { config.offlineOnly }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
+            val rows = PageMenu.rows(menuLead(), toggles.map { it.item })
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
                 dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
                 alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = topItems(), enabled = ::menuEnabled, quick = ::quickShare) { item ->
@@ -313,7 +313,7 @@ open class MainActivity : Activity(), PageFeatures {
             otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
                 // The same menu as the main page, without the switches that change the main screen (header bar, address, pull…).
-                PageMenuPopup(this).show(anchor, listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }, PageMenu.LOAD_LIVE.takeIf { config.offlineOnly }) + PageMenu.ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
+                PageMenuPopup(this).show(anchor, PageMenu.rows(menuLead()), isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
@@ -716,6 +716,10 @@ open class MainActivity : Activity(), PageFeatures {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getColor(android.R.color.system_accent1_500) else 0xff6750a4.toInt()
 
     /** Forward only when the page (the pop-up's, when one is open) has somewhere to go. */
+    /** The first rows of every page menu ([PageMenu.rows]). */
+    private fun menuLead(): List<PageMenu.Item> =
+        listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }, PageMenu.LOAD_LIVE.takeIf { config.offlineOnly })
+
     private fun menuEnabled(item: PageMenu.Item): Boolean = item.label != R.string.forward || (popups.webView ?: web).canGoForward()
 
     /** What each page is when it is not a site's page but a file shown alone: "image/png", "video/mp4"… */
