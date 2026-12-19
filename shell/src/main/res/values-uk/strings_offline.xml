@@ -4,5 +4,5 @@
     <string name="offline_saved">Збережено для роботи офлайн</string>
     <string name="err_not_saved_title">Цю сторінку не збережено</string>
     <string name="err_not_saved_text">Застосунок працює лише офлайн, а цієї сторінки %1$s ще немає у збереженій копії.</string>
-    <string name="err_load_online">Завантажити з інтернету</string>
+    <string name="err_load_online">Завантажити актуальну версію</string>
 </resources>

@@ -4,5 +4,5 @@
     <string name="offline_saved">Enregistré pour l’usage hors ligne</string>
     <string name="err_not_saved_title">Cette page n’a pas été enregistrée</string>
     <string name="err_not_saved_text">L’appli fonctionne uniquement hors ligne et cette page de %1$s n’est pas encore dans sa copie enregistrée.</string>
-    <string name="err_load_online">La charger depuis Internet</string>
+    <string name="err_load_online">Charger la version en ligne</string>
 </resources>

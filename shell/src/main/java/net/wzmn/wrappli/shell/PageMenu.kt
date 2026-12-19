@@ -42,6 +42,9 @@ object PageMenu {
         Item(R.string.app_settings, R.drawable.ic_settings),
     )
 
+    /** "Always serve from cache": this page once from the internet, saved into the copy. */
+    val LOAD_LIVE = Item(R.string.err_load_online, R.drawable.ic_cloud_download)
+
     /** First in the menu while the manager offers an update. */
     val UPDATE = Item(R.string.update_app, R.drawable.ic_upgrade)
 

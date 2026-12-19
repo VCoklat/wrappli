@@ -4,5 +4,5 @@
     <string name="offline_saved">Opgeslagen voor offline gebruik</string>
     <string name="err_not_saved_title">Deze pagina is niet opgeslagen</string>
     <string name="err_not_saved_text">De app werkt alleen offline en deze pagina van %1$s staat nog niet in de opgeslagen kopie.</string>
-    <string name="err_load_online">Laden van internet</string>
+    <string name="err_load_online">Live versie laden</string>
 </resources>

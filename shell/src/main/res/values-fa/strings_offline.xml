@@ -4,5 +4,5 @@
     <string name="offline_saved">برای استفادهٔ آفلاین ذخیره شد</string>
     <string name="err_not_saved_title">این صفحه ذخیره نشده است</string>
     <string name="err_not_saved_text">برنامه فقط آفلاین کار می‌کند و این صفحه از %1$s هنوز در نسخهٔ ذخیره‌شده‌اش نیست.</string>
-    <string name="err_load_online">بارگیری از اینترنت</string>
+    <string name="err_load_online">بارگیری نسخهٔ زنده</string>
 </resources>

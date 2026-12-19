@@ -4,5 +4,5 @@
     <string name="offline_saved">ऑफ़लाइन उपयोग के लिए सहेजा गया</string>
     <string name="err_not_saved_title">यह पेज सहेजा नहीं गया</string>
     <string name="err_not_saved_text">ऐप केवल ऑफ़लाइन काम करता है, और %1$s का यह पेज अभी उसकी सहेजी गई कॉपी में नहीं है।</string>
-    <string name="err_load_online">इसे इंटरनेट से लोड करें</string>
+    <string name="err_load_online">लाइव संस्करण लोड करें</string>
 </resources>

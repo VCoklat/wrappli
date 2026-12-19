@@ -4,5 +4,5 @@
     <string name="offline_saved">Đã lưu để dùng ngoại tuyến</string>
     <string name="err_not_saved_title">Trang này chưa được lưu</string>
     <string name="err_not_saved_text">Ứng dụng chỉ hoạt động ngoại tuyến và trang này của %1$s chưa có trong bản sao đã lưu.</string>
-    <string name="err_load_online">Tải từ internet</string>
+    <string name="err_load_online">Tải phiên bản trực tiếp</string>
 </resources>

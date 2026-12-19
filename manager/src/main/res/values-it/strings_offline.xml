@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="offline_copy">Tieni una copia per l\'uso offline</string>
-    <string name="offline_copy_desc">Senza connessione, l\'app apre ciò che ha caricato prima. Quanto resta dipende dal motore: alcuni siti non permettono di conservare le loro pagine.</string>
-    <string name="offline_only">Solo offline</string>
-    <string name="offline_only_desc">L\'app non va mai online: solo ciò che ha caricato prima. Attivala dopo aver usato il sito con la copia attiva.</string>
+    <string name="offline_copy">Usa la cache offline</string>
+    <string name="offline_copy_desc">Senza internet l’app mostra ciò che ha caricato l’ultima volta, anche se vecchio. Con internet carica sempre il sito dal vivo.</string>
+    <string name="offline_only">Usa sempre la cache</string>
+    <string name="offline_only_desc">L’app non va online: mostra solo ciò che ha salvato. «Carica la versione live» nel menu dell’app aggiorna una pagina.</string>
     <string name="offline_note_73">Offline (sperimentale): un\'app può aprire ciò che ha caricato prima quando non c\'è connessione, o non andare mai online (Impostazioni → Avanzate).</string>
-    <string name="offline_note_74">Solo offline: la prima volta l’app apre il sito online e salva una copia prima di passare offline. Una pagina non salvata mostra una schermata con un pulsante per caricarla da internet.</string>
+    <string name="offline_note_74">Usa sempre la cache: la prima volta l’app apre il sito online e salva una copia prima di passare offline. Una pagina non salvata mostra una schermata con un pulsante per caricarla da internet.</string>
     <string name="offline_info_title">Copia offline</string>
     <string name="offline_info_size">Dimensione</string>
     <string name="offline_info_since">Salvata dal</string>
@@ -17,6 +17,6 @@
     <string name="offline_info_delete">Elimina la copia</string>
     <string name="offline_info_delete_q">Eliminare la copia offline?</string>
     <string name="offline_info_delete_text">L’app riscaricherà le pagine la prossima volta che sarà online. Gli accessi restano.</string>
-    <string name="offline_note_75">Nuove pagine di errore, ognuna con la sua immagine e il codice di errore in basso. Toccando «Tieni una copia per l’uso offline» si vedono dimensione e date della copia, e si può eliminarla.</string>
+    <string name="offline_note_75">Nuove pagine di errore, ognuna con la sua immagine e il codice di errore in basso. Toccando «Usa la cache offline» si vedono dimensione e date della copia, e si può eliminarla.</string>
     <string name="offline_info_unknown">Sconosciuto (salvato prima di questa versione)</string>
 </resources>

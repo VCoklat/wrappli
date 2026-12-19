@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="offline_copy">Giữ bản sao để dùng ngoại tuyến</string>
-    <string name="offline_copy_desc">Khi không có kết nối, ứng dụng mở những gì đã tải trước đó. Lượng được giữ do bộ máy quyết định: một số trang không cho giữ trang của họ.</string>
-    <string name="offline_only">Chỉ ngoại tuyến</string>
-    <string name="offline_only_desc">Ứng dụng không bao giờ lên mạng: chỉ những gì đã tải trước đó. Bật sau khi đã dùng trang với bản sao được giữ.</string>
+    <string name="offline_copy">Dùng bộ nhớ đệm khi ngoại tuyến</string>
+    <string name="offline_copy_desc">Khi không có internet, ứng dụng hiện nội dung đã tải lần trước, dù đã cũ. Khi có internet, ứng dụng luôn tải trang trực tiếp.</string>
+    <string name="offline_only">Luôn dùng bộ nhớ đệm</string>
+    <string name="offline_only_desc">Ứng dụng không lên mạng: chỉ hiện những gì đã lưu. “Tải phiên bản trực tiếp” trong menu ứng dụng cập nhật một trang.</string>
     <string name="offline_note_73">Ngoại tuyến (thử nghiệm): ứng dụng có thể mở những gì đã tải trước đó khi không có kết nối, hoặc không bao giờ lên mạng (Cài đặt → Nâng cao).</string>
-    <string name="offline_note_74">Chỉ ngoại tuyến: lần đầu, ứng dụng mở trang web trực tuyến và lưu bản sao trước khi chuyển sang ngoại tuyến. Trang chưa được lưu sẽ hiện màn hình có nút tải từ internet.</string>
+    <string name="offline_note_74">Luôn dùng bộ nhớ đệm: lần đầu, ứng dụng mở trang web trực tuyến và lưu bản sao trước khi chuyển sang ngoại tuyến. Trang chưa được lưu sẽ hiện màn hình có nút tải từ internet.</string>
     <string name="offline_info_title">Bản sao ngoại tuyến</string>
     <string name="offline_info_size">Dung lượng</string>
     <string name="offline_info_since">Được lưu từ</string>
@@ -17,6 +17,6 @@
     <string name="offline_info_delete">Xóa bản sao</string>
     <string name="offline_info_delete_q">Xóa bản sao ngoại tuyến?</string>
     <string name="offline_info_delete_text">Ứng dụng sẽ tải lại các trang vào lần trực tuyến tiếp theo. Các lần đăng nhập được giữ.</string>
-    <string name="offline_note_75">Trang lỗi mới, mỗi trang có hình riêng và mã lỗi ở dưới. Chạm vào “Giữ bản sao để dùng ngoại tuyến” sẽ hiện dung lượng và ngày của bản sao, và có thể xóa nó.</string>
+    <string name="offline_note_75">Trang lỗi mới, mỗi trang có hình riêng và mã lỗi ở dưới. Chạm vào “Dùng bộ nhớ đệm khi ngoại tuyến” sẽ hiện dung lượng và ngày của bản sao, và có thể xóa nó.</string>
     <string name="offline_info_unknown">Không rõ (lưu trước phiên bản này)</string>
 </resources>

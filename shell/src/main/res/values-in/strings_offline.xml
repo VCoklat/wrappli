@@ -4,5 +4,5 @@
     <string name="offline_saved">Disimpan untuk penggunaan offline</string>
     <string name="err_not_saved_title">Halaman ini belum disimpan</string>
     <string name="err_not_saved_text">Aplikasi hanya bekerja offline, dan halaman %1$s ini belum ada di salinan tersimpannya.</string>
-    <string name="err_load_online">Muat dari internet</string>
+    <string name="err_load_online">Muat versi langsung</string>
 </resources>

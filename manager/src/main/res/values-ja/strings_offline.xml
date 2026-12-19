@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="offline_copy">オフライン用にコピーを保持</string>
-    <string name="offline_copy_desc">接続がないとき、以前に読み込んだ内容を開きます。保持される量はエンジン次第で、ページの保存を許可しないサイトもあります。</string>
-    <string name="offline_only">オフラインのみ</string>
-    <string name="offline_only_desc">アプリはインターネットに一切接続せず、以前に読み込んだ内容だけを使います。コピーを保持した状態でサイトを使ってからオンにしてください。</string>
+    <string name="offline_copy">オフライン時はキャッシュを表示</string>
+    <string name="offline_copy_desc">インターネットがないときは、古くても前回読み込んだ内容を表示します。インターネットがあるときは常にサイトを読み込みます。</string>
+    <string name="offline_only">常にキャッシュを表示</string>
+    <string name="offline_only_desc">アプリはオンラインになりません: 保存した内容だけを表示します。アプリのメニューの「最新版を読み込む」で1ページを更新できます。</string>
     <string name="offline_note_73">オフライン（試験的）: 接続がないときに以前読み込んだ内容を開くか、一切接続しないようにできます（設定 → 詳細）。</string>
-    <string name="offline_note_74">オフラインのみ: 初回はサイトをオンラインで開き、コピーを保存してからオフラインに切り替えます。保存されていないページでは、インターネットから読み込むボタンのある画面が表示されます。</string>
+    <string name="offline_note_74">常にキャッシュを表示: 初回はサイトをオンラインで開き、コピーを保存してからオフラインに切り替えます。保存されていないページでは、インターネットから読み込むボタンのある画面が表示されます。</string>
     <string name="offline_info_title">オフライン用コピー</string>
     <string name="offline_info_size">サイズ</string>
     <string name="offline_info_since">保存開始</string>
@@ -17,6 +17,6 @@
     <string name="offline_info_delete">コピーを削除</string>
     <string name="offline_info_delete_q">オフライン用コピーを削除しますか？</string>
     <string name="offline_info_delete_text">次にオンラインになったとき、アプリはページを再度ダウンロードします。ログイン状態は保持されます。</string>
-    <string name="offline_note_75">新しいエラーページ: それぞれ専用の絵と下部にエラーコード。「オフライン用にコピーを保持」をタップすると、コピーのサイズと日時を表示し、削除できます。</string>
+    <string name="offline_note_75">新しいエラーページ: それぞれ専用の絵と下部にエラーコード。「オフライン時はキャッシュを表示」をタップすると、コピーのサイズと日時を表示し、削除できます。</string>
     <string name="offline_info_unknown">不明（このバージョンより前に保存）</string>
 </resources>

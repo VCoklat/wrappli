@@ -4,5 +4,5 @@
     <string name="offline_saved">Saved for offline use</string>
     <string name="err_not_saved_title">This page wasn\'t saved</string>
     <string name="err_not_saved_text">The app works offline only, and this page of %1$s isn\'t in its saved copy yet.</string>
-    <string name="err_load_online">Load it from the internet</string>
+    <string name="err_load_online">Load live version</string>
 </resources>

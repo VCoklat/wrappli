@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="offline_copy">Zachowaj kopię do użytku offline</string>
-    <string name="offline_copy_desc">Bez połączenia aplikacja otwiera to, co wczytała wcześniej. Ile zostaje, zależy od silnika: niektóre strony nie pozwalają zachowywać swoich stron.</string>
-    <string name="offline_only">Tylko offline</string>
-    <string name="offline_only_desc">Aplikacja nigdy nie łączy się z internetem: tylko to, co wczytała wcześniej. Włącz po korzystaniu ze strony z włączoną kopią.</string>
+    <string name="offline_copy">Offline pokazuj z pamięci podręcznej</string>
+    <string name="offline_copy_desc">Bez internetu aplikacja pokazuje to, co wczytała ostatnio, nawet jeśli jest nieaktualne. Z internetem zawsze wczytuje stronę na żywo.</string>
+    <string name="offline_only">Zawsze z pamięci podręcznej</string>
+    <string name="offline_only_desc">Aplikacja nie łączy się z internetem: pokazuje tylko to, co zapisała. „Wczytaj wersję na żywo” w menu aplikacji aktualizuje jedną stronę.</string>
     <string name="offline_note_73">Offline (eksperymentalnie): aplikacja może bez połączenia otworzyć to, co wczytała wcześniej, albo nigdy nie łączyć się z siecią (Ustawienia → Zaawansowane).</string>
-    <string name="offline_note_74">Tylko offline: za pierwszym razem aplikacja otwiera stronę online i zapisuje kopię, zanim przejdzie w tryb offline. Niezapisana strona pokazuje ekran z przyciskiem wczytania jej z internetu.</string>
+    <string name="offline_note_74">Zawsze z pamięci podręcznej: za pierwszym razem aplikacja otwiera stronę online i zapisuje kopię, zanim przejdzie w tryb offline. Niezapisana strona pokazuje ekran z przyciskiem wczytania jej z internetu.</string>
     <string name="offline_info_title">Kopia offline</string>
     <string name="offline_info_size">Rozmiar</string>
     <string name="offline_info_since">Zapisywana od</string>
@@ -17,6 +17,6 @@
     <string name="offline_info_delete">Usuń kopię</string>
     <string name="offline_info_delete_q">Usunąć kopię offline?</string>
     <string name="offline_info_delete_text">Aplikacja pobierze strony ponownie, gdy następnym razem będzie online. Logowania zostają.</string>
-    <string name="offline_note_75">Nowe strony błędów, każda z własnym obrazkiem i kodem błędu na dole. Dotknięcie „Zachowaj kopię do użytku offline” pokazuje rozmiar i daty kopii oraz pozwala ją usunąć.</string>
+    <string name="offline_note_75">Nowe strony błędów, każda z własnym obrazkiem i kodem błędu na dole. Dotknięcie „Offline pokazuj z pamięci podręcznej” pokazuje rozmiar i daty kopii oraz pozwala ją usunąć.</string>
     <string name="offline_info_unknown">Nieznane (zapisano przed tą wersją)</string>
 </resources>

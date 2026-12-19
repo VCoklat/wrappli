@@ -249,7 +249,7 @@ open class MainActivity : Activity(), PageFeatures {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener(::takeSplash)
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
-            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
+            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }, PageMenu.LOAD_LIVE.takeIf { config.offlineOnly }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
                 dimmed = { item -> toggles.firstOrNull { it.item === item }?.dimmed?.invoke() == true },
                 alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = topItems(), enabled = ::menuEnabled, quick = ::quickShare) { item ->
@@ -312,7 +312,7 @@ open class MainActivity : Activity(), PageFeatures {
             otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
                 // The same menu as the main page, without the switches that change the main screen (header bar, address, pull…).
-                PageMenuPopup(this).show(anchor, listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
+                PageMenuPopup(this).show(anchor, listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }, PageMenu.LOAD_LIVE.takeIf { config.offlineOnly }) + PageMenu.ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
@@ -741,6 +741,7 @@ open class MainActivity : Activity(), PageFeatures {
             R.string.share_page -> handlePageAction(ACTION_SHARE)
             R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
             R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
+            R.string.err_load_online -> offline.loadOnline(popups.webView ?: web)
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
             R.string.print -> (popups.webView ?: web).let { w ->
                 val name = w.title?.takeIf { it.isNotBlank() } ?: config.name
