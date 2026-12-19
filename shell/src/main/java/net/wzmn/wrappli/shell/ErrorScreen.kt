@@ -237,6 +237,12 @@ class ErrorScreen(
      * loaded (onPageFinished), or comes back fresh if it fails again. Hiding it first showed the
      * engine's error page for a moment.
      */
+    /**
+     * A load asked for from elsewhere (the page menu's "Load live version") while the screen is up:
+     * the same as its own buttons, or the failed address would keep the screen after the page loaded.
+     */
+    fun loadAgain(load: () -> Unit) { if (isShown) again(load) else load() }
+
     private fun again(load: () -> Unit) {
         failedUrl = null
         (view as? ScrollView)?.getChildAt(0)?.let { col ->
