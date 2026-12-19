@@ -121,7 +121,7 @@ open class MainActivity : Activity() {
         updateBackCallback(); updatePip(); updateMenuTab()
         fullscreen.shown?.let { floating?.watch(it) }
         // Full screen began or ended inside the floating window: it shows the other view from now on.
-        if (floats) { floating?.show(if (fullscreen.isOn) null else media?.place); mediaWatch.float(web, true) }
+        if (floats) { floating?.show(if (fullscreen.isOn) null else media?.place); mediaWatch.float(mediaWatch.playingView ?: web, true) }
     } }
     private var scrollWatch: ScrollWatch? = null
 
@@ -272,7 +272,7 @@ open class MainActivity : Activity() {
         // The strip kept clear of the camera: black, the app's color or the page's.
         cameraStrip = CameraStrip(this, root, config, barColor ?: MenuTab.DEFAULT_COLOR).also { it.start() }
         setContentView(root)
-        floating = FloatingVideo(this, root, web) { fullscreen.shown }
+        floating = FloatingVideo(this, root, { mediaWatch.playingView?.takeIf { it === popups.webView } ?: web }) { fullscreen.shown }
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
         // is made again, and Android keeps the bars hidden for the new one unless told otherwise.
@@ -295,7 +295,18 @@ open class MainActivity : Activity() {
         }
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
-        popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, { updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web) }, ::chooseFiles, { sitePermissions },
+        popups = PopupHost(this, root, config.themeColor, { w ->
+                applySettings(w)
+                // Its videos as the main page's: the "now playing" card, full screen, the floating window, background play.
+                mediaWatch.install(w)
+                (w as? ShellWebView)?.keepVisible = config.backgroundPlay
+            }, ::openExternally, {
+                // The pop-up that played closed: its sound ended with it.
+                if (mediaWatch.playingView.let { it != null && it !== web && it !== popups.webView }) mediaWatch.onPageStarted(media)
+                updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web)
+            }, ::chooseFiles, { sitePermissions },
+            showCustom = { v, cb -> fullscreen.show(v, cb) },
+            hideCustom = { fullscreen.hide() },
             intercept = { Extensions.forSite(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
@@ -1359,6 +1370,8 @@ open class MainActivity : Activity() {
         // refuse it. Chrome likewise lets a page play once the user has interacted with it.
         if (s.playing && web.settings.mediaPlaybackRequiresUserGesture) web.settings.mediaPlaybackRequiresUserGesture = false
         MediaService.control = { a -> mediaWatch.control(web, a) }
+        // The page that plays may have changed (the pop-up's): where it is, for the floating window.
+        if (s.playing) floating?.remember()
         MediaService.update(this, s)
         updatePip()
     }
@@ -1381,7 +1394,9 @@ open class MainActivity : Activity() {
     /** A video playing with sound, in full screen or in sight on the page. */
     private fun wantsPip(): Boolean {
         val m = media ?: return false
-        return config.pictureInPicture && m.playing && m.video && (fullscreen.isOn || (m.place != null && !popups.isOpen && !errors.isShown))
+        // On the page in front: the pop-up's when one is open, else the app's own.
+        val front = popups.webView ?: web
+        return config.pictureInPicture && m.playing && m.video && (fullscreen.isOn || (m.place != null && (mediaWatch.playingView ?: web) === front && !errors.isShown))
     }
 
     /** The setting that would have kept the sound or video going when the app was left just now; null: none. */
@@ -1415,7 +1430,7 @@ open class MainActivity : Activity() {
         floats = on
         if (on) web.onResume()
         if (on) floating?.show(if (fullscreen.isOn) null else media?.place) else floating?.end()
-        mediaWatch.float(web, on)
+        mediaWatch.float(mediaWatch.playingView ?: web, on)
     }
 
     /** With gesture navigation (Android 12+) the window shrinks smoothly on its own. */

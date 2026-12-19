@@ -60,6 +60,10 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         if (!on) floatFrame = null
     }
 
+    /** The page that played last: the app's own, or the pop-up's (a site opened over the app). */
+    var playingView: WebView? = null
+        private set
+
     /** The frame playing now, for the card's buttons; null: the page itself (or nothing). */
     private var playingFrame: JavaScriptReplyProxy? = null
     private var installed = false
@@ -69,7 +73,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         runCatching {
-            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, mainFrame, reply ->
+            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { from, message, _, mainFrame, reply ->
                 val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
                 (m["debug"] as? String)?.let { android.util.Log.i("Wrappli", "floating: $it"); return@addWebMessageListener }
                 (m["float"] as? List<*>)?.let { l -> android.util.Log.i("Wrappli", "floating: page script ${m["info"]}"); rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
@@ -77,6 +81,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 // A pause from a frame other than the one playing changes nothing.
                 if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
                 playingFrame = if (playing) reply else null
+                if (playing) playingView = from
                 onState(state(m, mainFrame))
             }
             WebViewCompat.addDocumentStartJavaScript(view, SCRIPT, setOf("*"))
@@ -87,6 +92,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
     /** Another page opened: the one that played ends without a word. */
     fun onPageStarted(was: State?) {
         playingFrame = null
+        playingView = null
         if (was != null && !was.over) onState(State(false, was.video, was.width, was.height, was.title, was.artist, false, false, was.album, was.artwork, over = true))
     }
 

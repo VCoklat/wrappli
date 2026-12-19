@@ -61,6 +61,9 @@ class PopupHost(
      * leaves (null: the main page's), stay, left, cancel. True when taken.
      */
     private val otherApp: (Uri, String?, () -> Unit, () -> Unit, () -> Unit) -> Boolean = { _, _, _, _, _ -> false },
+    /** A video of the pop-up's page in full screen, as on the main page ([Fullscreen]). */
+    private val showCustom: (View, WebChromeClient.CustomViewCallback) -> Unit = { _, cb -> cb.onCustomViewHidden() },
+    private val hideCustom: () -> Unit = {},
 ) {
     private var container: View? = null
     private var popup: WebView? = null
@@ -251,6 +254,8 @@ class PopupHost(
             override fun getDefaultVideoPoster(): android.graphics.Bitmap =
                 android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             override fun onReceivedTitle(view: WebView, t: String?) { title.text = t ?: view.url?.let { Uri.parse(it).host } }
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) = showCustom(view, callback)
+            override fun onHideCustomView() = hideCustom()
         }
 
         val bg = themeColor?.let { it or 0xff000000.toInt() } ?: 0xff37474f.toInt()

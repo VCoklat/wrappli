@@ -17,7 +17,10 @@ import android.widget.FrameLayout
  * Nothing is laid out again meanwhile: the page keeps the size it had and never learns that its window
  * is tiny. Sites rebuild for such a size (Facebook removed the video and showed its buttons).
  */
-class FloatingVideo(private val activity: Activity, private val root: View, private val page: View, private val full: () -> View?) {
+class FloatingVideo(private val activity: Activity, private val root: View, private val pageOf: () -> View, private val full: () -> View?) {
+    /** The page whose video floats: the app's own, or the pop-up's. */
+    private val page get() = pageOf()
+
     /** A screen as it was before the window floated: its size, and where the page is in it. */
     private class Place(val width: Int, val height: Int, val page: Rect)
 
