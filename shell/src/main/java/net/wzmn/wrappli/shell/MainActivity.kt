@@ -1384,7 +1384,7 @@ open class MainActivity : Activity(), PageFeatures {
             b.setAspectRatio(android.util.Rational((r * 1000).toInt(), 1000))
         }
         // The window grows out of the video, not out of the whole screen.
-        floating?.onScreen(m.place)?.let(b::setSourceRectHint)
+        floating?.onScreen(m.place)?.let { android.util.Log.i("Wrappli", "floating: grows from $it"); b.setSourceRectHint(it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(wantsPip())
         return b.build()
     }
