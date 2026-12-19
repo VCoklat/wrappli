@@ -36,7 +36,8 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
     private val webs = java.util.Collections.newSetFromMap(java.util.WeakHashMap<WebView, Boolean>())
     private var fromCache = false
     private var watching: ConnectivityManager.NetworkCallback? = null
-    private val prefs = context.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+    // Lazy: this object is made with the activity, before Android has given the activity its context.
+    private val prefs by lazy { context.getSharedPreferences("wrappli", Context.MODE_PRIVATE) }
     /** Offline only, but this page goes to the internet: the first copy, or one page asked for. */
     private var onlineOnce = false
     private var failedUrl: String? = null
