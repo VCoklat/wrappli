@@ -249,7 +249,7 @@ object SelfUpdate {
     }
 
     /** Android did not install it ([InstallEvent.Failure]). */
-    fun failed(message: String) { _state.value = State(available = _state.value.available, error = message) }
+    fun failed(message: String?) { _state.value = State(available = _state.value.available, error = message) }
 
     private fun download(r: Release, file: File, progress: (Int) -> Unit) = open(r.url).use { c ->
         val total = c.contentLengthLong

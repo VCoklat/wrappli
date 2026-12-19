@@ -2,6 +2,7 @@ package net.wzmn.wrappli.manager
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
@@ -291,7 +292,26 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private var asksEveryTime = false
     /** More of Android's questions, for after the one on the screen. */
     private val confirmations = ArrayDeque<Pair<String?, Intent>>()
-    private var confirmingPackage: String? = null
+    private var confirmingPackage by mutableStateOf<String?>(null)
+
+    /** What the app's icon shows on the home screen ([iconState]). */
+    enum class IconState { NONE, QUEUED, WORKING, CONFIRM, FAILED }
+
+    /** Installs Android refused, by package: the reason, shown when its icon (red mark) is tapped. */
+    val failures = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    fun iconState(pkg: String): IconState = when {
+        pkg in failures -> IconState.FAILED
+        confirmingPackage == pkg && confirmation != null -> IconState.CONFIRM
+        installing == pkg || pkg in updating -> IconState.WORKING
+        busy && updateTotal > 0 && updateQueue.any { it.packageName == pkg } -> IconState.QUEUED
+        else -> IconState.NONE
+    }
+
+    fun clearFailure(pkg: String) { failures -= pkg }
+
+    /** The home screen leaves out [message] while it only repeats what an icon shows. */
+    var messageOnIcon by mutableStateOf(false)
 
     fun isInstalling(pkg: String) = installing == pkg || pkg in updating
     /**
@@ -334,7 +354,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         private set
     var busy by mutableStateOf(false)
         private set
-    var message by mutableStateOf("")
+    private var shownMessage by mutableStateOf("")
+    var message: String
+        get() = shownMessage
+        set(v) { shownMessage = v; messageOnIcon = false }
     /** Package to offer "Open" for, after an install. */
     var justInstalled by mutableStateOf<String?>(null)
     /** Last failure, for windows that show only the outcome (UpdateActivity). */
@@ -1348,7 +1371,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             confirmingPackage = null
         }
         // Wrappli itself ([SelfUpdate]): its own screen tells; when it worked, Android restarts Wrappli.
-        if (e is InstallEvent.Failure && e.packageName == ctx.packageName) { SelfUpdate.failed(ctx.getString(R.string.core_failed, e.message)); askNext(); return }
+        if (e is InstallEvent.Failure && e.packageName == ctx.packageName) {
+            SelfUpdate.failed(if (e.status == PackageInstaller.STATUS_FAILURE_ABORTED) null else failureReason(e))
+            askNext(); return
+        }
         when (e) {
             is InstallEvent.NeedsConfirmation -> {
                 asksEveryTime = true
@@ -1390,11 +1416,32 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 continueUpdates()
             }
             is InstallEvent.Failure -> {
-                ended(e.packageName); message = ctx.getString(R.string.core_failed, e.message); lastError = message
-                creating?.takeIf { it.packageName == e.packageName }?.let { it.phase = Creating.Phase.FAILED; it.error = message }
+                ended(e.packageName)
+                val cancelled = e.status == PackageInstaller.STATUS_FAILURE_ABORTED
+                val reason = if (cancelled) ctx.getString(R.string.inst_cancelled) else failureReason(e)
+                val made = creating?.takeIf { it.packageName == e.packageName }
+                if (made != null) {
+                    made.phase = Creating.Phase.FAILED; made.error = reason
+                } else if (cancelled) {
+                    message = ""
+                    android.widget.Toast.makeText(ctx, reason, android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    e.packageName?.let { failures[it] = reason }
+                    message = reason; messageOnIcon = e.packageName != null; lastError = reason
+                }
                 refresh(); continueUpdates()
             }
         }
+    }
+
+    /** Android's reason in plain words, where it gives one. */
+    private fun failureReason(e: InstallEvent.Failure): String = when (e.status) {
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> ctx.getString(R.string.inst_blocked)
+        PackageInstaller.STATUS_FAILURE_STORAGE -> ctx.getString(R.string.inst_storage)
+        PackageInstaller.STATUS_FAILURE_CONFLICT -> ctx.getString(R.string.inst_conflict)
+        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> ctx.getString(R.string.inst_incompatible)
+        PackageInstaller.STATUS_FAILURE_INVALID -> ctx.getString(R.string.inst_invalid)
+        else -> ctx.getString(R.string.core_failed, e.message)
     }
 
     private fun continueUpdates() {
@@ -1441,6 +1488,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         installing = record.packageName
         justInstalled = null
         message = ctx.getString(R.string.core_building, record.label, progress).trim()
+        messageOnIcon = true
+        failures -= record.packageName
         scope.launch {
             try {
                 // The same app may be asked for twice (its own "Update app" during "Update all"): its files are one set.
@@ -1450,6 +1499,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                         AppFactory.build(ctx, record, iconPng)
                     }
                     message = ctx.getString(R.string.core_installing, record.label, progress).trim()
+                    messageOnIcon = true
                     creating?.takeIf { it.packageName == record.packageName }?.phase = Creating.Phase.INSTALLING
                     withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
                 }

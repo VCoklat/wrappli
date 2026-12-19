@@ -584,7 +584,8 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
 
 @Composable
 internal fun StatusLine(c: ManagerController) {
-    if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+    // Building, installing, a refused install: the app's icon shows it ([StateIcon]).
+    if (c.message.isNotEmpty() && !c.messageOnIcon) Text(c.message, style = MaterialTheme.typography.bodyMedium)
     if (c.awaitingConfirmation) {
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.showConfirmation() }) { Text(stringResource(R.string.main_confirm_install)) }
     }
@@ -658,6 +659,8 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
     val tv = Tv.isTv(LocalContext.current)
     val card = remember { androidx.compose.ui.focus.FocusRequester() }
     val more = remember { androidx.compose.ui.focus.FocusRequester() }
+    var failed by remember { mutableStateOf(false) }
+    if (failed) FailureDialog(c, row) { failed = false }
     val view = androidx.compose.ui.platform.LocalView.current
     val from = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
     Card(
@@ -665,7 +668,9 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             .then(if (tv && !arranging) Modifier.focusRequester(card).focusProperties { end = more } else Modifier)
             .onGloballyPositioned { from[0] = it.boundsInRoot() }
             .holdOk { menu = true }
-            .clickable(enabled = !arranging && (row.installed || !c.locked(r.packageName))) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
+            .clickable(enabled = !arranging && (row.installed || !c.locked(r.packageName) || c.iconState(r.packageName) != ManagerController.IconState.NONE)) {
+                if (!iconTap(c, r.packageName) { failed = true }) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
+            }
             .gesture { menu = it },
     ) {
         Row(
@@ -674,8 +679,8 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box {
-                AppIcon(row.icon)
-                if (c.isUnopened(r.packageName)) NewDot(Modifier.align(Alignment.TopEnd))
+                StateIcon(c, r.packageName, 48) { AppIcon(row.icon) }
+                if (c.isUnopened(r.packageName) && c.iconState(r.packageName) == ManagerController.IconState.NONE) NewDot(Modifier.align(Alignment.TopEnd))
             }
             Column(Modifier.weight(1f)) {
                 Text(r.label, style = MaterialTheme.typography.titleMedium)
@@ -751,6 +756,8 @@ private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modi
     val outdated = row.installed && c.outdated.any { it.packageName == r.packageName }
     // On a TV a ⋮ under each app, for the remote to reach: that a press can be held is not seen there.
     val tv = Tv.isTv(LocalContext.current)
+    var failed by remember { mutableStateOf(false) }
+    if (failed) FailureDialog(c, row) { failed = false }
     Box(modifier) {
         if (tv) IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.BottomCenter)) {
             Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -761,16 +768,19 @@ private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modi
             Modifier.padding(bottom = if (tv) 48.dp else 0.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .onGloballyPositioned { from[0] = it.boundsInRoot() }
                 .holdOk { menu = true }
-                .clickable(enabled = row.installed || !c.locked(r.packageName)) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
+                .clickable(enabled = row.installed || !c.locked(r.packageName) || c.iconState(r.packageName) != ManagerController.IconState.NONE) {
+                    if (!iconTap(c, r.packageName) { failed = true }) { if (row.installed) c.open(r.packageName, view, from[0]) else c.reinstall(r) }
+                }
                 .gesture { menu = it }
                 .padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box {
-                Box(Modifier.graphicsLayer { alpha = if (row.installed) 1f else 0.4f }) { AppIcon(row.icon, size = 56) }
+                Box(Modifier.graphicsLayer { alpha = if (row.installed) 1f else 0.4f }) { StateIcon(c, r.packageName, 56) { AppIcon(row.icon, size = 56) } }
                 // An update waits, as the dot on ⋮ in the rows.
-                if (outdated) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                if (c.iconState(r.packageName) != ManagerController.IconState.NONE) Unit
+                else if (outdated) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
                 else if (c.isUnopened(r.packageName)) NewDot(Modifier.align(Alignment.TopEnd))
             }
             Text(
@@ -2588,4 +2598,63 @@ private fun AppGrid(c: ManagerController, drag: AppDrag, firstApp: androidx.comp
             }
         }
     }
+}
+
+
+/**
+ * An app's icon with what Wrappli is doing to it: faded while it waits its turn in "Update all";
+ * faded with a ring while it is built and installed; the ring and a mark while Android waits for
+ * the user's confirmation; a red mark when Android refused the install.
+ */
+@Composable
+private fun StateIcon(c: ManagerController, pkg: String, size: Int, icon: @Composable () -> Unit) {
+    val state = c.iconState(pkg)
+    val faded = state == ManagerController.IconState.QUEUED || state == ManagerController.IconState.WORKING || state == ManagerController.IconState.CONFIRM
+    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.graphicsLayer { alpha = if (faded) 0.4f else 1f }) { icon() }
+        if (state == ManagerController.IconState.WORKING || state == ManagerController.IconState.CONFIRM) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size((size * 0.6f).dp), strokeWidth = 3.dp)
+        }
+        val mark = when (state) {
+            ManagerController.IconState.CONFIRM -> MaterialTheme.colorScheme.primary
+            ManagerController.IconState.FAILED -> MaterialTheme.colorScheme.error
+            else -> null
+        }
+        if (mark != null) Box(
+            Modifier.align(Alignment.BottomEnd).size((size * 0.36f).dp).clip(CircleShape).background(mark),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("!", color = if (state == ManagerController.IconState.FAILED) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+        }
+    }
+}
+
+/** A tap on an app's icon that its state takes: Android's confirmation again, or the reason it refused. */
+private fun iconTap(c: ManagerController, pkg: String, showFailure: () -> Unit): Boolean = when (c.iconState(pkg)) {
+    ManagerController.IconState.CONFIRM -> { c.showConfirmation(); true }
+    ManagerController.IconState.FAILED -> { showFailure(); true }
+    ManagerController.IconState.WORKING, ManagerController.IconState.QUEUED -> true
+    else -> false
+}
+
+/** Why Android did not install the app, with Try again and (an update: the version before still works) Open. */
+@Composable
+private fun FailureDialog(c: ManagerController, row: AppRow, close: () -> Unit) {
+    val r = row.record
+    val view = androidx.compose.ui.platform.LocalView.current
+    val reason = c.failures[r.packageName] ?: run { close(); return }
+    val done = { c.clearFailure(r.packageName); close() }
+    AlertDialog(
+        onDismissRequest = done,
+        title = { Text(r.label) },
+        text = { Text(reason) },
+        confirmButton = { TextButton(onClick = { done(); c.reinstall(r) }) { Text(stringResource(R.string.inst_try_again)) } },
+        dismissButton = {
+            Row {
+                if (row.installed) TextButton(onClick = { done(); c.open(r.packageName, view, null) }) { Text(stringResource(R.string.add_open)) }
+                TextButton(onClick = done) { Text(stringResource(R.string.main_close)) }
+            }
+        },
+    )
 }
