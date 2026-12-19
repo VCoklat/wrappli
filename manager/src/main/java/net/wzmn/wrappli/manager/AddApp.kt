@@ -89,7 +89,7 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
         failed = false
         if (asked == 0 || address || q.length < 2) return@LaunchedEffect
         searching = true
-        results = try { SiteSearch.search(ctx, q) } catch (_: Exception) { failed = true; null }
+        results = try { SiteSearch.search(ctx, q) } catch (e: Exception) { android.util.Log.w("Wrappli", "name search \"$q\": $e"); failed = true; null }
         answered = q
         searching = false
     }
