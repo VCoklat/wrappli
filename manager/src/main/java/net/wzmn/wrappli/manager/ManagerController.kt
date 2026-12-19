@@ -290,6 +290,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private var updating by mutableStateOf(emptySet<String>())
     /** Android asked about an update in this round: the rest one by one, so its questions do not pile up. */
     private var asksEveryTime = false
+
+    /** An app of this round went in without Android asking: the rest may go several at once. */
+    private var passedQuietly = false
     /** More of Android's questions, for after the one on the screen. */
     private val confirmations = ArrayDeque<Pair<String?, Intent>>()
     private var confirmingPackage by mutableStateOf<String?>(null)
@@ -1327,6 +1330,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         updateTotal = updateQueue.size
         updating = emptySet()
         asksEveryTime = false
+        passedQuietly = false
         confirmations.clear()
         onlyInstalled = installed
         continueUpdates()
@@ -1337,7 +1341,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
      * at once when asked to. Where Android asks the user about every update (before 12), one at a time.
      */
     private fun updateNext() {
-        val most = if (asksEveryTime || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) 1 else UPDATES_AT_ONCE
+        // The first app alone: where Android asks about each update (a Samsung Fold froze with two at once), the
+        // questions come one by one. Several at once only after one went in without a question.
+        val most = if (asksEveryTime || !passedQuietly || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) 1 else UPDATES_AT_ONCE
         while (updating.size < most) {
             // As it is now: its settings may have changed while it waited.
             val r = AppStore.get(ctx, (updateQueue.removeFirstOrNull() ?: break).packageName) ?: continue
@@ -1382,6 +1388,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 askNext()
             }
             is InstallEvent.Success -> {
+                if (updateTotal > 0 && !asksEveryTime) passedQuietly = true
                 ended(e.packageName)
                 val pkg = e.packageName
                 outdated = outdated.filter { it.packageName != pkg }
