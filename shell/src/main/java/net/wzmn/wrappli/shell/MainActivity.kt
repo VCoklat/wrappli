@@ -656,6 +656,21 @@ open class MainActivity : Activity(), PageFeatures {
         DownloadHooks.install(view)
     }
 
+    /**
+     * Play from the card (or the lock screen) while the app is not seen, without "keep playing in the background": the
+     * user asked for sound now, so until the next pause (or the app is opened) the engine is told the page is seen.
+     * Else the page knew it was hidden and the site stopped at once (Instagram on the lock screen, 2026-12-19).
+     */
+    private var cardPlay = false
+
+    private fun playFromCard(on: Boolean) {
+        cardPlay = on
+        listOfNotNull(web, popups.webView).forEach { w ->
+            (w as? ShellWebView)?.let { it.keepVisible = on || config.backgroundPlay; it.tellEngine() }
+            if (on) w.onResume() else if (!started) w.onPause()
+        }
+    }
+
     /** The user has played sound in this app: from then on the card may start it again in any of its pages. */
     private var playedHere = false
 
@@ -1326,6 +1341,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStart() {
         super.onStart()
         started = true
+        if (cardPlay) playFromCard(false)
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
     }
@@ -1368,7 +1384,11 @@ open class MainActivity : Activity(), PageFeatures {
             playedHere = true
             listOfNotNull(web, popups.webView).forEach { it.settings.mediaPlaybackRequiresUserGesture = false }
         }
-        MediaService.control = { a -> mediaWatch.control(web, a) }
+        MediaService.control = { a ->
+            if (a == "play" && !started && !config.backgroundPlay) playFromCard(true)
+            if (a == "pause" && cardPlay) playFromCard(false)
+            mediaWatch.control(web, a)
+        }
         // The page that plays may have changed (the pop-up's): where it is, for the floating window.
         if (s.playing) floating?.remember()
         MediaService.update(this, s)

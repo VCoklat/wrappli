@@ -28,6 +28,9 @@ class ShellWebView(context: Context) : WebView(context) {
         super.onWindowVisibilityChanged(if (keepVisible) android.view.View.VISIBLE else visibility)
     }
 
+    /** [keepVisible] changed while the window is hidden: the engine hears it now, not at the next change. */
+    fun tellEngine() = super.onWindowVisibilityChanged(if (keepVisible) android.view.View.VISIBLE else windowVisibility)
+
     /**
      * The floating window ([FloatingVideo]): the engine is told the page is seen as it was before. It takes what is seen
      * from this rect, and the small window cut it to the window's height in unscaled pixels (the top 598 of 2201): the
