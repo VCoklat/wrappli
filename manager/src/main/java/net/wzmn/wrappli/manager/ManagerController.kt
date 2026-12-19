@@ -279,6 +279,17 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     var apps by mutableStateOf<List<AppRow>>(emptyList())
         private set
+    /** The list has been read once: until then the home screen draws nothing (it had flashed the empty screen). */
+    var loaded by mutableStateOf(false)
+        private set
+
+    /** A short note at the bottom of the home screen, with "Open" for an app ([openPkg]). */
+    class Snack(val text: String, val openPkg: String? = null, val at: Long = android.os.SystemClock.uptimeMillis())
+    var snack by mutableStateOf<Snack?>(null)
+    /** The home screen's list has come in once (its entrance plays once per window, not on every return to it). */
+    var entered = false
+    /** An app the home screen should bring into view (just installed or made). */
+    var scrollTo by mutableStateOf<String?>(null)
     /** Installed apps built from an older template. */
     var outdated by mutableStateOf<List<AppRecord>>(emptyList())
         private set
@@ -361,8 +372,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var message: String
         get() = shownMessage
         set(v) { shownMessage = v; messageOnIcon = false }
-    /** Package to offer "Open" for, after an install. */
-    var justInstalled by mutableStateOf<String?>(null)
     /** Last failure, for windows that show only the outcome (UpdateActivity). */
     var lastError by mutableStateOf<String?>(null)
         private set
@@ -415,6 +424,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             }
             apps = a
             pending = p
+            loaded = true
             // Notifications: apps no longer on the phone are dropped; the rest are counted.
             withContext(Dispatchers.IO) {
                 MozillaPush.registrations(ctx).map { it.app }.distinct().filter { !PushListenerService.isInstalled(ctx, it) }.forEach { MozillaPush.forgetApp(ctx, it) }
@@ -1258,7 +1268,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun leaveCreating() {
         val c = creating ?: return
         creating = null
-        if (c.phase == Creating.Phase.READY) newApp = c.packageName
+        if (c.phase == Creating.Phase.READY) {
+            newApp = c.packageName
+            scrollTo = c.packageName
+            snack = Snack(ctx.getString(R.string.add_ready, c.label), c.packageName)
+        }
         message = ""
     }
 
@@ -1410,8 +1424,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     creating?.phase = Creating.Phase.READY
                     message = ""
                 } else {
-                    message = ctx.getString(R.string.core_installed)
-                    justInstalled = e.packageName
+                    // On the home screen: a short note with Open, and the list goes to it. A settings screen shows the line.
+                    if (edit == null && e.packageName != null) {
+                        message = ""
+                        scrollTo = e.packageName
+                        snack = Snack(ctx.getString(R.string.add_ready, AppStore.get(ctx, e.packageName)?.label ?: e.packageName), e.packageName)
+                    } else message = ctx.getString(R.string.core_installed)
                     // The settings screen of that app goes on with what was just installed.
                     edit?.takeIf { it.record.packageName == e.packageName }?.let { ed -> AppStore.get(ctx, ed.record.packageName)?.let { settled(ed, it) } }
                     returnTo?.takeIf { it.first == e.packageName }?.let { (pkg, url) ->
@@ -1493,7 +1511,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         lastError = null
         busy = true
         installing = record.packageName
-        justInstalled = null
         message = ctx.getString(R.string.core_building, record.label, progress).trim()
         messageOnIcon = true
         failures -= record.packageName

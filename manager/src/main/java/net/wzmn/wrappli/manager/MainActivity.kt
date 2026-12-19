@@ -1,5 +1,9 @@
 package net.wzmn.wrappli.manager
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.layout.boundsInWindow
+import kotlinx.coroutines.flow.drop
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.ui.composed
 import androidx.compose.animation.core.VectorConverter
@@ -95,6 +99,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.withContext
@@ -155,6 +160,42 @@ class MainActivity : ComponentActivity() {
         // Made again (a new language, chosen in these very settings): stay in them.
         controller.showSettings = savedInstanceState?.getBoolean(KEY_SETTINGS) == true
         handleShare(intent)
+        // Android's opening screen stays until the list of apps is read (a fraction of a second), so the home screen
+        // never shows the empty screen first. At most 1.5 s, should reading stall.
+        val since = android.os.SystemClock.uptimeMillis()
+        window.decorView.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!controller.loaded && android.os.SystemClock.uptimeMillis() - since < 1500) return false
+                window.decorView.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        // Android's opening screen leaves softly: its icon shrinks and both fade, as the list comes in under it.
+        SplashHandoff.landed = false
+        // With no apps, the icon flies to the empty screen's picture and becomes it (the picture then turns over).
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { v ->
+            val icon = v.iconView
+            val target = SplashHandoff.picture
+            if (!Motion.on()) { SplashHandoff.landed = true; v.remove(); return@setOnExitAnimationListener }
+            if (icon != null && target != null) {
+                val at = IntArray(2).also { icon.getLocationInWindow(it) }
+                // The icon view is the size of the shape it shows (measured on a Pixel: it grew when taken as 3/2 of it).
+                val k = target.width / icon.width
+                icon.animate()
+                    .translationX(target.center.x - (at[0] + icon.width / 2f)).translationY(target.center.y - (at[1] + icon.height / 2f))
+                    .scaleX(k).scaleY(k).setDuration(420).setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                    .withEndAction {
+                        SplashHandoff.landed = true
+                        v.animate().alpha(0f).setDuration(120).withEndAction { v.remove() }.start()
+                    }.start()
+                // The opening screen's background goes first, so the page shows around the flying icon.
+                v.background?.let { bg -> android.animation.ObjectAnimator.ofInt(bg, "alpha", 255, 0).setDuration(300).start() }
+            } else {
+                SplashHandoff.landed = true
+                icon?.animate()?.scaleX(0.6f)?.scaleY(0.6f)?.alpha(0f)?.setDuration(220)?.start()
+                v.animate().alpha(0f).setStartDelay(60).setDuration(260).withEndAction { v.remove() }.start()
+            }
+        } else SplashHandoff.landed = true
         setContent {
             val context = LocalContext.current
             val dark = ThemeSetting.isDark()
@@ -162,36 +203,71 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     val draft = controller.draft
                     val edit = controller.edit
-                    if (controller.showNotifications) {
-                        NotificationsScreen(controller) { controller.showNotifications = false }
-                    } else if (controller.showUpdates) {
-                        SelfUpdateScreen { controller.showUpdates = false }
-                    } else if (controller.showExtensions) {
-                        ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.home() }
-                    } else if (controller.showOtherApps) {
-                        OtherAppLinksScreen { controller.showOtherApps = false }
-                    } else if (controller.showAdBlock || AdBlockNav.open) {
-                        AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
-                    } else if (controller.showSettings && draft == null && edit == null) {
-                        WrappliSettingsScreen(controller) { controller.showSettings = false }
-                    } else if (controller.creating != null) {
-                        CreatingScreen(controller, controller.creating!!)
-                    } else if (draft != null) {
-                        BackHandler { controller.cancelDraft() }
-                        DraftScreen(controller, draft)
-                    } else if (controller.showAdd) {
-                        AddAppScreen(controller) { controller.showAdd = false }
-                    } else if (edit != null) {
-                        val leave = {
-                            val fromApp = controller.returnTo != null
-                            controller.cancelEdit()
-                            // Opened from the app's menu: back to the app.
-                            if (fromApp) moveTaskToBack(true)
+                    // Which screen, with what it shows: a screen on its way out keeps the state it had (its draft, its app).
+                    val screen: Any = when {
+                        controller.showNotifications -> Screen.NOTIFICATIONS
+                        controller.showUpdates -> Screen.UPDATES
+                        controller.showExtensions -> Screen.EXTENSIONS
+                        controller.showOtherApps -> Screen.OTHER_APPS
+                        controller.showAdBlock || AdBlockNav.open -> Screen.AD_BLOCK
+                        controller.showSettings && draft == null && edit == null -> Screen.SETTINGS
+                        controller.creating != null -> controller.creating!!
+                        draft != null -> draft
+                        controller.showAdd -> Screen.ADD
+                        edit != null -> edit
+                        else -> Screen.HOME
+                    }
+                    val motion = remember { Motion.on() }
+                    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                    androidx.compose.animation.AnimatedContent(
+                        screen,
+                        contentKey = { screenKind(it) },
+                        transitionSpec = {
+                            val from = screenKind(initialState); val to = screenKind(targetState)
+                            when {
+                                !motion -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                // The empty screen's field has already risen to the new-app screen's: only a quick cross-fade.
+                                to == Screen.ADD && from == Screen.HOME ->
+                                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                                else -> {
+                                    // Material's shared axis: deeper screens come in from the end side, going back reverses it.
+                                    val forward = screenDepth(to) >= screenDepth(from)
+                                    val sign = (if (forward) 1 else -1) * (if (rtl) -1 else 1)
+                                    val slide = 30
+                                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, delayMillis = 60)) +
+                                        androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300)) { w -> sign * slide * w / 360 }) togetherWith
+                                        (androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)) +
+                                            androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(300)) { w -> -sign * slide * w / 360 })
+                                }
+                            }
+                        },
+                        label = "screens",
+                    ) { s ->
+                        when (s) {
+                            Screen.NOTIFICATIONS -> NotificationsScreen(controller) { controller.showNotifications = false }
+                            Screen.UPDATES -> SelfUpdateScreen { controller.showUpdates = false }
+                            Screen.EXTENSIONS -> ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.home() }
+                            Screen.OTHER_APPS -> OtherAppLinksScreen { controller.showOtherApps = false }
+                            Screen.AD_BLOCK -> AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
+                            Screen.SETTINGS -> WrappliSettingsScreen(controller) { controller.showSettings = false }
+                            is Creating -> CreatingScreen(controller, s)
+                            is Draft -> {
+                                BackHandler { controller.cancelDraft() }
+                                DraftScreen(controller, s)
+                            }
+                            Screen.ADD -> AddAppScreen(controller) { controller.showAdd = false }
+                            is EditState -> {
+                                val leave = {
+                                    val fromApp = controller.returnTo != null
+                                    controller.cancelEdit()
+                                    // Opened from the app's menu: back to the app.
+                                    if (fromApp) moveTaskToBack(true)
+                                }
+                                BackHandler(onBack = leave)
+                                EditScreen(controller, s, leave)
+                            }
+                            else -> HomeScreen(controller)
                         }
-                        BackHandler(onBack = leave)
-                        EditScreen(controller, edit, leave)
-                    } else {
-                        HomeScreen(controller)
                     }
                     controller.sharedLink?.let { SharedLinkDialog(controller, it) }
                     // An extension added in Wrappli's settings, or shared with Wrappli: its page opens next.
@@ -314,43 +390,46 @@ private fun HomeScreen(c: ManagerController) {
     if (c.arrangeApps) androidx.compose.runtime.LaunchedEffect(Unit) { arranging = true; c.arrangeApps = false }
     if (arranging) BackHandler { arranging = false }
     val haptics = LocalHapticFeedback.current
+    val snacks = remember { androidx.compose.material3.SnackbarHostState() }
+    HomeNotes(c, snacks)
     Box(Modifier.fillMaxSize()) {
         val pushApps = livePushApps(c)
         val newVersion = SelfUpdate.state.collectAsState().value.available
-        LazyColumn(
+        // Items above the apps in the list, as below: to scroll to an app by its place.
+        val before = 1 + (if (newVersion != null) 1 else 0) + (if (c.missing.isNotEmpty()) 1 else 0) + (if (c.outdated.isNotEmpty()) 1 else 0) +
+            (if (pushApps > 0) 1 else 0) + (if (c.pending.isNotEmpty()) 1 + c.pending.size else 0) + 1
+        ScrollToApp(c, list, drag, before, grid && !arranging)
+        // The entrance: once the list is read, its parts come in one after another, rising a little as they fade in.
+        val enter = remember { androidx.compose.animation.core.Animatable(if (c.entered || !Motion.on()) 1f else 0f) }
+        LaunchedEffect(c.loaded) {
+            if (c.loaded && !c.entered) { c.entered = true; enter.animateTo(1f, androidx.compose.animation.core.tween(ENTER_MS, easing = androidx.compose.animation.core.LinearEasing)) }
+        }
+        val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+        // Read here, in the composition: read only inside the layers, the list stayed invisible (the layers inside the
+        // Crossfade were not drawn again as it moved). The home screen is composed again each frame for 0.7 s, once.
+        val progress = enter.value
+        val entering: Modifier.(Int) -> Modifier = { i ->
+            if (progress >= 1f) this else {
+                val t = ((progress * ENTER_MS - minOf(i, 10) * ENTER_STEP_MS) / ENTER_ITEM_MS).coerceIn(0f, 1f)
+                val e = androidx.compose.animation.core.FastOutSlowInEasing.transform(t)
+                graphicsLayer(alpha = e, translationY = (1 - e) * rise)
+            }
+        }
+        // Before the list is read nothing is drawn (Android's opening screen stays); with no apps, the empty screen.
+        // From the empty screen to the first app (and back): one fades into the other.
+        if (c.loaded) androidx.compose.animation.Crossfade(showInput, label = "home") { empty -> if (empty) EmptyHome(c, newVersion) else LazyColumn(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp).onGloballyPositioned { drag.viewport = it.boundsInRoot() },
             state = list,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp).entering(0)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.main_app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                         IconButton(onClick = { c.showSettings = true }) { Icon(UiIcons.Settings, contentDescription = stringResource(R.string.main_settings)) }
                     }
-                    if (showInput) {
-                        Text(stringResource(R.string.main_home_intro), style = MaterialTheme.typography.bodyMedium)
-                        // Looks like the search field it opens.
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { c.showAdd = true }.padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(UiIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(stringResource(R.string.add_field), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    // Just made: its name and Open, until opened or another screen is visited.
-                    c.newApp?.let { pkg -> c.apps.firstOrNull { it.record.packageName == pkg } }?.let { row ->
-                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                            Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AppIcon(row.icon, 40)
-                                Text(stringResource(R.string.add_ready, row.record.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { c.newApp = null; c.open(row.record.packageName) }) { Text(stringResource(R.string.add_open)) }
-                            }
-                        }
-                    }
-                    StatusLine(c)
+                    // What happened shows in a short note at the bottom ([HomeNotes]); only a question from Android stays here.
+                    ConfirmInstallButton(c)
                 }
             }
 
@@ -440,7 +519,7 @@ private fun HomeScreen(c: ManagerController) {
                     appDragGesture(key, drag, list, c, haptics, { grid && !arranging }, { arranging && !grid }, onStart = { setMenu(false); if (!grid) arranging = true }, onLongPress = { setMenu(true) })
                 }
                 if (grid && !arranging) {
-                    item(key = "grid") { AppGrid(c, drag, firstApp, gesture) }
+                    item(key = "grid") { AppGrid(c, drag, firstApp, gesture) { i -> entering(i + 2) } }
                 } else items(c.apps, key = { it.record.packageName }) { row ->
                     val key = row.record.packageName
                     val dragging = drag.key == key
@@ -448,6 +527,7 @@ private fun HomeScreen(c: ManagerController) {
                     AppCard(
                         c, row, arranging,
                         Modifier
+                            .entering(c.apps.indexOf(row) + 2)
                             .then(if (row === c.apps.firstOrNull()) Modifier.focusRequester(firstApp) else Modifier)
                             .zIndex(if (dragging) 1f else 0f)
                             .onGloballyPositioned { drag.rects[key] = it.boundsInRoot() }
@@ -459,12 +539,231 @@ private fun HomeScreen(c: ManagerController) {
                 // Room so the last card is not hidden behind the add button.
                 item { Box(Modifier.size(72.dp)) }
             }
-        }
-        if (!showInput && !arranging) {
+        } }
+        if (c.loaded && !showInput && !arranging) {
             ExtendedFloatingActionButton(
                 onClick = { c.showAdd = true },
-                modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp).entering(3),
             ) { Icon(UiIcons.Add, contentDescription = null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.main_add_app)) }
+        }
+        // Above the add button, as Material places them.
+        androidx.compose.material3.SnackbarHost(
+            snacks, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (showInput) 8.dp else 80.dp),
+        )
+    }
+}
+
+/**
+ * What just happened, as a short note at the bottom that goes away by itself (Material's snackbar), never a line that
+ * stays at the top: an app installed or made (with Open), removed, "Update all" done, a refusal without an icon to show it.
+ */
+@Composable
+private fun HomeNotes(c: ManagerController, snacks: androidx.compose.material3.SnackbarHostState) {
+    // A line set while the home screen is shown becomes a note; what was there before (another screen's) is not repeated.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { c.message to c.messageOnIcon }.drop(1).collect { (m, onIcon) ->
+            if (m.isNotEmpty() && !onIcon) { c.snack = ManagerController.Snack(m); c.message = "" }
+        }
+    }
+    val open = stringResource(R.string.add_open)
+    val s = c.snack
+    LaunchedEffect(s) {
+        if (s == null) return@LaunchedEffect
+        // Set while another screen was open: too late to mean anything now.
+        if (android.os.SystemClock.uptimeMillis() - s.at > 6000) { c.snack = null; return@LaunchedEffect }
+        snacks.currentSnackbarData?.dismiss()
+        val r = snacks.showSnackbar(s.text, actionLabel = s.openPkg?.let { open }, duration = androidx.compose.material3.SnackbarDuration.Short)
+        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) s.openPkg?.let { c.open(it) }
+        if (c.snack === s) c.snack = null
+    }
+}
+
+/** Brings an app just installed or made into view, if it is not already. */
+@Composable
+private fun ScrollToApp(c: ManagerController, list: androidx.compose.foundation.lazy.LazyListState, drag: AppDrag, before: Int, grid: Boolean) {
+    val pkg = c.scrollTo
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(pkg, c.apps) {
+        if (pkg == null) return@LaunchedEffect
+        val i = c.apps.indexOfFirst { it.record.packageName == pkg }
+        if (i < 0) return@LaunchedEffect // not in the list yet: the next refresh brings it
+        val margin = with(density) { 96.dp.toPx() }
+        fun seen(): Boolean {
+            val r = drag.rects[pkg] ?: return false
+            return r.top >= drag.viewport.top && r.bottom <= drag.viewport.bottom - margin
+        }
+        androidx.compose.runtime.withFrameNanos { }
+        if (!seen()) {
+            if (!grid) list.animateScrollToItem(before + i, -(list.layoutInfo.viewportSize.height / 3))
+            else {
+                list.animateScrollToItem(before)
+                androidx.compose.runtime.withFrameNanos { }
+                drag.rects[pkg]?.let { r -> if (r.bottom > drag.viewport.bottom - margin) list.animateScrollBy(r.bottom - drag.viewport.bottom + margin) }
+            }
+        }
+        c.scrollTo = null
+    }
+}
+
+private const val ENTER_MS = 700
+private const val ENTER_STEP_MS = 45f
+private const val ENTER_ITEM_MS = 280f
+
+/** The manager's screens that need nothing but the controller; the others are their own state ([Draft], [EditState], [Creating]). */
+internal enum class Screen { HOME, ADD, SETTINGS, NOTIFICATIONS, UPDATES, EXTENSIONS, OTHER_APPS, AD_BLOCK, DRAFT, EDIT, CREATING }
+
+/** The kind of screen, so a draft being typed into stays one screen (no animation on each change). */
+internal fun screenKind(s: Any): Screen = when (s) {
+    is Screen -> s
+    is Draft -> Screen.DRAFT
+    is EditState -> Screen.EDIT
+    is Creating -> Screen.CREATING
+    else -> Screen.HOME
+}
+
+/** How deep a screen is, for the direction it slides. */
+internal fun screenDepth(s: Screen): Int = when (s) {
+    Screen.HOME -> 0
+    Screen.ADD, Screen.SETTINGS, Screen.EDIT -> 1
+    Screen.DRAFT, Screen.CREATING -> 2
+    else -> 2
+}
+
+/**
+ * Animations, unless the phone asks for none (Settings → Accessibility → Remove animations, or the developer options'
+ * animator scale set to off): then everything is simply shown in its final state.
+ */
+internal object Motion {
+    fun on(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+}
+
+/** The opening screen's icon lands on the empty screen's picture: where that is, and whether it has landed. */
+internal object SplashHandoff {
+    /** The picture's place in the window, once laid out (only while the empty screen shows). */
+    var picture: androidx.compose.ui.geometry.Rect? = null
+    /** The opening screen's icon reached the picture (or there was none to wait for): the picture may turn. */
+    var landed by mutableStateOf(false)
+}
+
+/** No apps yet: what the screen is for, and the one way to start (Material's empty state). */
+@Composable
+private fun EmptyHome(c: ManagerController, newVersion: SelfUpdate.Release?, modifier: Modifier = Modifier) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Tapping the field: it rises to where the new-app screen's field is, the rest fades, and that screen takes over.
+    val rise = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var contentTop by remember { mutableStateOf(0f) }
+    var fieldTop by remember { mutableStateOf(0f) }
+    var fieldWidth by remember { mutableStateOf(1f) }
+    fun open() {
+        if (rise.isRunning) return
+        if (!Motion.on()) { c.showAdd = true; return }
+        scope.launch {
+            rise.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            c.showAdd = true
+        }
+    }
+    val fade = 1f - rise.value
+    Column(modifier.fillMaxSize().safeDrawingPadding().onGloballyPositioned { contentTop = it.boundsInRoot().top }.padding(horizontal = 24.dp)) {
+        Row(Modifier.padding(top = 16.dp).graphicsLayer { alpha = fade }, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.main_app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { c.showSettings = true }) { Icon(UiIcons.Settings, contentDescription = stringResource(R.string.main_settings)) }
+        }
+        newVersion?.let { r ->
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.graphicsLayer { alpha = fade }) {
+                ActionCard(stringResource(R.string.upd_available, r.version), stringResource(R.string.main_whats_new), enabled = true, onClick = { c.showUpdates = true })
+            }
+        }
+        ConfirmInstallButton(c)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.graphicsLayer { alpha = fade; scaleX = 1f - rise.value * 0.15f; scaleY = 1f - rise.value * 0.15f }) { EmptyPicture() }
+            Spacer(Modifier.height(24.dp))
+            Column(Modifier.graphicsLayer { alpha = fade; translationY = rise.value * -with(density) { 24.dp.toPx() } }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.main_no_apps), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.main_home_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            // Looks like the search field it opens, and goes up to where that one is (below its 64 dp bar, 16 dp from the sides).
+            Row(
+                Modifier.fillMaxWidth()
+                    .onGloballyPositioned { if (!rise.isRunning) { fieldTop = it.boundsInRoot().top; fieldWidth = it.size.width.toFloat() } }
+                    .graphicsLayer {
+                        val target = contentTop + 64.dp.toPx()
+                        translationY = (target - fieldTop) * rise.value
+                        val wider = 1f + (2 * (24 - 16)).dp.toPx() / fieldWidth
+                        scaleX = 1f + (wider - 1f) * rise.value
+                    }
+                    .clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { open() }.padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(UiIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.add_field), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(48.dp))
+        }
+    }
+}
+
+/**
+ * The empty screen's picture. It starts as Wrappli's own icon, where the opening screen's icon lands, then turns over like
+ * a card to show three app tiles on a circle (the middle one in the theme's color), which pop in one by one.
+ */
+@Composable
+private fun EmptyPicture() {
+    val ctx = LocalContext.current
+    val motion = remember { Motion.on() }
+    val size = 128.dp
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }
+    // Android's own drawing of the icon, in the launcher's shape: the same the opening screen shows.
+    val icon = remember(px) {
+        runCatching {
+            val d = ctx.packageManager.getApplicationIcon(ctx.packageName)
+            val b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+            // An adaptive icon draws itself already cut to the phone's icon shape, filling its bounds.
+            d.setBounds(0, 0, px, px); d.draw(android.graphics.Canvas(b)); b
+        }.getOrNull()
+    }
+    val turn = remember { androidx.compose.animation.core.Animatable(if (motion && icon != null) 0f else 180f) }
+    val pop = List(3) { remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) } }
+    LaunchedEffect(Unit) {
+        if (!motion || icon == null) return@LaunchedEffect
+        // Waits for the opening screen's icon to land here (at most a second: none comes when Wrappli was already open).
+        val until = android.os.SystemClock.uptimeMillis() + 1000
+        while (!SplashHandoff.landed && android.os.SystemClock.uptimeMillis() < until) androidx.compose.runtime.withFrameNanos { }
+        delay(150)
+        turn.animateTo(180f, androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        pop.forEachIndexed { i, a ->
+            launch { delay(i * 110L); a.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 400f)) }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { SplashHandoff.picture = null } }
+    Box(
+        Modifier.size(size)
+            .onGloballyPositioned { SplashHandoff.picture = it.boundsInWindow() }
+            .graphicsLayer { rotationY = turn.value; cameraDistance = 12f * density },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (turn.value < 90f && icon != null) {
+            androidx.compose.foundation.Image(icon.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
+        } else {
+            // The back of the card: drawn mirrored, so turned over it reads the right way.
+            Box(Modifier.fillMaxSize().graphicsLayer { rotationY = 180f }.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (i in 0..2) Box(
+                        Modifier.size(30.dp).graphicsLayer { scaleX = pop[i].value; scaleY = pop[i].value }.clip(RoundedCornerShape(9.dp))
+                            .background(if (i == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f)),
+                    )
+                }
+            }
         }
     }
 }
@@ -586,11 +885,14 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
 internal fun StatusLine(c: ManagerController) {
     // Building, installing, a refused install: the app's icon shows it ([StateIcon]).
     if (c.message.isNotEmpty() && !c.messageOnIcon) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+    ConfirmInstallButton(c)
+}
+
+/** Android waits for the user to confirm an install (its window was closed): the way back to it. */
+@Composable
+internal fun ConfirmInstallButton(c: ManagerController) {
     if (c.awaitingConfirmation) {
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.showConfirmation() }) { Text(stringResource(R.string.main_confirm_install)) }
-    }
-    c.justInstalled?.let { pkg ->
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.open(pkg) }) { Text(stringResource(R.string.main_open_app)) }
     }
 }
 
@@ -2581,10 +2883,10 @@ private fun Modifier.slideToPlace(): Modifier = composed {
 
 /** The apps as a grid of icons, all in one layout so a dragged icon keeps its gesture as it moves. */
 @Composable
-private fun AppGrid(c: ManagerController, drag: AppDrag, firstApp: androidx.compose.ui.focus.FocusRequester, gesture: Modifier.(String, (Boolean) -> Unit) -> Modifier) {
+private fun AppGrid(c: ManagerController, drag: AppDrag, firstApp: androidx.compose.ui.focus.FocusRequester, gesture: Modifier.(String, (Boolean) -> Unit) -> Modifier, entering: Modifier.(Int) -> Modifier = { this }) {
     val columns = 4
     androidx.compose.ui.layout.Layout(content = {
-        for (row in c.apps) {
+        for ((index, row) in c.apps.withIndex()) {
             val key = row.record.packageName
             androidx.compose.runtime.key(key) {
                 val dragging = drag.key == key
@@ -2592,6 +2894,7 @@ private fun AppGrid(c: ManagerController, drag: AppDrag, firstApp: androidx.comp
                 AppTile(
                     c, row,
                     Modifier
+                        .entering(index / 4)
                         .then(if (row === c.apps.firstOrNull()) Modifier.focusRequester(firstApp) else Modifier)
                         .zIndex(if (dragging) 1f else 0f)
                         .onGloballyPositioned { drag.rects[key] = it.boundsInRoot() }

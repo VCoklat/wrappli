@@ -277,10 +277,15 @@ object SiteFetcher {
         null
     }
 
-    /** The same host, or the same host with and without `www.`. */
+    /**
+     * The same host, or the same host with and without `www.`, or its mobile version (`m.`, `mobile.`): YouTube sends a
+     * phone from www.youtube.com to m.youtube.com, which had counted as another site (like a sign-in page), so no larger
+     * icon was looked for and the app got the 32 px favicon.
+     */
     fun sameSite(a: String?, b: String?): Boolean {
         if (a == null || b == null) return false
-        fun bare(h: String) = h.lowercase().removePrefix("www.")
+        fun cut(h: String, p: String) = if (h.startsWith(p) && '.' in h.substring(p.length)) h.substring(p.length) else h
+        fun bare(h: String) = listOf("www.", "m.", "mobile.").fold(h.lowercase()) { x, p -> cut(x, p) }
         return bare(a) == bare(b)
     }
 
