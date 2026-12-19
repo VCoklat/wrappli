@@ -140,6 +140,10 @@
 
         <!-- Reader view: the page's article alone (Reader.kt). -->
         <activity
+            android:name="net.wzmn.wrappli.shell.MangaActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:exported="false" />
+        <activity
             android:name="net.wzmn.wrappli.shell.ReaderActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:exported="false" />

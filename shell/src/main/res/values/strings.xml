@@ -111,6 +111,12 @@
     <string name="block_ads">Block ads</string>
     <string name="load_images">Load images</string>
     <string name="menu_download_video">Download video</string>
+    <string name="manga_download">Download chapter (manga)</string>
+    <string name="manga_saved_chapters">Saved chapters</string>
+    <string name="manga_none">No chapter pictures on this page. Scroll to the end of the chapter first.</string>
+    <string name="manga_saving">Saving %1$d pictures…</string>
+    <string name="manga_saved">Saved %1$d of %2$d pictures. Open Saved chapters to read offline.</string>
+    <string name="manga_empty">No saved chapters yet.</string>
     <string name="download_video_stream">This video is streamed in pieces and cannot be saved.</string>
     <string name="download_video_none">No video on this page.</string>
     <string name="cert_kind">certificate</string>

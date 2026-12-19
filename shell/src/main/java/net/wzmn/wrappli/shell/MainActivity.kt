@@ -738,6 +738,11 @@ open class MainActivity : Activity() {
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
             R.string.find_in_page -> find.open(popups.webView ?: web)
+            R.string.manga_download -> (popups.webView ?: web).let { w ->
+                val url = w.url ?: return@let
+                w.evaluateJavascript(Manga.COLLECT) { r -> Manga.save(this, r, url, w.settings.userAgentString) }
+            }
+            R.string.manga_saved_chapters -> MangaActivity.open(this)
             R.string.menu_download_video -> (popups.webView ?: web).let { w ->
                 // The video playing (or the largest): only one that is a file of its own. Streams
                 // in pieces (YouTube, TikTok and most large sites: "blob:") cannot be saved this way.
