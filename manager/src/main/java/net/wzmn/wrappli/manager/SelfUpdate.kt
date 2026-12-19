@@ -64,6 +64,8 @@ import kotlin.concurrent.thread
  */
 object SelfUpdate {
     private const val LATEST = "https://api.github.com/repos/arikw/wrappli/releases/latest"
+    /** Every release, pre-releases too (latest leaves them out), newest first. */
+    private const val ALL = "https://api.github.com/repos/arikw/wrappli/releases?per_page=15"
     private const val CHANNEL = "app-update"
     private const val NOTIFICATION = 2
     private const val JOB = 1
@@ -97,6 +99,14 @@ object SelfUpdate {
         val p = prefs(ctx)
         if (!p.contains("enabled")) p.edit().putBoolean("enabled", !isStore(installer(ctx))).apply()
         return p.getBoolean("enabled", true)
+    }
+
+    /** Pre-releases (test versions) are offered too (owner, 2026-12-19). Off unless chosen. */
+    fun preReleases(ctx: Context): Boolean = prefs(ctx).getBoolean("preReleases", false)
+
+    fun setPreReleases(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean("preReleases", on).remove("latest").remove("told").apply()
+        check(ctx)
     }
 
     fun setEnabled(ctx: Context, on: Boolean) {
@@ -160,7 +170,16 @@ object SelfUpdate {
     }
 
     private fun ask(ctx: Context): Release? {
-        val json = JSONObject(open(LATEST).use { c -> c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) })
+        fun get(url: String) = open(url).use { c -> c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) }
+        fun hasApk(o: JSONObject) = o.optJSONArray("assets")?.let { a -> (0 until a.length()).any { a.getJSONObject(it).getString("name").endsWith(".apk") } } == true
+        val json = if (preReleases(ctx)) {
+            // The newest by its number, a pre-release or not.
+            val all = org.json.JSONArray(get(ALL)).let { a -> (0 until a.length()).map(a::getJSONObject) }
+                .filter { !it.optBoolean("draft") && hasApk(it) }
+            all.fold(null as JSONObject?) { best, o ->
+                if (best == null || newer(o.getString("tag_name").removePrefix("v"), best.getString("tag_name").removePrefix("v"))) o else best
+            } ?: return null
+        } else JSONObject(get(LATEST))
         val apk = json.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
             .firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
         val found = JSONObject()
@@ -345,6 +364,8 @@ internal fun SelfUpdateScreen(onBack: () -> Unit) {
             }
             HorizontalDivider()
             SwitchRow(stringResource(R.string.upd_switch), stringResource(R.string.upd_switch_desc), on) { on = it; SelfUpdate.setEnabled(ctx, it); notify = SelfUpdate.mayNotify(ctx) }
+            var pre by remember { mutableStateOf(SelfUpdate.preReleases(ctx)) }
+            SwitchRow(stringResource(R.string.upd_pre), stringResource(R.string.upd_pre_desc), pre) { pre = it; SelfUpdate.setPreReleases(ctx, it) }
             // A TV shows no notifications of apps; the home screen of Wrappli tells there.
             if (on && !notify && !Tv.isTv(ctx)) Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.upd_blocked), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
