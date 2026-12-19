@@ -1412,13 +1412,29 @@ open class MainActivity : Activity(), PageFeatures {
         if (prefs.getBoolean("offered:$key", false) || !link.isGenuine() || isInPictureInPictureMode) return
         prefs.edit().putBoolean("offered:$key", true).apply()
         val video = key == "pictureInPicture"
-        android.app.AlertDialog.Builder(this)
+        offerShown = key
+        offerDialog = android.app.AlertDialog.Builder(this)
             .setTitle(if (video) R.string.keep_video_title else R.string.keep_playing_title)
             .setMessage(R.string.keep_playing_text)
             // The switch itself, so the user knows where it is the next time.
             .setPositiveButton(R.string.app_settings) { _, _ -> updates.openSettings(::openManager, page = "media") }
             .setNegativeButton(R.string.keep_playing_no, null)
             .show()
+    }
+
+    /** The question on screen, and its setting. */
+    private var offerDialog: android.app.Dialog? = null
+    private var offerShown: String? = null
+
+    /**
+     * The window floats while the question is up (the user went home right after coming back): it went into the small
+     * window with the video (2026-12-19). Closed, and asked again the next time the app is in front.
+     */
+    private fun putOfferAway() {
+        val d = offerDialog?.takeIf { it.isShowing } ?: return
+        d.dismiss()
+        offerShown?.let { key -> getSharedPreferences("wrappli", MODE_PRIVATE).edit().remove("offered:$key").apply(); offerPlaying = key }
+        offerDialog = null
     }
 
     private var floating: FloatingVideo? = null
@@ -1473,6 +1489,7 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) putOfferAway()
         // Closed (dragged to the X) rather than opened again: the app is already stopped then. The video stops, as
         // other players do, also with "keep playing in the background" (owner, 2026-12-19).
         if (!isInPictureInPictureMode && !started && media?.playing == true) mediaWatch.control(web, "pause")
