@@ -226,10 +226,8 @@ internal fun CreatingScreen(c: ManagerController, k: Creating) {
         when (k.phase) {
             Creating.Phase.READY -> {
                 Button(onClick = { c.leaveCreating(); c.open(k.packageName) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_open)) }
-                if (c.homeScreenSupported) FilledTonalButton(
-                    onClick = { AppStore.get(c.context, k.packageName)?.let(c::addToHomeScreen); c.leaveCreating() },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) { Text(stringResource(R.string.main_add_to_home_screen)) }
+                // No "Add to home screen" here: launchers add a newly installed app's icon by themselves (a second,
+                // Wrappli's shortcut, was the result). It stays in the app's menu and settings, for launchers that do not.
                 androidx.compose.material3.TextButton(onClick = { c.leaveCreating() }, modifier = Modifier.padding(top = 4.dp)) { Text(stringResource(R.string.main_done)) }
             }
             Creating.Phase.FAILED -> Button(onClick = { c.leaveCreating() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.main_done)) }
