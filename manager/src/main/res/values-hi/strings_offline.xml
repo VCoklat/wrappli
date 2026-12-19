@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">ऑफ़लाइन कॉपी हटाएँ?</string>
     <string name="offline_info_delete_text">अगली बार ऑनलाइन होने पर ऐप पेज फिर से डाउनलोड करेगा। साइन-इन बने रहेंगे।</string>
     <string name="offline_note_75">नए त्रुटि पेज, हर एक की अपनी तस्वीर और नीचे त्रुटि कोड। “ऑफ़लाइन उपयोग के लिए कॉपी रखें” पर टैप करने से कॉपी का आकार और तारीख़ें दिखती हैं, और उसे हटाया जा सकता है।</string>
+    <string name="offline_info_unknown">अज्ञात (इस संस्करण से पहले सहेजा गया)</string>
 </resources>

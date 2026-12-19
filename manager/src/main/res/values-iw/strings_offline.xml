@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">למחוק את העותק לאופליין?</string>
     <string name="offline_info_delete_text">האפליקציה תוריד את העמודים מחדש בפעם הבאה שתהיה מחוברת. ההתחברויות לאתרים נשמרות.</string>
     <string name="offline_note_75">דפי שגיאה חדשים, כל אחד עם תמונה משלו וקוד השגיאה בתחתית. לחיצה על „שמירת עותק לשימוש אופליין” מציגה את גודל העותק ותאריכיו, ומאפשרת למחוק אותו.</string>
+    <string name="offline_info_unknown">לא ידוע (נשמר לפני הגרסה הזו)</string>
 </resources>

@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Удалить офлайн-копию?</string>
     <string name="offline_info_delete_text">Приложение снова скачает страницы, когда будет онлайн. Входы на сайты сохранятся.</string>
     <string name="offline_note_75">Новые страницы ошибок: у каждой своя картинка и код ошибки внизу. Нажатие на «Хранить копию для работы офлайн» показывает размер и даты копии и позволяет удалить её.</string>
+    <string name="offline_info_unknown">Неизвестно (сохранено до этой версии)</string>
 </resources>

@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">حذف النسخة دون اتصال؟</string>
     <string name="offline_info_delete_text">سيعيد التطبيق تنزيل الصفحات في المرة القادمة التي يتصل فيها. تبقى تسجيلات الدخول.</string>
     <string name="offline_note_75">صفحات أخطاء جديدة، لكل منها صورتها ورمز الخطأ في الأسفل. النقر على «الاحتفاظ بنسخة للاستخدام دون اتصال» يعرض حجم النسخة وتواريخها ويتيح حذفها.</string>
+    <string name="offline_info_unknown">غير معروف (حُفظ قبل هذا الإصدار)</string>
 </resources>

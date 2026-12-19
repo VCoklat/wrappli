@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Delete the offline copy?</string>
     <string name="offline_info_delete_text">The app will download pages again the next time it is online. Sign-ins are kept.</string>
     <string name="offline_note_75">New error pages, each with its picture and the error code at the bottom. Tapping “Keep a copy for offline use” shows the copy\'s size and dates, and can delete it.</string>
+    <string name="offline_info_unknown">Unknown (saved before this version)</string>
 </resources>

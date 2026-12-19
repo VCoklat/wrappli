@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">オフライン用コピーを削除しますか？</string>
     <string name="offline_info_delete_text">次にオンラインになったとき、アプリはページを再度ダウンロードします。ログイン状態は保持されます。</string>
     <string name="offline_note_75">新しいエラーページ: それぞれ専用の絵と下部にエラーコード。「オフライン用にコピーを保持」をタップすると、コピーのサイズと日時を表示し、削除できます。</string>
+    <string name="offline_info_unknown">不明（このバージョンより前に保存）</string>
 </resources>

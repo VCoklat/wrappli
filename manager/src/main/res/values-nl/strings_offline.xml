@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Offline kopie verwijderen?</string>
     <string name="offline_info_delete_text">De app downloadt de pagina\'s opnieuw zodra hij weer online is. Aanmeldingen blijven bewaard.</string>
     <string name="offline_note_75">Nieuwe foutpagina\'s, elk met een eigen afbeelding en de foutcode onderaan. Tikken op ‘Kopie bewaren voor offline gebruik’ toont de grootte en datums van de kopie en kan hem verwijderen.</string>
+    <string name="offline_info_unknown">Onbekend (opgeslagen vóór deze versie)</string>
 </resources>

@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Çevrimdışı kopya silinsin mi?</string>
     <string name="offline_info_delete_text">Uygulama bir sonraki çevrimiçi olduğunda sayfaları yeniden indirir. Oturumlar korunur.</string>
     <string name="offline_note_75">Yeni hata sayfaları: her birinin kendi resmi ve altta hata kodu var. “Çevrimdışı kullanım için kopya sakla”ya dokunmak kopyanın boyutunu ve tarihlerini gösterir, silmeye de izin verir.</string>
+    <string name="offline_info_unknown">Bilinmiyor (bu sürümden önce kaydedildi)</string>
 </resources>

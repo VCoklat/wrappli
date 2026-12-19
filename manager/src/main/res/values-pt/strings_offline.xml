@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Excluir a cópia offline?</string>
     <string name="offline_info_delete_text">O app baixará as páginas de novo na próxima vez que estiver online. Os logins são mantidos.</string>
     <string name="offline_note_75">Novas páginas de erro, cada uma com sua imagem e o código de erro embaixo. Tocar em “Manter uma cópia para uso offline” mostra o tamanho e as datas da cópia e permite excluí-la.</string>
+    <string name="offline_info_unknown">Desconhecido (salvo antes desta versão)</string>
 </resources>

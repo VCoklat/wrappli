@@ -93,8 +93,10 @@ internal fun OfflineCopyDialog(pkg: String, onDismiss: () -> Unit) {
                 when {
                     info != null -> {
                         Line(stringResource(R.string.offline_info_size), Formatter.formatShortFileSize(ctx, info.size))
-                        Line(stringResource(R.string.offline_info_since), if (info.since > 0) date(info.since) else stringResource(R.string.offline_info_never))
-                        Line(stringResource(R.string.offline_info_updated), if (info.updated > 0) date(info.updated) else stringResource(R.string.offline_info_never))
+                        // A copy made before the app kept these dates: there is one, its dates are not known.
+                        val none = stringResource(if (info.size > 0) R.string.offline_info_unknown else R.string.offline_info_never)
+                        Line(stringResource(R.string.offline_info_since), if (info.since > 0) date(info.since) else none)
+                        Line(stringResource(R.string.offline_info_updated), if (info.updated > 0) date(info.updated) else none)
                         Text(stringResource(R.string.offline_info_note), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
                     }

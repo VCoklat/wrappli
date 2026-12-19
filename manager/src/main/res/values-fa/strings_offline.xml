@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">نسخهٔ آفلاین حذف شود؟</string>
     <string name="offline_info_delete_text">برنامه دفعهٔ بعد که متصل شود صفحه‌ها را دوباره بارگیری می‌کند. ورودها حفظ می‌شوند.</string>
     <string name="offline_note_75">صفحه‌های خطای جدید، هر کدام با تصویر خود و کد خطا در پایین. زدن روی «نگه‌داشتن نسخه برای استفادهٔ آفلاین» اندازه و تاریخ‌های نسخه را نشان می‌دهد و امکان حذف آن را می‌دهد.</string>
+    <string name="offline_info_unknown">نامشخص (پیش از این نسخه ذخیره شده)</string>
 </resources>

@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">오프라인 사본을 삭제할까요?</string>
     <string name="offline_info_delete_text">다음에 온라인이 되면 앱이 페이지를 다시 내려받습니다. 로그인은 유지됩니다.</string>
     <string name="offline_note_75">새 오류 페이지: 각각 고유한 그림과 하단의 오류 코드. ‘오프라인용 사본 보관’을 탭하면 사본의 크기와 날짜가 표시되고 삭제할 수 있습니다.</string>
+    <string name="offline_info_unknown">알 수 없음(이 버전 이전에 저장됨)</string>
 </resources>

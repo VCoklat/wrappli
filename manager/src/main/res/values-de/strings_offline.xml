@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Offline-Kopie löschen?</string>
     <string name="offline_info_delete_text">Die App lädt die Seiten beim nächsten Mal online neu. Anmeldungen bleiben erhalten.</string>
     <string name="offline_note_75">Neue Fehlerseiten, jede mit eigenem Bild und dem Fehlercode unten. Ein Tipp auf „Kopie für die Offline-Nutzung behalten“ zeigt Größe und Daten der Kopie und kann sie löschen.</string>
+    <string name="offline_info_unknown">Unbekannt (vor dieser Version gespeichert)</string>
 </resources>

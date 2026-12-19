@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Supprimer la copie hors ligne ?</string>
     <string name="offline_info_delete_text">L’appli retéléchargera les pages la prochaine fois qu’elle sera en ligne. Les connexions sont conservées.</string>
     <string name="offline_note_75">Nouvelles pages d’erreur, chacune avec son image et le code d’erreur en bas. Toucher « Garder une copie pour l’usage hors ligne » affiche la taille et les dates de la copie et permet de la supprimer.</string>
+    <string name="offline_info_unknown">Inconnu (enregistré avant cette version)</string>
 </resources>

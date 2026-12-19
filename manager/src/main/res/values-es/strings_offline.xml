@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">¿Eliminar la copia sin conexión?</string>
     <string name="offline_info_delete_text">La app volverá a descargar las páginas la próxima vez que tenga conexión. Las sesiones se conservan.</string>
     <string name="offline_note_75">Nuevas páginas de error, cada una con su imagen y el código de error abajo. Al tocar «Guardar una copia para usar sin conexión» se ven el tamaño y las fechas de la copia, y se puede eliminar.</string>
+    <string name="offline_info_unknown">Desconocido (guardado antes de esta versión)</string>
 </resources>

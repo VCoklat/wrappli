@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Xóa bản sao ngoại tuyến?</string>
     <string name="offline_info_delete_text">Ứng dụng sẽ tải lại các trang vào lần trực tuyến tiếp theo. Các lần đăng nhập được giữ.</string>
     <string name="offline_note_75">Trang lỗi mới, mỗi trang có hình riêng và mã lỗi ở dưới. Chạm vào “Giữ bản sao để dùng ngoại tuyến” sẽ hiện dung lượng và ngày của bản sao, và có thể xóa nó.</string>
+    <string name="offline_info_unknown">Không rõ (lưu trước phiên bản này)</string>
 </resources>

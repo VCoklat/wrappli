@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">刪除離線副本？</string>
     <string name="offline_info_delete_text">下次連網時，應用程式會重新下載頁面。登入狀態會保留。</string>
     <string name="offline_note_75">新的錯誤頁面，每個都有自己的圖示，底部顯示錯誤代碼。輕觸「保留離線使用的副本」可查看副本的大小和日期，並可刪除它。</string>
+    <string name="offline_info_unknown">未知（在此版本之前儲存）</string>
 </resources>

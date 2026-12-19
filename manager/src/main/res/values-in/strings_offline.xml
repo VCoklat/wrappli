@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Hapus salinan offline?</string>
     <string name="offline_info_delete_text">Aplikasi akan mengunduh halaman lagi saat online berikutnya. Info masuk tetap disimpan.</string>
     <string name="offline_note_75">Halaman galat baru, masing-masing dengan gambarnya dan kode galat di bawah. Mengetuk “Simpan salinan untuk penggunaan offline” menampilkan ukuran dan tanggal salinan, dan bisa menghapusnya.</string>
+    <string name="offline_info_unknown">Tidak diketahui (disimpan sebelum versi ini)</string>
 </resources>

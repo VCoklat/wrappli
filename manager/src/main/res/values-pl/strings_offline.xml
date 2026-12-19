@@ -18,4 +18,5 @@
     <string name="offline_info_delete_q">Usunąć kopię offline?</string>
     <string name="offline_info_delete_text">Aplikacja pobierze strony ponownie, gdy następnym razem będzie online. Logowania zostają.</string>
     <string name="offline_note_75">Nowe strony błędów, każda z własnym obrazkiem i kodem błędu na dole. Dotknięcie „Zachowaj kopię do użytku offline” pokazuje rozmiar i daty kopii oraz pozwala ją usunąć.</string>
+    <string name="offline_info_unknown">Nieznane (zapisano przed tą wersją)</string>
 </resources>
