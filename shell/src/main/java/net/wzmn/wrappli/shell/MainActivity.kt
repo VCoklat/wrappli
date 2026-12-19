@@ -31,7 +31,7 @@ import android.widget.LinearLayout
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 
-open class MainActivity : Activity() {
+open class MainActivity : Activity(), PageFeatures {
     /** This screen is a new window of the site ([WindowActivity]), not the app's main screen. */
     private val isWindow get() = this is WindowActivity
 
@@ -116,7 +116,6 @@ open class MainActivity : Activity() {
     private val findOpen: Boolean get() = ::find.isInitialized && find.isOpen
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
-    private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
     private val fullscreen: Fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }, { config.backgroundPlay }) {
         updateBackCallback(); updatePip(); updateMenuTab()
         fullscreen.shown?.let { floating?.watch(it) }
@@ -295,19 +294,11 @@ open class MainActivity : Activity() {
         }
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
-        popups = PopupHost(this, root, config.themeColor, { w ->
-                applySettings(w)
-                // Its videos as the main page's: the "now playing" card, full screen, the floating window, background play.
-                mediaWatch.install(w)
-                (w as? ShellWebView)?.keepVisible = config.backgroundPlay
-            }, ::openExternally, {
+        popups = PopupHost(this, root, config.themeColor, this, ::openExternally, {
                 // The pop-up that played closed: its sound ended with it.
                 if (mediaWatch.playingView.let { it != null && it !== web && it !== popups.webView }) mediaWatch.onPageStarted(media)
                 updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web)
-            }, ::chooseFiles, { sitePermissions },
-            showCustom = { v, cb -> fullscreen.show(v, cb) },
-            hideCustom = { fullscreen.hide() },
-            intercept = { Extensions.forSite(it) ?: AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
+            },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
@@ -612,10 +603,9 @@ open class MainActivity : Activity() {
 
     private fun configureWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
-        mediaWatch.install(web)
-        applySettings(web)
+        prepare(web)
         web.webViewClient = ShellClient()
-        web.webChromeClient = object : WebChromeClient() {
+        web.webChromeClient = object : PageChrome(this@MainActivity) {
             override fun onReceivedTitle(view: WebView, title: String?) { header?.setPageTitle(errors.title ?: title) }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -633,24 +623,40 @@ open class MainActivity : Activity() {
                 val link = view.hitTestResult.extra?.takeIf { t == WebView.HitTestResult.SRC_ANCHOR_TYPE }?.let(Uri::parse)
                 return popups.create(resultMsg, mayBeScreen = isLink, link = link)
             }
-
-            override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams) =
-                chooseFiles(callback, params)
-
-            override fun onPermissionRequest(request: android.webkit.PermissionRequest) = sitePermissions.onRequest(request)
-
-            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: android.webkit.GeolocationPermissions.Callback) =
-                sitePermissions.onLocation(origin, callback)
-
-            override fun onShowCustomView(view: android.view.View, callback: CustomViewCallback) = fullscreen.show(view, callback)
-
-            override fun onHideCustomView() = fullscreen.hide()
-
-            // WebView's own stand-in for a video with no picture yet is a big grey play sign
-            // (Chrome shows nothing); a blank one lets the site's own preview show.
-            override fun getDefaultVideoPoster(): android.graphics.Bitmap = blankPoster
         }
     }
+
+    // ---- What every page gets, the app's own and a pop-up's (PageFeatures) ----
+
+    override fun prepare(web: WebView) {
+        applySettings(web)
+        mediaWatch.install(web)
+        (web as? ShellWebView)?.keepVisible = config.backgroundPlay
+        // Once the user has started sound in the app, the card's play button may start it again (see onMedia).
+        if (playedHere) web.settings.mediaPlaybackRequiresUserGesture = false
+    }
+
+    override val permissions: SitePermissions get() = sitePermissions
+    override fun showFullScreen(view: android.view.View, callback: WebChromeClient.CustomViewCallback) = fullscreen.show(view, callback)
+    override fun hideFullScreen() = fullscreen.hide()
+
+    override fun intercept(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        val main = view === web
+        return Extensions.forSite(request, page = view)
+            ?: (if (main) WebPush.intercept(this, config, request) else null)
+            ?: AdBlocker.intercept(request, if (main) pageHost ?: config.startUrl.host else null)
+            ?: Extensions.filter(view, request)
+            ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
+    }
+
+    override fun pageShown(view: WebView) {
+        if (view === web) installWindowClose(view)
+        VideoPosters.install(view)
+        DownloadHooks.install(view)
+    }
+
+    /** The user has played sound in this app: from then on the card may start it again in any of its pages. */
+    private var playedHere = false
 
     /**
      * A middle tone of the wallpaper palette: visible on white pages and on dark ones alike
@@ -749,7 +755,7 @@ open class MainActivity : Activity() {
      * `<input type=file>`: Android's own picker (photos, files, other apps' documents), with the
      * kinds of files the page accepts; several when the page allows it.
      */
-    private fun chooseFiles(callback: android.webkit.ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+    override fun chooseFiles(callback: android.webkit.ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
         fileCallback?.onReceiveValue(null)
         fileCallback = callback
         val intent = params.createIntent().addCategory(Intent.CATEGORY_OPENABLE)
@@ -986,7 +992,7 @@ open class MainActivity : Activity() {
         return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome.0.0.0 Safari/537.36"
     }
 
-    private inner class ShellClient : WebViewClient() {
+    private inner class ShellClient : PageClient(this@MainActivity) {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
             val from = upgradedFrom
             if (from == null) {
@@ -1066,13 +1072,6 @@ open class MainActivity : Activity() {
             return true
         }
 
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            Extensions.forSite(request, page = view)
-                ?: WebPush.intercept(this@MainActivity, config, request)
-                ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
-                ?: Extensions.filter(view, request)
-                ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
-
         override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
             if (!RendererGone.survive()) return false
             view.post { if (!isFinishing && !isDestroyed) recreate() }
@@ -1080,19 +1079,15 @@ open class MainActivity : Activity() {
         }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            super.onPageCommitVisible(view, url)
             if (view === web) cameraStrip.sampleSoon()
-            installWindowClose(view)
-            VideoPosters.install(view)
-            DownloadHooks.install(view)
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
             refresh.isRefreshing = false
             errors.onPageFinished(view, url)
             if (view === web) cover?.onPageFinished()
-            installWindowClose(view)
-            VideoPosters.install(view)
-            DownloadHooks.install(view)
+            super.onPageFinished(view, url)
             // A new page starts at its top: the button shows until the user scrolls down.
             tab?.onScroll(up = true)
             scrollWatch?.attach(view)
@@ -1368,7 +1363,10 @@ open class MainActivity : Activity() {
         // Once the user has started sound here, the play button of the "now playing" card (and the
         // lock screen) may start it again; that comes with no touch on the page, and WebView would
         // refuse it. Chrome likewise lets a page play once the user has interacted with it.
-        if (s.playing && web.settings.mediaPlaybackRequiresUserGesture) web.settings.mediaPlaybackRequiresUserGesture = false
+        if (s.playing && !playedHere) {
+            playedHere = true
+            listOfNotNull(web, popups.webView).forEach { it.settings.mediaPlaybackRequiresUserGesture = false }
+        }
         MediaService.control = { a -> mediaWatch.control(web, a) }
         // The page that plays may have changed (the pop-up's): where it is, for the floating window.
         if (s.playing) floating?.remember()
