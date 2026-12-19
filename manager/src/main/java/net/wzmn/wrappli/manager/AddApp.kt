@@ -75,6 +75,8 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SiteSearch.Result>?>(null) }
+    // What [results] answer: after a space the first word was looked up, and typing went on ("kan " → "kan 11").
+    var answered by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf(0) }
@@ -88,6 +90,7 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
         if (asked == 0 || address || q.length < 2) return@LaunchedEffect
         searching = true
         results = try { SiteSearch.search(ctx, q) } catch (_: Exception) { failed = true; null }
+        answered = q
         searching = false
     }
     fun go(url: String) { c.startDraft(url); onBack() }
@@ -124,7 +127,8 @@ internal fun AddAppScreen(c: ManagerController, onBack: () -> Unit) {
                     val logo by produceState<android.graphics.Bitmap?>(null, r.logo) { value = r.logo?.let { SiteSearch.logoBitmap(ctx, it) } }
                     ResultRow(logo, r.name, r.plainHost, r.description, official = true, warn = r.confusable, letter = r.name) { go(r.url) }
                 }
-                if (list.isEmpty() && !searching) item { Note(stringResource(R.string.add_none)) }
+                // "Nothing found" only for what is in the field now; for a word typed since, the keyboard's Search looks.
+                if (list.isEmpty() && !searching) item { Note(stringResource(if (answered == text.trim()) R.string.add_none else R.string.add_press_search)) }
             }
             if (failed) item { Note(stringResource(R.string.add_failed)) }
             if (searching) item {

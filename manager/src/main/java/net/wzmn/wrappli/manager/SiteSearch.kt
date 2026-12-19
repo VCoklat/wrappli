@@ -73,7 +73,9 @@ object SiteSearch {
             .sortedBy { if (it.optString("rank") == "preferred") 0 else 1 }
         for (c in all) {
             val v = c.optJSONObject("mainsnak")?.optJSONObject("datavalue")?.optString("value") ?: continue
-            if (v.startsWith("https://", ignoreCase = true) && android.net.Uri.parse(v).host?.contains('.') == true) return v
+            // Recorded as http is common for older entries (Israel's public broadcaster: http://www.kan.org.il/); the app
+            // asks for https anyway, and a site without it fails there as typed by hand would.
+            if ((v.startsWith("https://", ignoreCase = true) || v.startsWith("http://", ignoreCase = true)) && android.net.Uri.parse(v).host?.contains('.') == true) return v
         }
         return null
     }
