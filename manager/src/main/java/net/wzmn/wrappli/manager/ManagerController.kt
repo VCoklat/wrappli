@@ -97,6 +97,9 @@ class SiteIconChoices {
 
 class Draft(val inputUrl: String) : AppSettingsState {
     val siteIcons = SiteIconChoices()
+    /** The icon Wrappli took from the site, kept apart from one the user picked in its place ([siteIcons]). */
+    var siteIconPng: ByteArray? = null
+    var siteIconUrl: String? = null
     /** Filled in the background after the site was read. */
     override var extraHosts by mutableStateOf<List<String>>(emptyList())
     override var userHosts by mutableStateOf<List<String>>(emptyList())
@@ -561,6 +564,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 d.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty()
                 d.backgroundColor = m.backgroundColor
                 d.iconPng = site.iconPng
+                d.siteIconPng = site.iconPng
+                d.siteIconUrl = site.iconUrl
                 d.siteIcons.list = site.choices.sortedByDescending { it.score }
                 d.iconUrl = site.iconUrl
                 d.iconMaskable = site.iconMaskable
@@ -646,7 +651,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun createFromDraft() {
         val d = draft ?: return
         val start = UrlInput.normalize(d.startUrl, d.plainHttp) ?: run { message = ctx.getString(R.string.core_enter_address); return }
-        if (!ensureInstallPermission()) return
+        if (!ensureInstallPermission { createFromDraft() }) return
         // Another app of a site that already has one installed is a new copy (`.c2`, `.c3`…), not
         // a replacement: a second page of the same site used to overwrite the first app. A record
         // whose app is gone is made again under its own name (same data).
@@ -669,7 +674,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             if (label != (d.siteLabel ?: start.host!!.removePrefix("www."))) add(Field.LABEL)
             if (d.siteStart != null && start.toString() != d.siteStart) add(Field.START)
             if (d.fetchError == null && theme != d.siteTheme) add(Field.COLOR)
+            // Another of the site's pictures, picked by the user: theirs. The site's own (seen and turned down) is
+            // then never offered as a "new icon".
+            if (d.siteIconPng != null && d.iconPng != null && !d.iconPng.contentEquals(d.siteIconPng)) add(Field.ICON)
         }
+        val siteIconUrl = if (Field.ICON in overrides) d.siteIconUrl else d.iconUrl
         val record = AppRecord(
             packageName = pkg,
             label = label,
@@ -728,8 +737,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             // Not sure the page read was the site itself: its details are not taken as the site's. But
             // the icon used is remembered with its address, so a later report of the same icon is not
             // "new" and a different one is.
-            site = SiteSnapshot(d.siteLabel, d.iconUrl, theme, d.backgroundColor).takeIf { d.fetchError == null && !d.redirectedAway }
-                ?: SiteSnapshot(null, d.iconUrl?.takeIf { d.iconPng != null }, null, null),
+            site = SiteSnapshot(d.siteLabel, siteIconUrl, theme, d.backgroundColor).takeIf { d.fetchError == null && !d.redirectedAway }
+                ?: SiteSnapshot(null, siteIconUrl?.takeIf { d.iconPng != null }, null, null),
             overrides = overrides,
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
@@ -738,13 +747,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         creating = Creating(pkg, label, d.preview)
         unopened(pkg, true)
         if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
-        buildAndInstall(record, d.iconPng, siteIconPng = d.iconPng)
+        buildAndInstall(record, d.iconPng, siteIconPng = if (Field.ICON in overrides) d.siteIconPng else d.iconPng)
     }
 
     // ---- updates reported by apps ----
 
     fun applyPending(row: PendingRow) {
-        if (!ensureInstallPermission()) return
+        if (!ensureInstallPermission { applyPending(row) }) return
         val u = row.update
         val r = row.record
         val o = r.overrides
@@ -1150,7 +1159,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             updatedAt = System.currentTimeMillis(),
         )
         val rebuild = needsNewApk(e, record)
-        if (rebuild && !ensureInstallPermission()) return
+        if (rebuild && !ensureInstallPermission { saveEdit() }) return
         // The settings screen stays open (with the install's progress); a new copy is done with it.
         if (e.isNewCopy) edit = null
         // A copy keeps the original's site icon too, for "Reset to site".
@@ -1351,7 +1360,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     fun reinstall(r: AppRecord) {
-        if (!ensureInstallPermission()) return
+        if (!ensureInstallPermission { reinstall(r) }) return
         buildAndInstall(r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()), AppStore.icon(ctx, r.packageName))
     }
 
@@ -1381,7 +1390,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** [installed]: one removed from the phone before its turn is left alone. */
     private fun rebuildAll(list: List<AppRecord>, installed: Boolean) {
-        if (busy || list.isEmpty() || !ensureInstallPermission()) return
+        if (busy || list.isEmpty() || !ensureInstallPermission { rebuildAll(list, installed) }) return
         updateQueue.clear()
         updateQueue.addAll(list)
         updateTotal = updateQueue.size
@@ -1646,8 +1655,34 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         }
     }
 
-    private fun ensureInstallPermission(): Boolean {
+    /**
+     * Android's "install unknown apps" permission is being asked for: [then] is what the user was doing, done when they
+     * come back with it given. [sent]: they went to Android's settings screen (back without it: the window says so).
+     */
+    class InstallAsk(val then: () -> Unit) { var sent by mutableStateOf(false) }
+    var installAsk by mutableStateOf<InstallAsk?>(null)
+
+    /** "Continue" in the window that explains, before Android's own screen (which says nothing of why). */
+    fun openInstallSettings() {
+        installAsk?.sent = true
+        ctx.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    /** Back on screen: with the permission given, what was asked goes on by itself. */
+    fun installPermissionBack() {
+        val a = installAsk ?: return
+        if (a.sent && ctx.packageManager.canRequestPackageInstalls()) { installAsk = null; a.then() }
+    }
+
+    fun cancelInstallAsk() { installAsk = null }
+
+    /** [then]: explain first, and go on once given (see [InstallAsk]); null: straight to Android's screen. */
+    private fun ensureInstallPermission(then: (() -> Unit)? = null): Boolean {
         if (ctx.packageManager.canRequestPackageInstalls()) return true
+        if (then != null) { installAsk = InstallAsk(then); return false }
         message = ctx.getString(R.string.core_allow_install)
         lastError = message
         ctx.startActivity(

@@ -202,6 +202,7 @@ class MainActivity : ComponentActivity() {
             val dark = ThemeSetting.isDark()
             WrappliTheme(colorScheme = appColors(context, dark)) {
                 Surface(Modifier.fillMaxSize()) {
+                    InstallPermissionDialog(controller)
                     val draft = controller.draft
                     val edit = controller.edit
                     // Which screen, with what it shows: a screen on its way out keeps the state it had (its draft, its app).
@@ -345,6 +346,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         controller.refresh()
+        controller.installPermissionBack()
         // An app removed or updated meanwhile may change whether the standard push names are needed.
         runCatching { LegacyPushNames.update(this) }
     }
@@ -2139,6 +2141,22 @@ private fun IconScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/**
+ * Before Android's "install unknown apps" screen, which says nothing of why: what is asked and what to do there. Back
+ * without it given, the same window says so and offers the screen again.
+ */
+@Composable
+internal fun InstallPermissionDialog(c: ManagerController) {
+    val a = c.installAsk ?: return
+    AlertDialog(
+        onDismissRequest = { c.cancelInstallAsk() },
+        title = { Text(stringResource(R.string.core_install_ask_title)) },
+        text = { Text(stringResource(if (a.sent) R.string.core_install_ask_waiting else R.string.core_install_ask_body)) },
+        confirmButton = { TextButton(onClick = { c.openInstallSettings() }) { Text(stringResource(if (a.sent) R.string.core_install_ask_open else R.string.main_continue)) } },
+        dismissButton = { TextButton(onClick = { c.cancelInstallAsk() }) { Text(stringResource(R.string.core_not_now)) } },
+    )
 }
 
 /**
