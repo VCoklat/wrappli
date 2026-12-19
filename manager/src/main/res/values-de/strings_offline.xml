@@ -3,7 +3,7 @@
     <string name="offline_copy">Ohne Verbindung aus dem Cache laden</string>
     <string name="offline_copy_desc">Ohne Internet zeigt die App, was sie zuletzt geladen hat, auch wenn es veraltet ist. Mit Internet lädt sie die Website immer live.</string>
     <string name="offline_only">Immer aus dem Cache laden</string>
-    <string name="offline_only_desc">Die App geht nicht online: Sie zeigt nur, was sie gespeichert hat. „Live-Version laden“ im Menü der App aktualisiert eine Seite.</string>
+    <string name="offline_only_desc">Die App geht nicht online: Sie zeigt nur, was sie gespeichert hat. „Live-Version laden“ im Menü der App aktualisiert eine Seite. Die Kopie ist in der Größe begrenzt, und Android kann sie löschen, wenn der Speicher knapp wird.</string>
     <string name="offline_note_73">Offline (experimentell): Eine App kann ohne Verbindung öffnen, was sie vorher geladen hat, oder nie online gehen (Einstellungen → Erweitert).</string>
     <string name="offline_note_74">Immer aus dem Cache laden: Beim ersten Mal öffnet die App die Website online und speichert eine Kopie, bevor sie offline geht. Eine nicht gespeicherte Seite zeigt einen Bildschirm mit einer Schaltfläche, um sie aus dem Internet zu laden.</string>
     <string name="offline_info_title">Offline-Kopie</string>

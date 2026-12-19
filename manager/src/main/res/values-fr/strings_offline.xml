@@ -3,7 +3,7 @@
     <string name="offline_copy">Utiliser le cache hors ligne</string>
     <string name="offline_copy_desc">Sans Internet, l’appli affiche ce qu’elle a chargé la dernière fois, même si c’est ancien. Avec Internet, elle charge toujours le site en direct.</string>
     <string name="offline_only">Toujours utiliser le cache</string>
-    <string name="offline_only_desc">L’appli ne se connecte pas : elle n’affiche que ce qu’elle a enregistré. « Charger la version en ligne » dans le menu de l’appli met une page à jour.</string>
+    <string name="offline_only_desc">L’appli ne se connecte pas : elle n’affiche que ce qu’elle a enregistré. « Charger la version en ligne » dans le menu de l’appli met une page à jour. La copie a une taille limitée, et Android peut l’effacer quand le téléphone manque d’espace.</string>
     <string name="offline_note_73">Hors ligne (expérimental) : une app peut ouvrir ce qu\'elle a chargé avant sans connexion, ou ne jamais aller en ligne (Réglages → Avancé).</string>
     <string name="offline_note_74">Toujours utiliser le cache: la première fois, l’appli ouvre le site en ligne et enregistre une copie avant de passer hors ligne. Une page non enregistrée affiche un écran avec un bouton pour la charger depuis Internet.</string>
     <string name="offline_info_title">Copie hors ligne</string>

@@ -3,7 +3,7 @@
     <string name="offline_copy">Dùng bộ nhớ đệm khi ngoại tuyến</string>
     <string name="offline_copy_desc">Khi không có internet, ứng dụng hiện nội dung đã tải lần trước, dù đã cũ. Khi có internet, ứng dụng luôn tải trang trực tiếp.</string>
     <string name="offline_only">Luôn dùng bộ nhớ đệm</string>
-    <string name="offline_only_desc">Ứng dụng không lên mạng: chỉ hiện những gì đã lưu. “Tải phiên bản trực tiếp” trong menu ứng dụng cập nhật một trang.</string>
+    <string name="offline_only_desc">Ứng dụng không lên mạng: chỉ hiện những gì đã lưu. “Tải phiên bản trực tiếp” trong menu ứng dụng cập nhật một trang. Bản sao có dung lượng giới hạn, và Android có thể xóa nó khi điện thoại sắp hết dung lượng.</string>
     <string name="offline_note_73">Ngoại tuyến (thử nghiệm): ứng dụng có thể mở những gì đã tải trước đó khi không có kết nối, hoặc không bao giờ lên mạng (Cài đặt → Nâng cao).</string>
     <string name="offline_note_74">Luôn dùng bộ nhớ đệm: lần đầu, ứng dụng mở trang web trực tuyến và lưu bản sao trước khi chuyển sang ngoại tuyến. Trang chưa được lưu sẽ hiện màn hình có nút tải từ internet.</string>
     <string name="offline_info_title">Bản sao ngoại tuyến</string>

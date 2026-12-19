@@ -3,7 +3,7 @@
     <string name="offline_copy">Usa la cache offline</string>
     <string name="offline_copy_desc">Senza internet l’app mostra ciò che ha caricato l’ultima volta, anche se vecchio. Con internet carica sempre il sito dal vivo.</string>
     <string name="offline_only">Usa sempre la cache</string>
-    <string name="offline_only_desc">L’app non va online: mostra solo ciò che ha salvato. «Carica la versione live» nel menu dell’app aggiorna una pagina.</string>
+    <string name="offline_only_desc">L’app non va online: mostra solo ciò che ha salvato. «Carica la versione live» nel menu dell’app aggiorna una pagina. La copia ha dimensioni limitate e Android può cancellarla quando il telefono ha poco spazio.</string>
     <string name="offline_note_73">Offline (sperimentale): un\'app può aprire ciò che ha caricato prima quando non c\'è connessione, o non andare mai online (Impostazioni → Avanzate).</string>
     <string name="offline_note_74">Usa sempre la cache: la prima volta l’app apre il sito online e salva una copia prima di passare offline. Una pagina non salvata mostra una schermata con un pulsante per caricarla da internet.</string>
     <string name="offline_info_title">Copia offline</string>

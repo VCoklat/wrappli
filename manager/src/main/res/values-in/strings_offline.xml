@@ -3,7 +3,7 @@
     <string name="offline_copy">Gunakan cache saat offline</string>
     <string name="offline_copy_desc">Tanpa internet, aplikasi menampilkan yang terakhir dimuat, meski sudah usang. Dengan internet, aplikasi selalu memuat situs secara langsung.</string>
     <string name="offline_only">Selalu gunakan cache</string>
-    <string name="offline_only_desc">Aplikasi tidak online: hanya menampilkan yang disimpan. “Muat versi langsung” di menu aplikasi memperbarui satu halaman.</string>
+    <string name="offline_only_desc">Aplikasi tidak online: hanya menampilkan yang disimpan. “Muat versi langsung” di menu aplikasi memperbarui satu halaman. Ukuran salinan terbatas, dan Android bisa menghapusnya saat ruang ponsel hampir habis.</string>
     <string name="offline_note_73">Offline (eksperimental): aplikasi dapat membuka yang dimuat sebelumnya saat tidak ada koneksi, atau tidak pernah online (Setelan → Lanjutan).</string>
     <string name="offline_note_74">Selalu gunakan cache: pertama kali, aplikasi membuka situs secara online dan menyimpan salinan sebelum beralih ke offline. Halaman yang belum disimpan menampilkan layar dengan tombol untuk memuatnya dari internet.</string>
     <string name="offline_info_title">Salinan offline</string>
