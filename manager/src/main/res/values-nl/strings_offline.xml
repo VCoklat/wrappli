@@ -6,4 +6,16 @@
     <string name="offline_only_desc">De app gaat nooit online: alleen wat hij eerder laadde. Zet dit aan nadat je de site gebruikt hebt met de kopie aan.</string>
     <string name="offline_note_73">Offline (experimenteel): een app kan zonder verbinding openen wat hij eerder laadde, of nooit online gaan (Instellingen → Geavanceerd).</string>
     <string name="offline_note_74">Alleen offline: de eerste keer opent de app de site online en slaat een kopie op voordat hij offline gaat. Een niet-opgeslagen pagina toont een scherm met een knop om hem van internet te laden.</string>
+    <string name="offline_info_title">Offline kopie</string>
+    <string name="offline_info_size">Grootte</string>
+    <string name="offline_info_since">Opgeslagen sinds</string>
+    <string name="offline_info_updated">Laatst bijgewerkt via internet</string>
+    <string name="offline_info_never">Nog niet</string>
+    <string name="offline_info_note">De kopie is wat de app online heeft geladen. De eigen offline opslag van de site telt niet mee.</string>
+    <string name="offline_info_no_answer">De app antwoordde niet. Misschien heeft hij een update nodig.</string>
+    <string name="offline_info_checking">App wordt gevraagd…</string>
+    <string name="offline_info_delete">Kopie verwijderen</string>
+    <string name="offline_info_delete_q">Offline kopie verwijderen?</string>
+    <string name="offline_info_delete_text">De app downloadt de pagina\'s opnieuw zodra hij weer online is. Aanmeldingen blijven bewaard.</string>
+    <string name="offline_note_75">Nieuwe foutpagina\'s, elk met een eigen afbeelding en de foutcode onderaan. Tikken op ‘Kopie bewaren voor offline gebruik’ toont de grootte en datums van de kopie en kan hem verwijderen.</string>
 </resources>

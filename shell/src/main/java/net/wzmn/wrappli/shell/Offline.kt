@@ -69,7 +69,13 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
     fun onPageFinished(web: WebView, url: String?) {
         // The engine's own error page finishing: skipped once, a later load of that address counts.
         if (url != null && url == failedUrl) { failedUrl = null; return }
-        if (!onlineOnce || web !in webs || url == null || url.startsWith("about:")) return
+        if (web !in webs || url == null || url.startsWith("about:")) return
+        // A page loaded from the internet with the copy kept: the copy is up to date as of now.
+        if (config().offlineCopy && mode() == WebSettings.LOAD_DEFAULT) {
+            val now = System.currentTimeMillis()
+            prefs.edit().putLong(KEY_UPDATED, now).apply { if (!prefs.contains(KEY_SINCE)) putLong(KEY_SINCE, now) }.apply()
+        }
+        if (!onlineOnce) return
         // Late parts of the page (pictures, scripts started after load) get a moment to be saved too.
         web.postDelayed({
             if (!onlineOnce) return@postDelayed
@@ -178,6 +184,37 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
 
     companion object {
         private const val KEY_SAVED = "offlineSaved"
+        private const val KEY_SINCE = "offlineSince"
+        private const val KEY_UPDATED = "offlineUpdated"
+
+        /**
+         * Wrappli asked about the copy (its settings page): delete it first when Wrappli says so
+         * (asked through the checked channel, never from the broadcast itself), then report its size
+         * and dates. Off the main thread.
+         */
+        fun report(app: Context) {
+            val link = ManagerLink(app, ShellConfig.load(app))
+            val ask = link.call("offline") ?: return
+            val prefs = app.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+            if (ask.getBoolean("clear")) {
+                val done = java.util.concurrent.CountDownLatch(1)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    runCatching { WebView(app).apply { clearCache(true); destroy() } }
+                    done.countDown()
+                }
+                done.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                prefs.edit().remove(KEY_SAVED).remove(KEY_SINCE).remove(KEY_UPDATED).apply()
+            }
+            link.call("offlineInfo", android.os.Bundle().apply {
+                putLong("size", sizeOf(java.io.File(app.cacheDir, "WebView")))
+                putLong("since", prefs.getLong(KEY_SINCE, 0))
+                putLong("updated", prefs.getLong(KEY_UPDATED, 0))
+            })
+        }
+
+        private fun sizeOf(f: java.io.File): Long =
+            if (f.isFile) f.length() else f.listFiles()?.sumOf { sizeOf(it) } ?: 0L
+
         private const val SETTLE_MS = 3000L
         private val NO_CONNECTION = listOf(
             "INTERNET_DISCONNECTED", "NETWORK_CHANGED", "NAME_NOT_RESOLVED", "NAME_RESOLUTION",

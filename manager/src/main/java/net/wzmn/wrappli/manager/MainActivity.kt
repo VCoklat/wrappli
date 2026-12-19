@@ -1271,9 +1271,25 @@ private fun SettingsGroup(
                 UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it; changed("userAgentMode") }, { s.userAgentCustom = it; changed("userAgentCustom") })
             }
             Gated(g, "offlineCopy", stringResource(R.string.offline_copy)) {
-                SwitchRow(stringResource(R.string.offline_copy), stringResource(R.string.offline_copy_desc), s.offlineCopy) {
+                val onCopy: (Boolean) -> Unit = {
                     s.offlineCopy = it; changed("offlineCopy")
                     if (!it && s.offlineOnly) { s.offlineOnly = false; changed("offlineOnly") }
+                }
+                // An installed app: the name opens what is saved (size, dates, delete), the switch turns it on and off.
+                if (appId == null) SwitchRow(stringResource(R.string.offline_copy), stringResource(R.string.offline_copy_desc), s.offlineCopy, onCopy)
+                else {
+                    var info by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().wideRow().clickable { info = true }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                            Text(stringResource(R.string.offline_copy), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.offline_copy_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        SplitSwitch(s.offlineCopy, onCopy)
+                    }
+                    if (info) OfflineCopyDialog(appId) { info = false }
                 }
                 SwitchRow(stringResource(R.string.offline_only), stringResource(R.string.offline_only_desc), s.offlineOnly) {
                     s.offlineOnly = it; changed("offlineOnly")

@@ -64,6 +64,8 @@ class ShellLinkProvider : ContentProvider() {
                 null
             }
             "refreshed" -> { SaverRefresh.finished(caller); null }
+            "offline" -> OfflineCopy.answer(caller)
+            "offlineInfo" -> { extras?.let { OfflineCopy.report(caller, it) }; null }
             // The list as it is now: an app may have been made or updated since this one was opened.
             "otherApps" -> Bundle().apply { OtherAppLinks.putInto(ctx, this) }
             "otherAppChoice" -> OtherAppLinks.fromApp(ctx, extras)

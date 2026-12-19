@@ -6,4 +6,16 @@
     <string name="offline_only_desc">O app nunca fica online: só o que carregou antes. Ative depois de usar o site com a cópia ativada.</string>
     <string name="offline_note_73">Offline (experimental): um app pode abrir o que carregou antes quando não há conexão, ou nunca ficar online (Configurações → Avançado).</string>
     <string name="offline_note_74">Só offline: na primeira vez, o app abre o site online e salva uma cópia antes de ficar offline. Uma página não salva mostra uma tela com um botão para carregá-la da internet.</string>
+    <string name="offline_info_title">Cópia offline</string>
+    <string name="offline_info_size">Tamanho</string>
+    <string name="offline_info_since">Salva desde</string>
+    <string name="offline_info_updated">Última atualização pela internet</string>
+    <string name="offline_info_never">Ainda não</string>
+    <string name="offline_info_note">A cópia é o que o app carregou online. O armazenamento offline próprio do site não é contado.</string>
+    <string name="offline_info_no_answer">O app não respondeu. Talvez precise de atualização.</string>
+    <string name="offline_info_checking">Perguntando ao app…</string>
+    <string name="offline_info_delete">Excluir a cópia</string>
+    <string name="offline_info_delete_q">Excluir a cópia offline?</string>
+    <string name="offline_info_delete_text">O app baixará as páginas de novo na próxima vez que estiver online. Os logins são mantidos.</string>
+    <string name="offline_note_75">Novas páginas de erro, cada uma com sua imagem e o código de erro embaixo. Tocar em “Manter uma cópia para uso offline” mostra o tamanho e as datas da cópia e permite excluí-la.</string>
 </resources>

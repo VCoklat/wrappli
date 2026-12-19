@@ -6,4 +6,16 @@
     <string name="offline_only_desc">Приложение никогда не выходит в интернет: только то, что загружало раньше. Включайте после использования сайта с включённой копией.</string>
     <string name="offline_note_73">Офлайн (экспериментально): приложение может без соединения открыть то, что загружало раньше, или вообще не выходить в интернет (Настройки → Дополнительно).</string>
     <string name="offline_note_74">Только офлайн: в первый раз приложение открывает сайт онлайн и сохраняет копию, прежде чем перейти в офлайн. Для несохранённой страницы показывается экран с кнопкой загрузки из интернета.</string>
+    <string name="offline_info_title">Офлайн-копия</string>
+    <string name="offline_info_size">Размер</string>
+    <string name="offline_info_since">Сохраняется с</string>
+    <string name="offline_info_updated">Последнее обновление из интернета</string>
+    <string name="offline_info_never">Пока нет</string>
+    <string name="offline_info_note">Копия — это то, что приложение загрузило онлайн. Собственное офлайн-хранилище сайта не учитывается.</string>
+    <string name="offline_info_no_answer">Приложение не ответило. Возможно, ему нужно обновление.</string>
+    <string name="offline_info_checking">Запрос к приложению…</string>
+    <string name="offline_info_delete">Удалить копию</string>
+    <string name="offline_info_delete_q">Удалить офлайн-копию?</string>
+    <string name="offline_info_delete_text">Приложение снова скачает страницы, когда будет онлайн. Входы на сайты сохранятся.</string>
+    <string name="offline_note_75">Новые страницы ошибок: у каждой своя картинка и код ошибки внизу. Нажатие на «Хранить копию для работы офлайн» показывает размер и даты копии и позволяет удалить её.</string>
 </resources>

@@ -6,4 +6,16 @@
     <string name="offline_only_desc">L\'app ne va jamais en ligne : seulement ce qu\'elle a chargé avant. À activer après avoir utilisé le site avec la copie activée.</string>
     <string name="offline_note_73">Hors ligne (expérimental) : une app peut ouvrir ce qu\'elle a chargé avant sans connexion, ou ne jamais aller en ligne (Réglages → Avancé).</string>
     <string name="offline_note_74">Hors ligne uniquement : la première fois, l’appli ouvre le site en ligne et enregistre une copie avant de passer hors ligne. Une page non enregistrée affiche un écran avec un bouton pour la charger depuis Internet.</string>
+    <string name="offline_info_title">Copie hors ligne</string>
+    <string name="offline_info_size">Taille</string>
+    <string name="offline_info_since">Enregistrée depuis</string>
+    <string name="offline_info_updated">Dernière mise à jour depuis Internet</string>
+    <string name="offline_info_never">Pas encore</string>
+    <string name="offline_info_note">La copie est ce que l’appli a chargé en ligne. Le stockage hors ligne propre au site n’est pas compté.</string>
+    <string name="offline_info_no_answer">L’appli n’a pas répondu. Elle a peut-être besoin d’une mise à jour.</string>
+    <string name="offline_info_checking">Interrogation de l’appli…</string>
+    <string name="offline_info_delete">Supprimer la copie</string>
+    <string name="offline_info_delete_q">Supprimer la copie hors ligne ?</string>
+    <string name="offline_info_delete_text">L’appli retéléchargera les pages la prochaine fois qu’elle sera en ligne. Les connexions sont conservées.</string>
+    <string name="offline_note_75">Nouvelles pages d’erreur, chacune avec son image et le code d’erreur en bas. Toucher « Garder une copie pour l’usage hors ligne » affiche la taille et les dates de la copie et permet de la supprimer.</string>
 </resources>
