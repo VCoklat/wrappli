@@ -290,6 +290,28 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 // TEMP-DEBUG (2026-12-19): who stops a floating video. The page's own pause() calls, with where from.
                 M.dbg = function(t){ if (M.port) M.port.postMessage(JSON.stringify({debug: t})); };
                 (function(P){ HTMLMediaElement.prototype.pause = function(){ if (M.floating && M.floating.el === this) M.dbg('pause() by the page: ' + String(new Error().stack).replace(/\s+/g, ' ').slice(0, 900)); return P.apply(this, arguments); }; })(HTMLMediaElement.prototype.pause);
+                // While the window floats the engine says only a part of the page is seen (379 of 838), though the page
+                // keeps its whole size: Facebook's reels player then paused the reel as one scrolled away (2026-12-19).
+                // The page is told the size it had: visualViewport's width and height, and none of its resize events.
+                (function(){
+                  var VP = window.VisualViewport && VisualViewport.prototype; if (!VP) return;
+                  ['width', 'height'].forEach(function(k){
+                    var d = Object.getOwnPropertyDescriptor(VP, k); if (!d || !d.get) return;
+                    Object.defineProperty(VP, k, {configurable: true, enumerable: d.enumerable, get: function(){
+                      return M.floating ? (k === 'width' ? innerWidth : innerHeight) / this.scale : d.get.call(this);
+                    }});
+                  });
+                  var add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener, wraps = new WeakMap();
+                  VP.addEventListener = function(t, l, o){
+                    if ((t === 'resize' || t === 'scroll') && l && !l.wrappliOwn) {
+                      var w = wraps.get(l);
+                      if (!w) { w = function(e){ if (M.floating) return; return typeof l === 'function' ? l.call(this, e) : l.handleEvent(e); }; wraps.set(l, w); }
+                      return add.call(this, t, w, o);
+                    }
+                    return add.call(this, t, l, o);
+                  };
+                  VP.removeEventListener = function(t, l, o){ return rem.call(this, t, (l && wraps.get(l)) || l, o); };
+                })();
                 M.float = function(){
                   M.unfloat();
                   var v = M.el; if (!v || v.tagName !== 'VIDEO' || !v.videoWidth || !M.port) return;
@@ -318,7 +340,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                   host.attachShadow({mode: 'closed'}).appendChild(c);
                   document.documentElement.appendChild(host);
                   if (host.showPopover) { host.setAttribute('popover', 'manual'); try { host.showPopover(); } catch (e) {} }
-                  v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
+                  fit.wrappliOwn = true; v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
                   function heard(e){ M.dbg('video ' + e.type + ' at ' + v.currentTime.toFixed(1) + ', seen ' + document.visibilityState + ', in page ' + v.isConnected + ', view ' + vv.height.toFixed(0)); }
                   ['pause', 'emptied', 'suspend', 'waiting', 'ended'].forEach(function(n){ v.addEventListener(n, heard); });
                   M.floating = {el: v, stop: function(){ on = false; ['pause', 'emptied', 'suspend', 'waiting', 'ended'].forEach(function(n){ v.removeEventListener(n, heard); }); v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove(); }};
