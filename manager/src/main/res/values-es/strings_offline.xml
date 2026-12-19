@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">Guardar una copia para usar sin conexión</string>
+    <string name="offline_copy_desc">Sin conexión, la app abre lo que cargó antes. Cuánto se guarda depende del motor: algunos sitios no permiten guardar sus páginas.</string>
+    <string name="offline_only">Solo sin conexión</string>
+    <string name="offline_only_desc">La app nunca se conecta: solo lo que cargó antes. Actívalo después de usar el sitio con la copia activada.</string>
+    <string name="offline_note_73">Sin conexión (experimental): una app puede abrir lo que cargó antes cuando no hay conexión, o no conectarse nunca (Ajustes → Avanzado).</string>
+</resources>

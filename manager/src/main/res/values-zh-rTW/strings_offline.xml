@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">保留副本供離線使用</string>
+    <string name="offline_copy_desc">沒有網路時，應用程式會開啟之前載入過的內容。保留多少由引擎決定：有些網站不允許保存其頁面。</string>
+    <string name="offline_only">僅離線</string>
+    <string name="offline_only_desc">應用程式完全不連網：只使用之前載入過的內容。請在保留副本的情況下使用網站後再開啟。</string>
+    <string name="offline_note_73">離線（實驗性）：沒有網路時，應用程式可開啟之前載入過的內容，或完全不連網（設定 → 進階）。</string>
+</resources>

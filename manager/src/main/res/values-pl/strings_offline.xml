@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">Zachowaj kopię do użytku offline</string>
+    <string name="offline_copy_desc">Bez połączenia aplikacja otwiera to, co wczytała wcześniej. Ile zostaje, zależy od silnika: niektóre strony nie pozwalają zachowywać swoich stron.</string>
+    <string name="offline_only">Tylko offline</string>
+    <string name="offline_only_desc">Aplikacja nigdy nie łączy się z internetem: tylko to, co wczytała wcześniej. Włącz po korzystaniu ze strony z włączoną kopią.</string>
+    <string name="offline_note_73">Offline (eksperymentalnie): aplikacja może bez połączenia otworzyć to, co wczytała wcześniej, albo nigdy nie łączyć się z siecią (Ustawienia → Zaawansowane).</string>
+</resources>

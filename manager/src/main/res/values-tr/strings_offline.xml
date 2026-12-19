@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">Çevrimdışı kullanım için kopya tut</string>
+    <string name="offline_copy_desc">Bağlantı yokken uygulama daha önce yüklediklerini açar. Ne kadar tutulacağı motora bağlıdır: bazı siteler sayfalarının tutulmasına izin vermez.</string>
+    <string name="offline_only">Yalnızca çevrimdışı</string>
+    <string name="offline_only_desc">Uygulama hiç internete çıkmaz: yalnızca daha önce yükledikleri. Kopya açıkken siteyi kullandıktan sonra açın.</string>
+    <string name="offline_note_73">Çevrimdışı (deneysel): bir uygulama bağlantı yokken daha önce yüklediklerini açabilir ya da hiç internete çıkmayabilir (Ayarlar → Gelişmiş).</string>
+</resources>

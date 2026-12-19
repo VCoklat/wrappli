@@ -1260,6 +1260,16 @@ private fun SettingsGroup(
             Gated(g, "userAgentMode", stringResource(R.string.main_user_agent)) {
                 UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it; changed("userAgentMode") }, { s.userAgentCustom = it; changed("userAgentCustom") })
             }
+            Gated(g, "offlineCopy", stringResource(R.string.offline_copy)) {
+                SwitchRow(stringResource(R.string.offline_copy), stringResource(R.string.offline_copy_desc), s.offlineCopy) {
+                    s.offlineCopy = it; changed("offlineCopy")
+                    if (!it && s.offlineOnly) { s.offlineOnly = false; changed("offlineOnly") }
+                }
+                SwitchRow(stringResource(R.string.offline_only), stringResource(R.string.offline_only_desc), s.offlineOnly) {
+                    s.offlineOnly = it; changed("offlineOnly")
+                    if (it && !s.offlineCopy) { s.offlineCopy = true; changed("offlineCopy") }
+                }
+            }
             appId?.let { AppIdRow(it) }
         }
         SettingsPage.OPEN_LINKS -> {

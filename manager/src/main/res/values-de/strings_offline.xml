@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">Kopie für die Offline-Nutzung behalten</string>
+    <string name="offline_copy_desc">Ohne Verbindung öffnet die App, was sie vorher geladen hat. Wie viel bleibt, entscheidet die Engine: Manche Websites erlauben nicht, ihre Seiten zu behalten.</string>
+    <string name="offline_only">Nur offline</string>
+    <string name="offline_only_desc">Die App geht nie online: nur, was sie vorher geladen hat. Erst einschalten, nachdem die Website mit behaltener Kopie benutzt wurde.</string>
+    <string name="offline_note_73">Offline (experimentell): Eine App kann ohne Verbindung öffnen, was sie vorher geladen hat, oder nie online gehen (Einstellungen → Erweitert).</string>
+</resources>

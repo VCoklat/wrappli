@@ -64,6 +64,8 @@ interface AppSettingsState {
     var readerLinks: Boolean
     var tvLinks: Boolean
     var clearOnOpen: Boolean
+    var offlineCopy: Boolean
+    var offlineOnly: Boolean
     var cameraSpace: String
     var cameraSpaceTall: Boolean
     var appLock: Boolean
@@ -152,6 +154,8 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var readerLinks by mutableStateOf(true)
     override var tvLinks by mutableStateOf(true)
     override var clearOnOpen by mutableStateOf(false)
+    override var offlineCopy by mutableStateOf(false)
+    override var offlineOnly by mutableStateOf(false)
     override var cameraSpace by mutableStateOf(CameraSpace.OFF)
     override var cameraSpaceTall by mutableStateOf(false)
     override var appLock by mutableStateOf(false)
@@ -205,6 +209,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var readerLinks by mutableStateOf(record.readerLinks)
     override var tvLinks by mutableStateOf(record.tvLinks)
     override var clearOnOpen by mutableStateOf(record.clearOnOpen)
+    override var offlineCopy by mutableStateOf(record.offlineCopy)
+    override var offlineOnly by mutableStateOf(record.offlineOnly)
     override var cameraSpace by mutableStateOf(record.cameraSpace)
     override var cameraSpaceTall by mutableStateOf(record.cameraSpaceTall)
     override var appLock by mutableStateOf(record.appLock)
@@ -655,6 +661,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             readerLinks = d.readerLinks,
             tvLinks = d.tvLinks,
             clearOnOpen = d.clearOnOpen,
+            offlineCopy = d.offlineCopy,
+            offlineOnly = d.offlineOnly,
             cameraSpace = d.cameraSpace,
             cameraSpaceTall = d.cameraSpaceTall,
             appLock = d.appLock,
@@ -1038,6 +1046,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             readerLinks = e.readerLinks,
             tvLinks = e.tvLinks,
             clearOnOpen = e.clearOnOpen,
+            offlineCopy = e.offlineCopy,
+            offlineOnly = e.offlineOnly,
             cameraSpace = e.cameraSpace,
             cameraSpaceTall = e.cameraSpaceTall,
             appLock = e.appLock,
@@ -1138,6 +1148,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             readerLinks = e.readerLinks,
             tvLinks = e.tvLinks,
             clearOnOpen = e.clearOnOpen,
+            offlineCopy = e.offlineCopy,
+            offlineOnly = e.offlineOnly,
             cameraSpace = e.cameraSpace,
             cameraSpaceTall = e.cameraSpaceTall,
             appLock = e.appLock,

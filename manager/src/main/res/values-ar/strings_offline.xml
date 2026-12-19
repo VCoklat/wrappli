@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">الاحتفاظ بنسخة للاستخدام دون اتصال</string>
+    <string name="offline_copy_desc">بدون اتصال يفتح التطبيق ما حمّله من قبل. مقدار ما يُحفظ يعود للمحرك: بعض المواقع لا تسمح بحفظ صفحاتها.</string>
+    <string name="offline_only">دون اتصال فقط</string>
+    <string name="offline_only_desc">لا يتصل التطبيق بالإنترنت أبدًا: فقط ما حمّله من قبل. فعّله بعد استخدام الموقع مع حفظ النسخة.</string>
+    <string name="offline_note_73">دون اتصال (تجريبي): يمكن للتطبيق فتح ما حمّله من قبل عند انقطاع الاتصال، أو عدم الاتصال بالإنترنت أبدًا (الإعدادات ← متقدم).</string>
+</resources>

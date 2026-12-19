@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">Garder une copie pour l\'usage hors ligne</string>
+    <string name="offline_copy_desc">Sans connexion, l\'app ouvre ce qu\'elle a chargé avant. La quantité gardée dépend du moteur : certains sites ne permettent pas de garder leurs pages.</string>
+    <string name="offline_only">Hors ligne uniquement</string>
+    <string name="offline_only_desc">L\'app ne va jamais en ligne : seulement ce qu\'elle a chargé avant. À activer après avoir utilisé le site avec la copie activée.</string>
+    <string name="offline_note_73">Hors ligne (expérimental) : une app peut ouvrir ce qu\'elle a chargé avant sans connexion, ou ne jamais aller en ligne (Réglages → Avancé).</string>
+</resources>

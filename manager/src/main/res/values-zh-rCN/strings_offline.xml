@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">保留副本以供离线使用</string>
+    <string name="offline_copy_desc">没有网络时，应用会打开之前加载过的内容。保留多少由引擎决定：有些网站不允许保存其页面。</string>
+    <string name="offline_only">仅离线</string>
+    <string name="offline_only_desc">应用完全不联网：只使用之前加载过的内容。请在保留副本的情况下使用网站后再开启。</string>
+    <string name="offline_note_73">离线（实验性）：没有网络时，应用可打开之前加载过的内容，或完全不联网（设置 → 高级）。</string>
+</resources>

@@ -105,6 +105,7 @@ open class MainActivity : Activity(), PageFeatures {
     private var upgradedFrom: Uri? = null
     /** Our own screen in place of the engine's error pages. */
     private lateinit var errors: ErrorScreen
+    private val offline = Offline(this) { config }
     /** Host of the page loading or shown: certificate questions are asked only for it. */
     @Volatile private var pageHost: String? = null
     /** The host of the page being opened (a certificate error comes before it starts). */
@@ -952,6 +953,7 @@ open class MainActivity : Activity(), PageFeatures {
         }
         Appearance.applyTo(w, config)
         TextAndZoom.applyTo(w)
+        offline.attach(w)
         WorkerMessages.install(w)
         DisplayMode.install(w, config)
         AdBlocker.install(w)
@@ -1012,7 +1014,7 @@ open class MainActivity : Activity(), PageFeatures {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
             val from = upgradedFrom
             if (from == null) {
-                if (request.isForMainFrame) errors.onLoadError(request.url, error.description?.toString())
+                if (request.isForMainFrame && !offline.onLoadError(view, request.url, error.description?.toString())) errors.onLoadError(request.url, error.description?.toString())
                 return
             }
             if (request.isForMainFrame && request.url.host.equals(from.host, ignoreCase = true)) {
@@ -1521,6 +1523,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onDestroy() {
         AdBlocker.changed = null
         if (::errors.isInitialized) errors.hide()
+        offline.close()
         if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
         if (MediaService.isOf(this)) MediaService.stop(this)
         if (isFinishing) KeptPage.closed(web)

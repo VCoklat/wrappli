@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">オフライン用にコピーを保持</string>
+    <string name="offline_copy_desc">接続がないとき、以前に読み込んだ内容を開きます。保持される量はエンジン次第で、ページの保存を許可しないサイトもあります。</string>
+    <string name="offline_only">オフラインのみ</string>
+    <string name="offline_only_desc">アプリはインターネットに一切接続せず、以前に読み込んだ内容だけを使います。コピーを保持した状態でサイトを使ってからオンにしてください。</string>
+    <string name="offline_note_73">オフライン（試験的）: 接続がないときに以前読み込んだ内容を開くか、一切接続しないようにできます（設定 → 詳細）。</string>
+</resources>

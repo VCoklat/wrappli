@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_copy">Kopie bewaren voor offline gebruik</string>
+    <string name="offline_copy_desc">Zonder verbinding opent de app wat hij eerder laadde. Hoeveel er blijft, bepaalt de engine: sommige sites staan niet toe dat hun pagina\'s bewaard worden.</string>
+    <string name="offline_only">Alleen offline</string>
+    <string name="offline_only_desc">De app gaat nooit online: alleen wat hij eerder laadde. Zet dit aan nadat je de site gebruikt hebt met de kopie aan.</string>
+    <string name="offline_note_73">Offline (experimenteel): een app kan zonder verbinding openen wat hij eerder laadde, of nooit online gaan (Instellingen → Geavanceerd).</string>
+</resources>
