@@ -45,21 +45,34 @@ object SiteSearch {
         if (q.length < 2) return@withContext emptyList()
         val lang = language()
         synchronized(cache) { cache["$lang:$q"] }?.let { return@withContext it }
+        // Names starting so (best for a whole name), then a search of entries that have an official website at all: the
+        // first gives 12 of everything, and a short name ("kan") is often a language, a town and a word before the site.
         val found = json(ctx, "$API?action=wbsearchentities&format=json&type=item&limit=12&language=$lang&uselang=$lang&search=${enc(q)}")
-            .optJSONArray("search") ?: return@withContext emptyList()
-        val ids = (0 until found.length()).map { found.getJSONObject(it).getString("id") }
+            .optJSONArray("search")
+        val withSite = runCatching {
+            json(ctx, "$API?action=query&format=json&list=search&srlimit=10&srprop=&srsearch=${enc("$q haswbstatement:P856")}")
+                .optJSONObject("query")?.optJSONArray("search")
+        }.getOrNull()
+        val ids = LinkedHashSet<String>()
+        if (found != null) for (i in 0 until found.length()) ids += found.getJSONObject(i).getString("id")
+        if (withSite != null) for (i in 0 until withSite.length()) ids += withSite.getJSONObject(i).getString("title")
         if (ids.isEmpty()) return@withContext emptyList()
-        val entities = json(ctx, "$API?action=wbgetentities&format=json&props=claims&ids=${ids.joinToString("|")}").optJSONObject("entities") ?: JSONObject()
+        val entities = json(ctx, "$API?action=wbgetentities&format=json&props=claims|labels|descriptions&languages=$lang|en|mul&ids=${ids.take(50).joinToString("|")}")
+            .optJSONObject("entities") ?: JSONObject()
+        fun text(e: JSONObject, kind: String): String? {
+            val o = e.optJSONObject(kind) ?: return null
+            return listOf(lang, "en", "mul").firstNotNullOfOrNull { o.optJSONObject(it)?.optString("value")?.takeIf { v -> v.isNotEmpty() } }
+        }
         val out = ArrayList<Result>()
-        for (i in 0 until found.length()) {
-            val s = found.getJSONObject(i)
-            val claims = entities.optJSONObject(s.getString("id"))?.optJSONObject("claims") ?: continue
+        for (id in ids) {
+            val e = entities.optJSONObject(id) ?: continue
+            val claims = e.optJSONObject("claims") ?: continue
             val url = officialSite(claims) ?: continue
             val host = android.net.Uri.parse(url).host?.lowercase() ?: continue
             if (out.any { it.host == host }) continue
             // The site's root: an official website is sometimes recorded with a page of it (telegram.org/blog).
-            out += Result(s.optString("label").ifEmpty { host }, s.optString("description").takeIf { it.isNotEmpty() }, "https://$host/", host, logo(claims))
-            if (out.size == 6) break
+            out += Result(text(e, "labels") ?: host, text(e, "descriptions"), "https://$host/", host, logo(claims))
+            if (out.size == 8) break
         }
         synchronized(cache) { cache["$lang:$q"] = out }
         out
