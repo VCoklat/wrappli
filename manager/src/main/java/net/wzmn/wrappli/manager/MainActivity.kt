@@ -1166,6 +1166,25 @@ private fun SettingsGroup(
                 SwitchRow(stringResource(R.string.main_saver), stringResource(R.string.main_saver_desc), s.saver) { s.saver = it; changed("saver") }
             }
             Gated(g, "videoOrientation", stringResource(R.string.main_video_orientation)) { VideoOrientationRow(s, changed) }
+            Gated(g, "offlineMode", stringResource(R.string.perf_offline)) {
+                SwitchRow(stringResource(R.string.perf_offline), stringResource(R.string.perf_offline_desc), s.offlineMode) { s.offlineMode = it; changed("offlineMode") }
+            }
+            Gated(g, "instantStart", stringResource(R.string.perf_instant)) {
+                SwitchRow(stringResource(R.string.perf_instant), stringResource(R.string.perf_instant_desc), s.instantStart) { s.instantStart = it; changed("instantStart") }
+            }
+            Gated(g, "siteTweaks", stringResource(R.string.perf_tweaks)) {
+                SwitchRow(stringResource(R.string.perf_tweaks), stringResource(R.string.perf_tweaks_desc), s.siteTweaks) { s.siteTweaks = it; changed("siteTweaks") }
+            }
+            Gated(g, "pauseHiddenFrames", stringResource(R.string.perf_frames)) {
+                SwitchRow(stringResource(R.string.perf_frames), stringResource(R.string.perf_frames_desc), s.pauseHiddenFrames) { s.pauseHiddenFrames = it; changed("pauseHiddenFrames") }
+            }
+            Gated(g, "fpsLimit", stringResource(R.string.perf_fps)) { FpsRow(s, changed) }
+            Gated(g, "blockFonts", stringResource(R.string.perf_fonts)) {
+                SwitchRow(stringResource(R.string.perf_fonts), stringResource(R.string.perf_fonts_desc), s.blockFonts) { s.blockFonts = it; changed("blockFonts") }
+            }
+            Gated(g, "blockHeavyScripts", stringResource(R.string.perf_scripts)) {
+                SwitchRow(stringResource(R.string.perf_scripts), stringResource(R.string.perf_scripts_desc), s.blockHeavyScripts) { s.blockHeavyScripts = it; changed("blockHeavyScripts") }
+            }
         }
         SettingsPage.NOTIFICATIONS -> {
             Gated(g, "blockedPermissions", stringResource(R.string.main_notifications)) {
@@ -1815,6 +1834,30 @@ private fun BlockAdsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
         },
         dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+/** Animation frame limit: a number 1–60 typed in; off is 0 (as the page wants). */
+@Composable
+private fun FpsRow(s: AppSettingsState, changed: (String) -> Unit) {
+    val on = s.fpsLimit > 0
+    SwitchRow(stringResource(R.string.perf_fps), stringResource(R.string.perf_fps_desc), on) {
+        s.fpsLimit = if (it) 30 else 0; changed("fpsLimit")
+    }
+    if (on) {
+        var text by remember(s.fpsLimit) { mutableStateOf(s.fpsLimit.toString()) }
+        OutlinedTextField(
+            value = text,
+            onValueChange = { v ->
+                text = v.filter(Char::isDigit).take(2)
+                text.toIntOrNull()?.takeIf { it in 1..60 }?.let { if (it != s.fpsLimit) { s.fpsLimit = it; changed("fpsLimit") } }
+            },
+            label = { Text(stringResource(R.string.perf_fps_value)) },
+            isError = text.toIntOrNull()?.let { it !in 1..60 } ?: true,
+            singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().wideRow().padding(horizontal = ROW_INSET),
+        )
+    }
 }
 
 @Composable

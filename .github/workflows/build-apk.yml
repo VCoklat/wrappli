@@ -12,6 +12,27 @@ permissions:
   contents: write
 
 jobs:
+  # The project's own unit tests, beside the build: a broken change shows here before it reaches a phone.
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Unit tests
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 testDebugUnitTest
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-report
+          path: "**/build/reports/tests/"
+
   build:
     runs-on: ubuntu-24.04
     steps:

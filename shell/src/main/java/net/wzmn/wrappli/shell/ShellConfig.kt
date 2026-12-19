@@ -50,6 +50,13 @@ data class ShellConfig(
     val videoOrientation: String = "",
     /** Data and battery saver ([Efficiency]). */
     val saver: Boolean = true,
+    val offlineMode: Boolean = false,
+    val siteTweaks: Boolean = true,
+    val instantStart: Boolean = true,
+    val blockFonts: Boolean = false,
+    val blockHeavyScripts: Boolean = false,
+    val fpsLimit: Int = 30,
+    val pauseHiddenFrames: Boolean = true,
     /** In full screen, a strip keeps the page clear of the camera cut-out: "" none, or its color ("page", "app", "black"). */
     val cameraSpace: String = "",
     /** The strip as tall as the status bar, not just past the camera. */
@@ -142,7 +149,7 @@ data class ShellConfig(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-            "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
+            "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
             "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "extensions",
         )
 
@@ -228,6 +235,13 @@ data class ShellConfig(
                 keepNavigationBar = json["keepNavigationBar"] == true,
                 videoOrientation = json["videoOrientation"] as? String ?: "",
                 saver = json["saver"] != false,
+                offlineMode = json["offlineMode"] == true,
+                siteTweaks = json["siteTweaks"] != false,
+                instantStart = json["instantStart"] != false,
+                blockFonts = json["blockFonts"] == true,
+                blockHeavyScripts = json["blockHeavyScripts"] == true,
+                fpsLimit = ((json["fpsLimit"] as? Number)?.toInt() ?: 30).coerceIn(0, 60),
+                pauseHiddenFrames = json["pauseHiddenFrames"] != false,
                 cameraSpace = json["cameraSpace"] as? String ?: "",
                 cameraSpaceTall = json["cameraSpaceTall"] == true,
                 appLock = json["appLock"] == true,

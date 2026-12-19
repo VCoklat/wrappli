@@ -55,7 +55,7 @@ object ShareLink {
         "label", "startUrl", "scope", "display", "themeColor",
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver",
+        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames",
         "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
@@ -136,6 +136,7 @@ object ShareLink {
             theme = r.theme.takeIf { it in listOf("system", "light", "dark") } ?: d.theme,
             iconScale = if (r.iconScale.isNaN()) 1f else r.iconScale.coerceIn(0.5f, 2.5f),
             autoRefreshEvery = r.autoRefreshEvery.coerceIn(1, 24 * 60 * 60),
+            fpsLimit = r.fpsLimit.coerceIn(0, 60),
             userAgentCustom = r.userAgentCustom?.filter { it >= ' ' }?.take(500),
             // Only other addresses of the same site: an app must not take another site's links as its own.
             userHosts = r.userHosts.filter { Regex("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)+").matches(it) && (it.removePrefix("*.") == home || it.endsWith(".$home")) }.take(50),
@@ -161,7 +162,7 @@ object ShareLink {
         d.blockedPermissions = r.blockedPermissions
         d.theme = r.theme; d.darkenSites = r.darkenSites
         d.backgroundPlay = r.backgroundPlay; d.pictureInPicture = r.pictureInPicture
-        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.videoOrientation = r.videoOrientation; d.saver = r.saver
+        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.videoOrientation = r.videoOrientation; d.saver = r.saver; d.offlineMode = r.offlineMode; d.siteTweaks = r.siteTweaks; d.instantStart = r.instantStart; d.blockFonts = r.blockFonts; d.blockHeavyScripts = r.blockHeavyScripts; d.fpsLimit = r.fpsLimit; d.pauseHiddenFrames = r.pauseHiddenFrames
         d.readerAlways = r.readerAlways; d.readerLinks = r.readerLinks; d.tvLinks = r.tvLinks
         d.clearOnOpen = r.clearOnOpen
         d.autoRefresh = r.autoRefresh; d.autoRefreshEvery = r.autoRefreshEvery; d.autoRefreshBackground = r.autoRefreshBackground

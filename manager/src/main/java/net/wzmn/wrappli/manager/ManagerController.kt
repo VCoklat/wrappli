@@ -58,6 +58,13 @@ interface AppSettingsState {
     var keepNavigationBar: Boolean
     var videoOrientation: String
     var saver: Boolean
+    var offlineMode: Boolean
+    var siteTweaks: Boolean
+    var instantStart: Boolean
+    var blockFonts: Boolean
+    var blockHeavyScripts: Boolean
+    var fpsLimit: Int
+    var pauseHiddenFrames: Boolean
     var readerAlways: Boolean
     var autoRefresh: Boolean
     var autoRefreshBackground: Boolean
@@ -140,6 +147,13 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var keepNavigationBar by mutableStateOf(false)
     override var videoOrientation by mutableStateOf("")
     override var saver by mutableStateOf(true)
+    override var offlineMode by mutableStateOf(false)
+    override var siteTweaks by mutableStateOf(true)
+    override var instantStart by mutableStateOf(true)
+    override var blockFonts by mutableStateOf(false)
+    override var blockHeavyScripts by mutableStateOf(false)
+    override var fpsLimit by mutableStateOf(30)
+    override var pauseHiddenFrames by mutableStateOf(true)
     override var readerAlways by mutableStateOf(false)
     override var autoRefresh by mutableStateOf(false)
     override var autoRefreshBackground by mutableStateOf(false)
@@ -195,6 +209,13 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var keepNavigationBar by mutableStateOf(record.keepNavigationBar)
     override var videoOrientation by mutableStateOf(record.videoOrientation)
     override var saver by mutableStateOf(record.saver)
+    override var offlineMode by mutableStateOf(record.offlineMode)
+    override var siteTweaks by mutableStateOf(record.siteTweaks)
+    override var instantStart by mutableStateOf(record.instantStart)
+    override var blockFonts by mutableStateOf(record.blockFonts)
+    override var blockHeavyScripts by mutableStateOf(record.blockHeavyScripts)
+    override var fpsLimit by mutableStateOf(record.fpsLimit)
+    override var pauseHiddenFrames by mutableStateOf(record.pauseHiddenFrames)
     override var readerAlways by mutableStateOf(record.readerAlways)
     override var autoRefresh by mutableStateOf(record.autoRefresh)
     override var autoRefreshBackground by mutableStateOf(record.autoRefreshBackground)
@@ -634,6 +655,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             keepNavigationBar = d.keepNavigationBar,
             videoOrientation = d.videoOrientation,
             saver = d.saver,
+            offlineMode = d.offlineMode,
+            siteTweaks = d.siteTweaks,
+            instantStart = d.instantStart,
+            blockFonts = d.blockFonts,
+            blockHeavyScripts = d.blockHeavyScripts,
+            fpsLimit = d.fpsLimit,
+            pauseHiddenFrames = d.pauseHiddenFrames,
             readerAlways = d.readerAlways,
             autoRefresh = d.autoRefresh,
             autoRefreshBackground = d.autoRefreshBackground,
@@ -999,6 +1027,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             keepNavigationBar = e.keepNavigationBar,
             videoOrientation = e.videoOrientation,
             saver = e.saver,
+            offlineMode = e.offlineMode,
+            siteTweaks = e.siteTweaks,
+            instantStart = e.instantStart,
+            blockFonts = e.blockFonts,
+            blockHeavyScripts = e.blockHeavyScripts,
+            fpsLimit = e.fpsLimit,
+            pauseHiddenFrames = e.pauseHiddenFrames,
             readerAlways = e.readerAlways,
             autoRefresh = e.autoRefresh,
             autoRefreshBackground = e.autoRefreshBackground,
@@ -1101,6 +1136,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             keepNavigationBar = e.keepNavigationBar,
             videoOrientation = e.videoOrientation,
             saver = e.saver,
+            offlineMode = e.offlineMode,
+            siteTweaks = e.siteTweaks,
+            instantStart = e.instantStart,
+            blockFonts = e.blockFonts,
+            blockHeavyScripts = e.blockHeavyScripts,
+            fpsLimit = e.fpsLimit,
+            pauseHiddenFrames = e.pauseHiddenFrames,
             readerAlways = e.readerAlways,
             autoRefresh = e.autoRefresh,
             autoRefreshBackground = e.autoRefreshBackground,

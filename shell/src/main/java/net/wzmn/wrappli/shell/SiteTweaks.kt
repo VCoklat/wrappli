@@ -20,8 +20,12 @@ import java.util.WeakHashMap
 object SiteTweaks {
     private val scripts = WeakHashMap<WebView, MutableList<ScriptHandler>>()
 
+    /** The app's "Site tweaks" setting. */
+    var enabled = true
+
     fun install(w: WebView, ads: Boolean) {
         scripts.remove(w)?.forEach { it.remove() }
+        if (!enabled) return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val list = mutableListOf<ScriptHandler>()
         fun add(origins: Set<String>, body: String) {

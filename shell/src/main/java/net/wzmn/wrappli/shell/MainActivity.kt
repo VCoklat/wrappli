@@ -99,6 +99,7 @@ open class MainActivity : Activity() {
     private var media: MediaWatch.State? = null
     /** A page that could not load while offline: loaded again when the connection is back. */
     private var failedOffline = false
+    private var instant: InstantStart? = null
     private fun isYouTube() = web.url?.let { android.net.Uri.parse(it).host }?.let { it == "youtube.com" || it.endsWith(".youtube.com") } == true
     private val YT_QUALITY = "(function(){var p=document.getElementById('movie_player')||document.querySelector('.html5-video-player');try{if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange(Q);}catch(e){}})()"
     private val VIDEO_SOURCE = """(function(){var vs=[].slice.call(document.querySelectorAll('video'));if(!vs.length)return '';var v=vs.filter(function(x){return !x.paused})[0]||vs.sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight})[0];var s=v.currentSrc||v.src;if(!s||s.indexOf('blob:')===0){var so=v.querySelector('source[src]');if(so)s=so.src;}return s||'';})()"""
@@ -290,6 +291,7 @@ open class MainActivity : Activity() {
         // The strip kept clear of the camera: black, the app's color or the page's.
         cameraStrip = CameraStrip(this, root, config, barColor ?: MenuTab.DEFAULT_COLOR).also { it.start() }
         setContentView(root)
+        instant = InstantStart(this, config.instantStart).also { it.show(root) }
         floating = FloatingVideo(this, root, web) { fullscreen.shown }
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
@@ -329,6 +331,9 @@ open class MainActivity : Activity() {
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
         Efficiency.on = config.saver
+        Performance.from(config)
+        Offline.init(this, config.offlineMode)
+        SiteTweaks.enabled = config.siteTweaks
         Efficiency.warmUp(config.startUrl.host)
         configureWebView()
         stopWatchingNetwork = Efficiency.watch(this, { web }, { failedOffline }) { failedOffline = false; offlineRetry = null; web.reload() }
@@ -953,6 +958,7 @@ open class MainActivity : Activity() {
         DisplayMode.install(w, config)
         AdBlocker.install(w)
         Efficiency.install(w)
+        Performance.install(w)
         UserScriptRunner.install(w)
         Extensions.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
@@ -1100,8 +1106,10 @@ open class MainActivity : Activity() {
             Extensions.forSite(request, page = view)
                 ?: WebPush.intercept(this@MainActivity, config, request)
                 ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
+                ?: Performance.intercept(request, pageHost ?: config.startUrl.host)
                 ?: Extensions.filter(view, request)
-                ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
+                ?: (if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null)
+                ?: Offline.intercept(request, Efficiency.online(this@MainActivity))
 
         override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
             if (!RendererGone.survive()) return false
@@ -1110,7 +1118,7 @@ open class MainActivity : Activity() {
         }
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
-            if (view === web) cameraStrip.sampleSoon()
+            if (view === web) { cameraStrip.sampleSoon(); instant?.hide() }
             installWindowClose(view)
             VideoPosters.install(view)
             DownloadHooks.install(view)
@@ -1383,6 +1391,7 @@ open class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations && !isInPictureInPictureMode) instant?.keep(web)
         // The floating window was closed, or the app left without background play: stop playing.
         if (!config.backgroundPlay) {
             offerPlaying = media?.takeIf { it.playing && !isChangingConfigurations && !isFinishing }?.let { if (it.video && (fullscreen.isOn || it.place != null) && !config.pictureInPicture) "pictureInPicture" else "backgroundPlay" }
