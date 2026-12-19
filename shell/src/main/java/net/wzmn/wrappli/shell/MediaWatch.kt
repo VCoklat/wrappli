@@ -75,8 +75,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         runCatching {
             WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { from, message, _, mainFrame, reply ->
                 val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
-                (m["debug"] as? String)?.let { android.util.Log.i("Wrappli", "floating: $it"); return@addWebMessageListener }
-                (m["float"] as? List<*>)?.let { l -> android.util.Log.i("Wrappli", "floating: page script ${m["info"]}"); rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
+                (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
                 val playing = m["state"] == "playing"
                 // A pause from a frame other than the one playing changes nothing.
                 if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
@@ -135,8 +134,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         channel[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
                 val m = runCatching { Json.parseObject(message.data ?: return) }.getOrNull() ?: return
-                (m["debug"] as? String)?.let { android.util.Log.i("Wrappli", "floating: $it"); return }
-                (m["float"] as? List<*>)?.let { l -> android.util.Log.i("Wrappli", "floating: page script ${m["info"]}"); rect(l)?.let { onFloat(it, true) }; return }
+                (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, true) }; return }
                 onState(state(m))
             }
         })
@@ -295,9 +293,6 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 addEventListener('pagehide', function(){ if (M.state === 'playing') M.send('paused'); });
                 // The floating window: the video's pictures alone, on a layer of ours over everything. The
                 // site's own elements are not touched, and its full screen goes on under it.
-                // TEMP-DEBUG (2026-12-19): who stops a floating video. The page's own pause() calls, with where from.
-                M.dbg = function(t){ if (M.port) M.port.postMessage(JSON.stringify({debug: t})); };
-                (function(P){ HTMLMediaElement.prototype.pause = function(){ if (M.floating && M.floating.el === this) M.dbg('pause() by the page: ' + String(new Error().stack).replace(/\s+/g, ' ').slice(0, 900)); return P.apply(this, arguments); }; })(HTMLMediaElement.prototype.pause);
                 // While the window floats the engine says only a part of the page is seen (379 of 838), though the page
                 // keeps its whole size: Facebook's reels player then paused the reel as one scrolled away (2026-12-19).
                 // The page is told the size it had: visualViewport's width and height, and none of its resize events.
@@ -323,7 +318,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 M.float = function(){
                   M.unfloat();
                   var v = M.el; if (!v || v.tagName !== 'VIDEO' || !v.videoWidth || !M.port) return;
-                  function say(r){ if (r) { var q = window.visualViewport; M.port.postMessage(JSON.stringify({float: r, info: 'view ' + q.width.toFixed(1) + 'x' + q.height.toFixed(1) + ' zoom ' + q.scale.toFixed(3) + ' at ' + q.offsetLeft.toFixed(0) + ',' + q.offsetTop.toFixed(0) + ', inner ' + innerWidth + 'x' + innerHeight + ', dpr ' + devicePixelRatio + ', video ' + v.videoWidth + 'x' + v.videoHeight})); } }
+                  function say(r){ if (r) M.port.postMessage(JSON.stringify({float: r})); }
                   // A protected film cannot be painted: its place on the page, as it is.
                   if (v.mediaKeys) { M.floating = {el: v, stop: function(){}}; say(M.place(v)); return; }
                   var vv = window.visualViewport, host = document.createElement('div'), c = document.createElement('canvas'), g = c.getContext('2d');
@@ -356,9 +351,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                   document.documentElement.appendChild(host);
                   if (host.showPopover) { host.setAttribute('popover', 'manual'); try { host.showPopover(); } catch (e) {} }
                   fit.wrappliOwn = true; v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
-                  function heard(e){ M.dbg('video ' + e.type + ' at ' + v.currentTime.toFixed(1) + ', seen ' + document.visibilityState + ', in page ' + v.isConnected + ', view ' + vv.height.toFixed(0)); }
-                  ['pause', 'emptied', 'suspend', 'waiting', 'ended'].forEach(function(n){ v.addEventListener(n, heard); });
-                  M.floating = {el: v, stop: function(){ on = false; ['pause', 'emptied', 'suspend', 'waiting', 'ended'].forEach(function(n){ v.removeEventListener(n, heard); }); v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove(); }};
+                  M.floating = {el: v, stop: function(){ on = false; v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove(); }};
                   fit(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next); tick();
                 };
                 M.unfloat = function(){ if (M.floating) { M.floating.stop(); M.floating = null; } };

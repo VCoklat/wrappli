@@ -97,7 +97,7 @@ open class MainActivity : Activity(), PageFeatures {
     private val showHeader get() = headerShown && !config.fullScreen
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
-    private val mediaWatch = MediaWatch({ at, inPage -> android.util.Log.i("Wrappli", "floating: script says $at, main frame $inPage, full screen ${fullscreen.isOn}, floats $floats"); if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
+    private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
     private val downloads by lazy { Downloads(this) }
     private val sitePermissions by lazy { SitePermissions(this, config) }
     private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
