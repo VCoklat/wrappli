@@ -99,7 +99,9 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
     /** play, pause, nexttrack, previoustrack, seekto:<seconds>, say (tell the state again), to the frame that is playing. */
     fun control(view: WebView, action: String) {
         val frame = playingFrame
-        if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(view, action)
+        // After a pause no frame plays: to the page that played last, which may be the pop-up's, not [view] (play did
+        // nothing there, 2026-12-19).
+        if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(playingView ?: view, action)
     }
 
     private fun rect(l: List<*>?): RectF? {
