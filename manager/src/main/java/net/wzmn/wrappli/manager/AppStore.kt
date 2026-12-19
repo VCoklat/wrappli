@@ -286,15 +286,40 @@ object AppStore {
         return icon(ctx, r.packageName)?.contentEquals(site) == false
     }
 
-    /** [png] (a normalized icon) is byte for byte the site icon the app already has. */
-    fun sameAsSiteIcon(ctx: Context, pkg: String, png: ByteArray?): Boolean =
-        png != null && siteIcon(ctx, pkg)?.contentEquals(png) == true
+    /**
+     * [png] (a normalized icon) is the site icon the app already has: byte for byte, or drawn as an icon it looks the
+     * same ([IconRules.looksSame]: the same picture saved again or moved to another address is no new icon).
+     */
+    fun sameAsSiteIcon(ctx: Context, pkg: String, png: ByteArray?): Boolean {
+        if (png == null) return false
+        val have = siteIcon(ctx, pkg) ?: return false
+        return have.contentEquals(png) || runCatching { IconRules.looksSame(have, png) }.getOrDefault(false)
+    }
+
+    /** The addresses of every picture the app last saw on its site (signed in), for "Icons from the site". */
+    fun saveIconRefs(ctx: Context, pkg: String, icons: List<net.wzmn.wrappli.webmanifest.IconRef>) {
+        if (icons.isEmpty()) return
+        val json = Json.write(icons.map { mapOf("url" to it.url, "size" to it.size, "maskable" to it.maskable, "source" to it.source.name) })
+        runCatching { writeAtomic(File(dir(ctx), "$pkg$ICON_REFS"), json.toByteArray()) }
+    }
+
+    fun iconRefs(ctx: Context, pkg: String): List<net.wzmn.wrappli.webmanifest.IconRef> = runCatching {
+        val f = File(dir(ctx), "$pkg$ICON_REFS").takeIf { it.exists() } ?: return emptyList()
+        (Json.parse(f.readText()) as? List<*>).orEmpty().mapNotNull { i ->
+            val o = i as? Map<*, *> ?: return@mapNotNull null
+            net.wzmn.wrappli.webmanifest.IconRef(o["url"] as? String ?: return@mapNotNull null, (o["size"] as? Number)?.toInt() ?: 0, null, o["maskable"] == true,
+                runCatching { net.wzmn.wrappli.webmanifest.IconSource.valueOf(o["source"] as? String ?: "") }.getOrDefault(net.wzmn.wrappli.webmanifest.IconSource.LINK))
+        }
+    }.getOrDefault(emptyList())
+
+    private const val ICON_REFS = ".icons.json"
 
     @Synchronized fun delete(ctx: Context, pkg: String) {
         File(dir(ctx), "$pkg.json").delete()
         File(dir(ctx), "$pkg.png").delete()
         File(dir(ctx), "$pkg.site.png").delete()
         File(dir(ctx), "$pkg$SCRIPTS").delete()
+        File(dir(ctx), "$pkg$ICON_REFS").delete()
         runCatching { ExtensionStore.forgetApp(ctx, pkg) }
         deletePending(ctx, pkg)
         runCatching { LegacyPushNames.update(ctx) }

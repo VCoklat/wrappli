@@ -4,6 +4,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.layout.boundsInWindow
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.ui.composed
 import androidx.compose.animation.core.VectorConverter
@@ -1132,6 +1133,8 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     }
     if (iconScreen && d.iconPng != null) {
         IconScreen(d.preview, onBack = { iconScreen = false }) {
+            LaunchedEffect(Unit) { c.loadSiteIcons(d.siteIcons, d.startUrl, null) }
+            SiteIconRow(d.siteIcons, d.iconPng) { c.pickSiteIcon(d, it) }
             // As in an app's icon screen: a small icon is blurred on large screens; the site may have a sharper one.
             if (d.iconIsSmall || d.searchingIcon) OutlinedButton(onClick = { c.findLargerIcon(d) }, enabled = !d.searchingIcon, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(if (d.searchingIcon) R.string.main_larger_icon_searching else R.string.main_larger_icon))
@@ -1139,7 +1142,8 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             d.iconNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally)) }
             val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
             val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
-            ColorField(stringResource(R.string.main_icon_background), d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
+            val ruleBg = remember(d.iconPng, d.iconMaskable) { d.iconPng?.takeIf { !d.iconMaskable }?.let { runCatching { IconRules.background(it) }.getOrNull() } }
+            ColorField(stringResource(R.string.main_icon_background), d.iconBgHex.ifEmpty { CssColor.toHex(ruleBg ?: d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
                 { d.iconBgHex = it; c.updateDraftPreview(d) }, siteColors, logoColors = logo,
                 icon = iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, d.backgroundColor, d.iconCutout, CssColor.parse(d.iconTintHex), d.iconTintMode))
             IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
@@ -1772,6 +1776,8 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 OutlinedButton(onClick = pickIcon) { Text(stringResource(R.string.main_choose_image)) }
                 if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text(stringResource(R.string.main_site_icon)) }
             }) {
+                LaunchedEffect(Unit) { c.loadSiteIcons(e.siteIcons, e.startUrl, e.record.packageName.takeIf { e.copiedFrom == null }) }
+                SiteIconRow(e.siteIcons, e.iconPng) { c.pickSiteIcon(e, it) }
                 // A small icon is blurred on large screens: the site may have a sharper one.
                 if (e.iconIsSmall || e.searchingIcon) OutlinedButton(onClick = { c.findLargerIcon(e) }, enabled = !e.searchingIcon, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(if (e.searchingIcon) R.string.main_larger_icon_searching else R.string.main_larger_icon))
@@ -1779,7 +1785,8 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
                 val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
                 // Show the color actually drawn behind the icon, default included.
-                ColorField(stringResource(R.string.main_icon_background), e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
+                val ruleBg = remember(e.iconPng, e.iconMaskable) { e.iconPng?.takeIf { !e.iconMaskable }?.let { runCatching { IconRules.background(it) }.getOrNull() } }
+                ColorField(stringResource(R.string.main_icon_background), e.iconBgHex.ifEmpty { CssColor.toHex(ruleBg ?: e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
                     { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
                     onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
                     icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground, e.iconCutout, CssColor.parse(e.iconTintHex), e.iconTintMode))
@@ -2130,6 +2137,42 @@ private fun IconScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), content = actions)
             controls()
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/**
+ * "Icons from the site": each picture the site offers, drawn as the icon it would make, with its size; the one in use is
+ * marked. Shown only when there is a choice (more than one picture), or while they are looked for.
+ */
+@Composable
+private fun SiteIconRow(choices: SiteIconChoices, current: ByteArray?, onPick: (IconRules.Choice) -> Unit) {
+    val list = choices.list
+    if (list.size < 2 && !choices.looking) return
+    SectionLabel(stringResource(R.string.main_site_icons))
+    if (list.isEmpty()) {
+        Text(stringResource(R.string.main_site_icons_looking), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (ch in list) {
+            val preview by produceState<android.graphics.Bitmap?>(null, ch) {
+                value = withContext(Dispatchers.Default) {
+                    runCatching { Icons.launcherIcon(ch.png, ch.maskable, null, IconShape.FULL, userBackground = false)?.let { Icons.preview(it, 144) } }.getOrNull()
+                }
+            }
+            val on = current != null && current.contentEquals(ch.png)
+            Column(
+                Modifier.clip(RoundedCornerShape(12.dp)).clickable { onPick(ch) }
+                    .then(if (on) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier).padding(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AppIcon(preview, 56)
+                Text("${ch.side} px", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (choices.looking) Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
     }
 }

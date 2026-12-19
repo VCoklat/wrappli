@@ -88,7 +88,15 @@ interface AppSettingsState {
     var siteHosts: List<String>
 }
 
+/** "Icons from the site": the pictures found, while they are looked for. */
+class SiteIconChoices {
+    var list by mutableStateOf<List<IconRules.Choice>>(emptyList())
+    var looking by mutableStateOf(false)
+    var asked = false
+}
+
 class Draft(val inputUrl: String) : AppSettingsState {
+    val siteIcons = SiteIconChoices()
     /** Filled in the background after the site was read. */
     override var extraHosts by mutableStateOf<List<String>>(emptyList())
     override var userHosts by mutableStateOf<List<String>>(emptyList())
@@ -174,6 +182,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
 
 /** The edit form of an existing app. */
 class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = null) : AppSettingsState {
+    val siteIcons = SiteIconChoices()
     /** The app as saved; settings applied at once ([ManagerController.applyLive]) move it on. */
     var record by mutableStateOf(record0)
     val isNewCopy: Boolean get() = copiedFrom != null
@@ -552,6 +561,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 d.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty()
                 d.backgroundColor = m.backgroundColor
                 d.iconPng = site.iconPng
+                d.siteIcons.list = site.choices.sortedByDescending { it.score }
                 d.iconUrl = site.iconUrl
                 d.iconMaskable = site.iconMaskable
                 d.redirectedAway = site.redirectedAway
@@ -866,6 +876,39 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             message = ctx.getString(R.string.main_larger_icon_found, SiteFetcher.iconSide(found.png))
             updateEditPreview(e)
         }
+    }
+
+    /**
+     * "Icons from the site", for the icon screen: what Wrappli finds on the site as a phone and as a computer, and the
+     * pictures the app itself last saw there (signed in). Asked once per screen.
+     */
+    fun loadSiteIcons(into: SiteIconChoices, url: String, pkg: String?) {
+        if (into.asked) return
+        into.asked = true
+        into.looking = true
+        scope.launch {
+            val found = runCatching {
+                SiteFetcher.iconChoices(ctx, url, pkg?.let { withContext(Dispatchers.IO) { AppStore.iconRefs(ctx, it) } }.orEmpty())
+            }.onFailure { android.util.Log.w("Wrappli", "site icons: $it") }.getOrDefault(emptyList())
+            into.list = (into.list + found).distinctBy { java.util.Arrays.hashCode(it.png) }.sortedByDescending { it.score }
+            into.looking = false
+        }
+    }
+
+    /** One of the site's pictures, picked by the user: their own choice, so the site's later icons are not offered instead. */
+    fun pickSiteIcon(e: EditState, c: IconRules.Choice) {
+        e.iconPng = c.png
+        e.iconMaskable = c.maskable
+        e.iconChanged = true
+        e.reset = e.reset - Field.ICON
+        updateEditPreview(e)
+    }
+
+    fun pickSiteIcon(d: Draft, c: IconRules.Choice) {
+        d.iconPng = c.png
+        d.iconUrl = c.url
+        d.iconMaskable = c.maskable
+        updateDraftPreview(d)
     }
 
     /** The same search for a new app: Wrappli's own only, since there is no app yet to ask. */
