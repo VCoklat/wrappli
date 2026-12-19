@@ -5,4 +5,5 @@
     <string name="offline_only">Hanya offline</string>
     <string name="offline_only_desc">Aplikasi tidak pernah online: hanya yang dimuat sebelumnya. Aktifkan setelah memakai situs dengan salinan tersimpan.</string>
     <string name="offline_note_73">Offline (eksperimental): aplikasi dapat membuka yang dimuat sebelumnya saat tidak ada koneksi, atau tidak pernah online (Setelan → Lanjutan).</string>
+    <string name="offline_note_74">Hanya offline: pertama kali, aplikasi membuka situs secara online dan menyimpan salinan sebelum beralih ke offline. Halaman yang belum disimpan menampilkan layar dengan tombol untuk memuatnya dari internet.</string>
 </resources>

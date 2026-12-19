@@ -5,4 +5,5 @@
     <string name="offline_only">Tylko offline</string>
     <string name="offline_only_desc">Aplikacja nigdy nie łączy się z internetem: tylko to, co wczytała wcześniej. Włącz po korzystaniu ze strony z włączoną kopią.</string>
     <string name="offline_note_73">Offline (eksperymentalnie): aplikacja może bez połączenia otworzyć to, co wczytała wcześniej, albo nigdy nie łączyć się z siecią (Ustawienia → Zaawansowane).</string>
+    <string name="offline_note_74">Tylko offline: za pierwszym razem aplikacja otwiera stronę online i zapisuje kopię, zanim przejdzie w tryb offline. Niezapisana strona pokazuje ekran z przyciskiem wczytania jej z internetu.</string>
 </resources>

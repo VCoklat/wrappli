@@ -5,4 +5,5 @@
     <string name="offline_only">オフラインのみ</string>
     <string name="offline_only_desc">アプリはインターネットに一切接続せず、以前に読み込んだ内容だけを使います。コピーを保持した状態でサイトを使ってからオンにしてください。</string>
     <string name="offline_note_73">オフライン（試験的）: 接続がないときに以前読み込んだ内容を開くか、一切接続しないようにできます（設定 → 詳細）。</string>
+    <string name="offline_note_74">オフラインのみ: 初回はサイトをオンラインで開き、コピーを保存してからオフラインに切り替えます。保存されていないページでは、インターネットから読み込むボタンのある画面が表示されます。</string>
 </resources>

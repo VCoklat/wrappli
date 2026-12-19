@@ -5,4 +5,5 @@
     <string name="offline_only">Alleen offline</string>
     <string name="offline_only_desc">De app gaat nooit online: alleen wat hij eerder laadde. Zet dit aan nadat je de site gebruikt hebt met de kopie aan.</string>
     <string name="offline_note_73">Offline (experimenteel): een app kan zonder verbinding openen wat hij eerder laadde, of nooit online gaan (Instellingen → Geavanceerd).</string>
+    <string name="offline_note_74">Alleen offline: de eerste keer opent de app de site online en slaat een kopie op voordat hij offline gaat. Een niet-opgeslagen pagina toont een scherm met een knop om hem van internet te laden.</string>
 </resources>

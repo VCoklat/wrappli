@@ -5,4 +5,5 @@
     <string name="offline_only">Solo sin conexión</string>
     <string name="offline_only_desc">La app nunca se conecta: solo lo que cargó antes. Actívalo después de usar el sitio con la copia activada.</string>
     <string name="offline_note_73">Sin conexión (experimental): una app puede abrir lo que cargó antes cuando no hay conexión, o no conectarse nunca (Ajustes → Avanzado).</string>
+    <string name="offline_note_74">Solo sin conexión: la primera vez, la app abre el sitio en línea y guarda una copia antes de pasar a sin conexión. Una página no guardada muestra una pantalla con un botón para cargarla desde internet.</string>
 </resources>

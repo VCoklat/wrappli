@@ -5,4 +5,5 @@
     <string name="offline_only">Somente offline</string>
     <string name="offline_only_desc">O app nunca fica online: só o que carregou antes. Ative depois de usar o site com a cópia ativada.</string>
     <string name="offline_note_73">Offline (experimental): um app pode abrir o que carregou antes quando não há conexão, ou nunca ficar online (Configurações → Avançado).</string>
+    <string name="offline_note_74">Só offline: na primeira vez, o app abre o site online e salva uma cópia antes de ficar offline. Uma página não salva mostra uma tela com um botão para carregá-la da internet.</string>
 </resources>

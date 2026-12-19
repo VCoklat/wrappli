@@ -227,7 +227,10 @@ open class MainActivity : Activity(), PageFeatures {
         errors = ErrorScreen(this, pageBox, retry = { web.reload() },
             home = { web.loadUrl(config.startUrl.toString()) },
             isStart = { it.host.equals(config.startUrl.host, true) && it.path.orEmpty().trimEnd('/') == config.startUrl.path.orEmpty().trimEnd('/') },
-            titleChanged = { header?.setPageTitle(it) })
+            titleChanged = { header?.setPageTitle(it) },
+            loadOnline = { offline.loadOnline(web) },
+            offlineOnly = { config.offlineOnly })
+        offline.box = pageBox
         // Under the floating menu button: a page that does not come can still be left for another, or for the settings.
         // Only when the app opens: a screen made again (settings changed in Wrappli, the language) keeps its page, and
         // covered it in the site's color until the page drew again.
@@ -1104,6 +1107,7 @@ open class MainActivity : Activity(), PageFeatures {
         override fun onPageFinished(view: WebView, url: String?) {
             refresh.isRefreshing = false
             errors.onPageFinished(view, url)
+            offline.onPageFinished(view, url)
             if (view === web) cover?.onPageFinished()
             super.onPageFinished(view, url)
             // A new page starts at its top: the button shows until the user scrolls down.

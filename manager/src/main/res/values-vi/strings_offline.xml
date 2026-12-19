@@ -5,4 +5,5 @@
     <string name="offline_only">Chỉ ngoại tuyến</string>
     <string name="offline_only_desc">Ứng dụng không bao giờ lên mạng: chỉ những gì đã tải trước đó. Bật sau khi đã dùng trang với bản sao được giữ.</string>
     <string name="offline_note_73">Ngoại tuyến (thử nghiệm): ứng dụng có thể mở những gì đã tải trước đó khi không có kết nối, hoặc không bao giờ lên mạng (Cài đặt → Nâng cao).</string>
+    <string name="offline_note_74">Chỉ ngoại tuyến: lần đầu, ứng dụng mở trang web trực tuyến và lưu bản sao trước khi chuyển sang ngoại tuyến. Trang chưa được lưu sẽ hiện màn hình có nút tải từ internet.</string>
 </resources>

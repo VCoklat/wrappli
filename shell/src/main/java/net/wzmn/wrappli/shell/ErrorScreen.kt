@@ -40,6 +40,10 @@ class ErrorScreen(
     private val isStart: (Uri) -> Boolean,
     /** The header's page title follows the screen (not the engine's error page title). */
     private val titleChanged: (String?) -> Unit = {},
+    /** Offline only: loads the missing page from the internet once. */
+    private val loadOnline: () -> Unit = {},
+    /** Whether the app is in Offline only now: a page missing from the copy is then no error of the site. */
+    private val offlineOnly: () -> Boolean = { false },
 ) {
     enum class Kind(val title: Int, val text: Int) {
         OFFLINE(R.string.err_offline_title, R.string.err_offline_text),
@@ -51,6 +55,8 @@ class ErrorScreen(
         HTTP_DENIED(R.string.err_denied_title, R.string.err_denied_text),
         HTTP_4XX(R.string.err_4xx_title, R.string.err_4xx_text),
         HTTP_5XX(R.string.err_5xx_title, R.string.err_5xx_text),
+        /** Offline only, and the page is not in the copy. */
+        NOT_SAVED(R.string.err_not_saved_title, R.string.err_not_saved_text),
     }
 
     private var view: View? = null
@@ -97,6 +103,7 @@ class ErrorScreen(
             return
         }
         val kind = when {
+            d.contains("ERR_CACHE_MISS") && offlineOnly() -> Kind.NOT_SAVED
             !online() || d.contains("INTERNET_DISCONNECTED") || d.contains("NETWORK_CHANGED") -> Kind.OFFLINE
             d.contains("NAME_NOT_RESOLVED") || d.contains("NAME_RESOLUTION") || d.contains("ADDRESS_UNREACHABLE") -> Kind.NOT_FOUND
             d.contains("TIMED_OUT") -> Kind.TIMEOUT
@@ -163,10 +170,12 @@ class ErrorScreen(
             addView(text(activity.getString(kind.text, host), 16f, fg, top = 12))
             addView(text(url.toString(), 13f, muted, top = 12).apply { maxLines = 3 })
             val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
-            addView(button(R.string.err_retry, true) { again(retry) }, lp().apply { topMargin = dp(28) })
+            if (kind == Kind.NOT_SAVED) addView(button(R.string.err_load_online, true) { again(loadOnline) }, lp().apply { topMargin = dp(28) })
+            else addView(button(R.string.err_retry, true) { again(retry) }, lp().apply { topMargin = dp(28) })
             val onePage = kind == Kind.HTTP_404 || kind == Kind.HTTP_DENIED || kind == Kind.HTTP_4XX
-            if (onePage && !isStart(url)) addView(button(R.string.err_start, false) { again(home) }, lp())
-            addView(text(activity.getString(R.string.err_details, detail), 12f, muted, top = 24))
+            if ((onePage || kind == Kind.NOT_SAVED) && !isStart(url)) addView(button(R.string.err_start, false) { again(home) }, lp())
+            // Not for a page missing from the copy: nothing failed, and the engine's code means nothing to anyone.
+            if (kind != Kind.NOT_SAVED) addView(text(activity.getString(R.string.err_details, detail), 12f, muted, top = 24))
         }
         val v = ScrollView(activity).apply {
             setBackgroundColor(bg)

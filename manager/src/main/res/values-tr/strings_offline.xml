@@ -5,4 +5,5 @@
     <string name="offline_only">Yalnızca çevrimdışı</string>
     <string name="offline_only_desc">Uygulama hiç internete çıkmaz: yalnızca daha önce yükledikleri. Kopya açıkken siteyi kullandıktan sonra açın.</string>
     <string name="offline_note_73">Çevrimdışı (deneysel): bir uygulama bağlantı yokken daha önce yüklediklerini açabilir ya da hiç internete çıkmayabilir (Ayarlar → Gelişmiş).</string>
+    <string name="offline_note_74">Yalnızca çevrimdışı: İlk seferde uygulama siteyi çevrimiçi açar ve çevrimdışına geçmeden önce bir kopya kaydeder. Kaydedilmemiş bir sayfa, internetten yükleme düğmesi olan bir ekran gösterir.</string>
 </resources>

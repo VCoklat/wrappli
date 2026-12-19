@@ -5,4 +5,5 @@
     <string name="offline_only">오프라인 전용</string>
     <string name="offline_only_desc">앱이 인터넷에 전혀 연결하지 않고 이전에 불러온 내용만 사용합니다. 사본을 보관한 채 사이트를 사용한 뒤 켜세요.</string>
     <string name="offline_note_73">오프라인(실험적): 연결이 없을 때 이전에 불러온 내용을 열거나, 아예 인터넷에 연결하지 않을 수 있습니다(설정 → 고급).</string>
+    <string name="offline_note_74">오프라인 전용: 처음에는 앱이 사이트를 온라인으로 열고 사본을 저장한 뒤 오프라인으로 전환합니다. 저장되지 않은 페이지에는 인터넷에서 불러오는 버튼이 있는 화면이 표시됩니다.</string>
 </resources>

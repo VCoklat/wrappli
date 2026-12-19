@@ -5,4 +5,5 @@
     <string name="offline_only">Nur offline</string>
     <string name="offline_only_desc">Die App geht nie online: nur, was sie vorher geladen hat. Erst einschalten, nachdem die Website mit behaltener Kopie benutzt wurde.</string>
     <string name="offline_note_73">Offline (experimentell): Eine App kann ohne Verbindung öffnen, was sie vorher geladen hat, oder nie online gehen (Einstellungen → Erweitert).</string>
+    <string name="offline_note_74">Nur offline: Beim ersten Mal öffnet die App die Website online und speichert eine Kopie, bevor sie offline geht. Eine nicht gespeicherte Seite zeigt einen Bildschirm mit einer Schaltfläche, um sie aus dem Internet zu laden.</string>
 </resources>

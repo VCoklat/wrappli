@@ -5,4 +5,5 @@
     <string name="offline_only">仅离线</string>
     <string name="offline_only_desc">应用完全不联网：只使用之前加载过的内容。请在保留副本的情况下使用网站后再开启。</string>
     <string name="offline_note_73">离线（实验性）：没有网络时，应用可打开之前加载过的内容，或完全不联网（设置 → 高级）。</string>
+    <string name="offline_note_74">仅离线：首次使用时，应用会在线打开网站并保存副本，然后转为离线。未保存的页面会显示一个带有“从互联网加载”按钮的屏幕。</string>
 </resources>

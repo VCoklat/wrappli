@@ -5,4 +5,5 @@
     <string name="offline_only">Hors ligne uniquement</string>
     <string name="offline_only_desc">L\'app ne va jamais en ligne : seulement ce qu\'elle a chargé avant. À activer après avoir utilisé le site avec la copie activée.</string>
     <string name="offline_note_73">Hors ligne (expérimental) : une app peut ouvrir ce qu\'elle a chargé avant sans connexion, ou ne jamais aller en ligne (Réglages → Avancé).</string>
+    <string name="offline_note_74">Hors ligne uniquement : la première fois, l’appli ouvre le site en ligne et enregistre une copie avant de passer hors ligne. Une page non enregistrée affiche un écran avec un bouton pour la charger depuis Internet.</string>
 </resources>
