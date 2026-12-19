@@ -307,7 +307,8 @@ open class MainActivity : Activity(), PageFeatures {
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
             otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
             showMenu = { anchor ->
-                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
+                // The same menu as the main page, without the switches that change the main screen (header bar, address, pull…).
+                PageMenuPopup(this).show(anchor, listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS, isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).

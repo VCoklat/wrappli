@@ -49,14 +49,6 @@ object PageMenu {
     val PRINT = Item(R.string.print, R.drawable.ic_print)
     val DOWNLOAD = Item(R.string.download, R.drawable.ic_download)
 
-    /** The pop-up window's menu (a page of another site over the app), under the same row. */
-    val POPUP_ITEMS: List<Item?> = listOf(
-        SHARE,
-        Item(R.string.find_in_page, R.drawable.ic_search),
-        Item(R.string.reader_view, R.drawable.ic_reader),
-        Item(R.string.text_and_zoom, R.drawable.ic_text_size, R.string.menu_text_and_zoom),
-    )
-
     /** On/off items, after a divider. */
     /** Only while the manager's ad blocking is on. */
     val BLOCK_ADS = Item(R.string.block_ads, R.drawable.ic_shield)
