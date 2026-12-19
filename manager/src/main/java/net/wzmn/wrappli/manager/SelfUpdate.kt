@@ -360,7 +360,7 @@ internal fun SelfUpdateScreen(onBack: () -> Unit) {
             if (r != null && r.notes.isNotEmpty()) {
                 Text(stringResource(R.string.main_whats_new), style = MaterialTheme.typography.titleSmall)
                 // English notes read left to right also in a right-to-left language.
-                Text(r.notes, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                MarkdownText(r.notes, Modifier.fillMaxWidth())
             }
             HorizontalDivider()
             SwitchRow(stringResource(R.string.upd_switch), stringResource(R.string.upd_switch_desc), on) { on = it; SelfUpdate.setEnabled(ctx, it); notify = SelfUpdate.mayNotify(ctx) }
