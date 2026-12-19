@@ -204,13 +204,31 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
                     done.countDown()
                 }
                 done.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                // The engine deletes in the background after clearCache returns: wait until it is done
+                // (measured at once, each press showed a smaller size, never zero).
+                var last = -1L
+                for (i in 0 until 25) {
+                    val now = copySize(app)
+                    if (now == 0L || now == last) break
+                    last = now
+                    Thread.sleep(200)
+                }
                 prefs.edit().remove(KEY_SAVED).remove(KEY_SINCE).remove(KEY_UPDATED).apply()
             }
             link.call("offlineInfo", android.os.Bundle().apply {
-                putLong("size", sizeOf(java.io.File(app.cacheDir, "WebView")))
+                putLong("size", copySize(app))
                 putLong("since", prefs.getLong(KEY_SINCE, 0))
                 putLong("updated", prefs.getLong(KEY_UPDATED, 0))
             })
+        }
+
+        /**
+         * The saved pages themselves: the engine's cache entries, without its index (always there) and
+         * its other folders (compiled scripts, crash reports, a font table), which are not the copy.
+         */
+        private fun copySize(app: Context): Long {
+            val data = java.io.File(app.cacheDir, "WebView/Default/HTTP Cache/Cache_Data")
+            return data.listFiles()?.filter { it.name != "index" && it.name != "index-dir" }?.sumOf { sizeOf(it) } ?: 0L
         }
 
         private fun sizeOf(f: java.io.File): Long =
