@@ -54,11 +54,15 @@ object SiteSearch {
                 .optJSONObject("query")?.optJSONArray("search")
         }.getOrNull()
         val ids = LinkedHashSet<String>()
-        if (found != null) for (i in 0 until found.length()) ids += found.getJSONObject(i).getString("id")
+        // Entries with a website first (ranked by the search among them), then the names starting so.
         if (withSite != null) for (i in 0 until withSite.length()) ids += withSite.getJSONObject(i).getString("title")
+        if (found != null) for (i in 0 until found.length()) ids += found.getJSONObject(i).getString("id")
         if (ids.isEmpty()) return@withContext emptyList()
-        val entities = json(ctx, "$API?action=wbgetentities&format=json&props=claims|labels|descriptions&languages=$lang|en|mul&ids=${ids.take(50).joinToString("|")}")
+        val list = ids.take(24)
+        // Names and descriptions only (small); the whole entries are megabytes (Kansas alone ~100 KB).
+        val entities = json(ctx, "$API?action=wbgetentities&format=json&props=labels|descriptions&languages=${linkedSetOf(lang, "en", "mul").joinToString("|")}&ids=${list.joinToString("|")}")
             .optJSONObject("entities") ?: JSONObject()
+        val sites = sitesAndLogos(ctx, list)
         fun text(e: JSONObject, kind: String): String? {
             val o = e.optJSONObject(kind) ?: return null
             return listOf(lang, "en", "mul").firstNotNullOfOrNull { o.optJSONObject(it)?.optString("value")?.takeIf { v -> v.isNotEmpty() } }
@@ -66,16 +70,49 @@ object SiteSearch {
         val out = ArrayList<Result>()
         for (id in ids) {
             val e = entities.optJSONObject(id) ?: continue
-            val claims = e.optJSONObject("claims") ?: continue
+            val claims = sites[id] ?: continue
             val url = officialSite(claims) ?: continue
             val host = android.net.Uri.parse(url).host?.lowercase() ?: continue
             if (out.any { it.host == host }) continue
             // The site's root: an official website is sometimes recorded with a page of it (telegram.org/blog).
             out += Result(text(e, "labels") ?: host, text(e, "descriptions"), "https://$host/", host, logo(claims))
-            if (out.size == 8) break
+            if (out.size == 10) break
         }
         synchronized(cache) { cache["$lang:$q"] = out }
         out
+    }
+
+    /**
+     * Official websites (P856, with rank and end date) and logos (P154) of [ids], from Wikidata's query service, in the
+     * shape of an entry's claims for [officialSite] and [logo].
+     */
+    private fun sitesAndLogos(ctx: Context, ids: List<String>): Map<String, JSONObject> {
+        val query = "SELECT ?item ?site ?rank ?end ?logo WHERE { VALUES ?item { ${ids.joinToString(" ") { "wd:$it" }} } " +
+            "OPTIONAL { ?item p:P856 ?s . ?s ps:P856 ?site ; wikibase:rank ?rank . OPTIONAL { ?s pq:P582 ?end } } " +
+            "OPTIONAL { ?item wdt:P154 ?logo } }"
+        val rows = json(ctx, "https://query.wikidata.org/sparql?format=json&query=${enc(query)}")
+            .optJSONObject("results")?.optJSONArray("bindings") ?: return emptyMap()
+        val out = HashMap<String, JSONObject>()
+        fun v(o: JSONObject, k: String) = o.optJSONObject(k)?.optString("value")?.takeIf { it.isNotEmpty() }
+        for (i in 0 until rows.length()) {
+            val r = rows.getJSONObject(i)
+            val id = v(r, "item")?.substringAfterLast('/') ?: continue
+            val claims = out.getOrPut(id) { JSONObject().put("P856", org.json.JSONArray()).put("P154", org.json.JSONArray()) }
+            v(r, "site")?.let { site ->
+                val rank = when (v(r, "rank")?.substringAfterLast('#')) { "PreferredRank" -> "preferred"; "DeprecatedRank" -> "deprecated"; else -> "normal" }
+                val c = JSONObject().put("rank", rank).put("mainsnak", JSONObject().put("datavalue", JSONObject().put("value", site)))
+                if (v(r, "end") != null) c.put("qualifiers", JSONObject().put("P582", org.json.JSONArray()))
+                val arr = claims.getJSONArray("P856")
+                if ((0 until arr.length()).none { arr.getJSONObject(it).toString() == c.toString() }) arr.put(c)
+            }
+            v(r, "logo")?.let { url ->
+                // A Commons file's address: its name is what [logo] takes.
+                val name = java.net.URLDecoder.decode(url.substringAfterLast('/'), "UTF-8")
+                val arr = claims.getJSONArray("P154")
+                if (arr.length() == 0) arr.put(JSONObject().put("rank", "normal").put("mainsnak", JSONObject().put("datavalue", JSONObject().put("value", name))))
+            }
+        }
+        return out
     }
 
     /** The entry's official website: a preferred one first, never a deprecated or ended one, and only https. */
