@@ -126,10 +126,4 @@
     <string name="menu_download_video">Unduh video</string>
     <string name="download_video_stream">Video ini di-streaming per bagian dan tidak bisa disimpan.</string>
     <string name="download_video_none">Tidak ada video di halaman ini.</string>
-    <string name="manga_download">Unduh bab (manga)</string>
-    <string name="manga_saved_chapters">Bab tersimpan</string>
-    <string name="manga_none">Tidak ada gambar bab di halaman ini. Scroll dulu sampai akhir bab.</string>
-    <string name="manga_saving">Menyimpan %1$d gambar…</string>
-    <string name="manga_saved">Tersimpan %1$d dari %2$d gambar. Buka Bab tersimpan untuk membaca offline.</string>
-    <string name="manga_empty">Belum ada bab tersimpan.</string>
 </resources>
