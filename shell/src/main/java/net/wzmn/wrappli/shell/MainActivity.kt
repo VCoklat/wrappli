@@ -1313,8 +1313,12 @@ open class MainActivity : Activity() {
         AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
     }
 
+    /** Between onStart and onStop. */
+    private var started = false
+
     override fun onStart() {
         super.onStart()
+        started = true
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
     }
@@ -1337,6 +1341,7 @@ open class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        started = false
         // The floating window was closed, or the app left without background play: stop playing.
         if (!config.backgroundPlay) {
             offerPlaying = media?.takeIf { it.playing && !isChangingConfigurations && !isFinishing }?.let { if (it.video && (fullscreen.isOn || it.place != null) && !config.pictureInPicture) "pictureInPicture" else "backgroundPlay" }
@@ -1454,6 +1459,9 @@ open class MainActivity : Activity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        // Closed (dragged to the X) rather than opened again: the app is already stopped then. The video stops, as
+        // other players do, also with "keep playing in the background" (owner, 2026-12-19).
+        if (!isInPictureInPictureMode && !started && media?.playing == true) mediaWatch.control(web, "pause")
         float(isInPictureInPictureMode)
         if (!isInPictureInPictureMode) window.decorView.requestApplyInsets()
         updateMenuTab()
