@@ -326,12 +326,19 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                     background: 'rgba(0,0,0,.996)'});
                   function fit(){
                     if (!v.videoWidth) return;
-                    var S = M.seen(), W = S.W, H = S.H, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a;
+                    var S = M.seen(), W = S.W, H = S.H, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a, x = 0, y = 0;
+                    // Where the video itself is, when all of it is in sight: the window was cut to that place while it
+                    // shrank, so the picture stays there and nothing jumps (it flickered, 2026-12-19). Else the corner.
+                    var b = v.getBoundingClientRect(), bx = b.left - vv.offsetLeft, by = b.top - vv.offsetTop, bw = b.width, bh = b.height;
+                    if (getComputedStyle(v).objectFit !== 'cover' && bw > 0 && bh > 0) {
+                      if (bw / bh > a) { bx += (bw - bh * a) / 2; bw = bh * a; } else { by += (bh - bw / a) / 2; bh = bw / a; }
+                      if (bx >= -1 && by >= -1 && bx + bw <= W + 1 && by + bh <= H + 1 && bw * bh >= W * H * 0.15) { x = Math.max(0, bx); y = Math.max(0, by); w = Math.min(bw, W - x); h = Math.min(bh, H - y); }
+                    }
                     s(host, {left: vv.offsetLeft + 'px', top: vv.offsetTop + 'px', width: W + 'px', height: H + 'px'});
-                    s(c, {display: 'block', width: w + 'px', height: h + 'px'});
+                    s(c, {display: 'block', position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
                     var k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
                     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-                    draw(); say([0, 0, w / W, h / H]);
+                    draw(); say([x / W, y / H, w / W, h / H]);
                   }
                   var on = true, last = 0;
                   function draw(){ last = performance.now(); if (v.readyState >= 2) try { g.drawImage(v, 0, 0, c.width, c.height); } catch (e) {} }
