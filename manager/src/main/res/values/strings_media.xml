@@ -11,7 +11,7 @@
     <string name="main_saver_desc">H.264 video, 360p (up to 480p) and pictures on demand on mobile data, lazy loading, idle pages rest in the background</string>
     <string name="media_note_72">Data and battery saver, in Media, can be turned off for each app.</string>
     <string name="perf_offline">Offline mode</string>
-    <string name="perf_offline_desc">Keep the site's pages and files so the app opens without a connection</string>
+    <string name="perf_offline_desc">Keep the site\'s pages and files so the app opens without a connection</string>
     <string name="perf_instant">Instant start</string>
     <string name="perf_instant_desc">Show the last screen at once while the page loads</string>
     <string name="perf_tweaks">Site tweaks</string>
@@ -22,7 +22,7 @@
     <string name="perf_fps_desc">Script animations run at most this often; scrolling and video are not affected</string>
     <string name="perf_fps_value">Frames per second (1–60)</string>
     <string name="perf_fonts">Block web fonts</string>
-    <string name="perf_fonts_desc">Text uses the phone's fonts: pages show sooner, less data</string>
+    <string name="perf_fonts_desc">Text uses the phone\'s fonts: pages show sooner, less data</string>
     <string name="perf_scripts">Block heavy scripts</string>
     <string name="perf_scripts_desc">No embedded widgets of other sites (comments, chat, social buttons, maps)</string>
     <string name="media_note_73">Offline mode, instant start, site tweaks, hidden frames, frame limit, font and heavy script blocking: in Media.</string>
