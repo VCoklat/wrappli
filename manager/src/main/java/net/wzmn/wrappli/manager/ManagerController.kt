@@ -665,6 +665,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             runCatching { !ctx.packageManager.hasSigningCertificate(p, mine, android.content.pm.PackageManager.CERT_INPUT_SHA256) }.getOrDefault(false)
         val pkg = (1..99).map { if (it == 1) base else "$base.c$it" }
             .firstOrNull { (it !in taken || !isInstalled(it)) && !othersApp(it) } ?: base
+        android.util.Log.i("Wrappli", "new app $pkg (base $base: in list ${base in taken}, installed ${isInstalled(base)}, another key's ${othersApp(base)}, own key ${mine != null})")
         val existing = AppStore.get(ctx, pkg)
         val now = System.currentTimeMillis()
         val theme = CssColor.parse(d.themeHex)
@@ -675,7 +676,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val label0 = d.label.trim().ifEmpty { start.host!!.removePrefix("www.") }
         // Two apps with one name on the home screen cannot be told apart: a copy gets its number.
         val copyNumber = Regex("""\.c(\d+)$""").find(pkg)?.groupValues?.get(1)
-        val label = if (copyNumber != null && AppStore.all(ctx).any { it.label == label0 }) "$label0 $copyNumber" else label0
+        // Only apps on the phone count (an install that failed leaves its record).
+        val label = if (copyNumber != null && AppStore.all(ctx).any { it.label == label0 && isInstalled(it.packageName) && !othersApp(it.packageName) }) "$label0 $copyNumber" else label0
         val overrides = buildSet {
             if (label != (d.siteLabel ?: start.host!!.removePrefix("www."))) add(Field.LABEL)
             if (d.siteStart != null && start.toString() != d.siteStart) add(Field.START)
