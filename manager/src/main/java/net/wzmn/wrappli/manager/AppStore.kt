@@ -140,6 +140,8 @@ data class AppRecord(
     val autoRefreshBackground: Boolean = false,
     /** The refresh in the background also with the battery saver on ([SaverRefresh]). */
     val autoRefreshSaver: Boolean = false,
+    /** Auto refresh only while the app is not on the screen: never under the user's eyes. */
+    val autoRefreshHidden: Boolean = false,
     val autoRefreshEvery: Int = 60,
     val readerLinks: Boolean = true,
     /** On a TV: the remote's arrows jump between links; off, they move a pointer. */
@@ -429,7 +431,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconFromFile" to r.iconFromFile, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -471,6 +473,7 @@ object AppStore {
         autoRefresh = m["autoRefresh"] == true,
         autoRefreshBackground = m["autoRefreshBackground"] == true,
         autoRefreshSaver = m["autoRefreshSaver"] == true,
+        autoRefreshHidden = m["autoRefreshHidden"] == true,
         autoRefreshEvery = (m["autoRefreshEvery"] as? Number)?.toInt() ?: 60,
         readerLinks = m["readerLinks"] != false,
         tvLinks = m["tvLinks"] != false,

@@ -1541,6 +1541,7 @@ open class MainActivity : Activity(), PageFeatures {
         updates.close()
         AfterUpdate.closed(web)
         Extensions.closed(web)
+        if (::autoRefresh.isInitialized) autoRefresh.closed()
         web.destroy()
         super.onDestroy()
     }

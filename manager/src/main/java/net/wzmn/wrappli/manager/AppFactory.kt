@@ -90,6 +90,7 @@ object AppFactory {
         "autoRefresh" to record.autoRefresh,
         "autoRefreshBackground" to record.autoRefreshBackground,
         "autoRefreshSaver" to record.autoRefreshSaver,
+        "autoRefreshHidden" to record.autoRefreshHidden,
         "autoRefreshEvery" to record.autoRefreshEvery,
         "readerLinks" to record.readerLinks,
         "tvLinks" to record.tvLinks,

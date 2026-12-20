@@ -1271,6 +1271,73 @@ private enum class SettingsPage(@StringRes val titleRes: Int) {
     val title: String @Composable get() = stringResource(titleRes)
 }
 
+/** A setting found by the search on an app's settings: its name, the line under it, and its page. */
+private class Findable(@StringRes val name: Int, @StringRes val more: Int?, val page: SettingsPage)
+
+/** Every setting the search finds, in the order of the pages. Add new settings here too. */
+private val FINDABLE = listOf(
+    Findable(R.string.main_address, null, SettingsPage.DETAILS),
+    Findable(R.string.main_icon, null, SettingsPage.DETAILS),
+    Findable(R.string.main_icon_background, null, SettingsPage.ICON),
+    Findable(R.string.main_icon_size, null, SettingsPage.ICON),
+    Findable(R.string.main_icon_shape, null, SettingsPage.ICON),
+    Findable(R.string.main_pull_gesture, R.string.main_what_pulling_does, SettingsPage.BEHAVIOR),
+    Findable(R.string.reader_always, R.string.reader_always_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.reader_links, R.string.reader_links_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.refresh_auto, R.string.refresh_auto_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.refresh_hidden, R.string.refresh_hidden_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.refresh_background, R.string.refresh_background_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.saver_refresh, R.string.saver_refresh_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.main_screen, null, SettingsPage.LOOK),
+    Findable(R.string.main_camera_space, null, SettingsPage.LOOK),
+    Findable(R.string.main_show_address, R.string.main_show_address_desc, SettingsPage.LOOK),
+    Findable(R.string.main_app_color, null, SettingsPage.LOOK),
+    Findable(R.string.main_theme, null, SettingsPage.LOOK),
+    Findable(R.string.lang_title, null, SettingsPage.LOOK),
+    Findable(R.string.main_darken_sites, R.string.main_darken_sites_desc, SettingsPage.LOOK),
+    Findable(R.string.main_text_size, null, SettingsPage.LOOK),
+    Findable(R.string.main_force_zoom, R.string.main_force_zoom_desc, SettingsPage.LOOK),
+    Findable(R.string.main_bg_play, R.string.main_bg_play_desc, SettingsPage.MEDIA),
+    Findable(R.string.main_floating_video, R.string.main_floating_video_desc, SettingsPage.MEDIA),
+    Findable(R.string.main_notifications, null, SettingsPage.NOTIFICATIONS),
+    Findable(R.string.notif_clear, R.string.notif_clear_desc, SettingsPage.NOTIFICATIONS),
+    Findable(R.string.main_site_permissions, R.string.main_site_permissions_help, SettingsPage.PRIVACY),
+    Findable(R.string.main_block_ads, null, SettingsPage.PRIVACY),
+    Findable(R.string.main_safe_browsing, R.string.main_safe_browsing_desc, SettingsPage.PRIVACY),
+    Findable(R.string.lock_switch, R.string.lock_switch_desc, SettingsPage.PRIVACY),
+    Findable(R.string.lock_after_title, null, SettingsPage.PRIVACY),
+    Findable(R.string.main_http_title, null, SettingsPage.PRIVACY),
+    Findable(R.string.main_trusted_certificates, null, SettingsPage.PRIVACY),
+    Findable(R.string.main_desktop_site, null, SettingsPage.ADVANCED),
+    Findable(R.string.main_user_agent, null, SettingsPage.ADVANCED),
+    Findable(R.string.offline_copy, R.string.offline_copy_desc, SettingsPage.ADVANCED),
+    Findable(R.string.offline_only, R.string.offline_only_desc, SettingsPage.ADVANCED),
+    Findable(R.string.main_app_id, null, SettingsPage.ADVANCED),
+)
+
+/**
+ * The search on an app's settings: every word typed must be in a setting's name, the line under
+ * it or its page's name. The pages themselves are found by their names too.
+ */
+@Composable
+private fun SettingsSearchResults(query: String, pages: List<SettingsPage>, open: (SettingsPage) -> Unit) {
+    val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val ctx = LocalContext.current
+    fun text(@StringRes id: Int?) = id?.let { ctx.getString(it) }.orEmpty()
+    // The icon's own page is reached from App details.
+    fun pageName(p: SettingsPage) = text((if (p == SettingsPage.ICON) SettingsPage.DETAILS else p).titleRes)
+    val found = pages.filter { p -> pageName(p).lowercase().let { t -> words.all { it in t } } }.map { pageName(it) to it } +
+        FINDABLE.filter { f -> (f.page in pages || f.page == SettingsPage.ICON) &&
+            "${text(f.name)} ${text(f.more)} ${pageName(f.page)}".lowercase().let { t -> words.all { it in t } } }
+            .map { text(it.name) to it.page }
+    if (found.isEmpty()) {
+        Text(stringResource(R.string.search_settings_none), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+        return
+    }
+    for ((name, p) in found.distinct()) NavRow(name, pageName(p)) { open(p) }
+}
+
 /**
  * Whether the app takes a setting (or one value of it) without being built again; when it does
  * not, the setting shows "needs an update" and [onUpdate] rebuilds it.
@@ -1781,6 +1848,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
     }
     val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     var page by rememberSaveable { mutableStateOf(if (openOn == "media") SettingsPage.MEDIA else SettingsPage.MAIN) }
+    var search by rememberSaveable { mutableStateOf("") }
     val r = e.record
     // A copy is made only on "Create copy"; an app that exists takes each change at once.
     val live = !e.isNewCopy
@@ -1973,9 +2041,18 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                             }
                         }
                     }
-                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)) {
-                        // A copy not made yet has no scripts of its own.
-                        if ((p == SettingsPage.USER_SCRIPTS || p == SettingsPage.EXTENSIONS) && !live) continue
+                    // A copy not made yet has no scripts of its own.
+                    val pages = listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)
+                        .filter { live || (it != SettingsPage.USER_SCRIPTS && it != SettingsPage.EXTENSIONS) }
+                    OutlinedTextField(
+                        value = search, onValueChange = { search = it }, singleLine = true,
+                        placeholder = { Text(stringResource(R.string.search_settings)) },
+                        leadingIcon = { Icon(UiIcons.Search, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).remoteLeavesField(),
+                        keyboardOptions = remoteKeyboard(KeyboardOptions(imeAction = ImeAction.Search)),
+                    )
+                    if (search.isNotBlank()) SettingsSearchResults(search, pages) { c.extensions.home(); search = ""; page = it }
+                    else for (p in pages) {
                         NavRow(p.title, when (p) {
                             SettingsPage.USER_SCRIPTS -> userScriptsSummary(c.userScripts, r.packageName)
                             SettingsPage.EXTENSIONS -> extensionsSummary(c.extensions, r.packageName)
@@ -1983,7 +2060,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         }) { c.extensions.home(); page = p }
                     }
                     // Android's "Open by default" page is reached from Link handling.
-                    if (installed && c.homeScreenSupported) {
+                    if (installed && c.homeScreenSupported && search.isBlank()) {
                         SectionLabel(stringResource(R.string.main_on_this_phone))
                         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(r) }) { Text(stringResource(R.string.main_add_to_home_screen)) }
                     }
@@ -2660,6 +2737,13 @@ private fun AutoRefreshRows(s: AppSettingsState, g: Gate, changed: (String) -> U
                         else -> android.icu.util.Measure(v / 3600, android.icu.util.MeasureUnit.HOUR)
                     }
                     FilterChip(selected = s.autoRefreshEvery == v, onClick = { s.autoRefreshEvery = v; changed("autoRefreshEvery") }, label = { Text(times.format(t)) })
+                }
+            }
+            Gated(g, "autoRefreshHidden", stringResource(R.string.refresh_hidden)) {
+                // Off the screen the refresh comes from Android's job too, so "also while closed" goes with it.
+                SwitchRow(stringResource(R.string.refresh_hidden), stringResource(R.string.refresh_hidden_desc), s.autoRefreshHidden) {
+                    s.autoRefreshHidden = it; changed("autoRefreshHidden")
+                    if (it && !s.autoRefreshBackground) { s.autoRefreshBackground = true; changed("autoRefreshBackground") }
                 }
             }
             SwitchRow(stringResource(R.string.refresh_background), stringResource(R.string.refresh_background_desc), s.autoRefreshBackground) { s.autoRefreshBackground = it; changed("autoRefreshBackground") }
