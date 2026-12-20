@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package net.wzmn.wrappli.manager
 
 import androidx.compose.animation.togetherWith
@@ -846,7 +848,7 @@ private fun ActionCard(
         } else {
             Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
                 Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = onSecondary) { Text(secondary) }
                     Button(enabled = enabled, onClick = onClick) { Text(button) }
                 }
@@ -1131,7 +1133,7 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !c.locked(row.record.packageName), onClick = { c.applyPending(row) }) { Text(stringResource(R.string.main_update_app)) }
                 TextButton(onClick = { c.dismissPending(row) }) { Text(stringResource(R.string.main_ignore)) }
             }

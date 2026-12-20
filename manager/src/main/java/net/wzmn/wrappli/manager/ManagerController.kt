@@ -275,6 +275,9 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
 /** "Update all" builds and installs this many apps at the same time. */
 private const val UPDATES_AT_ONCE = 3
 
+/** An install of "Update all" that took longer than this was held by something (Play Protect's window): one at a time then. */
+private const val QUIET_INSTALL_MS = 15_000L
+
 /** Holds the manager's screen state and runs its actions. One per activity; the main screen's outlives it while "Update all" runs ([leave]). */
 class ManagerController(private val ctx: Context, private val scope: CoroutineScope) {
     val context: Context get() = ctx
@@ -319,6 +322,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** An app of this round went in without Android asking: the rest may go several at once. */
     private var passedQuietly = false
+
+    /** When each app of "Update all" was handed to Android, to tell a quiet install from one that waited. */
+    private val updateStarted = HashMap<String, Long>()
     /** More of Android's questions, for after the one on the screen. */
     private val confirmations = ArrayDeque<Pair<String?, Intent>>()
     private var confirmingPackage by mutableStateOf<String?>(null)
@@ -1429,6 +1435,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val r = AppStore.get(ctx, (updateQueue.removeFirstOrNull() ?: break).packageName) ?: continue
             if (onlyInstalled && !isInstalled(r.packageName)) continue
             updating = updating + r.packageName
+            updateStarted[r.packageName] = android.os.SystemClock.elapsedRealtime()
             val n = updateTotal - updateQueue.size
             UpdateService.show(ctx, r.label, n, updateTotal)
             buildAndInstall(
@@ -1468,7 +1475,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 askNext()
             }
             is InstallEvent.Success -> {
-                if (updateTotal > 0 && !asksEveryTime) passedQuietly = true
+                // Quiet means quick too: Play Protect's "App scan recommended" (Samsung) is no question of the installer,
+                // it only holds the install until answered; several at once, its windows hid each other and
+                // installs were rejected (2026-12-20). An install that took long keeps "Update all" one by one.
+                val took = e.packageName?.let { updateStarted.remove(it) }?.let { android.os.SystemClock.elapsedRealtime() - it }
+                if (updateTotal > 0 && !asksEveryTime) { if (took != null && took > QUIET_INSTALL_MS) asksEveryTime = true else passedQuietly = true }
                 ended(e.packageName)
                 val pkg = e.packageName
                 outdated = outdated.filter { it.packageName != pkg }
@@ -1508,7 +1519,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             }
             is InstallEvent.Failure -> {
                 ended(e.packageName)
-                val cancelled = e.status == PackageInstaller.STATUS_FAILURE_ABORTED
+                e.packageName?.let { updateStarted.remove(it) }
+                // A refusal by the user (or by Play Protect's window, closed) comes on some phones as a plain failure
+                // whose text says so: "INSTALL_FAILED_ABORTED: User rejected installing unknown source package" (Samsung).
+                val cancelled = e.status == PackageInstaller.STATUS_FAILURE_ABORTED || e.message.contains("INSTALL_FAILED_ABORTED")
                 val reason = if (cancelled) ctx.getString(R.string.inst_cancelled) else failureReason(e)
                 val made = creating?.takeIf { it.packageName == e.packageName }
                 if (made != null) {
