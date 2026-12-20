@@ -18,9 +18,10 @@ import java.net.URL
  * the picker covered the page with the engine's error ERR_BLOCKED_BY_CSP (2026-12-20).
  *
  * Only on sites where an extension's frame was really refused ([learn], told by the page's own
- * securitypolicyviolation event): a page the app fetches is not the engine's request (another TLS
- * handshake), and sites that look for robots answered it with their check page. AliExpress showed a
- * blank "punish" page and Gmail one with no name, when every page was fetched so (2026-12-20).
+ * securitypolicyviolation event): the app's request is not the engine's (HTTP/1.1, another TLS
+ * handshake), so sites that look for robots may still tell. With every page fetched so, AliExpress
+ * answered with its robot check and Gmail with a page with no name (2026-12-20); the cause there was
+ * the headers the engine does not hand on ([browserHeaders]): with them AliExpress gave its page.
  */
 object ExtensionFrames {
     private const val TAG = "Wrappli"
@@ -47,11 +48,13 @@ object ExtensionFrames {
         if (request.url.host?.lowercase() !in hosts(ctx)) return null
         val origins = Extensions.frameOrigins().takeIf { it.isNotEmpty() } ?: return null
         val url = request.url.toString()
-        return runCatching { fetch(url, request.requestHeaders, userAgent, origins) }
+        return runCatching { fetch(ctx, request, userAgent, origins) }
             .onFailure { Log.i(TAG, "extension frames, $url: left to the engine: $it") }.getOrNull()
     }
 
-    private fun fetch(url: String, asked: Map<String, String>, userAgent: String?, origins: List<String>): WebResourceResponse? {
+    private fun fetch(ctx: android.content.Context, request: WebResourceRequest, userAgent: String?, origins: List<String>): WebResourceResponse? {
+        val url = request.url.toString()
+        val asked = request.requestHeaders
         val c = URL(url).openConnection() as HttpURLConnection
         c.instanceFollowRedirects = false
         c.connectTimeout = 15_000
@@ -61,6 +64,9 @@ object ExtensionFrames {
         if (userAgent != null && asked.keys.none { it.equals("User-Agent", true) }) c.setRequestProperty("User-Agent", userAgent)
         val cookies = CookieManager.getInstance()
         cookies.getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
+        // What the engine sends with a page load and does not hand to the app. Without them AliExpress answered with
+        // its robot check every time; with them it gave its page (tested on the phone, 2026-12-20).
+        for ((k, v) in browserHeaders(ctx, request)) if (asked.keys.none { it.equals(k, true) }) c.setRequestProperty(k, v)
         val code = c.responseCode
         val headers = c.headerFields.filterKeys { it != null }
         // Cookies the answer sets are the engine's from now on, whatever happens next.
@@ -83,6 +89,37 @@ object ExtensionFrames {
         val reason = c.responseMessage?.takeIf { it.isNotBlank() } ?: if (code < 400) "OK" else "Error"
         if (policies.isNotEmpty()) Log.i(TAG, "extension frames: ${origins.size} let into $url")
         return WebResourceResponse(mime, charset, code, reason, out, body ?: java.io.ByteArrayInputStream(ByteArray(0)))
+    }
+
+    /** The headers of a page load that the engine keeps to itself, as Chromium sends them. */
+    private fun browserHeaders(ctx: android.content.Context, request: WebResourceRequest): Map<String, String> {
+        val referer = request.requestHeaders.entries.firstOrNull { it.key.equals("Referer", true) }?.value?.let(android.net.Uri::parse)
+        val site = when {
+            referer?.host == null -> "none"
+            referer.scheme == request.url.scheme && referer.authority == request.url.authority -> "same-origin"
+            registrable(referer.host!!) == registrable(request.url.host.orEmpty()) -> "same-site"
+            else -> "cross-site"
+        }
+        return buildMap {
+            put("Accept-Language", acceptLanguage())
+            put("Sec-Fetch-Site", site)
+            put("Sec-Fetch-Mode", "navigate")
+            if (request.hasGesture() || site == "none") put("Sec-Fetch-User", "?1")
+            put("Sec-Fetch-Dest", "document")
+            put("Priority", "u=0, i")
+            put("X-Requested-With", ctx.packageName)
+        }
+    }
+
+    /** Last two labels of a host: enough to tell same-site from cross-site here. */
+    private fun registrable(host: String) = host.lowercase().split('.').takeLast(2).joinToString(".")
+
+    /** The phone's languages as Chromium writes them: each with its base language after it, q falling by 0.1. */
+    private fun acceptLanguage(): String {
+        val tags = LinkedHashSet<String>()
+        val list = android.os.LocaleList.getDefault()
+        for (i in 0 until list.size()) { val l = list[i]; tags += l.toLanguageTag(); tags += l.language }
+        return tags.filter { it.isNotBlank() }.take(9).mapIndexed { i, t -> if (i == 0) t else "$t;q=0.${9 - (i - 1)}" }.joinToString(",")
     }
 
     private fun directives(policy: String) = policy.split(';').map { it.trim() }.filter { it.isNotEmpty() }
