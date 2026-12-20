@@ -40,7 +40,7 @@ class LongPressMenu(
             val url = web(hit.extra) ?: return false
             // Now, or Android selects the link's text; the rest of what is under the finger comes a moment later.
             var under = Under(link = url, page = web.url.orEmpty())
-            ask(web) { u -> under = Under(link = url, linkText = u.linkText, selection = u.selection, page = under.page) }
+            ask(web) { u -> under = Under(link = url, linkText = u.linkText, selection = u.selection, page = under.page, x = u.x, y = u.y) }
             show(web, Rows().apply { linkItems(this, web, url) { under } }) { under }
             return true
         }
@@ -54,7 +54,7 @@ class LongPressMenu(
             // The engine's own answer for a picture also finds one under a transparent cover.
             val src = (if (image) hit.extra?.takeIf { web(it) != null } else null) ?: u.src.takeIf { image || u.media.isNotEmpty() }.orEmpty()
             val media = if (image) "image" else u.media
-            val at = Under(link = u.link, linkText = u.linkText, src = src, media = media, selection = u.selection, page = u.page)
+            val at = Under(link = u.link, linkText = u.linkText, src = src, media = media, selection = u.selection, page = u.page, x = u.x, y = u.y)
             val rows = Rows()
             // The link around it, also when the engine names only the picture.
             if (web(u.link) != null) linkItems(rows, web, u.link) { at }
@@ -129,7 +129,7 @@ class LongPressMenu(
             val at = id.hashCode()
             menu.removeItem(at)
             menu.add(Menu.NONE, at, 200, Extensions.nameOf(id) ?: continue).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER).setOnMenuItemClickListener {
-                ask(web) { u -> choose(web, id, null, Under(selection = u.selection, page = u.page)); mode.finish() }
+                ask(web) { u -> choose(web, id, null, Under(selection = u.selection, page = u.page, x = u.x, y = u.y)); mode.finish() }
                 true
             }
         }
