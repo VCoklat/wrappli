@@ -275,7 +275,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
 /** "Update all" builds and installs this many apps at the same time. */
 private const val UPDATES_AT_ONCE = 3
 
-/** An install of "Update all" that took longer than this was held by something (Play Protect's window): one at a time then. */
+/** An install of "Update all", begun while Wrappli was not in front, that took longer than this was held by something (Play Protect's window): one at a time then. */
 private const val QUIET_INSTALL_MS = 8_000L
 
 /** Quick installs in a row before several go at once (owner, 2026-12-20). */
@@ -329,6 +329,25 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** When Android was asked to install each app of "Update all", to tell a quiet install from one that waited. */
     private val updateStarted = HashMap<String, Long>()
+
+    /** Wrappli's window has the focus: no window of another app (Play Protect, Android's question) is over it. */
+    private var focused = false
+
+    /** Apps of the trial whose install began while Wrappli was not in front: for them only the time tells. */
+    private val unseen = HashSet<String>()
+
+    /** A window came over Wrappli while an app of the trial was being installed. */
+    private var lostFocus = false
+
+    /**
+     * Wrappli's window got or lost the focus. While the first apps of "Update all" install (the trial), a window of
+     * another app over Wrappli means Android or Play Protect is asking about each install: the rest go one by one
+     * (owner, 2026-12-20). Leaving Wrappli counts the same: from then on it cannot see such windows.
+     */
+    fun windowFocus(has: Boolean) {
+        focused = has
+        if (!has && updating.isNotEmpty() && updateTotal > 0 && !passedQuietly) lostFocus = true
+    }
     /** More of Android's questions, for after the one on the screen. */
     private val confirmations = ArrayDeque<Pair<String?, Intent>>()
     private var confirmingPackage by mutableStateOf<String?>(null)
@@ -1422,6 +1441,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         asksEveryTime = false
         passedQuietly = false
         quietInstalls = 0
+        lostFocus = false
+        unseen.clear()
         confirmations.clear()
         onlyInstalled = installed
         continueUpdates()
@@ -1483,10 +1504,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 // it only holds the install until answered; several at once, its windows hid each other and
                 // installs were rejected (2026-12-20). An install that took long keeps "Update all" one by one.
                 val took = e.packageName?.let { updateStarted.remove(it) }?.let { android.os.SystemClock.elapsedRealtime() - it }
-                if (updateTotal > 0 && !asksEveryTime) {
-                    if (took == null || took > QUIET_INSTALL_MS) asksEveryTime = true
+                // The trial (the first apps, one at a time): a window over Wrappli during it, or, for an app whose
+                // install began while Wrappli was not in front, a long install, keeps the rest one by one.
+                if (updateTotal > 0 && !asksEveryTime && !passedQuietly) {
+                    val slow = e.packageName in unseen && (took == null || took > QUIET_INSTALL_MS)
+                    if (lostFocus || slow) asksEveryTime = true
                     else if (++quietInstalls >= QUIET_BEFORE_MANY) passedQuietly = true
                 }
+                e.packageName?.let { unseen.remove(it) }
                 ended(e.packageName)
                 val pkg = e.packageName
                 outdated = outdated.filter { it.packageName != pkg }
@@ -1526,7 +1551,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             }
             is InstallEvent.Failure -> {
                 ended(e.packageName)
-                e.packageName?.let { updateStarted.remove(it) }
+                e.packageName?.let { updateStarted.remove(it); unseen.remove(it) }
                 // A refusal by the user (or by Play Protect's window, closed) comes on some phones as a plain failure
                 // whose text says so: "INSTALL_FAILED_ABORTED: User rejected installing unknown source package" (Samsung).
                 val cancelled = e.status == PackageInstaller.STATUS_FAILURE_ABORTED || e.message.contains("INSTALL_FAILED_ABORTED")
@@ -1614,7 +1639,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     creating?.takeIf { it.packageName == record.packageName }?.phase = Creating.Phase.INSTALLING
                     withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
                     // Timed from the request to Android, not from building it (owner, 2026-12-20).
-                    if (record.packageName in updating) updateStarted[record.packageName] = android.os.SystemClock.elapsedRealtime()
+                    if (record.packageName in updating) {
+                        updateStarted[record.packageName] = android.os.SystemClock.elapsedRealtime()
+                        if (!focused) unseen += record.packageName
+                    }
                 }
             } catch (e: Exception) {
                 ended(record.packageName)

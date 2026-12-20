@@ -346,6 +346,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        controller.windowFocus(hasFocus)
+    }
+
     override fun onResume() {
         super.onResume()
         controller.refresh()
