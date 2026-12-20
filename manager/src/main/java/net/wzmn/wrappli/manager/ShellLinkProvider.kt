@@ -277,7 +277,8 @@ class ShellLinkProvider : ContentProvider() {
         }
         // Every picture it saw, for "Icons from the site" (signed in, it may see others than Wrappli).
         AppStore.saveIconRefs(ctx, caller, meta.icons)
-        var icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        // Only a picture shaped like an icon: a site with no icon but its share picture would offer that banner.
+        var icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)?.takeIf(SiteFetcher::iconShaped)
         var iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
         SiteReports.publish(SiteReports.Report(caller, meta, icon, iconUrl, extras.getBoolean("iconMaskable")))
         val side = SiteFetcher.iconSide(icon)
@@ -367,7 +368,8 @@ object LargerIcons {
 
     /** An app's answer: offered as the site's new icon when Wrappli looked by itself; else for the waiting icon screen. */
     fun answer(ctx: Context, pkg: String, extras: android.os.Bundle) {
-        val png = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        // Apps before this sent any larger picture, the site's wide share picture too.
+        val png = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)?.takeIf(SiteFetcher::iconShaped)
         val url = extras.getString("iconUrl")
         val icon = if (png != null && url != null) SiteFetcher.LargerIcon(url, png, extras.getBoolean("iconMaskable")) else null
         if (extras.getBoolean("auto")) { if (icon != null) offer(ctx, pkg, icon) } else flow.tryEmit(Found(pkg, icon))

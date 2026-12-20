@@ -339,6 +339,10 @@ object AppStore {
 
     @Synchronized fun pending(ctx: Context): List<PendingUpdate> =
         pendingDir(ctx).listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull { f ->
+            // Offered before pictures had to be shaped like icons (a site's wide share picture): dropped. The app
+            // reports its site again on its next start, so a new name or color comes back by itself.
+            val png = File(f.parentFile, f.nameWithoutExtension + ".png")
+            if (png.exists() && !SiteFetcher.iconShaped(png.readBytes())) { f.delete(); png.delete(); return@mapNotNull null }
             runCatching {
                 val m = Json.parseObject(f.readText())
                 PendingUpdate(m["packageName"] as String, snapshot(m["site"]), m["iconMaskable"] == true)
