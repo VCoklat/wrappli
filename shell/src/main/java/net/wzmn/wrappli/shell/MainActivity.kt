@@ -652,7 +652,7 @@ open class MainActivity : Activity(), PageFeatures {
             ?: (if (main) WebPush.intercept(this, config, request) else null)
             ?: AdBlocker.intercept(request, if (main) pageHost ?: config.startUrl.host else null)
             ?: Extensions.filter(view, request)
-            ?: ExtensionFrames.intercept(request, Identity.userAgent)
+            ?: ExtensionFrames.intercept(applicationContext, request, Identity.userAgent)
             ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
     }
 

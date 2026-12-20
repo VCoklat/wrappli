@@ -492,6 +492,14 @@
       return r;
     };
   }
+  if (!wx.worker && !wx.page && g.document && !g.__wxRefused) {
+    // A frame of this extension refused by the site's Content-Security-Policy: the app lets it in from then on.
+    g.__wxRefused = true;
+    document.addEventListener('securitypolicyviolation', function (e) {
+      if (String(e.blockedURI || '').indexOf(cfg.origin || '\u0000') === 0 && /frame|child|default/.test(e.effectiveDirective || ''))
+        call('frames.refused', { page: location.href });
+    }, true);
+  }
   if (!wx.worker && !wx.page && g.EventTarget && g.document && !g.__wxPress) {
     // On a computer the menu comes with a right click, whose mousedown tells where it was; a long press on a
     // phone makes none (the app takes it for its own menu). uBlock's "Block element" takes the place from that

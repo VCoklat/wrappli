@@ -16,12 +16,35 @@ import java.net.URL
  * an app with such an extension on; a page with no policy is handed on unchanged (asking for it again
  * would load every page twice), a redirect is left to the engine (asked again by it). Reddit refused uBlock's element picker:
  * the picker covered the page with the engine's error ERR_BLOCKED_BY_CSP (2026-12-20).
+ *
+ * Only on sites where an extension's frame was really refused ([learn], told by the page's own
+ * securitypolicyviolation event): a page the app fetches is not the engine's request (another TLS
+ * handshake), and sites that look for robots answered it with their check page. AliExpress showed a
+ * blank "punish" page and Gmail one with no name, when every page was fetched so (2026-12-20).
  */
 object ExtensionFrames {
     private const val TAG = "Wrappli"
+    private const val KEY = "extensionFrameHosts"
 
-    fun intercept(request: WebResourceRequest, userAgent: String?): WebResourceResponse? {
+    @Volatile private var hosts: Set<String>? = null
+
+    private fun hosts(ctx: android.content.Context): Set<String> = hosts
+        ?: ctx.getSharedPreferences("wrappli", android.content.Context.MODE_PRIVATE).getStringSet(KEY, emptySet()).orEmpty().toSet().also { hosts = it }
+
+    /** An extension's frame was refused on this host: from now on its pages are fetched by the app. True if new. */
+    fun learn(ctx: android.content.Context, host: String): Boolean {
+        val now = hosts(ctx)
+        if (host.isEmpty() || host in now) return false
+        val more = now + host
+        hosts = more
+        ctx.getSharedPreferences("wrappli", android.content.Context.MODE_PRIVATE).edit().putStringSet(KEY, more).apply()
+        Log.i(TAG, "extension frames: $host refused one, its pages are fetched by the app from now on")
+        return true
+    }
+
+    fun intercept(ctx: android.content.Context, request: WebResourceRequest, userAgent: String?): WebResourceResponse? {
         if (!request.isForMainFrame || request.method != "GET" || request.url.scheme != "https") return null
+        if (request.url.host?.lowercase() !in hosts(ctx)) return null
         val origins = Extensions.frameOrigins().takeIf { it.isNotEmpty() } ?: return null
         val url = request.url.toString()
         return runCatching { fetch(url, request.requestHeaders, userAgent, origins) }

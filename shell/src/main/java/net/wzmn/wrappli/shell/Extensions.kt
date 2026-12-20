@@ -997,6 +997,14 @@ object Extensions {
                     answer(JSONObject().put("id", -1).put("url", url.toString()), null)
                 }
                 "tabs.create" -> { Log.i(TAG, "extension $id: wants to open ${a.optString("url")}"); answer(JSONObject().put("id", -1).put("url", a.optString("url")), null) }
+                // The site's policy refused a frame of this extension (its page in the site, as uBlock's picker): from
+                // now on the app lets such frames into this site's pages ([ExtensionFrames]), starting with a reload.
+                "frames.refused" -> {
+                    val w = from.web?.get()
+                    val host = Uri.parse(a.optString("page")).host?.lowercase().orEmpty()
+                    if (w != null && ExtensionFrames.learn(app, host)) w.reload()
+                    answer(null, null)
+                }
                 "tabs.reload" -> { webs().filter { a.isNull("id") || tabId(it) == a.optInt("id") }.forEach { it.reload() }; answer(null, null) }
                 "scripting.register" -> { register(a.getJSONArray("scripts")); answer(null, null) }
                 "scripting.unregister" -> { unregister(a.optJSONArray("ids")?.strings()); answer(null, null) }
