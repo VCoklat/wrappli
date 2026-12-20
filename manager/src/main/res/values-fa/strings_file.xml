@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">ساختن از فایل HTML…</string>
+    <string name="file_title">فایل HTML</string>
+    <string name="file_replace">جایگزینی فایل</string>
+    <string name="file_previous">فایل قبلی</string>
+    <string name="file_previous_title">بازگشت به فایل قبلی؟</string>
+    <string name="file_previous_text">برنامه به فایلی که پیش از آخرین جایگزینی داشت برمی‌گردد. آنچه صفحه ذخیره کرده می‌ماند. می‌توانید به همین روش دوباره برگردید.</string>
+    <string name="file_keeps_data">نسخهٔ تازهٔ فایل آنچه صفحه ذخیره کرده را نگه می‌دارد. فایل قبلی برای بازگشت نگه داشته می‌شود.</string>
+    <string name="file_unreadable">فایل خوانده نشد.</string>
+    <string name="file_too_big">فایل خیلی بزرگ است (بیش از ۲۰ مگابایت).</string>
+</resources>

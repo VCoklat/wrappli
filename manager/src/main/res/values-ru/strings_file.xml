@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">Создать из HTML-файла…</string>
+    <string name="file_title">HTML-файл</string>
+    <string name="file_replace">Заменить файл</string>
+    <string name="file_previous">Предыдущий файл</string>
+    <string name="file_previous_title">Вернуться к предыдущему файлу?</string>
+    <string name="file_previous_text">Приложение вернётся к файлу, который был до последней замены. Сохранённое страницей останется. Так же можно переключиться обратно.</string>
+    <string name="file_keeps_data">Новая версия файла сохраняет то, что сохранила страница. Предыдущий файл хранится, чтобы к нему можно было вернуться.</string>
+    <string name="file_unreadable">Не удалось прочитать файл.</string>
+    <string name="file_too_big">Файл слишком большой (больше 20 МБ).</string>
+</resources>

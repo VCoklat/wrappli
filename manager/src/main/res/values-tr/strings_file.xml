@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">HTML dosyasından oluştur…</string>
+    <string name="file_title">HTML dosyası</string>
+    <string name="file_replace">Dosyayı değiştir</string>
+    <string name="file_previous">Önceki dosya</string>
+    <string name="file_previous_title">Önceki dosyaya dönülsün mü?</string>
+    <string name="file_previous_text">Uygulama son değiştirmeden önceki dosyaya döner. Sayfanın kaydettikleri kalır. Aynı yolla yeniden geçebilirsiniz.</string>
+    <string name="file_keeps_data">Dosyanın yeni sürümü sayfanın kaydettiklerini korur. Önceki dosya, geri dönmek için saklanır.</string>
+    <string name="file_unreadable">Dosya okunamadı.</string>
+    <string name="file_too_big">Dosya çok büyük (20 MB üzeri).</string>
+</resources>

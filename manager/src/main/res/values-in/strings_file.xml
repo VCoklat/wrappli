@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">Buat dari file HTML…</string>
+    <string name="file_title">File HTML</string>
+    <string name="file_replace">Ganti file</string>
+    <string name="file_previous">File sebelumnya</string>
+    <string name="file_previous_title">Kembali ke file sebelumnya?</string>
+    <string name="file_previous_text">Aplikasi kembali ke file sebelum penggantian terakhir. Data yang disimpan halaman tetap ada. Anda bisa beralih lagi dengan cara yang sama.</string>
+    <string name="file_keeps_data">Versi baru file tetap menyimpan data halaman. File sebelumnya disimpan untuk kembali ke sana.</string>
+    <string name="file_unreadable">Tidak dapat membaca file.</string>
+    <string name="file_too_big">File terlalu besar (lebih dari 20 MB).</string>
+</resources>

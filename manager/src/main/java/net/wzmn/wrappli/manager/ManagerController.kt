@@ -123,6 +123,9 @@ class Draft(val inputUrl: String) : AppSettingsState {
     var redirectedAway by mutableStateOf(false)
     /** Came as a link someone shared ([ShareLink]). */
     var fromLink = false
+    /** Made from an HTML file ([ManagerController.startDraftFromFile]): its content and name. */
+    var htmlBytes: ByteArray? = null
+    var htmlName: String? = null
     var scriptAddresses: List<String> = emptyList()
     var addScripts by mutableStateOf(false)
     var scriptsLoading by mutableStateOf(false)
@@ -543,6 +546,46 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     // ---- new app ----
 
+    /**
+     * The new-app form for an HTML file (opened or shared with Wrappli, or picked in the form's menu). The file goes
+     * into the app; its name, icon and color come from the file itself. Nothing is fetched: it may not be online at all.
+     */
+    fun startFromFile(uri: Uri) {
+        scope.launch {
+            val read = withContext(Dispatchers.IO) {
+                runCatching {
+                    val cr = ctx.contentResolver
+                    val name = cr.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    } ?: uri.lastPathSegment ?: "page.html"
+                    val bytes = cr.openInputStream(uri)!!.use { it.readNBytes(LocalFiles.MAX_BYTES + 1) }
+                    name to bytes
+                }.getOrNull()
+            }
+            val (name, bytes) = read ?: run { message = ctx.getString(R.string.file_unreadable); return@launch }
+            if (bytes.size > LocalFiles.MAX_BYTES) { message = ctx.getString(R.string.file_too_big); return@launch }
+            val page = withContext(Dispatchers.Default) { LocalFiles.read(bytes, name) }
+            val d = Draft(page.startUrl)
+            d.htmlBytes = bytes
+            d.htmlName = name
+            d.blockAds = false
+            d.label = page.title
+            d.siteLabel = page.title
+            d.startUrl = page.startUrl
+            d.scope = page.startUrl
+            d.themeHex = page.themeColor?.let(CssColor::toHex).orEmpty()
+            d.siteTheme = page.themeColor
+            d.iconPng = page.iconPng
+            d.siteIconPng = page.iconPng
+            d.fetching = false
+            d.stage = 3
+            d.revealed = true
+            message = ""
+            draft = d
+            updateDraftPreview(d)
+        }
+    }
+
     /** An app someone shared as a link ([ShareLink]): the new-app form, with their settings. */
     fun startFromLink(link: String) {
         val r = ShareLink.read(link)
@@ -687,7 +730,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         // Another app of a site that already has one installed is a new copy (`.c2`, `.c3`…), not
         // a replacement: a second page of the same site used to overwrite the first app. A record
         // whose app is gone is made again under its own name (same data).
-        val base = PackageNames.forHost(start.host!!)
+        // An app made from a file: its name from its own private address (`<name>-<code>.file.wrappli.invalid`).
+        val base = PackageNames.forHost(if (d.htmlBytes != null) start.host!!.removeSuffix(LocalFiles.HOST_SUFFIX) else start.host!!)
         val taken = AppStore.all(ctx).map { it.packageName }.toSet()
         // A name is also taken by an app another Wrappli made (another phone's key restored, a test copy of Wrappli):
         // Android refuses an app signed with another key over it.
@@ -774,7 +818,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             blockAds = d.blockAds,
             versionCode = (existing?.versionCode ?: 0) + 1,
             // Ask the app to send what the manager could not see: a site behind a VPN or login.
-            needsMetadata = d.fetchError != null || d.iconPng == null || d.redirectedAway,
+            needsMetadata = d.htmlBytes == null && (d.fetchError != null || d.iconPng == null || d.redirectedAway),
+            localFile = d.htmlName.takeIf { d.htmlBytes != null },
             // Not sure the page read was the site itself: its details are not taken as the site's. But
             // the icon used is remembered with its address, so a later report of the same icon is not
             // "new" and a different one is.
@@ -788,6 +833,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         creating = Creating(pkg, label, d.preview)
         unopened(pkg, true)
         if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
+        d.htmlBytes?.let { AppStore.saveHtml(ctx, pkg, it, keepPrevious = false) }
         buildAndInstall(record, d.iconPng, siteIconPng = if (Field.ICON in overrides) d.siteIconPng else d.iconPng)
     }
 
@@ -1400,6 +1446,31 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             AppStore.delete(ctx, pkg)
             withContext(Dispatchers.Main) { refresh() }
         }
+    }
+
+    /** A new version of the file an app was made from: the app is built with it, its data kept; the old one kept to go back to. */
+    fun replaceFile(r: AppRecord, uri: Uri) {
+        scope.launch {
+            val read = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: r.localFile
+                    name to ctx.contentResolver.openInputStream(uri)!!.use { it.readNBytes(LocalFiles.MAX_BYTES + 1) }
+                }.getOrNull()
+            }
+            val (name, bytes) = read ?: run { message = ctx.getString(R.string.file_unreadable); return@launch }
+            if (bytes.size > LocalFiles.MAX_BYTES) { message = ctx.getString(R.string.file_too_big); return@launch }
+            AppStore.saveHtml(ctx, r.packageName, bytes, keepPrevious = true)
+            val next = r.copy(localFile = name ?: r.localFile)
+            AppStore.save(ctx, next)
+            reinstall(next)
+        }
+    }
+
+    /** Back to the file before the last replacement (and again, to undo that). */
+    fun previousFile(r: AppRecord) {
+        if (!AppStore.swapHtml(ctx, r.packageName)) return
+        reinstall(r)
     }
 
     fun reinstall(r: AppRecord) {

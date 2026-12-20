@@ -95,6 +95,8 @@ data class ShellConfig(
     val autoRefreshSaver: Boolean = false,
     /** Only while the app is not on the screen ([AutoRefresh]). */
     val autoRefreshHidden: Boolean = false,
+    /** Made from an HTML file inside the app ([LocalFile]), not a site. */
+    val localFile: Boolean = false,
     /** What pulling down does when it is on (refresh or reader), also while it is off. */
     val pullKind: String? = null,
     /** SHA-256 of the app's user scripts as Wrappli keeps them ([UserScriptRunner]); "" = none. */
@@ -248,6 +250,7 @@ data class ShellConfig(
                 autoRefreshBackground = json["autoRefreshBackground"] == true,
                 autoRefreshSaver = json["autoRefreshSaver"] == true,
                 autoRefreshHidden = json["autoRefreshHidden"] == true,
+                localFile = json["localFile"] == true,
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",
                 extensions = json["extensions"] as? String ?: "",

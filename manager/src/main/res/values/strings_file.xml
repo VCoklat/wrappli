@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">Create from an HTML file…</string>
+    <string name="file_title">HTML file</string>
+    <string name="file_replace">Replace the file</string>
+    <string name="file_previous">Previous file</string>
+    <string name="file_previous_title">Go back to the previous file?</string>
+    <string name="file_previous_text">The app goes back to the file it had before the last replacement. What the page saved stays. You can switch back again the same way.</string>
+    <string name="file_keeps_data">A new version of the file keeps what the page saved. The file before it is kept, to go back to.</string>
+    <string name="file_unreadable">Could not read the file.</string>
+    <string name="file_too_big">The file is too large (over 20 MB).</string>
+</resources>

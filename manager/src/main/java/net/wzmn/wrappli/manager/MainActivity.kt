@@ -297,12 +297,25 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
     }
 
+    private fun isHtml(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_VIEW && intent.action != Intent.ACTION_SEND) return false
+        val type = (intent.type ?: intent.data?.let(contentResolver::getType)).orEmpty()
+        return type.startsWith("text/html") || type.startsWith("application/xhtml")
+    }
+
     private fun handleShare(intent: Intent?) {
         if (intent?.action == ACTION_NOTIFICATIONS) { controller.showNotifications = true; return }
         if (intent?.action == ACTION_UPDATES) { controller.showUpdates = true; return }
         if (intent?.action == Intent.ACTION_VIEW && (intent.data?.scheme == ShareLink.SCHEME || intent.data?.scheme == "https")) { controller.startFromLink(intent.dataString.orEmpty()); return }
         if (intent?.action == ACTION_MANAGE) {
             intent.getStringExtra(EXTRA_PACKAGE)?.let { controller.startEditFromApp(it, intent.getStringExtra(EXTRA_URL)) }
+            return
+        }
+        // An HTML file opened or shared with Wrappli: an app made from it.
+        if (intent != null && isHtml(intent)) {
+            @Suppress("DEPRECATION") // the typed form is Android 13+
+            val file = if (intent.action == Intent.ACTION_SEND) intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) else intent.data
+            file?.let(controller::startFromFile)
             return
         }
         // A user script file opened with Wrappli (from the files app or a download).
@@ -1056,10 +1069,11 @@ private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expand
                     if (row.installed) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_settings)) }, leadingIcon = { Icon(UiIcons.Edit, null) },
                             enabled = !c.locked(r.packageName), onClick = { close(); c.startEdit(r) })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.main_make_copy)) }, leadingIcon = { Icon(UiIcons.Copy, null) },
+                        // A copy of an app made from a file would have no file: not offered.
+                        if (r.localFile == null) DropdownMenuItem(text = { Text(stringResource(R.string.main_make_copy)) }, leadingIcon = { Icon(UiIcons.Copy, null) },
                             enabled = !c.locked(r.packageName), onClick = { close(); c.startCopy(r) })
                         // A TV has nothing to send it with.
-                        if (!tv) DropdownMenuItem(text = { Text(stringResource(R.string.share_menu)) }, leadingIcon = { Icon(UiIcons.Share, null) },
+                        if (!tv && r.localFile == null) DropdownMenuItem(text = { Text(stringResource(R.string.share_menu)) }, leadingIcon = { Icon(UiIcons.Share, null) },
                             onClick = { close(); sharing = true })
                         if (c.homeScreenSupported) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.main_add_to_home_screen)) }, leadingIcon = { Icon(UiIcons.Home, null) },
@@ -1225,7 +1239,9 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 }
             }
             IconAndName(d.preview, d.label, { d.label = it }, onIconClick = if (d.iconPng != null) ({ iconScreen = true }) else null)
-            OutlinedTextField(
+            // An app made from a file has no address to edit: its file instead.
+            if (d.htmlBytes != null) NavRow(stringResource(R.string.file_title), d.htmlName.orEmpty()) {}
+            else OutlinedTextField(
                 value = d.startUrl, onValueChange = { d.startUrl = it }, label = { Text(stringResource(R.string.main_address)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth().remoteLeavesField(),
                 keyboardOptions = remoteKeyboard(KeyboardOptions(keyboardType = KeyboardType.Uri)),
@@ -1982,8 +1998,8 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 note = if (live) stringResource(R.string.main_android_reads_note) else null,
                 menu = { close ->
                     DropdownMenuItem(text = { Text(stringResource(R.string.main_choose_icon)) }, onClick = { close(); pickIcon() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.main_reset_to_site)) }, onClick = { close(); c.useSiteDetails(e) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.main_read_site_again)) }, onClick = { close(); c.readSiteAgain(e) })
+                    if (r.localFile == null) DropdownMenuItem(text = { Text(stringResource(R.string.main_reset_to_site)) }, onClick = { close(); c.useSiteDetails(e) })
+                    if (r.localFile == null) DropdownMenuItem(text = { Text(stringResource(R.string.main_read_site_again)) }, onClick = { close(); c.readSiteAgain(e) })
                 },
                 bottom = if (live) ({
                     Button(enabled = !c.locked(e.record.packageName) && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text(stringResource(R.string.main_save)) }
@@ -1995,7 +2011,8 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                     onLabelReset = if (e.labelIsOwn) ({ c.resetLabel(e) }) else null,
                     onIconReset = if (e.iconIsOwn) ({ c.resetIcon(e) }) else null,
                 )
-                OutlinedTextField(
+                if (r.localFile != null) LocalFileRows(c, r)
+                else OutlinedTextField(
                     value = e.startUrl, onValueChange = { e.startUrl = it }, label = { Text(stringResource(R.string.main_address)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth().remoteLeavesField(),
                     keyboardOptions = remoteKeyboard(KeyboardOptions(keyboardType = KeyboardType.Uri)),
@@ -2165,6 +2182,29 @@ private fun ReadingProgress(d: Draft) {
 }
 
 /** Back arrow, title, and an optional ⋮ menu whose items get a function that closes it. */
+/** An app made from an HTML file: its file, a new version of it, and the one before (issue #2). */
+@Composable
+private fun LocalFileRows(c: ManagerController, r: AppRecord) {
+    val ctx = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) c.replaceFile(r, uri) }
+    val hasPrevious = remember(r.updatedAt) { AppStore.previousHtml(ctx, r.packageName) != null }
+    var askPrevious by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.file_title), style = MaterialTheme.typography.bodyLarge)
+    Text(r.localFile.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.file_keeps_data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(enabled = !c.busy, onClick = { pick.launch(arrayOf("text/html", "application/xhtml+xml")) }) { Text(stringResource(R.string.file_replace)) }
+        if (hasPrevious) OutlinedButton(enabled = !c.busy, onClick = { askPrevious = true }) { Text(stringResource(R.string.file_previous)) }
+    }
+    if (askPrevious) AlertDialog(
+        onDismissRequest = { askPrevious = false },
+        title = { Text(stringResource(R.string.file_previous_title)) },
+        text = { Text(stringResource(R.string.file_previous_text)) },
+        confirmButton = { TextButton(onClick = { askPrevious = false; c.previousFile(r) }) { Text(stringResource(R.string.file_previous)) } },
+        dismissButton = { TextButton(onClick = { askPrevious = false }) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}
+
 @Composable
 internal fun TopBar(title: String, onBack: () -> Unit, menu: (@Composable (close: () -> Unit) -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

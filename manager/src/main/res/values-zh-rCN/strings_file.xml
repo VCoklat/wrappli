@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">从 HTML 文件创建…</string>
+    <string name="file_title">HTML 文件</string>
+    <string name="file_replace">替换文件</string>
+    <string name="file_previous">上一个文件</string>
+    <string name="file_previous_title">返回上一个文件？</string>
+    <string name="file_previous_text">应用会回到最近一次替换之前的文件。页面保存的数据仍保留。可用同样方式再切换回来。</string>
+    <string name="file_keeps_data">文件的新版本会保留页面保存的数据。之前的文件会保留，方便返回。</string>
+    <string name="file_unreadable">无法读取文件。</string>
+    <string name="file_too_big">文件太大（超过 20 MB）。</string>
+</resources>

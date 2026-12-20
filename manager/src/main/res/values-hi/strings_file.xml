@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">HTML फ़ाइल से बनाएँ…</string>
+    <string name="file_title">HTML फ़ाइल</string>
+    <string name="file_replace">फ़ाइल बदलें</string>
+    <string name="file_previous">पिछली फ़ाइल</string>
+    <string name="file_previous_title">पिछली फ़ाइल पर लौटें?</string>
+    <string name="file_previous_text">ऐप पिछली बार बदलने से पहले वाली फ़ाइल पर लौटता है। पेज ने जो सहेजा है वह बना रहता है। इसी तरह फिर से बदल सकते हैं।</string>
+    <string name="file_keeps_data">फ़ाइल का नया संस्करण पेज का सहेजा डेटा रखता है। पिछली फ़ाइल लौटने के लिए रखी जाती है।</string>
+    <string name="file_unreadable">फ़ाइल पढ़ी नहीं जा सकी।</string>
+    <string name="file_too_big">फ़ाइल बहुत बड़ी है (20 MB से अधिक)।</string>
+</resources>

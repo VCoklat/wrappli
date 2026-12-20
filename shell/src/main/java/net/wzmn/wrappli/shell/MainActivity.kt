@@ -649,7 +649,8 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun intercept(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         val main = view === web
-        return Extensions.forSite(request, page = view)
+        return LocalFile.serve(applicationContext, config, request)
+            ?: Extensions.forSite(request, page = view)
             ?: (if (main) WebPush.intercept(this, config, request) else null)
             ?: AdBlocker.intercept(request, if (main) pageHost ?: config.startUrl.host else null)
             ?: Extensions.filter(view, request)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">Aus einer HTML-Datei erstellen…</string>
+    <string name="file_title">HTML-Datei</string>
+    <string name="file_replace">Datei ersetzen</string>
+    <string name="file_previous">Vorherige Datei</string>
+    <string name="file_previous_title">Zur vorherigen Datei zurück?</string>
+    <string name="file_previous_text">Die App kehrt zur Datei vor dem letzten Ersetzen zurück. Was die Seite gespeichert hat, bleibt. Du kannst auf dieselbe Weise wieder zurückwechseln.</string>
+    <string name="file_keeps_data">Eine neue Version der Datei behält, was die Seite gespeichert hat. Die vorherige Datei wird aufbewahrt, um zu ihr zurückzukehren.</string>
+    <string name="file_unreadable">Die Datei konnte nicht gelesen werden.</string>
+    <string name="file_too_big">Die Datei ist zu groß (über 20 MB).</string>
+</resources>

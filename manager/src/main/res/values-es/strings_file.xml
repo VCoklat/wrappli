@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">Crear desde un archivo HTML…</string>
+    <string name="file_title">Archivo HTML</string>
+    <string name="file_replace">Reemplazar el archivo</string>
+    <string name="file_previous">Archivo anterior</string>
+    <string name="file_previous_title">¿Volver al archivo anterior?</string>
+    <string name="file_previous_text">La app vuelve al archivo que tenía antes del último reemplazo. Lo que guardó la página se mantiene. Puedes volver a cambiar de la misma forma.</string>
+    <string name="file_keeps_data">Una nueva versión del archivo conserva lo que guardó la página. El archivo anterior se guarda para poder volver a él.</string>
+    <string name="file_unreadable">No se pudo leer el archivo.</string>
+    <string name="file_too_big">El archivo es demasiado grande (más de 20 MB).</string>
+</resources>

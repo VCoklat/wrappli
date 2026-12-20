@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_create">從 HTML 檔案建立…</string>
+    <string name="file_title">HTML 檔案</string>
+    <string name="file_replace">取代檔案</string>
+    <string name="file_previous">上一個檔案</string>
+    <string name="file_previous_title">要回到上一個檔案嗎？</string>
+    <string name="file_previous_text">應用程式會回到最近一次取代前的檔案。頁面儲存的資料會保留。可用相同方式再切換回來。</string>
+    <string name="file_keeps_data">檔案的新版本會保留頁面儲存的資料。先前的檔案會保留，以便返回。</string>
+    <string name="file_unreadable">無法讀取檔案。</string>
+    <string name="file_too_big">檔案太大（超過 20 MB）。</string>
+</resources>
