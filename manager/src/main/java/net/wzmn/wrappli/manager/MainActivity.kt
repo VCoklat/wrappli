@@ -1026,7 +1026,7 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             Column(Modifier.weight(1f)) {
                 Text(r.label, style = MaterialTheme.typography.titleMedium)
                 if (row.installed) {
-                    Text(android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(r.localFile ?: android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (c.isInstalling(r.packageName)) {
                     Text(stringResource(R.string.main_installing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
@@ -2055,7 +2055,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         AppIcon(e.preview, 56)
                         Column(Modifier.weight(1f)) {
                             Text(if (e.isNewCopy) e.label else r.label, style = MaterialTheme.typography.titleLarge)
-                            Text(android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(r.localFile ?: android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)

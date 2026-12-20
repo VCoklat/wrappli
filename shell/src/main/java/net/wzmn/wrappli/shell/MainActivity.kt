@@ -156,6 +156,7 @@ open class MainActivity : Activity(), PageFeatures {
         appHosts = AppHosts(applicationContext) { config }
         config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
 
+        PageMenu.localFile = config.localFile
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
         refresh = PageRefreshLayout(this, web).apply {
@@ -209,7 +210,7 @@ open class MainActivity : Activity(), PageFeatures {
         }
         val refreshToggle = HeaderBar.Toggle(PageMenu.AUTO_REFRESH, { autoRefresh.isOn }) { on -> autoRefresh.setOn(on) }
         val remoteToggle = HeaderBar.Toggle(PageMenu.TV_LINKS, { tv?.links == true }) { on -> tv?.links = on; keepInWrappli("tvLinks", on) }
-        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
+        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles && !config.localFile }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles,
             lead = ::menuLead)
@@ -739,7 +740,10 @@ open class MainActivity : Activity(), PageFeatures {
         val file = '/' in kind && kind != "text/html" && kind != "application/xhtml+xml"
         // No printing from a TV, nor of a video or a sound.
         val prints = !TvRemote.isTv(this) && !kind.startsWith("video/") && !kind.startsWith("audio/")
-        return PageMenu.TOP + listOfNotNull(PageMenu.PRINT.takeIf { prints }, PageMenu.DOWNLOAD.takeIf { file })
+        // The file's own private address: nothing to copy or to open in a browser (the pop-up is another site's).
+        val own = config.localFile && popups.webView == null
+        val top = if (own) PageMenu.TOP.filter { it.label != R.string.copy_link && it.label != R.string.open_in_browser } else PageMenu.TOP
+        return top + listOfNotNull(PageMenu.PRINT.takeIf { prints }, PageMenu.DOWNLOAD.takeIf { file })
     }
 
     private fun onPageMenu(item: Int) {
