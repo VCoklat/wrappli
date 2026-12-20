@@ -276,7 +276,10 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
 private const val UPDATES_AT_ONCE = 3
 
 /** An install of "Update all" that took longer than this was held by something (Play Protect's window): one at a time then. */
-private const val QUIET_INSTALL_MS = 15_000L
+private const val QUIET_INSTALL_MS = 8_000L
+
+/** Quick installs in a row before several go at once (owner, 2026-12-20). */
+private const val QUIET_BEFORE_MANY = 2
 
 /** Holds the manager's screen state and runs its actions. One per activity; the main screen's outlives it while "Update all" runs ([leave]). */
 class ManagerController(private val ctx: Context, private val scope: CoroutineScope) {
@@ -322,6 +325,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** An app of this round went in without Android asking: the rest may go several at once. */
     private var passedQuietly = false
+    private var quietInstalls = 0
 
     /** When each app of "Update all" was handed to Android, to tell a quiet install from one that waited. */
     private val updateStarted = HashMap<String, Long>()
@@ -1417,6 +1421,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         updating = emptySet()
         asksEveryTime = false
         passedQuietly = false
+        quietInstalls = 0
         confirmations.clear()
         onlyInstalled = installed
         continueUpdates()
@@ -1427,8 +1432,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
      * at once when asked to. Where Android asks the user about every update (before 12), one at a time.
      */
     private fun updateNext() {
-        // The first app alone: where Android asks about each update (a Samsung Fold froze with two at once), the
-        // questions come one by one. Several at once only after one went in without a question.
+        // One at a time at first: where Android asks about each update (a Samsung Fold froze with two at once), the
+        // questions come one by one. Several at once only after two went in quickly without a question.
         val most = if (asksEveryTime || !passedQuietly || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) 1 else UPDATES_AT_ONCE
         while (updating.size < most) {
             // As it is now: its settings may have changed while it waited.
@@ -1479,7 +1484,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 // it only holds the install until answered; several at once, its windows hid each other and
                 // installs were rejected (2026-12-20). An install that took long keeps "Update all" one by one.
                 val took = e.packageName?.let { updateStarted.remove(it) }?.let { android.os.SystemClock.elapsedRealtime() - it }
-                if (updateTotal > 0 && !asksEveryTime) { if (took != null && took > QUIET_INSTALL_MS) asksEveryTime = true else passedQuietly = true }
+                if (updateTotal > 0 && !asksEveryTime) {
+                    if (took == null || took > QUIET_INSTALL_MS) asksEveryTime = true
+                    else if (++quietInstalls >= QUIET_BEFORE_MANY) passedQuietly = true
+                }
                 ended(e.packageName)
                 val pkg = e.packageName
                 outdated = outdated.filter { it.packageName != pkg }
