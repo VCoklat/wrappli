@@ -336,21 +336,46 @@ object AppStore {
     /** The file before the last "Replace the file", to go back to. */
     fun previousHtml(ctx: Context, pkg: String): ByteArray? = File(dir(ctx), "$pkg$HTML_PREVIOUS").takeIf { it.exists() }?.readBytes()
 
-    /** A new file for the app; [keepPrevious]: the one it replaces is kept to go back to. */
-    @Synchronized fun saveHtml(ctx: Context, pkg: String, data: ByteArray, keepPrevious: Boolean) {
+    /**
+     * Which of the two files an app shows, their names and when each was loaded. "Previous" is always the one shown
+     * before the last change: going back to it and then loading a new file keeps the one gone back to (owner, 2026-12-21).
+     */
+    data class HtmlVersions(val currentName: String, val currentAt: Long, val previousName: String?, val previousAt: Long?, val onOlder: Boolean)
+
+    private const val HTML_META = ".html.json"
+
+    fun htmlVersions(ctx: Context, pkg: String): HtmlVersions? = runCatching {
+        val m = Json.parseObject(File(dir(ctx), "$pkg$HTML_META").readText())
+        HtmlVersions(m["currentName"] as String, (m["currentAt"] as Number).toLong(), m["previousName"] as? String,
+            (m["previousAt"] as? Number)?.toLong(), m["onOlder"] == true)
+    }.getOrNull()?.takeIf { File(dir(ctx), "$pkg$HTML_PREVIOUS").exists() || it.previousName == null }
+
+    private fun writeVersions(ctx: Context, pkg: String, v: HtmlVersions) = writeAtomic(File(dir(ctx), "$pkg$HTML_META"), Json.write(mapOf(
+        "currentName" to v.currentName, "currentAt" to v.currentAt, "previousName" to v.previousName, "previousAt" to v.previousAt, "onOlder" to v.onOlder,
+    )).toByteArray())
+
+    /** A new file for the app; [keepPrevious]: the one shown until now is kept to go back to. */
+    @Synchronized fun saveHtml(ctx: Context, pkg: String, data: ByteArray, keepPrevious: Boolean, name: String = "page.html") {
         val now = File(dir(ctx), "$pkg$HTML")
-        if (keepPrevious && now.exists()) writeAtomic(File(dir(ctx), "$pkg$HTML_PREVIOUS"), now.readBytes())
+        val was = htmlVersions(ctx, pkg)
+        val kept = keepPrevious && now.exists()
+        if (kept) writeAtomic(File(dir(ctx), "$pkg$HTML_PREVIOUS"), now.readBytes()) else File(dir(ctx), "$pkg$HTML_PREVIOUS").delete()
         writeAtomic(now, data)
+        writeVersions(ctx, pkg, HtmlVersions(name, System.currentTimeMillis(),
+            if (kept) was?.currentName ?: name else null, if (kept) was?.currentAt ?: 0L else null, onOlder = false))
     }
 
-    /** Back to the previous file: the two change places, so going back can be undone the same way. */
-    @Synchronized fun swapHtml(ctx: Context, pkg: String): Boolean {
+    /** The other file: back to the previous one, or again to the newer one. */
+    @Synchronized fun swapHtml(ctx: Context, pkg: String): HtmlVersions? {
         val now = File(dir(ctx), "$pkg$HTML")
         val prev = File(dir(ctx), "$pkg$HTML_PREVIOUS")
-        val a = now.takeIf { it.exists() }?.readBytes() ?: return false
-        val b = prev.takeIf { it.exists() }?.readBytes() ?: return false
+        val a = now.takeIf { it.exists() }?.readBytes() ?: return null
+        val b = prev.takeIf { it.exists() }?.readBytes() ?: return null
+        val v = htmlVersions(ctx, pkg)
         writeAtomic(now, b); writeAtomic(prev, a)
-        return true
+        val next = HtmlVersions(v?.previousName ?: "page.html", v?.previousAt ?: 0L, v?.currentName, v?.currentAt, onOlder = !(v?.onOlder ?: false))
+        writeVersions(ctx, pkg, next)
+        return next
     }
 
     @Synchronized fun delete(ctx: Context, pkg: String) {
@@ -361,6 +386,7 @@ object AppStore {
         File(dir(ctx), "$pkg$ICON_REFS").delete()
         File(dir(ctx), "$pkg$HTML").delete()
         File(dir(ctx), "$pkg$HTML_PREVIOUS").delete()
+        File(dir(ctx), "$pkg$HTML_META").delete()
         runCatching { ExtensionStore.forgetApp(ctx, pkg) }
         deletePending(ctx, pkg)
         runCatching { LegacyPushNames.update(ctx) }
@@ -438,7 +464,7 @@ object AppStore {
                 ?.takeIf { name == "${it.packageName}.json" && PackageNames.isApp(it.packageName) }
         }
         for (r in records) {
-            for (suffix in listOf(".png", ".site.png", SCRIPTS, HTML, HTML_PREVIOUS)) {
+            for (suffix in listOf(".png", ".site.png", SCRIPTS, HTML, HTML_PREVIOUS, HTML_META)) {
                 val f = File(dir(ctx), r.packageName + suffix)
                 files[r.packageName + suffix]?.let { writeAtomic(f, it) } ?: f.delete()
             }

@@ -2190,21 +2190,35 @@ private fun ReadingProgress(d: Draft) {
 private fun LocalFileRows(c: ManagerController, r: AppRecord) {
     val ctx = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) c.replaceFile(r, uri) }
-    val hasPrevious = remember(r.updatedAt) { AppStore.previousHtml(ctx, r.packageName) != null }
-    var askPrevious by remember { mutableStateOf(false) }
+    val v = remember(r.updatedAt, r.localFile) { AppStore.htmlVersions(ctx, r.packageName) }
+    val hasOther = remember(r.updatedAt, r.localFile) { AppStore.previousHtml(ctx, r.packageName) != null }
+    // Going back is a swap: after it, the same button brings the newer file again.
+    val older = v?.onOlder == true
+    var ask by remember { mutableStateOf(false) }
+    fun day(t: Long?) = t?.takeIf { it > 0 }?.let {
+        android.text.format.DateUtils.formatDateTime(ctx, it, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
+    }
+    val small = MaterialTheme.typography.bodySmall
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Text(stringResource(R.string.file_title), style = MaterialTheme.typography.bodyLarge)
-    Text(r.localFile.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(stringResource(R.string.file_keeps_data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(listOfNotNull(r.localFile, day(v?.currentAt)).joinToString(" · "), style = small, color = dim)
+    if (older) Text(stringResource(R.string.file_showing_older), style = small, color = MaterialTheme.colorScheme.tertiary)
+    Text(stringResource(R.string.file_keeps_data), style = small, color = dim)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(enabled = !c.busy, onClick = { pick.launch(arrayOf("text/html", "application/xhtml+xml")) }) { Text(stringResource(R.string.file_replace)) }
-        if (hasPrevious) OutlinedButton(enabled = !c.busy, onClick = { askPrevious = true }) { Text(stringResource(R.string.file_previous)) }
+        if (hasOther) OutlinedButton(enabled = !c.busy, onClick = { ask = true }) {
+            Text(stringResource(if (older) R.string.file_newer else R.string.file_previous))
+        }
     }
-    if (askPrevious) AlertDialog(
-        onDismissRequest = { askPrevious = false },
-        title = { Text(stringResource(R.string.file_previous_title)) },
-        text = { Text(stringResource(R.string.file_previous_text)) },
-        confirmButton = { TextButton(onClick = { askPrevious = false; c.previousFile(r) }) { Text(stringResource(R.string.file_previous)) } },
-        dismissButton = { TextButton(onClick = { askPrevious = false }) { Text(stringResource(R.string.main_cancel)) } },
+    if (ask) AlertDialog(
+        onDismissRequest = { ask = false },
+        title = { Text(stringResource(if (older) R.string.file_newer_title else R.string.file_previous_title)) },
+        text = {
+            Text(stringResource(if (older) R.string.file_newer_text else R.string.file_previous_text,
+                listOfNotNull(v?.previousName, day(v?.previousAt)).joinToString(" · ").ifEmpty { "—" }))
+        },
+        confirmButton = { TextButton(onClick = { ask = false; c.previousFile(r) }) { Text(stringResource(if (older) R.string.file_newer else R.string.file_previous)) } },
+        dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.main_cancel)) } },
     )
 }
 

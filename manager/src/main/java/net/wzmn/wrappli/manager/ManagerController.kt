@@ -833,7 +833,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         creating = Creating(pkg, label, d.preview)
         unopened(pkg, true)
         if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
-        d.htmlBytes?.let { AppStore.saveHtml(ctx, pkg, it, keepPrevious = false) }
+        d.htmlBytes?.let { AppStore.saveHtml(ctx, pkg, it, keepPrevious = false, name = d.htmlName ?: "page.html") }
         buildAndInstall(record, d.iconPng, siteIconPng = if (Field.ICON in overrides) d.siteIconPng else d.iconPng)
     }
 
@@ -1460,8 +1460,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             }
             val (name, bytes) = read ?: run { message = ctx.getString(R.string.file_unreadable); return@launch }
             if (bytes.size > LocalFiles.MAX_BYTES) { message = ctx.getString(R.string.file_too_big); return@launch }
-            AppStore.saveHtml(ctx, r.packageName, bytes, keepPrevious = true)
-            val next = r.copy(localFile = name ?: r.localFile)
+            AppStore.saveHtml(ctx, r.packageName, bytes, keepPrevious = true, name = name ?: r.localFile ?: "page.html")
+            val next = r.copy(localFile = name ?: r.localFile, updatedAt = System.currentTimeMillis())
             AppStore.save(ctx, next)
             reinstall(next)
         }
@@ -1469,8 +1469,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** Back to the file before the last replacement (and again, to undo that). */
     fun previousFile(r: AppRecord) {
-        if (!AppStore.swapHtml(ctx, r.packageName)) return
-        reinstall(r)
+        val v = AppStore.swapHtml(ctx, r.packageName) ?: return
+        val next = r.copy(localFile = v.currentName, updatedAt = System.currentTimeMillis())
+        AppStore.save(ctx, next)
+        reinstall(next)
     }
 
     fun reinstall(r: AppRecord) {
