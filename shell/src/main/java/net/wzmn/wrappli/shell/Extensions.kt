@@ -759,6 +759,8 @@ object Extensions {
                 "radio" -> { menus.values.filter { it.optString("type") == "radio" && it.optString("parentId") == m.optString("parentId") }.forEach { it.put("checked", it === m) } }
             }
             if (m.optString("type") in listOf("checkbox", "radio")) { info.put("wasChecked", was).put("checked", m.optBoolean("checked")); saveMenus() }
+            // Where the finger was, for the extension's scripts in the page: on a computer the right click told them.
+            if (u.x >= 0) inTab(tabId(w), JSONObject().put("frameId", 0)).forEach { send(it.doc, JSONObject().put("k", "press").put("x", u.x).put("y", u.y)) }
             event("contextMenus.onClicked", JSONArray().put(info).put(tab(w)))
         }
 
