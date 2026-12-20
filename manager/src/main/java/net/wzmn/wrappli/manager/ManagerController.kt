@@ -327,7 +327,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private var passedQuietly = false
     private var quietInstalls = 0
 
-    /** When each app of "Update all" was handed to Android, to tell a quiet install from one that waited. */
+    /** When Android was asked to install each app of "Update all", to tell a quiet install from one that waited. */
     private val updateStarted = HashMap<String, Long>()
     /** More of Android's questions, for after the one on the screen. */
     private val confirmations = ArrayDeque<Pair<String?, Intent>>()
@@ -1440,7 +1440,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val r = AppStore.get(ctx, (updateQueue.removeFirstOrNull() ?: break).packageName) ?: continue
             if (onlyInstalled && !isInstalled(r.packageName)) continue
             updating = updating + r.packageName
-            updateStarted[r.packageName] = android.os.SystemClock.elapsedRealtime()
             val n = updateTotal - updateQueue.size
             UpdateService.show(ctx, r.label, n, updateTotal)
             buildAndInstall(
@@ -1614,6 +1613,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     messageOnIcon = true
                     creating?.takeIf { it.packageName == record.packageName }?.phase = Creating.Phase.INSTALLING
                     withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
+                    // Timed from the request to Android, not from building it (owner, 2026-12-20).
+                    if (record.packageName in updating) updateStarted[record.packageName] = android.os.SystemClock.elapsedRealtime()
                 }
             } catch (e: Exception) {
                 ended(record.packageName)
