@@ -491,6 +491,29 @@
       return r;
     };
   }
+  if (!wx.worker && !wx.page && g.EventTarget && g.document) {
+    // On a computer the menu comes with a right click, whose mousedown tells where it was; a long press on a
+    // phone makes no mousedown. uBlock's "Block element" takes the place from that mousedown, and without it
+    // looked for the link by its address, found none and closed at once (rotter.net, 2026-12-20). So the
+    // long press (a real contextmenu event) is given to this world's mousedown listeners on the document
+    // and the window, as a right click would be. The page's own listeners hear nothing more.
+    var downs = [];
+    var add = EventTarget.prototype.addEventListener, remove = EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener = function (type, fn) {
+      if (type === 'mousedown' && fn && (this === document || this === g)) downs.push([this, fn]);
+      return add.apply(this, arguments);
+    };
+    EventTarget.prototype.removeEventListener = function (type, fn) {
+      if (type === 'mousedown') downs = downs.filter(function (d) { return d[0] !== this || d[1] !== fn; }, this);
+      return remove.apply(this, arguments);
+    };
+    add.call(g, 'contextmenu', function (ev) {
+      if (!ev.isTrusted) return;
+      downs.slice().forEach(function (d) {
+        try { typeof d[1] === 'function' ? d[1].call(d[0], ev) : d[1].handleEvent(ev); } catch (e) { console.warn(e); }
+      });
+    }, true);
+  }
   if (!wx.worker && !wx.page && g.Node) {
     // The same exemption for HTML: a site that takes only Trusted Types would refuse every string an
     // extension's script writes. Only in this world: the page's own scripts stay under the site's rule.
