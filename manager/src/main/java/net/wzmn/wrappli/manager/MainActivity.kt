@@ -412,7 +412,6 @@ private fun HomeScreen(c: ManagerController) {
         // Read here, in the composition: read only inside the layers, the list stayed invisible (the layers inside the
         // Crossfade were not drawn again as it moved). The home screen is composed again each frame for 0.7 s, once.
         val progress = enter.value
-        HomeEntrance.progress = progress
         val entering: Modifier.(Int) -> Modifier = { i ->
             if (progress >= 1f) this else {
                 val t = ((progress * ENTER_MS - minOf(i, 10) * ENTER_STEP_MS) / ENTER_ITEM_MS).coerceIn(0f, 1f)
@@ -545,7 +544,6 @@ private fun HomeScreen(c: ManagerController) {
                 item { Box(Modifier.size(72.dp)) }
             }
         } }
-        if (c.loaded && !showInput && progress < 1f) FlyingIcons(c, progress)
         if (c.loaded && !showInput && !arranging) {
             ExtendedFloatingActionButton(
                 onClick = { c.showAdd = true },
@@ -611,10 +609,7 @@ private fun ScrollToApp(c: ManagerController, list: androidx.compose.foundation.
     }
 }
 
-// Long enough for ten icons to fly in one after another (45 ms apart, 480 ms each).
-private const val ENTER_MS = 950
-/** The same entrance in ms for the flying icons (the entrance runs [ENTER_MS]). */
-private const val ENTER_MS_FLY = ENTER_MS
+private const val ENTER_MS = 700
 private const val ENTER_STEP_MS = 45f
 private const val ENTER_ITEM_MS = 280f
 
@@ -644,60 +639,6 @@ internal fun screenDepth(s: Screen): Int = when (s) {
  */
 internal object Motion {
     fun on(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
-}
-
-/**
- * Opening with apps: their icons come out of the middle of the screen, where Wrappli's own icon was, and fly to their
- * places in the list one after another, while the rest of each row fades in ([FlyingIcons]).
- */
-internal object HomeEntrance {
-    var progress by androidx.compose.runtime.mutableFloatStateOf(1f)
-    /** Where each app's icon sits in the list (root coordinates), by package. */
-    val places = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>()
-    const val FLY_MS = 480f
-
-    /** How far app [i]'s icon has flown, 0..1. */
-    fun flown(i: Int, p: Float = progress): Float =
-        ((p * ENTER_MS_FLY - minOf(i, 10) * ENTER_STEP_MS) / FLY_MS).coerceIn(0f, 1f)
-}
-
-/** The icon in the list: hidden while its flying copy is on the way; its place noted for it. */
-private fun Modifier.landingPlace(pkg: String): Modifier =
-    onGloballyPositioned { if (HomeEntrance.progress < 1f) HomeEntrance.places[pkg] = it.boundsInRoot() }
-        .graphicsLayer {
-            if (HomeEntrance.progress < 1f) alpha = if (HomeEntrance.places.containsKey(pkg) && HomeEntrance.flown(indexOfPlace(pkg)) >= 1f) 1f else 0f
-        }
-
-private fun indexOfPlace(pkg: String) = HomeEntrance.places.keys.sortedBy { HomeEntrance.places[it]?.let { r -> r.top * 10_000 + r.left } ?: 0f }.indexOf(pkg)
-
-@Composable
-private fun FlyingIcons(c: ManagerController, progress: Float) {
-    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { size = it.size }) {
-        if (size == androidx.compose.ui.unit.IntSize.Zero) return@Box
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        // In the order they show, top to bottom: the first leaves first.
-        val order = HomeEntrance.places.entries.sortedBy { it.value.top * 10_000 + it.value.left }
-        for ((i, place) in order.withIndex()) {
-            val row = c.apps.firstOrNull { it.record.packageName == place.key } ?: continue
-            val icon = row.icon ?: continue
-            val t = HomeEntrance.flown(i, progress)
-            if (t <= 0f || t >= 1f) continue
-            val e = androidx.compose.animation.core.FastOutSlowInEasing.transform(t)
-            val r = place.value
-            val w = r.width * (0.45f + 0.55f * e)
-            val x = cx + (r.center.x - cx) * e - w / 2
-            val y = cy + (r.center.y - cy) * e - w / 2
-            androidx.compose.foundation.Image(
-                icon.asImageBitmap(), contentDescription = null,
-                modifier = Modifier
-                    .absoluteOffset { androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt()) }
-                    .size(with(androidx.compose.ui.platform.LocalDensity.current) { w.toDp() })
-                    .graphicsLayer { alpha = (t * 4f).coerceAtMost(1f) },
-            )
-        }
-    }
 }
 
 /** The opening screen's icon lands on the empty screen's picture: where that is, and whether it has landed. */
@@ -1058,7 +999,7 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.landingPlace(r.packageName)) {
+            Box {
                 StateIcon(c, r.packageName, 48) { AppIcon(row.icon) }
                 if (c.isUnopened(r.packageName) && c.iconState(r.packageName) == ManagerController.IconState.NONE) NewDot(Modifier.align(Alignment.TopEnd))
             }
@@ -1157,7 +1098,7 @@ private fun AppTile(c: ManagerController, row: AppRow, modifier: Modifier = Modi
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box {
-                Box(Modifier.landingPlace(r.packageName).graphicsLayer { alpha = if (row.installed) 1f else 0.4f }) { StateIcon(c, r.packageName, 56) { AppIcon(row.icon, size = 56) } }
+                Box(Modifier.graphicsLayer { alpha = if (row.installed) 1f else 0.4f }) { StateIcon(c, r.packageName, 56) { AppIcon(row.icon, size = 56) } }
                 // An update waits, as the dot on ⋮ in the rows.
                 if (c.iconState(r.packageName) != ManagerController.IconState.NONE) Unit
                 else if (outdated) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
