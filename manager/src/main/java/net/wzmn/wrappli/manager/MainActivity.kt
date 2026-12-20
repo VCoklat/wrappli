@@ -1143,6 +1143,9 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
 private fun DraftScreen(c: ManagerController, d: Draft) {
     var iconScreen by rememberSaveable { mutableStateOf(false) }
     var draftPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    // Kept out here: a group's page replaces the form, and back on it "More settings" stays open (it closed, issue #9).
+    var more by rememberSaveable { mutableStateOf(false) }
+    val formScroll = rememberScrollState()
     draftPage?.let { p ->
         SettingsFrame(p.title, onBack = { draftPage = null }, note = stringResource(R.string.main_draft_note)) {
             SettingsGroup(p, d, Gate.ALL, forNewApp = true, host = android.net.Uri.parse(d.startUrl).host, changed = {})
@@ -1179,7 +1182,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(stringResource(R.string.main_new_app), onBack = { c.cancelDraft() })
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.weight(1f).verticalScroll(formScroll).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (d.fetching) {
@@ -1228,7 +1231,6 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             if (d.iconPng != null) IconRow(d.preview) { iconScreen = true }
             // Everything else, folded away so a new app is not a wall of settings: the same groups
             // as the app's settings, as starting values.
-            var more by rememberSaveable { mutableStateOf(false) }
             Row(
                 Modifier.fillMaxWidth().wideRow().clickable { more = !more }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
