@@ -124,6 +124,7 @@ open class MainActivity : Activity(), PageFeatures {
         if (floats) { floating?.show(if (fullscreen.isOn) null else media?.place); mediaWatch.float(mediaWatch.playingView ?: web, true) }
     } }
     private var scrollWatch: ScrollWatch? = null
+    private val loginWatch = LoginWatch(this)
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
     // has none the system handles back (closing the app, with the predictive-back animation).
@@ -1042,6 +1043,7 @@ open class MainActivity : Activity(), PageFeatures {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
+            if (view === web) loginWatch.onPageStarted()
             if (view === web) mediaWatch.onPageStarted(media)
             // Back on this site: its next sign-in may be asked about again.
             if (signInHere != null && url?.let { leavesForOwn(Uri.parse(it)) } == true) signInHere = null
@@ -1120,6 +1122,7 @@ open class MainActivity : Activity(), PageFeatures {
             // A new page starts at its top: the button shows until the user scrolls down.
             tab?.onScroll(up = true)
             scrollWatch?.attach(view)
+            if (view === web) loginWatch.attach(view)
             mediaWatch.attach(view)
             if (view === web) cameraStrip.sampleSoon()
             appHosts.visited(url?.let { Uri.parse(it).host })
