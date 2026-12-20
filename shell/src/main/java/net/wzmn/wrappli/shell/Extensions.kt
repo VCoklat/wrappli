@@ -239,6 +239,9 @@ object Extensions {
     fun menuItems(id: String, parent: String?, under: LongPressMenu.Under) = all()[id]?.menuItems(parent, under).orEmpty()
     fun menuClicked(w: WebView, id: String, item: String, under: LongPressMenu.Under) { all()[id]?.menuClicked(w, item, under) }
 
+    /** The addresses of the extensions on in this app that open pages of their own inside sites (a picker, a panel). */
+    fun frameOrigins(): List<String> = all().values.filter { it.manifest.has("web_accessible_resources") }.map { it.origin }
+
     /** The page changed its address, with or without loading another. */
     fun wentTo(w: WebView, url: String) {
         val tab = tabId(w)
