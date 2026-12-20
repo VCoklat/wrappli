@@ -1002,8 +1002,8 @@ object Extensions {
                 "scripting.css" -> {
                     val css = a.optString("css") + a.optJSONArray("files").strings().joinToString("\n") { text(it) }
                     val q = JSONObject.quote(css)
-                    val js = if (a.getBoolean("on")) "(function(){ var m = globalThis.__wxCss = globalThis.__wxCss || new Map(); if (m.has($q)) return; var s = new CSSStyleSheet(); s.replaceSync($q); m.set($q, s); document.adoptedStyleSheets.push(s); })()"
-                        else "(function(){ var m = globalThis.__wxCss, s = m && m.get($q); if (!s) return; m.delete($q); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(x){ return x !== s; }); })()"
+                    val js = if (a.getBoolean("on")) "(function(){ var m = globalThis.__wxCss = globalThis.__wxCss || new Map(); if (m.has($q)) return; var s = new CSSStyleSheet(); s.replaceSync($q); m.set($q, s); document.adoptedStyleSheets.push(s); (globalThis.__wxRoots || []).forEach(function(w){ var r = w.deref(); if (r) r.adoptedStyleSheets = r.adoptedStyleSheets.concat([s]); }); })()"
+                        else "(function(){ var m = globalThis.__wxCss, s = m && m.get($q); if (!s) return; m.delete($q); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(x){ return x !== s; }); (globalThis.__wxRoots || []).forEach(function(w){ var r = w.deref(); if (r) r.adoptedStyleSheets = r.adoptedStyleSheets.filter(function(x){ return x !== s; }); }); })()"
                     targets(a.getJSONObject("target")).forEach { it.reply.executeJavaScript(js, quiet) }
                     answer(null, null)
                 }

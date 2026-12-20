@@ -477,6 +477,20 @@
     if (!g.cloneInto) g.cloneInto = function (o) { return o; };
     if (!g.exportFunction) g.exportFunction = function (f, to, o) { if (to && o && o.defineAs) to[o.defineAs] = f; return f; };
   }
+  if (!wx.worker && !wx.page && g.Element && Element.prototype.attachShadow) {
+    // Chrome's style sheets from insertCSS reach into every shadow root; adopted by the document they
+    // do not. uBlock's element picker puts its frame in a closed root of its own and sizes it with such
+    // a sheet: without it the frame stayed small and hidden, and taps went to the page. So the roots
+    // made in this world are kept, and take the sheets (Extensions "scripting.css") as the document does.
+    var roots = g.__wxRoots = g.__wxRoots || [];
+    var attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function () {
+      var r = attach.apply(this, arguments);
+      roots.push(new WeakRef(r));
+      if (g.__wxCss) try { r.adoptedStyleSheets = r.adoptedStyleSheets.concat(Array.from(g.__wxCss.values())); } catch (e) {}
+      return r;
+    };
+  }
   if (!wx.worker && !wx.page && g.Node) {
     // The same exemption for HTML: a site that takes only Trusted Types would refuse every string an
     // extension's script writes. Only in this world: the page's own scripts stay under the site's rule.
