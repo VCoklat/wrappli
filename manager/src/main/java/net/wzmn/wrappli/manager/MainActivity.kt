@@ -370,6 +370,9 @@ class MainActivity : ComponentActivity() {
         controller.installPermissionBack()
         // An app removed or updated meanwhile may change whether the standard push names are needed.
         runCatching { LegacyPushNames.update(this) }
+        // The listener is on but its service is gone (Wrappli was stopped, or Android did not start it again after
+        // an update): the home card said "Not listening" and nothing came until the switch was turned again.
+        runCatching { PushListenerService.start(this) }
     }
 
     override fun onStop() {
