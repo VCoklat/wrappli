@@ -290,7 +290,7 @@ class ShellLinkProvider : ContentProvider() {
         val have = if (icon != null) maxOf(side, kept) else kept
         if (have in 1 until SiteFetcher.SMALL_ICON && Field.ICON !in record.overrides) LargerIcons.lookLater(ctx, caller, record.startUrl, have)
 
-        val reported = SiteSnapshot(meta.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
+        val reported = SiteSnapshot(meta.label?.takeUnless { justHost(it, record) } ?: record.site.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
         if (reported == record.site) return Bundle().apply { putBoolean("changed", false) }
 
         // Only what would change in the app, and that the user did not set by hand, is worth asking

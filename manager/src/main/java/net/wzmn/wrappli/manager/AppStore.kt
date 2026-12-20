@@ -223,10 +223,20 @@ fun backgroundShows(r: AppRecord, s: SiteSnapshot): Boolean =
  */
 fun siteChanges(ctx: android.content.Context, r: AppRecord, s: SiteSnapshot, sameIcon: Boolean = false): List<String> = buildList {
     val o = r.overrides
-    if (s.label != null && s.label != r.label && Field.LABEL !in o) add(ctx.getString(R.string.core_change_name, s.label))
+    if (s.label != null && s.label != r.label && !justHost(s.label, r) && Field.LABEL !in o) add(ctx.getString(R.string.core_change_name, s.label))
     if (!sameIcon && s.iconUrl != r.site.iconUrl && Field.ICON !in o) add(ctx.getString(R.string.core_change_icon))
     if (s.themeColor != null && s.themeColor != r.themeColor && Field.COLOR !in o) add(ctx.getString(R.string.core_change_color, CssColor.toHex(s.themeColor)))
     else if (backgroundShows(r, s)) add(ctx.getString(R.string.core_change_background, CssColor.toHex(s.backgroundColor!!)))
+}
+
+/**
+ * The name is only the address of the app's site: what the app sends when the page it read had no name of its
+ * own. Never a new name (Gmail's page, fetched by the app for extensions, had none: "mail.google.com", 2026-12-20).
+ */
+fun justHost(label: String, r: AppRecord): Boolean {
+    fun bare(h: String) = h.lowercase().trim().trimEnd('.').removePrefix("www.")
+    val l = bare(label)
+    return (listOfNotNull(runCatching { java.net.URI(r.startUrl).host }.getOrNull()) + r.siteHosts).any { bare(it) == l }
 }
 
 /** The color behind the launcher icon. */
