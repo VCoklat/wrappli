@@ -283,7 +283,12 @@ open class MainActivity : Activity(), PageFeatures {
             h.view.elevation = 8 * resources.displayMetrics.density
             pageBox.addView(h.view, FrameLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
             overlayPull = config.headerPull
-            if (overlayPull) refresh.headerPull = HeaderPull() else twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
+            if (overlayPull) {
+                refresh.headerPull = HeaderPull()
+                // The refresh comes only after the bar is all out: its circle starts from under the bar, not behind it.
+                val d = resources.displayMetrics.density
+                refresh.setProgressViewOffset(false, ((64 - 40) * d).toInt(), ((64 + 64) * d).toInt())
+            } else twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
             // Once: nothing on the screen says how to reach the menu.
             val told = if (overlayPull) "toldHeaderPull" else "toldHeaderTap"
             if (!prefs.getBoolean(told, false)) {
