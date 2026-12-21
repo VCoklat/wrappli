@@ -115,35 +115,48 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         setOnChildScrollUpCallback { _, _ -> pinch || (!atDown && web.canScrollUpForRefresh()) }
     }
 
-    /** The header bar that a pull at the top of the page brings (the "long pull" menu choice). */
+    /** The header bar that a pull at the top of the page brings (the "pull down" menu choice). */
     interface HeaderPull {
-        /** 0..1 of the way to [reveal] while still a refresh: the bar peeks in; 0 = let go, it goes back. */
+        /** 0..1: how much of the bar is out, following the finger; 0 = let go before it was all out, it goes back. */
         fun peek(fraction: Float)
-        /** Pulled far enough (true), or back up again before letting go (false). */
+        /** All of it out (true): it stays after the finger lets go; false: pulled back up before that. */
         fun reveal(on: Boolean)
     }
 
-    /** Set only in that mode; then a long pull shows the header bar, also with pull to refresh off. */
+    /**
+     * Set only in that mode. A pull at the top of the page first brings the header bar, following the finger, with a
+     * rough feel (light ticks as it moves) and a click when it is all out; pulled on, it becomes a refresh (Android's
+     * circle, which starts only then), with a click when letting go would refresh. Back up undoes each step.
+     */
     var headerPull: HeaderPull? = null
 
+    private enum class Phase { NONE, HEADER, REFRESH }
+    private var phase = Phase.NONE
     /** Where the pull past the top began (the finger's y), NaN until the page reached its top. */
     private var pullFrom = Float.NaN
-    /** The bar was brought in this gesture: the refresh was let go. */
     private var revealed = false
+    private var armed = false
+    private var lastTick = 0f
     private val density = context.resources.displayMetrics.density
-    /** How far the finger goes for the bar: well past where a refresh starts (about 140 dp with Android's default). */
-    private val revealAt = 240 * density
-    /** Back up this much under it, and it is a refresh again. */
-    private val revealBack = 40 * density
+    /** How far the finger goes for the whole bar. */
+    private val headerAt = 110 * density
+    /** From here on it is a refresh (the circle starts). */
+    private val refreshFrom = 150 * density
+    /** Letting go past here refreshes: Android's own distance (its circle moves half the finger's way, 64 dp), and its slop. */
+    private val armedAt = refreshFrom + 2 * 64 * density + android.view.ViewConfiguration.get(context).scaledTouchSlop
+    /** Going back up this much under a point undoes it. */
+    private val back = 24 * density
+    /** One light tick every this much of the finger's way. */
+    private val tickEvery = 9 * density
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; pullFrom = Float.NaN; revealed = false }
-            MotionEvent.ACTION_POINTER_DOWN -> { pinch = true; endPull() }
+            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; pullFrom = Float.NaN; revealed = false; armed = false; phase = Phase.NONE }
+            MotionEvent.ACTION_POINTER_DOWN -> { pinch = true; endPull(false) }
             MotionEvent.ACTION_MOVE -> followPull(ev)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val handled = super.dispatchTouchEvent(ev)
-                endPull()
+                endPull(ev.actionMasked == MotionEvent.ACTION_UP)
                 return handled
             }
         }
@@ -155,46 +168,58 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         if (pinch) return
         if (pullFrom.isNaN()) {
             // From where the page could go no further up.
-            if (ev.y > downY && !web.canScrollUpForRefresh()) pullFrom = ev.y else return
+            if (ev.y > downY && !web.canScrollUpForRefresh()) { pullFrom = ev.y; lastTick = 0f; phase = Phase.HEADER } else return
         }
         val dy = ev.y - pullFrom
-        if (!revealed && dy >= revealAt) {
-            revealed = true
-            if (isEnabled) letGoOfRefresh(ev)
-            tick(on = true)
-            hp.reveal(true)
-        } else if (revealed && dy < revealAt - revealBack) {
-            revealed = false
-            hp.reveal(false)
-            tick(on = false)
-            if (isEnabled) pickUpRefresh(ev)
+        // The rough feel: a light tick for every bit of the way, both ways, until the refresh is armed.
+        if (!armed && kotlin.math.abs(dy - lastTick) >= tickEvery) { lastTick = dy; haptic(Feel.TICK) }
+        if (!revealed && dy >= headerAt) { revealed = true; hp.reveal(true); haptic(Feel.CLICK) }
+        else if (revealed && phase == Phase.HEADER && dy < headerAt - back) { revealed = false; hp.reveal(false) }
+        if (!revealed) hp.peek((dy / headerAt).coerceIn(0f, 1f))
+        if (isEnabled) {
+            if (phase == Phase.HEADER && dy >= refreshFrom) { phase = Phase.REFRESH; startRefreshAt(ev) }
+            else if (phase == Phase.REFRESH && dy < refreshFrom - back) { phase = Phase.HEADER; armed = false; letGoOfRefresh(ev, refreshY) }
+            if (phase == Phase.REFRESH) {
+                if (!armed && dy >= armedAt) { armed = true; haptic(Feel.CLICK) }
+                else if (armed && dy < armedAt - back) { armed = false; haptic(Feel.TICK) }
+            }
         }
-        if (!revealed) hp.peek((dy / revealAt).coerceIn(0f, 1f))
     }
 
-    private fun endPull() {
-        if (!pullFrom.isNaN() && !revealed) headerPull?.peek(0f)
+    private fun endPull(up: Boolean) {
+        if (pullFrom.isNaN()) return
+        if (!revealed) headerPull?.peek(0f)
+        // Let go to refresh: the bar is not wanted.
+        else if (up && phase == Phase.REFRESH && isRefreshing) headerPull?.reveal(false).also { headerPull?.peek(0f) }
         pullFrom = Float.NaN
+        phase = Phase.NONE
     }
 
-    /** The bar's moment: one short vibration (none when touch vibration is off on the phone). */
-    private fun tick(on: Boolean) {
-        val kind = if (android.os.Build.VERSION.SDK_INT >= 34) {
-            if (on) android.view.HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else android.view.HapticFeedbackConstants.GESTURE_THRESHOLD_DEACTIVATE
-        } else if (on) android.view.HapticFeedbackConstants.CONTEXT_CLICK else android.view.HapticFeedbackConstants.CLOCK_TICK
+    private enum class Feel { TICK, CLICK }
+
+    /** None when touch vibration is off on the phone. Android 14+ has a texture tick made for dragging. */
+    private fun haptic(feel: Feel) {
+        val kind = when (feel) {
+            Feel.TICK -> if (android.os.Build.VERSION.SDK_INT >= 34) android.view.HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else android.view.HapticFeedbackConstants.CLOCK_TICK
+            Feel.CLICK -> if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.LONG_PRESS
+        }
         performHapticFeedback(kind)
     }
 
-    /** The refresh circle goes back without refreshing: an "up" where the touch began, as for a pinch. */
-    private fun letGoOfRefresh(ev: MotionEvent) {
-        val up = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_UP, ev.x, downY, 0)
+    /** Where the refresh's own pull began. */
+    private var refreshY = 0f
+
+    /** The refresh circle goes back without refreshing: an "up" where its pull began. */
+    private fun letGoOfRefresh(ev: MotionEvent, y: Float) {
+        val up = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_UP, ev.x, y, 0)
         super.onTouchEvent(up)
         up.recycle()
     }
 
-    /** Back under the bar's point: the refresh is taken up again from where the touch began. */
-    private fun pickUpRefresh(ev: MotionEvent) {
-        val down = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_DOWN, ev.x, downY, 0)
+    /** Android's refresh pull starts here, from nothing (as a touch beginning at this point). */
+    private fun startRefreshAt(ev: MotionEvent) {
+        refreshY = ev.y
+        val down = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_DOWN, ev.x, ev.y, 0)
         atDown = true
         try { super.onInterceptTouchEvent(down) } finally { atDown = false }
         super.onTouchEvent(down)
@@ -222,8 +247,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
             return true
         }
         if (pinch) return true
-        // The bar came: the rest of this pull is not a refresh.
-        if (revealed) return true
+        // With the header bar's pull, Android's refresh gets the touch only from where it becomes a refresh.
+        if (headerPull != null && phase != Phase.REFRESH && ev.actionMasked != MotionEvent.ACTION_DOWN) return true
         return super.onTouchEvent(ev)
     }
 }

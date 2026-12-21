@@ -37,8 +37,6 @@ open class MainActivity : Activity(), PageFeatures {
 
 
     companion object {
-        /** How much of the header bar a pull shows while it is still a refresh. */
-        private const val PEEK = 0.45f
         /** Wrappli opened this app from its list. */
         const val EXTRA_FROM_WRAPPLI = "net.wzmn.wrappli.extra.FROM_WRAPPLI"
         /** The remote's arrows, and the edge each leads to. */
@@ -1411,8 +1409,7 @@ open class MainActivity : Activity(), PageFeatures {
             }
             val h = if (v.height > 0) v.height.toFloat() else 64 * resources.displayMetrics.density
             v.visibility = android.view.View.VISIBLE
-            // At most a little under half of it shows while the pull is still a refresh.
-            v.translationY = -h * (1f - PEEK * fraction)
+            v.translationY = -h * (1f - fraction)
         }
 
         override fun reveal(on: Boolean) {

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="header_pull_hint">Trek ver omlaag voor het menu</string>
+    <string name="header_pull_hint">Trek bovenaan omlaag voor het menu</string>
 </resources>

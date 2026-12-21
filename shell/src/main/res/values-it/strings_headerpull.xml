@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="header_pull_hint">Trascina a lungo in giù per il menu</string>
+    <string name="header_pull_hint">Trascina in giù in cima per il menu</string>
 </resources>

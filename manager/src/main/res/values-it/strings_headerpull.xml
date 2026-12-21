@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">Nascosta, trascina a lungo in giù</string>
-    <string name="main_screen_pull_detail">Nessuna barra né pulsante: in cima alla pagina trascina in giù a lungo, oltre l’aggiornamento, per mostrare la barra superiore</string>
-    <string name="headerpull_note_81">Barra superiore nascosta: trascina in giù a lungo dalla cima della pagina, oltre l’aggiornamento, e appare; una breve vibrazione segnala il momento (Impostazioni → Schermo e menu).</string>
+    <string name="main_screen_pull">Nascosta, trascina in giù</string>
+    <string name="main_screen_pull_detail">Nessuna barra né pulsante: in cima alla pagina trascina in giù per far scendere la barra superiore; continua per aggiornare</string>
+    <string name="headerpull_note_81">Barra superiore nascosta: trascina in giù in cima alla pagina e scende col dito, con una leggera sensazione; continua per aggiornare (Impostazioni → Schermo e menu).</string>
 </resources>

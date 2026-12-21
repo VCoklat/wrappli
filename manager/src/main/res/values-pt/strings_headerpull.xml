@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">Oculta, puxar longo para baixo</string>
-    <string name="main_screen_pull_detail">Sem barra nem botão: no topo da página, puxe bem para baixo, além de atualizar, para mostrar a barra superior</string>
-    <string name="headerpull_note_81">Barra superior oculta: puxe bem para baixo a partir do topo da página, além de atualizar, e ela aparece; uma vibração curta marca o momento (Configurações → Tela e menu).</string>
+    <string name="main_screen_pull">Oculta, puxar para baixo</string>
+    <string name="main_screen_pull_detail">Sem barra nem botão: no topo da página, puxe para baixo para trazer a barra superior; continue para atualizar</string>
+    <string name="headerpull_note_81">Barra superior oculta: puxe para baixo no topo da página e ela desce com o dedo, com uma leve sensação; continue para atualizar (Configurações → Tela e menu).</string>
 </resources>

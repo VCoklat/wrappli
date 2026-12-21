@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">Ausgeblendet, lang nach unten ziehen</string>
-    <string name="main_screen_pull_detail">Keine Leiste und kein Knopf: oben auf der Seite weit nach unten ziehen, über das Aktualisieren hinaus, um die Kopfleiste zu zeigen</string>
-    <string name="headerpull_note_81">Kopfleiste ausgeblendet: oben auf der Seite weit nach unten ziehen, über das Aktualisieren hinaus, dann erscheint sie; ein kurzes Vibrieren zeigt den Moment an (Einstellungen → Bildschirm und Menü).</string>
+    <string name="main_screen_pull">Ausgeblendet, nach unten ziehen</string>
+    <string name="main_screen_pull_detail">Keine Leiste und kein Knopf: oben auf der Seite nach unten ziehen holt die Kopfleiste; weiter ziehen aktualisiert</string>
+    <string name="headerpull_note_81">Kopfleiste ausgeblendet: oben auf der Seite nach unten ziehen, sie kommt mit, spürbar am Finger; weiter ziehen aktualisiert (Einstellungen → Bildschirm und Menü).</string>
 </resources>
