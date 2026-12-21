@@ -136,6 +136,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     private var pullFrom = Float.NaN
     private var revealed = false
     private var armed = false
+    /** Without pull to refresh: the page has the touch again (the bar is all out, or the finger went back up). */
+    private var handed = false
     private var lastTick = 0f
     private val density = context.resources.displayMetrics.density
     /** How far the finger goes for the whole bar. */
@@ -151,7 +153,7 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; pullFrom = Float.NaN; revealed = false; armed = false; phase = Phase.NONE }
+            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; pullFrom = Float.NaN; revealed = false; armed = false; handed = false; phase = Phase.NONE }
             MotionEvent.ACTION_POINTER_DOWN -> { pinch = true; endPull(false) }
             MotionEvent.ACTION_MOVE -> followPull(ev)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -227,6 +229,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        // Without pull to refresh, the page does not get the pull while the bar comes ([onTouchEvent] gives it back).
+        if (headerPull != null && !isEnabled && !pullFrom.isNaN() && !handed && !pinch) return true
         if (pinch) return false
         if (ev.actionMasked != MotionEvent.ACTION_DOWN) return super.onInterceptTouchEvent(ev)
         atDown = true
@@ -238,6 +242,18 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (headerPull != null && !isEnabled) {
+            if (!handed && (revealed || (!pullFrom.isNaN() && ev.y - pullFrom < -tickEvery))) {
+                // The rest of the same drag goes to the page, as a touch starting here.
+                handed = true
+                val down = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_DOWN, ev.x, ev.y, 0)
+                web.dispatchTouchEvent(down)
+                down.recycle()
+                return true
+            }
+            if (handed) web.dispatchTouchEvent(ev)
+            return true
+        }
         // The pull had begun when the second finger came: let the circle go back without refreshing
         // (an "up" where the pull started), and ignore the rest of this gesture.
         if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
