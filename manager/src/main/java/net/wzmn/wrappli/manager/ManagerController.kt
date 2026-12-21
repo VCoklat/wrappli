@@ -1368,14 +1368,15 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
      * them. Apps too old for a setting keep the value and take it with their next update. Afterwards the
      * defaults' changes are counted from now.
      */
-    fun applyDefaults(lines: Collection<String>, pkgs: Collection<String>): Int {
+    fun applyDefaults(lines: Collection<String>, pkgs: Collection<String>, reset: Boolean = false): Int {
         val d = AppDefaults.current(ctx)
+        val was = if (reset) null else AppDefaults.base(ctx)
         val settings = lines.filterNot { it.startsWith(AppDefaults.EXT) }
         val ext = lines.filter { it.startsWith(AppDefaults.EXT) }.map { it.removePrefix(AppDefaults.EXT) }
         var n = 0
         for (pkg in pkgs) {
             val r = AppStore.get(ctx, pkg) ?: continue
-            val next = AppDefaults.applyTo(r, d, settings)
+            val next = AppDefaults.applyTo(r, d, settings, was)
             var touched = false
             if (next != r) {
                 AppStore.save(ctx, next.copy(updatedAt = System.currentTimeMillis()))

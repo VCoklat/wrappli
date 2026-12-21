@@ -34,6 +34,16 @@ class AppDefaultsTest {
         assertEquals(app.versionCode, out.versionCode)
     }
 
+    @Test fun permissionsOnlyTheChangedKinds() {
+        val was = AppDefaults.Defaults(record("defaults").copy(blockedPermissions = setOf("location")), emptySet())
+        val now = AppDefaults.Defaults(record("defaults").copy(blockedPermissions = setOf("camera")), emptySet())
+        val app = record("p").copy(blockedPermissions = setOf("location", "notifications"))
+        // The changes: camera blocked, location allowed; the app's own notifications block stays.
+        assertEquals(setOf("camera", "notifications"), AppDefaults.applyTo(app, now, listOf("blockedPermissions"), was).blockedPermissions)
+        // The reset: exactly the defaults.
+        assertEquals(setOf("camera"), AppDefaults.applyTo(app, now, listOf("blockedPermissions")).blockedPermissions)
+    }
+
     @Test fun everyRecordKeyOfALineExists() {
         val keys = AppStore.toJson(record("x")).keys
         for ((line, ks) in AppDefaults.GROUPS) for (k in ks) assert(k in keys) { "$line: $k is not a record key" }

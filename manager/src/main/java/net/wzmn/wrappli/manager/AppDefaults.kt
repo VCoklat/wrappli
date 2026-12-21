@@ -112,11 +112,18 @@ object AppDefaults {
      * [r] with the settings of [lines] taken from [d]. Ad blocking left to Wrappli's own setting in the
      * defaults is not forced on the app.
      */
-    fun applyTo(r: AppRecord, d: Defaults, lines: Collection<String>): AppRecord {
+    fun applyTo(r: AppRecord, d: Defaults, lines: Collection<String>, was: Defaults? = null): AppRecord {
         val m = values(r).toMutableMap()
         val dm = values(d.record)
         for (line in lines) for (k in GROUPS[line].orEmpty()) {
             if (k == "blockAds" && dm[k] == null) continue
+            // Applying the changes: only the kinds blocked or allowed since, the app's own others stay.
+            if (k == "blockedPermissions" && was != null) {
+                val now = d.record.blockedPermissions
+                val before = was.record.blockedPermissions
+                m[k] = ((r.blockedPermissions - (before - now)) + (now - before)).sorted()
+                continue
+            }
             m[k] = dm[k]
         }
         // Through JSON, as a record read from its file: the same types fromJson expects.
@@ -138,7 +145,8 @@ object AppDefaults {
         r.showAddress?.let { s.showAddress = it }
         r.pullAction?.let { s.pullAction = it }
         r.pullOn?.let { s.pullOn = it }
-        r.blockAds?.let { s.blockAds = it }
+        // On only while Wrappli blocks ads at all, as a new app's switch always starts.
+        r.blockAds?.let { s.blockAds = it && AdBlock.isOn(ctx) }
     }
 
     /** The extensions to turn on in a new app. Only those still added to Wrappli. */

@@ -2864,6 +2864,9 @@ private fun AutoRefreshRows(s: AppSettingsState, g: Gate, changed: (String) -> U
 }
 
 /** Units for the interval, in seconds. */
+/** The longest interval: a week. */
+private const val MAX_REFRESH = 7 * 24 * 3600L
+
 private val REFRESH_UNITS = listOf(1 to R.string.refresh_seconds, 60 to R.string.refresh_minutes, 3600 to R.string.refresh_hours)
 
 /** A number and a unit; a few chips fill both in at once. Under 10 seconds is not saved. */
@@ -2879,7 +2882,9 @@ private fun RefreshInterval(s: AppSettingsState, background: Boolean, changed: (
     fun save(t: String, u: Int) {
         text = t; unit = u
         val v = t.toIntOrNull()?.toLong()?.times(u) ?: return
-        if (v in 10..(7 * 24 * 3600L) && v.toInt() != s.autoRefreshEvery) { s.autoRefreshEvery = v.toInt(); changed("autoRefreshEvery") }
+        // Over a week (only hours can get there): the most there is, said in the field.
+        if (v > MAX_REFRESH) { save((MAX_REFRESH / u).toString(), u); return }
+        if (v in 10..MAX_REFRESH && v.toInt() != s.autoRefreshEvery) { s.autoRefreshEvery = v.toInt(); changed("autoRefreshEvery") }
     }
     val locale = LocalContext.current.resources.configuration.locales[0]
     val times = remember(locale) { android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.SHORT) }
@@ -3453,7 +3458,7 @@ private fun DefaultsApplyDialog(c: ManagerController, reset: Boolean, changes: L
     fun apply(pkgs: Set<String>) {
         val targets = all.filter { it.packageName in pkgs }
         val go = {
-            val n = c.applyDefaults(lines, targets.map { it.packageName })
+            val n = c.applyDefaults(lines, targets.map { it.packageName }, reset)
             android.widget.Toast.makeText(ctx, ctx.getString(R.string.def_applied, n), android.widget.Toast.LENGTH_SHORT).show()
             onDone()
         }
