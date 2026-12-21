@@ -20,4 +20,8 @@
     <string name="def_reset">Setel ulang aplikasi ke default</string>
     <string name="def_choose_title">Pilih aplikasi</string>
     <string name="def_mode_all_warn">Setiap setelan di halaman ini diganti di aplikasi yang dipilih, juga yang diatur untuk satu aplikasi.</string>
+    <string name="def_discard_title">Batalkan perubahan?</string>
+    <string name="def_discard_text">Setelan default kembali seperti sebelum perubahan ini. Aplikasi Anda tidak diubah.</string>
+    <string name="def_discard">Batalkan perubahan</string>
+    <string name="def_discard_back">Simpan</string>
 </resources>

@@ -89,6 +89,12 @@ object AppDefaults {
         write(ctx, FILE, d)
     }
 
+    /** The changes are undone: the defaults go back to what they were when last applied. */
+    @Synchronized fun discard(ctx: Context) {
+        val was = read(File(dir(ctx), BASE)) ?: return
+        write(ctx, FILE, was)
+    }
+
     /** The changes are applied, or let go: counted from now on. */
     @Synchronized fun settle(ctx: Context) = write(ctx, BASE, current(ctx))
 

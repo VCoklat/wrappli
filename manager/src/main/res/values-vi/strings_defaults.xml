@@ -20,4 +20,8 @@
     <string name="def_reset">Đặt lại ứng dụng về mặc định</string>
     <string name="def_choose_title">Chọn ứng dụng</string>
     <string name="def_mode_all_warn">Mọi cài đặt trên các trang này sẽ bị thay thế trong các ứng dụng được chọn, kể cả cài đặt cho một ứng dụng.</string>
+    <string name="def_discard_title">Hoàn tác các thay đổi?</string>
+    <string name="def_discard_text">Cài đặt mặc định trở về như trước những thay đổi này. Ứng dụng của bạn không bị ảnh hưởng.</string>
+    <string name="def_discard">Hoàn tác thay đổi</string>
+    <string name="def_discard_back">Giữ lại</string>
 </resources>

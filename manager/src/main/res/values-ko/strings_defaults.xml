@@ -20,4 +20,8 @@
     <string name="def_reset">앱을 기본 설정으로 재설정</string>
     <string name="def_choose_title">앱 선택</string>
     <string name="def_mode_all_warn">선택한 앱에서 이 페이지의 모든 설정이 바뀝니다. 한 앱에만 설정한 것도 포함됩니다.</string>
+    <string name="def_discard_title">변경 사항을 취소할까요?</string>
+    <string name="def_discard_text">기본 설정이 이 변경 전으로 돌아갑니다. 앱은 바뀌지 않습니다.</string>
+    <string name="def_discard">변경 취소</string>
+    <string name="def_discard_back">유지</string>
 </resources>

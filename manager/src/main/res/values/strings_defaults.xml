@@ -20,4 +20,8 @@
     <string name="def_reset">Reset apps to the defaults</string>
     <string name="def_choose_title">Choose apps</string>
     <string name="def_mode_all_warn">Every setting on these pages is replaced in the chosen apps, also ones set for one app.</string>
+    <string name="def_discard_title">Undo the changes?</string>
+    <string name="def_discard_text">The default settings go back to what they were before these changes. Your apps are not touched.</string>
+    <string name="def_discard">Undo changes</string>
+    <string name="def_discard_back">Keep</string>
 </resources>

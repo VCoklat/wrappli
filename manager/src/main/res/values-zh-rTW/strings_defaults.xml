@@ -20,4 +20,8 @@
     <string name="def_reset">將應用程式重設為預設設定</string>
     <string name="def_choose_title">選擇應用程式</string>
     <string name="def_mode_all_warn">所選應用程式中這些頁面上的每項設定都會被取代，包括為單一應用程式設定的。</string>
+    <string name="def_discard_title">復原變更？</string>
+    <string name="def_discard_text">預設設定將回到這些變更之前的狀態。你的應用程式不受影響。</string>
+    <string name="def_discard">復原變更</string>
+    <string name="def_discard_back">保留</string>
 </resources>

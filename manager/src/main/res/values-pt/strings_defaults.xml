@@ -20,4 +20,8 @@
     <string name="def_reset">Redefinir os apps para o padrão</string>
     <string name="def_choose_title">Escolher apps</string>
     <string name="def_mode_all_warn">Cada configuração destas páginas é substituída nos apps escolhidos, inclusive as definidas para um só app.</string>
+    <string name="def_discard_title">Desfazer as alterações?</string>
+    <string name="def_discard_text">As configurações padrão voltam ao que eram antes destas alterações. Seus apps não são alterados.</string>
+    <string name="def_discard">Desfazer alterações</string>
+    <string name="def_discard_back">Manter</string>
 </resources>

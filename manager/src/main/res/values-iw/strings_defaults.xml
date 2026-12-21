@@ -20,4 +20,8 @@
     <string name="def_reset">איפוס האפליקציות לברירות המחדל</string>
     <string name="def_choose_title">בחירת אפליקציות</string>
     <string name="def_mode_all_warn">כל ההגדרות שבמסך הזה יוחלפו באפליקציות שנבחרו, גם מה שהוגדר לאפליקציה מסוימת.</string>
+    <string name="def_discard_title">לבטל את השינויים?</string>
+    <string name="def_discard_text">ברירות המחדל יחזרו למה שהיו לפני השינויים האלה. האפליקציות שלך לא ישתנו.</string>
+    <string name="def_discard">ביטול השינויים</string>
+    <string name="def_discard_back">חזרה</string>
 </resources>

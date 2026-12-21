@@ -20,4 +20,8 @@
     <string name="def_reset">アプリを既定の設定に戻す</string>
     <string name="def_choose_title">アプリを選ぶ</string>
     <string name="def_mode_all_warn">選んだアプリで、これらのページの設定がすべて置き換わります。1 つのアプリ用に設定したものも含みます。</string>
+    <string name="def_discard_title">変更を元に戻しますか？</string>
+    <string name="def_discard_text">デフォルト設定がこれらの変更の前の状態に戻ります。アプリには影響しません。</string>
+    <string name="def_discard">変更を元に戻す</string>
+    <string name="def_discard_back">そのままにする</string>
 </resources>

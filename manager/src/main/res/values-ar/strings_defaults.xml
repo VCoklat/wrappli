@@ -20,4 +20,8 @@
     <string name="def_reset">إعادة التطبيقات إلى الإعدادات الافتراضية</string>
     <string name="def_choose_title">اختيار التطبيقات</string>
     <string name="def_mode_all_warn">تُستبدل كل الإعدادات في هذه الصفحات في التطبيقات المختارة، حتى ما ضُبط لتطبيق واحد.</string>
+    <string name="def_discard_title">التراجع عن التغييرات؟</string>
+    <string name="def_discard_text">تعود الإعدادات الافتراضية إلى ما كانت عليه قبل هذه التغييرات. لا تتأثر تطبيقاتك.</string>
+    <string name="def_discard">التراجع عن التغييرات</string>
+    <string name="def_discard_back">إبقاء</string>
 </resources>

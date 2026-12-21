@@ -20,4 +20,8 @@
     <string name="def_reset">Apps auf Standard zurücksetzen</string>
     <string name="def_choose_title">Apps auswählen</string>
     <string name="def_mode_all_warn">Jede Einstellung dieser Seiten wird in den gewählten Apps ersetzt, auch die für eine einzelne App gesetzten.</string>
+    <string name="def_discard_title">Änderungen verwerfen?</string>
+    <string name="def_discard_text">Die Standardeinstellungen werden auf den Stand vor diesen Änderungen zurückgesetzt. Deine Apps bleiben unverändert.</string>
+    <string name="def_discard">Änderungen verwerfen</string>
+    <string name="def_discard_back">Behalten</string>
 </resources>

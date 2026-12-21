@@ -20,4 +20,8 @@
     <string name="def_reset">بازگرداندن برنامه‌ها به پیش‌فرض</string>
     <string name="def_choose_title">انتخاب برنامه‌ها</string>
     <string name="def_mode_all_warn">همهٔ تنظیمات این صفحه‌ها در برنامه‌های انتخاب‌شده جایگزین می‌شوند، حتی آنچه برای یک برنامه تنظیم شده.</string>
+    <string name="def_discard_title">تغییرات لغو شود؟</string>
+    <string name="def_discard_text">تنظیمات پیش‌فرض به حالت پیش از این تغییرات برمی‌گردند. برنامه‌های شما دست نمی‌خورند.</string>
+    <string name="def_discard">لغو تغییرات</string>
+    <string name="def_discard_back">نگه داشتن</string>
 </resources>

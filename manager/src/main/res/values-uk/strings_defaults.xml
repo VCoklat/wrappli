@@ -20,4 +20,8 @@
     <string name="def_reset">Скинути застосунки до налаштувань за замовчуванням</string>
     <string name="def_choose_title">Вибір застосунків</string>
     <string name="def_mode_all_warn">Усі налаштування цих сторінок буде замінено у вибраних застосунках, зокрема задані для одного застосунку.</string>
+    <string name="def_discard_title">Скасувати зміни?</string>
+    <string name="def_discard_text">Типові налаштування повернуться до стану перед цими змінами. Ваші застосунки не змінюються.</string>
+    <string name="def_discard">Скасувати зміни</string>
+    <string name="def_discard_back">Залишити</string>
 </resources>

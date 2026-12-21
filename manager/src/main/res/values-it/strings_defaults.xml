@@ -20,4 +20,8 @@
     <string name="def_reset">Ripristina le app ai predefiniti</string>
     <string name="def_choose_title">Scegli app</string>
     <string name="def_mode_all_warn">Ogni impostazione di queste pagine viene sostituita nelle app scelte, anche quelle impostate per una sola app.</string>
+    <string name="def_discard_title">Annullare le modifiche?</string>
+    <string name="def_discard_text">Le impostazioni predefinite tornano a com’erano prima di queste modifiche. Le tue app non vengono toccate.</string>
+    <string name="def_discard">Annulla modifiche</string>
+    <string name="def_discard_back">Mantieni</string>
 </resources>

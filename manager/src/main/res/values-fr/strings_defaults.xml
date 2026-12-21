@@ -20,4 +20,8 @@
     <string name="def_reset">Rétablir les applis par défaut</string>
     <string name="def_choose_title">Choisir les applis</string>
     <string name="def_mode_all_warn">Chaque réglage de ces pages est remplacé dans les applis choisies, y compris ceux réglés pour une seule appli.</string>
+    <string name="def_discard_title">Annuler les modifications ?</string>
+    <string name="def_discard_text">Les réglages par défaut reviennent à leur état d’avant ces modifications. Vos applis ne sont pas touchées.</string>
+    <string name="def_discard">Annuler les modifications</string>
+    <string name="def_discard_back">Garder</string>
 </resources>

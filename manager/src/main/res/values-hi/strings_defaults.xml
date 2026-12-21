@@ -20,4 +20,8 @@
     <string name="def_reset">ऐप्स को डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="def_choose_title">ऐप्स चुनें</string>
     <string name="def_mode_all_warn">चुने गए ऐप्स में इन पेजों की हर सेटिंग बदल दी जाएगी, एक ऐप के लिए सेट की गई भी।</string>
+    <string name="def_discard_title">बदलाव पूर्ववत करें?</string>
+    <string name="def_discard_text">डिफ़ॉल्ट सेटिंग्स इन बदलावों से पहले जैसी हो जाएँगी। आपके ऐप्स पर असर नहीं पड़ेगा।</string>
+    <string name="def_discard">बदलाव पूर्ववत करें</string>
+    <string name="def_discard_back">रखें</string>
 </resources>

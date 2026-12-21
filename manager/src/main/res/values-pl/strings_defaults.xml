@@ -20,4 +20,8 @@
     <string name="def_reset">Przywróć aplikacjom ustawienia domyślne</string>
     <string name="def_choose_title">Wybierz aplikacje</string>
     <string name="def_mode_all_warn">Każde ustawienie z tych stron zostanie zastąpione w wybranych aplikacjach, także ustawione dla jednej aplikacji.</string>
+    <string name="def_discard_title">Cofnąć zmiany?</string>
+    <string name="def_discard_text">Ustawienia domyślne wrócą do stanu sprzed tych zmian. Twoje aplikacje pozostaną bez zmian.</string>
+    <string name="def_discard">Cofnij zmiany</string>
+    <string name="def_discard_back">Zachowaj</string>
 </resources>

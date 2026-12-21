@@ -20,4 +20,8 @@
     <string name="def_reset">Uygulamaları varsayılanlara sıfırla</string>
     <string name="def_choose_title">Uygulama seç</string>
     <string name="def_mode_all_warn">Seçilen uygulamalarda bu sayfalardaki her ayar değiştirilir; tek bir uygulama için ayarlananlar da.</string>
+    <string name="def_discard_title">Değişiklikler geri alınsın mı?</string>
+    <string name="def_discard_text">Varsayılan ayarlar bu değişikliklerden önceki hâline döner. Uygulamalarınız etkilenmez.</string>
+    <string name="def_discard">Değişiklikleri geri al</string>
+    <string name="def_discard_back">Koru</string>
 </resources>

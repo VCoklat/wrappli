@@ -3315,7 +3315,9 @@ private fun FailureDialog(c: ManagerController, row: AppRow, close: () -> Unit) 
 internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
-    val e = remember {
+    // Made again when the changes are undone.
+    var reloads by remember { mutableIntStateOf(0) }
+    val e = remember(reloads) {
         val d = AppDefaults.current(ctx)
         EditState(d.record, null).also { it.blockAds = d.record.blockAds ?: AdBlock.isOn(ctx) }
     }
@@ -3334,11 +3336,23 @@ internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
     // The review of the changes (false), or the reset of the apps to all the defaults (true).
     var dialog by remember { mutableStateOf<Boolean?>(null) }
     dialog?.let { reset -> DefaultsApplyDialog(c, reset, changes, version, onDone = { dialog = null; version++ }) }
+    var discarding by remember { mutableStateOf(false) }
+    if (discarding) AlertDialog(
+        onDismissRequest = { discarding = false },
+        title = { Text(stringResource(R.string.def_discard_title)) },
+        text = { Text(stringResource(R.string.def_discard_text)) },
+        confirmButton = { TextButton(onClick = { AppDefaults.discard(ctx); discarding = false; reloads++; version++ }) { Text(stringResource(R.string.def_discard)) } },
+        dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.def_discard_back)) } },
+    )
     val bar: @Composable () -> Unit = {
         if (changes.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 3.dp) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.def_changes, changes.size), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { discarding = true }) {
+                    Icon(UiIcons.Close, contentDescription = stringResource(R.string.def_discard), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+                Text(stringResource(R.string.def_changes, changes.size), style = MaterialTheme.typography.bodyLarge, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f).padding(end = 8.dp))
                 Button(onClick = { dialog = false }) { Text(stringResource(R.string.def_review)) }
             }
         }
