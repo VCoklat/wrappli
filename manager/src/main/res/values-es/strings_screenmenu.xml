@@ -11,4 +11,5 @@
     <string name="bars_none_detail">Pantalla completa: desliza desde el borde para verlas</string>
     <string name="address_under">La dirección de la página bajo el nombre de la app en la barra superior</string>
     <string name="screen_note_79">El menú y las barras del sistema son ahora opciones separadas: la barra superior o el toque con dos dedos también en pantalla completa (Ajustes → Pantalla y menú).</string>
+    <string name="linecolor_note_80">La línea de carga y la flecha de deslizar para actualizar usan el color de la app, más oscuro o más claro si la página de debajo se le parece demasiado.</string>
 </resources>

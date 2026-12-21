@@ -11,4 +11,5 @@
     <string name="bars_none_detail">Toàn màn hình: vuốt từ cạnh để xem</string>
     <string name="address_under">Địa chỉ trang dưới tên ứng dụng trên thanh tiêu đề</string>
     <string name="screen_note_79">Menu và thanh hệ thống giờ là hai lựa chọn riêng: thanh tiêu đề hoặc chạm hai ngón cả khi toàn màn hình (Cài đặt → Màn hình và menu).</string>
+    <string name="linecolor_note_80">Vạch tải và mũi tên kéo để làm mới có màu của ứng dụng, đậm hoặc nhạt hơn khi trang bên dưới có màu quá gần.</string>
 </resources>

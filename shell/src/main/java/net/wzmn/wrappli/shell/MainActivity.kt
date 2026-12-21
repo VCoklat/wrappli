@@ -170,7 +170,8 @@ open class MainActivity : Activity(), PageFeatures {
             setOnRefreshListener {
                 if (pullAction() == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
             }
-            setColorSchemeColors(midAccent())
+            // The arrow in the app's color, readable on the circle (light gray).
+            setColorSchemeColors(config.themeColor?.let { LineColor.readable(it, 0xfffafafa.toInt()) } ?: midAccent())
             isEnabled = pullAction() != ShellConfig.PULL_NONE
         }
         // "Show address" moved to the settings screen; it stays in the menu only when Wrappli is
@@ -637,7 +638,9 @@ open class MainActivity : Activity(), PageFeatures {
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 loading.progress = newProgress
-                loading.visibility = if (newProgress in 1..99) android.view.View.VISIBLE else android.view.View.GONE
+                val show = newProgress in 1..99
+                if (show && loading.visibility != android.view.View.VISIBLE) tintLoading()
+                loading.visibility = if (show) android.view.View.VISIBLE else android.view.View.GONE
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
@@ -734,6 +737,24 @@ open class MainActivity : Activity(), PageFeatures {
 
     /** What holds the page up, or null: nothing any more. False: nothing here to say it on. */
     fun sayLoading(text: String?): Boolean = cover?.say(text) == true
+
+    /**
+     * The loading line in the app's color, made darker or lighter when the top of the page under it is too
+     * close; read when the line shows and once more a moment later (the new page may have painted by then).
+     */
+    private fun tintLoading() {
+        val app = config.themeColor ?: return
+        val read = {
+            LineColor.sampleTop(this, web, (4 * resources.displayMetrics.density).toInt()) { under ->
+                loading.progressTintList = android.content.res.ColorStateList.valueOf(LineColor.readable(app, under))
+            }
+        }
+        read()
+        web.removeCallbacks(tintAgain)
+        tintAgain = Runnable { if (loading.visibility == android.view.View.VISIBLE) read() }
+        web.postDelayed(tintAgain, 700)
+    }
+    private var tintAgain = Runnable {}
 
     private fun midAccent(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getColor(android.R.color.system_accent1_500) else 0xff6750a4.toInt()

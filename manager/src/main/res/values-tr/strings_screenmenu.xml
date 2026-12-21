@@ -11,4 +11,5 @@
     <string name="bars_none_detail">Tam ekran: görmek için kenardan kaydırın</string>
     <string name="address_under">Başlık çubuğunda uygulama adının altında sayfanın adresi</string>
     <string name="screen_note_79">Menü ve sistem çubukları artık ayrı seçimler: başlık çubuğu ya da iki parmakla dokunma tam ekranda da (Ayarlar → Ekran ve menü).</string>
+    <string name="linecolor_note_80">Yükleme çizgisi ve yenilemek için çekme oku uygulamanın renginde; alttaki sayfa ona çok yakınsa daha koyu ya da açık.</string>
 </resources>
