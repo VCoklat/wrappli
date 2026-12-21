@@ -1360,6 +1360,8 @@ open class MainActivity : Activity(), PageFeatures {
         v.visibility = android.view.View.VISIBLE
         v.translationY = -(64 * resources.displayMetrics.density)
         v.animate().translationY(0f).setDuration(180).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        // The strip beside the camera takes the color under it: now the bar's.
+        cameraStrip.sampleSoon()
         updateBackCallback()
     }
 
@@ -1371,6 +1373,7 @@ open class MainActivity : Activity(), PageFeatures {
         v.animate().cancel()
         v.animate().translationY(-v.height.toFloat()).setDuration(160).setInterpolator(android.view.animation.AccelerateInterpolator())
             .withEndAction { if (!headerOut) v.visibility = android.view.View.GONE }.start()
+        cameraStrip.sampleSoon()
         updateBackCallback()
     }
 
