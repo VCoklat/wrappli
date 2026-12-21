@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">Cài đặt mặc định cho ứng dụng</string>
+    <string name="def_summary">Cho ứng dụng mới, và để áp dụng cho ứng dụng của bạn</string>
+    <string name="def_note">Ứng dụng mới bắt đầu với các cài đặt này. Những gì bạn đổi ở đây có thể áp dụng sau cho các ứng dụng của bạn.</string>
+    <string name="def_changes">Thay đổi: %d</string>
+    <string name="def_review">Xem lại và áp dụng</string>
+    <string name="def_apply_all_menu">Áp dụng tất cả cho ứng dụng…</string>
+    <string name="def_ext_summary">Bật trong ứng dụng mới: %d</string>
+    <string name="def_ext_note">Tiện ích bật ở đây sẽ bật trong mọi ứng dụng mới.</string>
+    <string name="def_ext_none">Chưa có tiện ích nào được thêm vào Wrappli.</string>
+    <string name="def_on">Bật</string>
+    <string name="def_off">Tắt</string>
+    <string name="def_apply_title">Áp dụng cho ứng dụng của bạn</string>
+    <string name="def_mode_changes">Các thay đổi ở trên, cho ứng dụng</string>
+    <string name="def_mode_all">Tất cả cài đặt mặc định, cho ứng dụng</string>
+    <string name="def_mode_all_warn">Thay thế các cài đặt này trong mọi ứng dụng được chọn, kể cả những gì bạn đặt cho một ứng dụng.</string>
+    <string name="def_mode_new">Chỉ ứng dụng mới</string>
+    <string name="def_apps">Ứng dụng: %1$d / %2$d</string>
+    <string name="def_apply">Áp dụng</string>
+    <string name="def_applied">Đã áp dụng cho %d ứng dụng</string>
+</resources>

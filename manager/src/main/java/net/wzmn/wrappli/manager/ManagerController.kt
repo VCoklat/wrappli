@@ -399,6 +399,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var showAdBlock by mutableStateOf(false)
     var showOtherApps by mutableStateOf(false)
     var showExtensions by mutableStateOf(false)
+    var showDefaults by mutableStateOf(false)
     var showUpdates by mutableStateOf(false)
     /** Wrappli's own settings (the gear); the screens above open over it. */
     var showSettings by mutableStateOf(false)
@@ -569,6 +570,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             if (bytes.size > LocalFiles.MAX_BYTES) { message = ctx.getString(R.string.file_too_big); return@launch }
             val page = withContext(Dispatchers.Default) { LocalFiles.read(bytes, name) }
             val d = Draft(page.startUrl)
+            AppDefaults.fill(ctx, d)
             d.htmlBytes = bytes
             d.htmlName = name
             d.blockAds = false
@@ -623,6 +625,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val d = Draft(uri.toString())
         // On only when Wrappli blocks ads at all; turning it on asks to turn that on too.
         d.blockAds = AdBlock.isOn(ctx)
+        // The default settings for new apps (Wrappli's settings); a shared link's own come over them later.
+        AppDefaults.fill(ctx, d)
         d.fromLink = preset != null
         draft = d
         message = ""
@@ -837,6 +841,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         creating = Creating(pkg, label, d.preview)
         unopened(pkg, true)
         if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
+        runCatching { AppDefaults.extensionsFor(ctx).forEach { ExtensionStore.setOn(ctx, pkg, it, true) } }
         d.htmlBytes?.let { AppStore.saveHtml(ctx, pkg, it, keepPrevious = false, name = d.htmlName ?: "page.html") }
         buildAndInstall(record, d.iconPng, siteIconPng = if (Field.ICON in overrides) d.siteIconPng else d.iconPng)
     }
@@ -1356,6 +1361,36 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         if ("notifications" in saved.blockedPermissions && "notifications" !in r.blockedPermissions) MozillaPush.forgetApp(ctx, saved.packageName)
         sendSettings(saved.packageName)
         refresh()
+    }
+
+    /**
+     * The default settings of [lines] ([AppDefaults.GROUPS], `ext:<id>`) given to the apps [pkgs] and sent to
+     * them. Apps too old for a setting keep the value and take it with their next update. Afterwards the
+     * defaults' changes are counted from now.
+     */
+    fun applyDefaults(lines: Collection<String>, pkgs: Collection<String>): Int {
+        val d = AppDefaults.current(ctx)
+        val settings = lines.filterNot { it.startsWith(AppDefaults.EXT) }
+        val ext = lines.filter { it.startsWith(AppDefaults.EXT) }.map { it.removePrefix(AppDefaults.EXT) }
+        var n = 0
+        for (pkg in pkgs) {
+            val r = AppStore.get(ctx, pkg) ?: continue
+            val next = AppDefaults.applyTo(r, d, settings)
+            var touched = false
+            if (next != r) {
+                AppStore.save(ctx, next.copy(updatedAt = System.currentTimeMillis()))
+                if ("notifications" in next.blockedPermissions && "notifications" !in r.blockedPermissions) MozillaPush.forgetApp(ctx, pkg)
+                touched = true
+            }
+            for (id in ext) {
+                val on = id in d.extensions
+                if (ExtensionStore.isOn(ctx, pkg, id) != on) { runCatching { ExtensionStore.setOn(ctx, pkg, id, on) }; touched = true }
+            }
+            if (touched) { sendSettings(pkg); n++ }
+        }
+        AppDefaults.settle(ctx)
+        refresh()
+        return n
     }
 
     /** Wrappli's language chosen for every app too: each app's own choice is replaced, and sent to it. */

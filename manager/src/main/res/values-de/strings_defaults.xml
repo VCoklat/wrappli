@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">Standardeinstellungen für Apps</string>
+    <string name="def_summary">Für neue Apps und zum Übernehmen in deine Apps</string>
+    <string name="def_note">Neue Apps starten mit diesen Einstellungen. Was du hier änderst, kannst du danach in deine Apps übernehmen.</string>
+    <string name="def_changes">Änderungen: %d</string>
+    <string name="def_review">Prüfen und übernehmen</string>
+    <string name="def_apply_all_menu">Alles in Apps übernehmen…</string>
+    <string name="def_ext_summary">In neuen Apps an: %d</string>
+    <string name="def_ext_note">Hier eingeschaltete Erweiterungen sind in jeder neuen App an.</string>
+    <string name="def_ext_none">Noch keine Erweiterungen in Wrappli hinzugefügt.</string>
+    <string name="def_on">An</string>
+    <string name="def_off">Aus</string>
+    <string name="def_apply_title">In deine Apps übernehmen</string>
+    <string name="def_mode_changes">Die Änderungen oben, in die Apps</string>
+    <string name="def_mode_all">Alle Standardeinstellungen, in die Apps</string>
+    <string name="def_mode_all_warn">Ersetzt diese Einstellungen in jeder gewählten App, auch die für eine einzelne App gesetzten.</string>
+    <string name="def_mode_new">Nur neue Apps</string>
+    <string name="def_apps">Apps: %1$d von %2$d</string>
+    <string name="def_apply">Übernehmen</string>
+    <string name="def_applied">In %d Apps übernommen</string>
+</resources>

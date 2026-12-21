@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">Настройки по умолчанию для приложений</string>
+    <string name="def_summary">Для новых приложений и для применения к вашим приложениям</string>
+    <string name="def_note">Новые приложения начинают с этих настроек. Изменения здесь потом можно применить к вашим приложениям.</string>
+    <string name="def_changes">Изменений: %d</string>
+    <string name="def_review">Просмотреть и применить</string>
+    <string name="def_apply_all_menu">Применить всё к приложениям…</string>
+    <string name="def_ext_summary">Включены в новых приложениях: %d</string>
+    <string name="def_ext_note">Расширения, включённые здесь, включены в каждом новом приложении.</string>
+    <string name="def_ext_none">В Wrappli пока нет расширений.</string>
+    <string name="def_on">Вкл.</string>
+    <string name="def_off">Выкл.</string>
+    <string name="def_apply_title">Применить к приложениям</string>
+    <string name="def_mode_changes">Изменения выше — к приложениям</string>
+    <string name="def_mode_all">Все настройки по умолчанию — к приложениям</string>
+    <string name="def_mode_all_warn">Заменяет эти настройки в каждом выбранном приложении, в том числе заданные для одного приложения.</string>
+    <string name="def_mode_new">Только новые приложения</string>
+    <string name="def_apps">Приложения: %1$d из %2$d</string>
+    <string name="def_apply">Применить</string>
+    <string name="def_applied">Применено к приложениям: %d</string>
+</resources>

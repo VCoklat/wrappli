@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">הגדרות ברירת מחדל לאפליקציות</string>
+    <string name="def_summary">לאפליקציות חדשות, ולהחלה על האפליקציות הקיימות</string>
+    <string name="def_note">אפליקציות חדשות מתחילות עם ההגדרות האלה. את מה שמשנים כאן אפשר אחר כך להחיל על האפליקציות הקיימות.</string>
+    <string name="def_changes">שינויים: %d</string>
+    <string name="def_review">סקירה והחלה</string>
+    <string name="def_apply_all_menu">החלת הכל על האפליקציות…</string>
+    <string name="def_ext_summary">פעילים באפליקציות חדשות: %d</string>
+    <string name="def_ext_note">תוספים שמופעלים כאן יהיו פעילים בכל אפליקציה חדשה.</string>
+    <string name="def_ext_none">עוד לא נוספו תוספים ל-Wrappli.</string>
+    <string name="def_on">פועל</string>
+    <string name="def_off">כבוי</string>
+    <string name="def_apply_title">החלה על האפליקציות</string>
+    <string name="def_mode_changes">השינויים שלמעלה, על האפליקציות</string>
+    <string name="def_mode_all">כל הגדרות ברירת המחדל, על האפליקציות</string>
+    <string name="def_mode_all_warn">מחליף את ההגדרות האלה בכל אפליקציה שנבחרה, גם כאלה שהוגדרו לאפליקציה אחת.</string>
+    <string name="def_mode_new">רק אפליקציות חדשות</string>
+    <string name="def_apps">אפליקציות: %1$d מתוך %2$d</string>
+    <string name="def_apply">החלה</string>
+    <string name="def_applied">הוחל על %d אפליקציות</string>
+</resources>

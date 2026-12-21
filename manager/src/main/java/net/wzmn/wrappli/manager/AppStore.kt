@@ -453,7 +453,7 @@ object AppStore {
 
     /** Every file kept about the apps (records, icons, user scripts), by file name: what a backup holds. */
     @Synchronized fun exportFiles(ctx: Context): Map<String, ByteArray> =
-        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.name.endsWith(SCRIPTS)) }.orEmpty()
+        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.name.endsWith(SCRIPTS) || AppDefaults.isFile(f.name)) }.orEmpty()
             .associate { it.name to it.readBytes() }
 
     /**
@@ -478,6 +478,8 @@ object AppStore {
             writeAtomic(File(dir(ctx), "${r.packageName}.json"), Json.write(toJson(r)).toByteArray())
             deletePending(ctx, r.packageName)
         }
+        // The default settings for new apps, when the backup has them (the first file is the defaults, the other what their changes are counted from).
+        for ((name, data) in files) if (AppDefaults.isFile(name)) writeAtomic(File(dir(ctx), name), data)
         _version.value++
         SaverRefresh.schedule(ctx)
         return records

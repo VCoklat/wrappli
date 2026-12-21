@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">Налаштування за замовчуванням для застосунків</string>
+    <string name="def_summary">Для нових застосунків і для застосування до ваших застосунків</string>
+    <string name="def_note">Нові застосунки починають із цих налаштувань. Зміни тут потім можна застосувати до ваших застосунків.</string>
+    <string name="def_changes">Змін: %d</string>
+    <string name="def_review">Переглянути й застосувати</string>
+    <string name="def_apply_all_menu">Застосувати все до застосунків…</string>
+    <string name="def_ext_summary">Увімкнено в нових застосунках: %d</string>
+    <string name="def_ext_note">Розширення, увімкнені тут, увімкнені в кожному новому застосунку.</string>
+    <string name="def_ext_none">У Wrappli ще немає розширень.</string>
+    <string name="def_on">Увімк.</string>
+    <string name="def_off">Вимк.</string>
+    <string name="def_apply_title">Застосувати до застосунків</string>
+    <string name="def_mode_changes">Зміни вище — до застосунків</string>
+    <string name="def_mode_all">Усі налаштування за замовчуванням — до застосунків</string>
+    <string name="def_mode_all_warn">Замінює ці налаштування в кожному вибраному застосунку, зокрема задані для одного застосунку.</string>
+    <string name="def_mode_new">Лише нові застосунки</string>
+    <string name="def_apps">Застосунки: %1$d з %2$d</string>
+    <string name="def_apply">Застосувати</string>
+    <string name="def_applied">Застосовано до застосунків: %d</string>
+</resources>

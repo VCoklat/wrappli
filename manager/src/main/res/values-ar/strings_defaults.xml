@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">الإعدادات الافتراضية للتطبيقات</string>
+    <string name="def_summary">للتطبيقات الجديدة، ولتطبيقها على تطبيقاتك الحالية</string>
+    <string name="def_note">تبدأ التطبيقات الجديدة بهذه الإعدادات. ويمكن بعد ذلك تطبيق ما تغيّره هنا على تطبيقاتك الحالية.</string>
+    <string name="def_changes">التغييرات: %d</string>
+    <string name="def_review">مراجعة وتطبيق</string>
+    <string name="def_apply_all_menu">تطبيق الكل على التطبيقات…</string>
+    <string name="def_ext_summary">مفعّلة في التطبيقات الجديدة: %d</string>
+    <string name="def_ext_note">الإضافات المفعّلة هنا تكون مفعّلة في كل تطبيق جديد.</string>
+    <string name="def_ext_none">لم تُضف أي إضافات إلى Wrappli بعد.</string>
+    <string name="def_on">مفعّل</string>
+    <string name="def_off">متوقف</string>
+    <string name="def_apply_title">التطبيق على تطبيقاتك</string>
+    <string name="def_mode_changes">التغييرات أعلاه، على التطبيقات</string>
+    <string name="def_mode_all">كل الإعدادات الافتراضية، على التطبيقات</string>
+    <string name="def_mode_all_warn">يستبدل هذه الإعدادات في كل تطبيق مختار، حتى ما ضبطته لتطبيق واحد.</string>
+    <string name="def_mode_new">التطبيقات الجديدة فقط</string>
+    <string name="def_apps">التطبيقات: %1$d من %2$d</string>
+    <string name="def_apply">تطبيق</string>
+    <string name="def_applied">طُبّق على %d تطبيقات</string>
+</resources>

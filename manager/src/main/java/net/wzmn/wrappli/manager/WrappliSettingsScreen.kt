@@ -91,6 +91,8 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
                 Item(UiIcons.Language, stringResource(R.string.lang_title), if (tag.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(tag)) { languageDialog = true },
             ),
             listOfNotNull(
+                Item(UiIcons.Tune, stringResource(R.string.def_title), stringResource(R.string.def_summary),
+                    more = more(R.string.screen_menu, R.string.bars_title, R.string.refresh_auto, R.string.main_block_ads)) { c.showDefaults = true },
                 Item(UiIcons.Bell, stringResource(R.string.main_notifications), more = more(R.string.scr_notif_listen, R.string.core_listen_title)) { c.showNotifications = true },
                 Item(UiIcons.Shield, plain(stringResource(R.string.main_menu_ad_blocking)), more = more(R.string.scr_adblock_lists, R.string.scr_adblock_choose_title, R.string.scr_adblock_update_now)) { c.showAdBlock = true },
                 Item(UiIcons.Extension, stringResource(R.string.ext_title), stringResource(R.string.ext_experimental), more = more(R.string.ext_find, R.string.ext_chrome_store, R.string.ext_firefox_store)) { c.extensions.home(); c.showExtensions = true },

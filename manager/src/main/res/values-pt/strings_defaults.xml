@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">Configurações padrão dos apps</string>
+    <string name="def_summary">Para apps novos, e para aplicar aos seus apps</string>
+    <string name="def_note">Os apps novos começam com estas configurações. O que você mudar aqui pode depois ser aplicado aos seus apps.</string>
+    <string name="def_changes">Alterações: %d</string>
+    <string name="def_review">Revisar e aplicar</string>
+    <string name="def_apply_all_menu">Aplicar tudo aos apps…</string>
+    <string name="def_ext_summary">Ativas em apps novos: %d</string>
+    <string name="def_ext_note">As extensões ativadas aqui ficam ativas em todo app novo.</string>
+    <string name="def_ext_none">Nenhuma extensão adicionada ao Wrappli ainda.</string>
+    <string name="def_on">Ativado</string>
+    <string name="def_off">Desativado</string>
+    <string name="def_apply_title">Aplicar aos seus apps</string>
+    <string name="def_mode_changes">As alterações acima, nos apps</string>
+    <string name="def_mode_all">Todas as configurações padrão, nos apps</string>
+    <string name="def_mode_all_warn">Substitui estas configurações em cada app escolhido, inclusive as definidas para um só app.</string>
+    <string name="def_mode_new">Só apps novos</string>
+    <string name="def_apps">Apps: %1$d de %2$d</string>
+    <string name="def_apply">Aplicar</string>
+    <string name="def_applied">Aplicado a %d apps</string>
+</resources>

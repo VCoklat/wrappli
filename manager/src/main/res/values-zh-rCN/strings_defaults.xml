@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="def_title">应用的默认设置</string>
+    <string name="def_summary">用于新应用，也可应用到你已有的应用</string>
+    <string name="def_note">新应用以这些设置开始。在这里更改的内容之后可以应用到你已有的应用。</string>
+    <string name="def_changes">更改：%d</string>
+    <string name="def_review">查看并应用</string>
+    <string name="def_apply_all_menu">全部应用到应用…</string>
+    <string name="def_ext_summary">在新应用中开启：%d</string>
+    <string name="def_ext_note">在这里开启的扩展会在每个新应用中开启。</string>
+    <string name="def_ext_none">尚未向 Wrappli 添加扩展。</string>
+    <string name="def_on">开</string>
+    <string name="def_off">关</string>
+    <string name="def_apply_title">应用到你的应用</string>
+    <string name="def_mode_changes">上面的更改，应用到应用</string>
+    <string name="def_mode_all">全部默认设置，应用到应用</string>
+    <string name="def_mode_all_warn">会替换每个所选应用中的这些设置，包括为单个应用设置的。</string>
+    <string name="def_mode_new">仅新应用</string>
+    <string name="def_apps">应用：%2$d 个中的 %1$d 个</string>
+    <string name="def_apply">应用</string>
+    <string name="def_applied">已应用到 %d 个应用</string>
+</resources>

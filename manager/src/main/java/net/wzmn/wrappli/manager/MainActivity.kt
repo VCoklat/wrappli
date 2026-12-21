@@ -93,6 +93,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Surface
@@ -219,6 +220,7 @@ class MainActivity : ComponentActivity() {
                         controller.showUpdates -> Screen.UPDATES
                         controller.showExtensions -> Screen.EXTENSIONS
                         controller.showOtherApps -> Screen.OTHER_APPS
+                        controller.showDefaults -> Screen.DEFAULTS
                         controller.showAdBlock || AdBlockNav.open -> Screen.AD_BLOCK
                         controller.showSettings && draft == null && edit == null -> Screen.SETTINGS
                         controller.creating != null -> controller.creating!!
@@ -258,6 +260,7 @@ class MainActivity : ComponentActivity() {
                             Screen.UPDATES -> SelfUpdateScreen { controller.showUpdates = false }
                             Screen.EXTENSIONS -> ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.home() }
                             Screen.OTHER_APPS -> OtherAppLinksScreen { controller.showOtherApps = false }
+                            Screen.DEFAULTS -> DefaultsScreen(controller) { controller.showDefaults = false }
                             Screen.AD_BLOCK -> AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
                             Screen.SETTINGS -> WrappliSettingsScreen(controller) { controller.showSettings = false }
                             is Creating -> CreatingScreen(controller, s)
@@ -642,7 +645,7 @@ private const val ENTER_STEP_MS = 45f
 private const val ENTER_ITEM_MS = 280f
 
 /** The manager's screens that need nothing but the controller; the others are their own state ([Draft], [EditState], [Creating]). */
-internal enum class Screen { HOME, ADD, SETTINGS, NOTIFICATIONS, UPDATES, EXTENSIONS, OTHER_APPS, AD_BLOCK, DRAFT, EDIT, CREATING }
+internal enum class Screen { HOME, ADD, SETTINGS, NOTIFICATIONS, UPDATES, EXTENSIONS, OTHER_APPS, DEFAULTS, AD_BLOCK, DRAFT, EDIT, CREATING }
 
 /** The kind of screen, so a draft being typed into stays one screen (no animation on each change). */
 internal fun screenKind(s: Any): Screen = when (s) {
@@ -1588,6 +1591,8 @@ private fun SettingsGroup(
     changed: (String) -> Unit, color: (@Composable () -> Unit)? = null, appId: String? = null,
     /** An app that exists: http is part of the app itself, so a change is confirmed and installs it again. */
     onPlainHttp: ((String) -> Unit)? = null,
+    /** The default settings for apps: no http choice (each app's own, part of the app itself). */
+    defaults: Boolean = false,
 ) {
     when (page) {
         SettingsPage.SCREEN -> Gated(g, "headerShown", stringResource(R.string.page_screen)) { ScreenAndMenu(s, g, changed) }
@@ -1722,8 +1727,8 @@ private fun SettingsGroup(
                 ) { on -> weakenLock(!on) { s.appLock = on; changed("appLock") } }
                 if (s.appLock) AppLockAfterChoice(s.appLockAfter) { v -> weakenLock(v > s.appLockAfter) { s.appLockAfter = v; changed("appLockAfter") } }
             }
-            SectionLabel(stringResource(R.string.main_connections))
-            PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
+            if (!defaults) SectionLabel(stringResource(R.string.main_connections))
+            if (!defaults) PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
         }
         SettingsPage.ADVANCED -> {
             if (!forNewApp) Gated(g, "desktop", stringResource(R.string.main_desktop_site)) { DesktopSwitch(s.desktop) { s.desktop = it; changed("desktop") } }
@@ -3293,5 +3298,226 @@ private fun FailureDialog(c: ManagerController, row: AppRow, close: () -> Unit) 
                 TextButton(onClick = done) { Text(stringResource(R.string.main_close)) }
             }
         },
+    )
+}
+
+/** What applying the defaults does: the changes listed, all the defaults, or nothing (new apps only). */
+private enum class DefaultsMode { CHANGES, ALL, NEW_ONLY }
+
+/**
+ * "Default settings for apps" (Wrappli's settings): the same pages as an app's settings, without what belongs to one
+ * site (name, address, icon, links, user scripts). New apps start with them. Every change is counted in a bar at the
+ * bottom, from where they are applied to the apps that exist (or let go: new apps only).
+ */
+@Composable
+internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    val e = remember {
+        val d = AppDefaults.current(ctx)
+        EditState(d.record, null).also { it.blockAds = d.record.blockAds ?: AdBlock.isOn(ctx) }
+    }
+    var version by remember { mutableIntStateOf(0) }
+    val defaults = remember(version) { AppDefaults.current(ctx) }
+    val changes = remember(version) { AppDefaults.changes(ctx) }
+    val changed: (String) -> Unit = { key ->
+        e.touched += key
+        val cur = AppDefaults.current(ctx)
+        var r = cur.record.withSettings(e)
+        // Ad blocking not chosen here: new apps keep following Wrappli's own ad blocking.
+        if ("blockAds" !in e.touched && cur.record.blockAds == null) r = r.copy(blockAds = null)
+        AppDefaults.save(ctx, cur.copy(record = r))
+        version++
+    }
+    var applyMode by remember { mutableStateOf<DefaultsMode?>(null) }
+    applyMode?.let { mode ->
+        DefaultsApplyDialog(c, mode, changes, version, onDone = { applyMode = null; version++ })
+    }
+    val bar: @Composable () -> Unit = {
+        if (changes.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 3.dp) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.def_changes, changes.size), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+                Button(onClick = { applyMode = DefaultsMode.CHANGES }) { Text(stringResource(R.string.def_review)) }
+            }
+        }
+    }
+    val menu: @Composable (close: () -> Unit) -> Unit = { close ->
+        DropdownMenuItem(text = { Text(stringResource(R.string.def_apply_all_menu)) }, enabled = c.apps.isNotEmpty(), onClick = { close(); applyMode = DefaultsMode.ALL })
+    }
+    when (page) {
+        SettingsPage.MAIN -> SettingsFrame(stringResource(R.string.def_title), onBack, note = stringResource(R.string.def_note), menu = menu, bottom = bar) {
+            for (p in DEFAULT_PAGES) NavRow(p.title, if (p == SettingsPage.EXTENSIONS) stringResource(R.string.def_ext_summary, defaults.extensions.size) else summary(p, e)) { page = p }
+        }
+        SettingsPage.EXTENSIONS -> SettingsFrame(SettingsPage.EXTENSIONS.title, { page = SettingsPage.MAIN }, note = stringResource(R.string.def_ext_note), bottom = bar) {
+            val list = remember { ExtensionStore.list(ctx) }
+            if (list.isEmpty()) Text(stringResource(R.string.def_ext_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for (x in list) SwitchRow(x.name, null, x.id in defaults.extensions) { on ->
+                val cur = AppDefaults.current(ctx)
+                AppDefaults.save(ctx, cur.copy(extensions = if (on) cur.extensions + x.id else cur.extensions - x.id))
+                version++
+            }
+        }
+        else -> SettingsFrame(page.title, { page = SettingsPage.MAIN }, bottom = bar) {
+            SettingsGroup(page, e, Gate.ALL, forNewApp = true, host = null, changed = changed, defaults = true)
+        }
+    }
+}
+
+private val DEFAULT_PAGES = listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.EXTENSIONS, SettingsPage.ADVANCED)
+
+/** One line of the changes: the setting's name. */
+@Composable
+private fun defaultsLineName(line: String, extNames: Map<String, String>): String =
+    if (line.startsWith(AppDefaults.EXT)) extNames[line.removePrefix(AppDefaults.EXT)] ?: line.removePrefix(AppDefaults.EXT)
+    else stringResource(when (line) {
+        "menu" -> R.string.screen_menu
+        "bars" -> R.string.bars_title
+        "showAddress" -> R.string.main_show_address
+        "cameraSpace" -> R.string.main_camera_space
+        "tvLinks" -> R.string.tv_links
+        "pull" -> R.string.main_pull_gesture
+        "readerAlways" -> R.string.reader_always
+        "readerLinks" -> R.string.reader_links
+        "autoRefresh" -> R.string.refresh_auto
+        "autoRefreshSaver" -> R.string.refresh_saver
+        "theme" -> R.string.main_theme
+        "language" -> R.string.lang_title
+        "darkenSites" -> R.string.main_darken_sites
+        "backgroundPlay" -> R.string.main_bg_play
+        "pictureInPicture" -> R.string.main_floating_video
+        "blockedPermissions" -> R.string.main_site_permissions
+        "clearOnOpen" -> R.string.notif_clear
+        "blockAds" -> R.string.main_block_ads
+        "safeBrowsing" -> R.string.main_safe_browsing
+        "appLock" -> R.string.lock_switch
+        "userAgent" -> R.string.main_user_agent
+        else -> R.string.offline_copy
+    })
+
+/** The value of a line, said shortly; null when there is no short way to say it (the name alone is shown). */
+@Composable
+private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String>): String? {
+    @Composable fun onOff(v: Boolean) = stringResource(if (v) R.string.def_on else R.string.def_off)
+    if (line.startsWith(AppDefaults.EXT)) return onOff(line.removePrefix(AppDefaults.EXT) in ext)
+    return when (line) {
+        "menu" -> menuLabel(menuOf(s))
+        "bars" -> barsLabel(barsOf(s))
+        "showAddress" -> onOff(s.showAddress)
+        "tvLinks" -> onOff(s.tvLinks)
+        "pull" -> if (s.pullOn) pullLabel(s.pullAction) else onOff(false)
+        "readerAlways" -> onOff(s.readerAlways)
+        "readerLinks" -> onOff(s.readerLinks)
+        "autoRefresh" -> if (!s.autoRefresh) onOff(false) else {
+            val locale = LocalContext.current.resources.configuration.locales[0]
+            val v = s.autoRefreshEvery
+            val m = when {
+                v % 3600 == 0 -> android.icu.util.Measure(v / 3600, android.icu.util.MeasureUnit.HOUR)
+                v % 60 == 0 -> android.icu.util.Measure(v / 60, android.icu.util.MeasureUnit.MINUTE)
+                else -> android.icu.util.Measure(v, android.icu.util.MeasureUnit.SECOND)
+            }
+            android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.SHORT).format(m)
+        }
+        "autoRefreshSaver" -> onOff(s.autoRefreshSaver)
+        "theme" -> themeLabel(s.theme)
+        "language" -> if (s.language.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(s.language)
+        "darkenSites" -> onOff(s.darkenSites)
+        "backgroundPlay" -> onOff(s.backgroundPlay)
+        "pictureInPicture" -> onOff(s.pictureInPicture)
+        "clearOnOpen" -> onOff(s.clearOnOpen)
+        "blockAds" -> onOff(s.blockAds)
+        "safeBrowsing" -> onOff(s.safeBrowsing)
+        "appLock" -> onOff(s.appLock)
+        "offline" -> onOff(s.offlineCopy)
+        else -> null
+    }
+}
+
+/**
+ * Applying the defaults: the changed lines (each can be left out), how (the changes / all the defaults / new apps
+ * only) and to which apps. Weakening an app's lock asks for the phone's unlock first, as in the app's settings.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DefaultsApplyDialog(c: ManagerController, start: DefaultsMode, changes: List<String>, version: Int, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var mode by remember { mutableStateOf(if (changes.isEmpty() && start == DefaultsMode.CHANGES) DefaultsMode.ALL else start) }
+    var left by remember { mutableStateOf(emptySet<String>()) }
+    val all = remember { c.apps.map { it.record } }
+    var chosen by remember { mutableStateOf(all.map { it.packageName }.toSet()) }
+    var pickApps by remember { mutableStateOf(false) }
+    val now = remember(version) { AppDefaults.current(ctx) }
+    val was = remember(version) { AppDefaults.base(ctx) }
+    val nowState = remember(version) { EditState(now.record, null).also { it.blockAds = now.record.blockAds ?: AdBlock.isOn(ctx) } }
+    val wasState = remember(version) { EditState(was.record, null).also { it.blockAds = was.record.blockAds ?: AdBlock.isOn(ctx) } }
+    val extNames = remember { ExtensionStore.list(ctx).associate { it.id to it.name } }
+    val lockTitle = stringResource(R.string.lock_confirm_title)
+    val lockText = stringResource(R.string.lock_confirm_desc)
+    fun go() {
+        if (mode == DefaultsMode.NEW_ONLY) { AppDefaults.settle(ctx); onDone(); return }
+        val lines = if (mode == DefaultsMode.ALL) AppDefaults.everything(ctx) else changes - left
+        val targets = all.filter { it.packageName in chosen }
+        val apply = {
+            val n = c.applyDefaults(lines, targets.map { it.packageName })
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.def_applied, n), android.widget.Toast.LENGTH_SHORT).show()
+            onDone()
+        }
+        val d = now.record
+        val weaker = "appLock" in lines && targets.any { it.appLock && (!d.appLock || d.appLockAfter > it.appLockAfter) }
+        val activity = ctx as? android.app.Activity
+        if (weaker && activity != null) ConfirmIdentity.ask(activity, lockTitle, lockText) { apply() } else apply()
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.def_apply_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (changes.isNotEmpty() && mode == DefaultsMode.CHANGES) for (line in changes) {
+                    Row(Modifier.fillMaxWidth().clickable { left = if (line in left) left - line else left + line }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = line !in left, onCheckedChange = null)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(defaultsLineName(line, extNames), style = MaterialTheme.typography.bodyLarge)
+                            val before = defaultsLineValue(line, wasState, was.extensions)
+                            val after = defaultsLineValue(line, nowState, now.extensions)
+                            if (after != null) Text(if (before != null && before != after) "$before → $after" else after,
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.selectableGroup()) {
+                    for (m in DefaultsMode.entries) {
+                        if (m == DefaultsMode.CHANGES && changes.isEmpty()) continue
+                        if (m == DefaultsMode.NEW_ONLY && changes.isEmpty()) continue
+                        Row(Modifier.fillMaxWidth().selectable(selected = mode == m, role = androidx.compose.ui.semantics.Role.RadioButton) { mode = m }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = mode == m, onClick = null)
+                            Text(stringResource(when (m) {
+                                DefaultsMode.CHANGES -> R.string.def_mode_changes
+                                DefaultsMode.ALL -> R.string.def_mode_all
+                                DefaultsMode.NEW_ONLY -> R.string.def_mode_new
+                            }), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+                if (mode == DefaultsMode.ALL) Text(stringResource(R.string.def_mode_all_warn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                if (mode != DefaultsMode.NEW_ONLY) {
+                    TextButton(onClick = { pickApps = !pickApps }) { Text(stringResource(R.string.def_apps, chosen.size, all.size)) }
+                    if (pickApps) for (r in all) {
+                        Row(Modifier.fillMaxWidth().clickable { chosen = if (r.packageName in chosen) chosen - r.packageName else chosen + r.packageName }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = r.packageName in chosen, onCheckedChange = null)
+                            Text(r.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = mode == DefaultsMode.NEW_ONLY || (chosen.isNotEmpty() && (mode == DefaultsMode.ALL || (changes - left).isNotEmpty())), onClick = { go() }) {
+                Text(stringResource(R.string.def_apply))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.main_cancel)) } },
     )
 }
