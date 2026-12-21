@@ -1526,7 +1526,7 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
             if (it == MenuKind.HEADER) Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
                 SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.address_under), s.showAddress) { on -> s.showAddress = on; changed("showAddress") }
             }
-            if (it == MenuKind.HIDDEN) {
+            if (it == MenuKind.HIDDEN) Column(Modifier.fillMaxWidth()) {
                 // Each way of bringing the bar on its own; neither leaves the settings on the icon's long press.
                 SwitchRow(stringResource(R.string.menu_hidden_pull), null, s.headerPull) { on -> s.headerPull = on; changed("headerPull") }
                 SwitchRow(stringResource(R.string.menu_hidden_tap), null, s.headerTap) { on -> s.headerTap = on; changed("headerTap") }
