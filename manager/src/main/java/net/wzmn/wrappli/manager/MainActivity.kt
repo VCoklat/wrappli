@@ -1545,7 +1545,7 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
             if (s.keepNavigationBar != keep) { s.keepNavigationBar = keep; changed("keepNavigationBar") }
         }
     }
-    if (!combos) NeedsUpdateRow(stringResource(R.string.screen_note_79), g.onUpdate)
+    if (!combos) NeedsUpdateRow(stringResource(R.string.bars_title), g.onUpdate)
 }
 
 @Composable
