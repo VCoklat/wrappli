@@ -32,13 +32,13 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     private var leaving = false
 
     private val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    /**
-     * The site's own opening color, but never a bright one in the dark; else the color of Android's opening screen just
-     * before (the theme's window background), so nothing changes when this one takes its place.
-     */
     private var emblem: Emblem? = null
-    private val back = config.backgroundColor?.let { it or 0xff000000.toInt() }?.takeIf { !night || Color.luminance(it) < 0.2f }
-        ?: TypedValue().takeIf { context.theme.resolveAttribute(android.R.attr.windowBackground, it, true) && it.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT }?.data
+    /**
+     * Always the color of Android's opening screen (the theme's window background), which comes just before when the app
+     * is opened from its icon: opened any other way (by Wrappli after an update) it looks the same, and nothing changes
+     * when this one takes Android's place. The site's color is on the ring.
+     */
+    private val back = TypedValue().takeIf { context.theme.resolveAttribute(android.R.attr.windowBackground, it, true) && it.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT }?.data
         ?: if (night) 0xff121212.toInt() else Color.WHITE
 
     init {
@@ -47,8 +47,8 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         isClickable = true
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         contentDescription = config.name
-        val ring = listOfNotNull(config.themeColor?.let { it or 0xff000000.toInt() }, accent).firstOrNull { contrast(it, back) >= 1.8f }
-            ?: if (Color.luminance(back) > 0.5f) Color.BLACK else Color.WHITE
+        // The app's color, darker or lighter when too close to the background (as the loading line).
+        val ring = LineColor.readable(config.themeColor ?: accent, back)
         val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
         // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
         val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f) else 48f) * density).toInt()
@@ -138,12 +138,6 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             @Suppress("DEPRECATION") val nav = rootWindowInsets?.stableInsetBottom ?: 0
             v.translationY = (screen - nav - (40 * density)) - (at[1] + height) + 0f
         }
-    }
-
-    private fun contrast(a: Int, b: Int): Float {
-        val x = Color.luminance(a) + 0.05f
-        val y = Color.luminance(b) + 0.05f
-        return maxOf(x, y) / minOf(x, y)
     }
 
     /** What the wait is for, under the ring, or null to take it off. False: the cover is gone already. */
