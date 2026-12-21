@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_tap">מוסתר, נגיעה בשתי אצבעות</string>
-    <string name="main_screen_tap_detail">בלי שורה ובלי לחצן: נגיעה בדף בשתי אצבעות מציגה את שורת הכותרת</string>
     <string name="headertap_note_78">שורת כותרת מוסתרת: נגיעה קצרה בשתי אצבעות מציגה אותה מעל הדף, ונגיעה במקום אחר מסתירה אותה (הגדרות ← מסך ותפריט).</string>
 </resources>

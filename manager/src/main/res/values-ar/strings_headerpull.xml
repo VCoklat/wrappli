@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">مخفي، سحب للأسفل</string>
-    <string name="main_screen_pull_detail">بلا شريط أو زر: في أعلى الصفحة اسحب للأسفل لإظهار شريط العنوان، واستمر في السحب للتحديث</string>
     <string name="headerpull_note_81">شريط العنوان مخفي: اسحب للأسفل في أعلى الصفحة فينزل معك مع إحساس خفيف بالسحب؛ واصل السحب للتحديث (الإعدادات ← الشاشة والقائمة).</string>
 </resources>

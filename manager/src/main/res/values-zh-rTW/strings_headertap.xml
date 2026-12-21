@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_tap">隱藏，雙指輕觸</string>
-    <string name="main_screen_tap_detail">沒有列也沒有按鈕：以雙指輕觸頁面即可顯示標題列</string>
     <string name="headertap_note_78">標題列隱藏：雙指快速輕觸會在頁面上方顯示它，點其他地方即隱藏（設定 → 螢幕和選單）。</string>
 </resources>

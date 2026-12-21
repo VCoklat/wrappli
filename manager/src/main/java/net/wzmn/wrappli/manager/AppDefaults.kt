@@ -26,7 +26,7 @@ object AppDefaults {
      * applied together. Extensions are lines of their own: `ext:<id>`.
      */
     val GROUPS: Map<String, List<String>> = linkedMapOf(
-        "menu" to listOf("headerShown", "headerTap", "headerPull"),
+        "menu" to listOf("headerShown", "headerTap", "headerPull", "menuHidden"),
         "bars" to listOf("fullScreen", "keepNavigationBar"),
         "showAddress" to listOf("showAddress"),
         "cameraSpace" to listOf("cameraSpace", "cameraSpaceTall"),
@@ -143,7 +143,7 @@ object AppDefaults {
         s.fullScreen = r.fullScreen; s.safeBrowsing = r.safeBrowsing; s.keepNavigationBar = r.keepNavigationBar
         s.readerAlways = r.readerAlways; s.readerLinks = r.readerLinks; s.tvLinks = r.tvLinks; s.clearOnOpen = r.clearOnOpen
         s.autoRefresh = r.autoRefresh; s.autoRefreshEvery = r.autoRefreshEvery; s.autoRefreshBackground = r.autoRefreshBackground
-        s.autoRefreshHidden = r.autoRefreshHidden; s.autoRefreshSaver = r.autoRefreshSaver; s.headerTap = r.headerTap; s.headerPull = r.headerPull
+        s.autoRefreshHidden = r.autoRefreshHidden; s.autoRefreshSaver = r.autoRefreshSaver; s.headerTap = r.headerTap; s.headerPull = r.headerPull; s.menuHidden = r.menuHidden
         s.offlineCopy = r.offlineCopy; s.offlineOnly = r.offlineOnly; s.cameraSpace = r.cameraSpace; s.cameraSpaceTall = r.cameraSpaceTall
         s.appLock = r.appLock; s.appLockAfter = r.appLockAfter; s.language = r.language; s.blockedPermissions = r.blockedPermissions
         s.userAgentMode = r.userAgentMode; s.userAgentCustom = r.userAgentCustom.orEmpty()
@@ -171,7 +171,7 @@ internal fun AppRecord.withSettings(s: AppSettingsState): AppRecord = copy(
     fullScreen = s.fullScreen, safeBrowsing = s.safeBrowsing, keepNavigationBar = s.keepNavigationBar,
     readerAlways = s.readerAlways, readerLinks = s.readerLinks, tvLinks = s.tvLinks, clearOnOpen = s.clearOnOpen,
     autoRefresh = s.autoRefresh, autoRefreshEvery = s.autoRefreshEvery, autoRefreshBackground = s.autoRefreshBackground,
-    autoRefreshHidden = s.autoRefreshHidden, autoRefreshSaver = s.autoRefreshSaver, headerTap = s.headerTap, headerPull = s.headerPull,
+    autoRefreshHidden = s.autoRefreshHidden, autoRefreshSaver = s.autoRefreshSaver, headerTap = s.headerTap, headerPull = s.headerPull, menuHidden = s.menuHidden,
     offlineCopy = s.offlineCopy, offlineOnly = s.offlineOnly, cameraSpace = s.cameraSpace, cameraSpaceTall = s.cameraSpaceTall,
     appLock = s.appLock, appLockAfter = s.appLockAfter, language = s.language, blockedPermissions = s.blockedPermissions,
     userAgentMode = if (s.userAgentMode == UserAgents.MODE_CUSTOM && s.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else s.userAgentMode,

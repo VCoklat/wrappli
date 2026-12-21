@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_tap">Masqué, appui à deux doigts</string>
-    <string name="main_screen_tap_detail">Ni barre ni bouton : touchez la page à deux doigts pour afficher la barre d\'en-tête</string>
     <string name="headertap_note_78">Barre d\'en-tête masquée : un appui rapide à deux doigts l\'affiche par-dessus la page, un appui ailleurs la masque (Paramètres → Écran et menu).</string>
 </resources>

@@ -99,6 +99,8 @@ data class ShellConfig(
     val headerTap: Boolean = false,
     /** Header bar hidden, with no menu button: a long pull down at the top of the page brings it ([PageRefreshLayout.headerPull]). */
     val headerPull: Boolean = false,
+    /** Header bar hidden and no menu button: [headerTap] and [headerPull] each on or off (neither: settings from the icon's long press). */
+    val menuHidden: Boolean = false,
     /** Made from an HTML file inside the app ([LocalFile]), not a site. */
     val localFile: Boolean = false,
     /** What pulling down does when it is on (refresh or reader), also while it is off. */
@@ -151,7 +153,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "extensions", "offlineCopy", "offlineOnly",
+            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -256,6 +258,7 @@ data class ShellConfig(
                 autoRefreshHidden = json["autoRefreshHidden"] == true,
                 headerTap = json["headerTap"] == true,
                 headerPull = json["headerPull"] == true,
+                menuHidden = json["menuHidden"] == true,
                 localFile = json["localFile"] == true,
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",

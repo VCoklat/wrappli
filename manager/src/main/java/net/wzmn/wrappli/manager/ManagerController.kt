@@ -64,6 +64,7 @@ interface AppSettingsState {
     var autoRefreshHidden: Boolean
     var headerTap: Boolean
     var headerPull: Boolean
+    var menuHidden: Boolean
     var autoRefreshEvery: Int
     var readerLinks: Boolean
     var tvLinks: Boolean
@@ -171,6 +172,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var autoRefreshHidden by mutableStateOf(false)
     override var headerTap by mutableStateOf(false)
     override var headerPull by mutableStateOf(false)
+    override var menuHidden by mutableStateOf(false)
     override var autoRefreshEvery by mutableStateOf(60)
     override var readerLinks by mutableStateOf(true)
     override var tvLinks by mutableStateOf(true)
@@ -230,6 +232,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var autoRefreshHidden by mutableStateOf(record.autoRefreshHidden)
     override var headerTap by mutableStateOf(record.headerTap)
     override var headerPull by mutableStateOf(record.headerPull)
+    override var menuHidden by mutableStateOf(record.menuHidden)
     override var autoRefreshEvery by mutableStateOf(record.autoRefreshEvery)
     override var readerLinks by mutableStateOf(record.readerLinks)
     override var tvLinks by mutableStateOf(record.tvLinks)
@@ -809,6 +812,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             autoRefreshHidden = d.autoRefreshHidden,
             headerTap = d.headerTap,
             headerPull = d.headerPull,
+            menuHidden = d.menuHidden,
             autoRefreshEvery = d.autoRefreshEvery,
             readerLinks = d.readerLinks,
             tvLinks = d.tvLinks,
@@ -1233,6 +1237,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             autoRefreshHidden = e.autoRefreshHidden,
             headerTap = e.headerTap,
             headerPull = e.headerPull,
+            menuHidden = e.menuHidden,
             autoRefreshEvery = e.autoRefreshEvery,
             readerLinks = e.readerLinks,
             tvLinks = e.tvLinks,
@@ -1338,6 +1343,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             autoRefreshHidden = e.autoRefreshHidden,
             headerTap = e.headerTap,
             headerPull = e.headerPull,
+            menuHidden = e.menuHidden,
             autoRefreshEvery = e.autoRefreshEvery,
             readerLinks = e.readerLinks,
             tvLinks = e.tvLinks,

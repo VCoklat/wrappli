@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">Скрыта, потянуть вниз</string>
-    <string name="main_screen_pull_detail">Нет ни панели, ни кнопки: вверху страницы потяните вниз, чтобы выдвинуть верхнюю панель; дальше — обновление</string>
     <string name="headerpull_note_81">Верхняя панель скрыта: потяните вниз вверху страницы, и она поедет за пальцем с лёгкой вибрацией; тяните дальше, чтобы обновить (Настройки → Экран и меню).</string>
 </resources>

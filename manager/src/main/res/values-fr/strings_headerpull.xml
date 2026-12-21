@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">Masquée, tirer vers le bas</string>
-    <string name="main_screen_pull_detail">Ni barre ni bouton : en haut de la page, tirez vers le bas pour faire venir la barre d’en-tête ; continuez pour actualiser</string>
     <string name="headerpull_note_81">Barre d’en-tête masquée : tirez vers le bas en haut de la page, elle suit le doigt avec une légère sensation ; continuez pour actualiser (Réglages → Écran et menu).</string>
 </resources>

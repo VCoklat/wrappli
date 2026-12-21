@@ -96,9 +96,10 @@ open class MainActivity : Activity(), PageFeatures {
     /** The header bar is on screen (also with the system bars hidden: the menu and the bars are separate choices). */
     private val showHeader get() = headerShown
     /** No bar and no button: a quick two-finger tap brings the header bar over the page ([TwoFingerTap]). */
-    private val tapMode get() = (config.headerTap || config.headerPull) && !headerShown
-    /** The header comes with a long pull (not the two-finger tap): as when the screen was made. */
-    private var overlayPull = false
+    private val tapMode get() = (config.headerTap || config.headerPull || config.menuHidden) && !headerShown
+    /** The ways the hidden bar comes (two-finger tap, pull down), as when the screen was made. */
+    private var overlayWays = 0
+    private val ways get() = (if (config.headerTap) 1 else 0) or (if (config.headerPull) 2 else 0)
     /** The header bar was placed over the page (tap mode) when the screen was made; a change of mode makes the screen again. */
     private var overlayHeader = false
     private var twoTap: TwoFingerTap? = null
@@ -282,18 +283,23 @@ open class MainActivity : Activity(), PageFeatures {
             // Over the page, not above it: it comes and goes without moving the page.
             h.view.elevation = 8 * resources.displayMetrics.density
             pageBox.addView(h.view, FrameLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
-            overlayPull = config.headerPull
-            if (overlayPull) {
+            overlayWays = ways
+            if (config.headerTap) twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
+            if (config.headerPull) {
                 refresh.headerPull = HeaderPull()
                 // The refresh comes only after the bar is all out: its circle starts from under the bar, not behind it.
                 val d = resources.displayMetrics.density
                 refresh.setProgressViewOffset(false, ((64 - 40) * d).toInt(), ((64 + 64) * d).toInt())
-            } else twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
-            // Once: nothing on the screen says how to reach the menu.
-            val told = if (overlayPull) "toldHeaderPull" else "toldHeaderTap"
+            }
+            // Once for each way: nothing on the screen says how to reach the menu.
+            val (told, hint) = when {
+                config.headerPull -> "toldHeaderPull" to R.string.header_pull_hint
+                config.headerTap -> "toldHeaderTap" to R.string.header_tap_hint
+                else -> "toldHeaderNone" to R.string.header_none_hint
+            }
             if (!prefs.getBoolean(told, false)) {
                 prefs.edit().putBoolean(told, true).apply()
-                Toast.makeText(this, if (overlayPull) R.string.header_pull_hint else R.string.header_tap_hint, Toast.LENGTH_LONG).show()
+                Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
             }
         }
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -941,7 +947,7 @@ open class MainActivity : Activity(), PageFeatures {
         headerShown = on
         getSharedPreferences("wrappli", MODE_PRIVATE).edit().putBoolean(KEY_HEADER, on).apply()
         // Into or out of tap mode: the bar moves between above the page and over it.
-        if (tapMode != overlayHeader || (overlayHeader && config.headerPull != overlayPull)) { recreate(); return }
+        if (tapMode != overlayHeader || (overlayHeader && ways != overlayWays)) { recreate(); return }
         headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
@@ -951,7 +957,7 @@ open class MainActivity : Activity(), PageFeatures {
     private fun applyScreen() {
         useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
-        if (tapMode != overlayHeader || (overlayHeader && config.headerPull != overlayPull)) { recreate(); return }
+        if (tapMode != overlayHeader || (overlayHeader && ways != overlayWays)) { recreate(); return }
         headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()

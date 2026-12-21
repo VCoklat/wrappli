@@ -1323,7 +1323,8 @@ private val FINDABLE = listOf(
     Findable(R.string.refresh_auto, R.string.refresh_auto_short, SettingsPage.BEHAVIOR),
     Findable(R.string.refresh_away, R.string.refresh_away_detail, SettingsPage.BEHAVIOR),
     Findable(R.string.refresh_saver, R.string.refresh_saver_desc, SettingsPage.BEHAVIOR),
-    Findable(R.string.screen_menu, R.string.main_screen_tap, SettingsPage.SCREEN),
+    Findable(R.string.screen_menu, R.string.menu_hidden_pull, SettingsPage.SCREEN),
+    Findable(R.string.screen_menu, R.string.menu_hidden_tap, SettingsPage.SCREEN),
     Findable(R.string.main_screen_header, R.string.main_screen_button, SettingsPage.SCREEN),
     Findable(R.string.bars_title, R.string.bars_none_detail, SettingsPage.SCREEN),
     Findable(R.string.main_camera_space, null, SettingsPage.SCREEN),
@@ -1445,15 +1446,14 @@ private fun pullLabel(v: String) = when (v) {
 }
 
 /** How the app's menu is reached. */
-private enum class MenuKind { HEADER, BUTTON, TAP, PULL }
+private enum class MenuKind { HEADER, BUTTON, HIDDEN }
 
 /** Android's system bars: shown, status bar hidden, or both hidden (full screen). */
 private enum class BarsKind { SHOWN, STATUS, NONE }
 
 private fun menuOf(s: AppSettingsState) = when {
     s.headerShown -> MenuKind.HEADER
-    s.headerTap -> MenuKind.TAP
-    s.headerPull -> MenuKind.PULL
+    s.menuHidden || s.headerTap || s.headerPull -> MenuKind.HIDDEN
     else -> MenuKind.BUTTON
 }
 
@@ -1467,8 +1467,7 @@ private fun barsOf(s: AppSettingsState) = when {
 private fun menuLabel(k: MenuKind) = stringResource(when (k) {
     MenuKind.HEADER -> R.string.main_screen_header
     MenuKind.BUTTON -> R.string.main_screen_button
-    MenuKind.TAP -> R.string.main_screen_tap
-    MenuKind.PULL -> R.string.main_screen_pull
+    MenuKind.HIDDEN -> R.string.menu_hidden
 })
 
 @Composable
@@ -1520,22 +1519,30 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
         detail = { stringResource(when (it) {
             MenuKind.HEADER -> R.string.main_screen_header_detail
             MenuKind.BUTTON -> R.string.main_screen_button_detail
-            MenuKind.TAP -> R.string.main_screen_tap_detail
-            MenuKind.PULL -> R.string.main_screen_pull_detail
+            MenuKind.HIDDEN -> R.string.menu_hidden_detail
         }) },
-        ok = { it == MenuKind.BUTTON || ((it != MenuKind.TAP || g.supported("headerTap", null)) && (it != MenuKind.PULL || g.supported("headerPull", null)) && (bars == BarsKind.SHOWN || combos)) },
+        ok = { it == MenuKind.BUTTON || ((it != MenuKind.HIDDEN || g.supported("menuHidden", null)) && (bars == BarsKind.SHOWN || combos)) },
         under = {
             if (it == MenuKind.HEADER) Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
                 SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.address_under), s.showAddress) { on -> s.showAddress = on; changed("showAddress") }
             }
+            if (it == MenuKind.HIDDEN) {
+                // Each way of bringing the bar on its own; neither leaves the settings on the icon's long press.
+                SwitchRow(stringResource(R.string.menu_hidden_pull), null, s.headerPull) { on -> s.headerPull = on; changed("headerPull") }
+                SwitchRow(stringResource(R.string.menu_hidden_tap), null, s.headerTap) { on -> s.headerTap = on; changed("headerTap") }
+                if (!s.headerPull && !s.headerTap) Text(stringResource(R.string.menu_hidden_none), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 4.dp))
+            }
         },
     ) { k ->
         val header = k == MenuKind.HEADER
-        val tap = k == MenuKind.TAP
+        val hidden = k == MenuKind.HIDDEN
         if (s.headerShown != header) { s.headerShown = header; changed("headerShown") }
-        if (s.headerTap != tap) { s.headerTap = tap; changed("headerTap") }
-        val pull = k == MenuKind.PULL
+        if (s.menuHidden != hidden) { s.menuHidden = hidden; changed("menuHidden") }
+        // Hidden starts with the pull down on (the owner's default); the other choices use neither.
+        val pull = hidden
         if (s.headerPull != pull) { s.headerPull = pull; changed("headerPull") }
+        if (!hidden && s.headerTap) { s.headerTap = false; changed("headerTap") }
     }
     RadioRows(stringResource(R.string.bars_title), BarsKind.entries, bars, { barsLabel(it) },
         detail = { stringResource(when (it) {

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_pull">非表示、下に引く</string>
-    <string name="main_screen_pull_detail">バーもボタンもなし: ページの一番上で下に引くとヘッダーバーが出て、さらに引くと更新します</string>
     <string name="headerpull_note_81">ヘッダーバー非表示: ページの一番上で下に引くと指について出てきます（軽い振動つき）。さらに引くと更新（設定 → 画面とメニュー）。</string>
 </resources>

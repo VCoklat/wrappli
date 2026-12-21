@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="main_screen_tap">Oculto, toque con dos dedos</string>
-    <string name="main_screen_tap_detail">Sin barra ni botón: toca la página con dos dedos para mostrar la barra superior</string>
     <string name="headertap_note_78">Barra superior oculta: un toque rápido con dos dedos la muestra sobre la página y un toque en otro lugar la oculta (Ajustes → Pantalla y menú).</string>
 </resources>
