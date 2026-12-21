@@ -56,7 +56,7 @@ object ShareLink {
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
         "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar",
-        "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden", "headerTap",
+        "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden", "headerTap", "screen2",
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
     )
@@ -81,6 +81,8 @@ object ShareLink {
             // The very picture this app has: read from outside, a site often gives another one or none.
             r.site.iconUrl?.takeIf(::isIconAddress)?.let { put("icon", it); if (r.iconMaskable && !ownPicture) put("iconMaskable", true) }
             if (scripts.isNotEmpty()) put("scripts", scripts)
+            // Full screen with the menu chosen apart from it: without this a receiver takes it as from before (round button).
+            if (r.fullScreen) put("screen2", true)
         }
         return PAGE + "#" + Base64.getUrlEncoder().withoutPadding().encodeToString(Json.write(mapOf("v" to 1) + m + more).toByteArray())
     }

@@ -1268,7 +1268,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (more) {
-                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
+                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
                     NavRow(p.title, summary(p, d)) { draftPage = p }
                 }
             }
@@ -1291,7 +1291,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 
 /** The pages of an app's settings: the list, and one page per group. */
 private enum class SettingsPage(@StringRes val titleRes: Int) {
-    MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), LOOK(R.string.main_appearance),
+    MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), SCREEN(R.string.page_screen), LOOK(R.string.main_appearance),
     MEDIA(R.string.main_page_media), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.main_page_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.main_page_link_handling),
     USER_SCRIPTS(R.string.us_title), EXTENSIONS(R.string.ext_title),
     ;
@@ -1316,9 +1316,11 @@ private val FINDABLE = listOf(
     Findable(R.string.refresh_hidden, R.string.refresh_hidden_desc, SettingsPage.BEHAVIOR),
     Findable(R.string.refresh_background, R.string.refresh_background_desc, SettingsPage.BEHAVIOR),
     Findable(R.string.saver_refresh, R.string.saver_refresh_desc, SettingsPage.BEHAVIOR),
-    Findable(R.string.main_screen, null, SettingsPage.LOOK),
-    Findable(R.string.main_camera_space, null, SettingsPage.LOOK),
-    Findable(R.string.main_show_address, R.string.main_show_address_desc, SettingsPage.LOOK),
+    Findable(R.string.screen_menu, R.string.main_screen_tap, SettingsPage.SCREEN),
+    Findable(R.string.main_screen_header, R.string.main_screen_button, SettingsPage.SCREEN),
+    Findable(R.string.bars_title, R.string.bars_none_detail, SettingsPage.SCREEN),
+    Findable(R.string.main_camera_space, null, SettingsPage.SCREEN),
+    Findable(R.string.main_show_address, R.string.address_under, SettingsPage.SCREEN),
     Findable(R.string.main_app_color, null, SettingsPage.LOOK),
     Findable(R.string.main_theme, null, SettingsPage.LOOK),
     Findable(R.string.lang_title, null, SettingsPage.LOOK),
@@ -1435,83 +1437,115 @@ private fun pullLabel(v: String) = when (v) {
     else -> stringResource(R.string.main_pull_refresh)
 }
 
-/** The ways an app's screen can look: header bar, floating menu button, full screen (with the button), with or without the navigation bar. */
-private enum class ScreenKind { HEADER, BUTTON, TAP, FULL_NAV, FULL }
+/** How the app's menu is reached. */
+private enum class MenuKind { HEADER, BUTTON, TAP }
 
-private fun screenOf(s: AppSettingsState) = when {
-    s.fullScreen && s.keepNavigationBar -> ScreenKind.FULL_NAV
-    s.fullScreen -> ScreenKind.FULL
-    s.headerShown -> ScreenKind.HEADER
-    s.headerTap -> ScreenKind.TAP
-    else -> ScreenKind.BUTTON
+/** Android's system bars: shown, status bar hidden, or both hidden (full screen). */
+private enum class BarsKind { SHOWN, STATUS, NONE }
+
+private fun menuOf(s: AppSettingsState) = when {
+    s.headerShown -> MenuKind.HEADER
+    s.headerTap -> MenuKind.TAP
+    else -> MenuKind.BUTTON
+}
+
+private fun barsOf(s: AppSettingsState) = when {
+    !s.fullScreen -> BarsKind.SHOWN
+    s.keepNavigationBar -> BarsKind.STATUS
+    else -> BarsKind.NONE
 }
 
 @Composable
-private fun screenLabel(k: ScreenKind) = when (k) {
-    ScreenKind.HEADER -> stringResource(R.string.main_screen_header)
-    ScreenKind.BUTTON -> stringResource(R.string.main_screen_button)
-    ScreenKind.TAP -> stringResource(R.string.main_screen_tap)
-    ScreenKind.FULL_NAV -> stringResource(R.string.main_screen_full_nav)
-    ScreenKind.FULL -> stringResource(R.string.main_screen_full)
-}
+private fun menuLabel(k: MenuKind) = stringResource(when (k) {
+    MenuKind.HEADER -> R.string.main_screen_header
+    MenuKind.BUTTON -> R.string.main_screen_button
+    MenuKind.TAP -> R.string.main_screen_tap
+})
 
 @Composable
-private fun screenDetail(k: ScreenKind) = when (k) {
-    ScreenKind.HEADER -> stringResource(R.string.main_screen_header_detail)
-    ScreenKind.BUTTON -> stringResource(R.string.main_screen_button_detail)
-    ScreenKind.TAP -> stringResource(R.string.main_screen_tap_detail)
-    ScreenKind.FULL_NAV -> stringResource(R.string.main_screen_full_nav_detail)
-    ScreenKind.FULL -> stringResource(R.string.main_screen_full_detail)
+private fun barsLabel(k: BarsKind) = stringResource(when (k) {
+    BarsKind.SHOWN -> R.string.bars_shown
+    BarsKind.STATUS -> R.string.bars_status
+    BarsKind.NONE -> R.string.bars_none
+})
+
+/** A list of radio rows, each with a line under it; [ok] false greys a row out (the app needs an update for it). */
+@Composable
+private fun <T> RadioRows(title: String, items: List<T>, selected: T, label: @Composable (T) -> String, detail: @Composable (T) -> String,
+    ok: (T) -> Boolean = { true }, under: @Composable (T) -> Unit = {}, pick: (T) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = ROW_INSET).padding(top = 12.dp, bottom = 4.dp))
+        Column(Modifier.selectableGroup()) {
+            for (k in items) {
+                val enabled = ok(k)
+                Row(
+                    Modifier.fillMaxWidth().wideRow().heightIn(min = 56.dp)
+                        .selectable(selected = selected == k, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton) { pick(k) }
+                        .padding(horizontal = ROW_INSET),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected == k, onClick = null, enabled = enabled)
+                    Column(Modifier.padding(start = 16.dp)) {
+                        Text(label(k), style = MaterialTheme.typography.bodyLarge,
+                            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(detail(k), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (selected == k) Box(Modifier.padding(start = 40.dp)) { under(k) }
+            }
+        }
+    }
 }
 
 /**
- * Header bar, menu button or full screen: one choice. Full screen always comes with the menu
- * button, so the menu is never out of reach. Leaving full screen goes back to the header choice
- * made before.
+ * The menu and the system bars: two choices. Apps from before they were separate know full screen only with the
+ * round button (and the two-finger tap only with the bars shown): those combinations are greyed until the app is updated.
  */
 @Composable
-private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.main_screen), style = MaterialTheme.typography.bodyLarge)
-        var missing = false
-        Column(Modifier.selectableGroup().padding(start = 8.dp)) {
-            for (k in ScreenKind.entries) {
-                val ok = when (k) {
-                    ScreenKind.FULL -> g.supported("fullScreen", null)
-                    ScreenKind.FULL_NAV -> g.supported("keepNavigationBar", null)
-                    ScreenKind.TAP -> g.supported("headerTap", null)
-                    else -> true
-                }
-                if (!ok) missing = true
-                val selected = screenOf(s) == k
-                Row(
-                    Modifier.fillMaxWidth().wideRow().heightIn(min = 56.dp)
-                        .selectable(selected = selected, enabled = ok, role = androidx.compose.ui.semantics.Role.RadioButton) {
-                            if (k == ScreenKind.FULL || k == ScreenKind.FULL_NAV) {
-                                if (!s.fullScreen) { s.fullScreen = true; changed("fullScreen") }
-                                val keep = k == ScreenKind.FULL_NAV
-                                if (s.keepNavigationBar != keep) { s.keepNavigationBar = keep; changed("keepNavigationBar") }
-                            } else {
-                                if (s.fullScreen) { s.fullScreen = false; changed("fullScreen") }
-                                val header = k == ScreenKind.HEADER
-                                if (s.headerShown != header) { s.headerShown = header; changed("headerShown") }
-                                val tap = k == ScreenKind.TAP
-                                if (s.headerTap != tap) { s.headerTap = tap; changed("headerTap") }
-                            }
-                        }.padding(horizontal = ROW_INSET),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = selected, onClick = null, enabled = ok)
-                    Column(Modifier.padding(start = 16.dp)) {
-                        Text(screenLabel(k), style = MaterialTheme.typography.bodyLarge,
-                            color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(screenDetail(k), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
+    val combos = g.supported(SettingVersions.SCREEN_COMBOS, null)
+    val menu = menuOf(s)
+    val bars = barsOf(s)
+    RadioRows(stringResource(R.string.screen_menu), MenuKind.entries, menu, { menuLabel(it) },
+        detail = { stringResource(when (it) {
+            MenuKind.HEADER -> R.string.main_screen_header_detail
+            MenuKind.BUTTON -> R.string.main_screen_button_detail
+            MenuKind.TAP -> R.string.main_screen_tap_detail
+        }) },
+        ok = { it == MenuKind.BUTTON || ((it != MenuKind.TAP || g.supported("headerTap", null)) && (bars == BarsKind.SHOWN || combos)) },
+        under = {
+            if (it == MenuKind.HEADER) Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
+                SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.address_under), s.showAddress) { on -> s.showAddress = on; changed("showAddress") }
             }
-        }
-        if (missing) NeedsUpdateRow(stringResource(R.string.main_screen_full), g.onUpdate)
+        },
+    ) { k ->
+        val header = k == MenuKind.HEADER
+        val tap = k == MenuKind.TAP
+        if (s.headerShown != header) { s.headerShown = header; changed("headerShown") }
+        if (s.headerTap != tap) { s.headerTap = tap; changed("headerTap") }
     }
+    RadioRows(stringResource(R.string.bars_title), BarsKind.entries, bars, { barsLabel(it) },
+        detail = { stringResource(when (it) {
+            BarsKind.SHOWN -> R.string.bars_shown_detail
+            BarsKind.STATUS -> R.string.bars_status_detail
+            BarsKind.NONE -> R.string.bars_none_detail
+        }) },
+        ok = { when (it) {
+            BarsKind.SHOWN -> true
+            BarsKind.STATUS -> g.supported("keepNavigationBar", null) && (menu == MenuKind.BUTTON || combos)
+            BarsKind.NONE -> g.supported("fullScreen", null) && (menu == MenuKind.BUTTON || combos)
+        } },
+        under = { if (it != BarsKind.SHOWN) Gated(g, "cameraSpace", stringResource(R.string.main_camera_space)) { CameraSpaceRow(s, changed) } },
+    ) { k ->
+        val full = k != BarsKind.SHOWN
+        if (s.fullScreen != full) { s.fullScreen = full; changed("fullScreen") }
+        if (full) {
+            val keep = k == BarsKind.STATUS
+            if (s.keepNavigationBar != keep) { s.keepNavigationBar = keep; changed("keepNavigationBar") }
+        }
+    }
+    if (!combos) NeedsUpdateRow(stringResource(R.string.screen_note_79), g.onUpdate)
 }
 
 @Composable
@@ -1531,7 +1565,8 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
     SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
     // What is inside: a few things that stand for the page, not all of it.
     SettingsPage.BEHAVIOR -> contents(stringResource(if (Tv.isTv(LocalContext.current)) R.string.tv_links else R.string.main_pull_gesture), stringResource(R.string.reader_view), stringResource(R.string.refresh_auto))
-    SettingsPage.LOOK -> contents(stringResource(R.string.main_screen), stringResource(R.string.main_theme), stringResource(R.string.lang_title))
+    SettingsPage.SCREEN -> contents(menuLabel(menuOf(s)), stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s)))
+    SettingsPage.LOOK -> contents(stringResource(R.string.main_app_color), stringResource(R.string.main_theme), stringResource(R.string.lang_title))
     SettingsPage.MEDIA -> contents(stringResource(R.string.main_bg_play), stringResource(R.string.main_floating_video))
     SettingsPage.PRIVACY -> contents(stringResource(R.string.main_site_permissions), stringResource(R.string.main_ads), stringResource(R.string.lock_section))
     SettingsPage.NOTIFICATIONS -> stringResource(if ("notifications" in s.blockedPermissions) R.string.main_summary_notif_off else R.string.main_summary_notif_on)
@@ -1551,6 +1586,7 @@ private fun SettingsGroup(
     onPlainHttp: ((String) -> Unit)? = null,
 ) {
     when (page) {
+        SettingsPage.SCREEN -> Gated(g, "headerShown", stringResource(R.string.page_screen)) { ScreenAndMenu(s, g, changed) }
         SettingsPage.BEHAVIOR -> {
             if (Tv.isTv(LocalContext.current)) Gated(g, "tvLinks", stringResource(R.string.tv_links)) {
                 SwitchRow(stringResource(R.string.tv_links), stringResource(if (s.tvLinks) R.string.tv_links_on else R.string.tv_links_off), s.tvLinks) { s.tvLinks = it; changed("tvLinks") }
@@ -1596,11 +1632,6 @@ private fun SettingsGroup(
             Gated(g, "autoRefresh", stringResource(R.string.refresh_auto)) { AutoRefreshRows(s, g, changed) }
         }
         SettingsPage.LOOK -> {
-            Gated(g, "headerShown", stringResource(R.string.main_screen)) { ScreenChoice(s, g, changed) }
-            if (s.fullScreen) Gated(g, "cameraSpace", stringResource(R.string.main_camera_space)) { CameraSpaceRow(s, changed) }
-            Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
-                SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.main_show_address_desc), s.showAddress) { s.showAddress = it; changed("showAddress") }
-            }
             color?.invoke()
             Gated(g, "theme", stringResource(R.string.main_theme)) { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
             Gated(g, "language", stringResource(R.string.lang_title)) {
@@ -2077,7 +2108,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         }
                     }
                     // A copy not made yet has no scripts of its own.
-                    val pages = listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)
+                    val pages = listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)
                         .filter { live || (it != SettingsPage.USER_SCRIPTS && it != SettingsPage.EXTENSIONS) }
                     OutlinedTextField(
                         value = search, onValueChange = { search = it }, singleLine = true,

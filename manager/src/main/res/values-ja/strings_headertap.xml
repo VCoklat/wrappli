@@ -2,5 +2,5 @@
 <resources>
     <string name="main_screen_tap">非表示、2本指タップ</string>
     <string name="main_screen_tap_detail">バーもボタンもなし：ページを2本指でタップするとヘッダーバーを表示</string>
-    <string name="headertap_note_78">ヘッダーバー非表示：2本指で素早くタップするとページの上に表示され、ほかの場所をタップすると隠れます（設定 → 外観 → 画面）。</string>
+    <string name="headertap_note_78">ヘッダーバー非表示：2本指で素早くタップするとページの上に表示され、ほかの場所をタップすると隠れます（設定 → 画面とメニュー）。</string>
 </resources>

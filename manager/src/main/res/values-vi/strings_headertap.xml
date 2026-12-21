@@ -2,5 +2,5 @@
 <resources>
     <string name="main_screen_tap">Ẩn, chạm hai ngón</string>
     <string name="main_screen_tap_detail">Không thanh, không nút: chạm trang bằng hai ngón để hiện thanh tiêu đề</string>
-    <string name="headertap_note_78">Thanh tiêu đề ẩn: chạm nhanh bằng hai ngón hiện nó trên trang, chạm chỗ khác để ẩn (Cài đặt → Hiển thị → Màn hình).</string>
+    <string name="headertap_note_78">Thanh tiêu đề ẩn: chạm nhanh bằng hai ngón hiện nó trên trang, chạm chỗ khác để ẩn (Cài đặt → Màn hình và menu).</string>
 </resources>

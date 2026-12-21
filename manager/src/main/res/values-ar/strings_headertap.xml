@@ -2,5 +2,5 @@
 <resources>
     <string name="main_screen_tap">مخفي، نقرة بإصبعين</string>
     <string name="main_screen_tap_detail">بلا شريط أو زر: انقر على الصفحة بإصبعين لإظهار شريط العنوان</string>
-    <string name="headertap_note_78">شريط العنوان مخفي: نقرة سريعة بإصبعين تُظهره فوق الصفحة، ونقرة في مكان آخر تخفيه (الإعدادات ← المظهر ← الشاشة).</string>
+    <string name="headertap_note_78">شريط العنوان مخفي: نقرة سريعة بإصبعين تُظهره فوق الصفحة، ونقرة في مكان آخر تخفيه (الإعدادات ← الشاشة والقائمة).</string>
 </resources>

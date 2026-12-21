@@ -35,6 +35,16 @@ class AppRecordJsonTest {
         assertEquals(full, back)
     }
 
+    @Test fun fullScreenFromBeforeKeepsTheRoundButton() {
+        // Before the menu and the system bars were separate, full screen always had the round button.
+        val old = AppStore.toJson(full.copy(fullScreen = true, headerShown = true, headerTap = true)) - "screen2"
+        val back = AppStore.fromJson(Json.parseObject(Json.write(old)))
+        assertEquals(false, back.headerShown)
+        assertEquals(false, back.headerTap)
+        val now = AppStore.fromJson(Json.parseObject(Json.write(AppStore.toJson(full.copy(fullScreen = true, headerShown = true)))))
+        assertEquals(true, now.headerShown)
+    }
+
     @Test fun everyFieldIsWritten() {
         val keys = AppStore.toJson(full).keys
         val fields = AppRecord::class.java.declaredFields.map { it.name }.filter { !it.startsWith("$") }

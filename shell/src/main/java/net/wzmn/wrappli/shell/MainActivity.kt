@@ -93,10 +93,10 @@ open class MainActivity : Activity(), PageFeatures {
     /** On a TV: when Back was last pressed with nowhere left to go back to. */
     private var backToLeave = 0L
     private var headerShown = true
-    /** The header bar is on screen: chosen, and the app not set to full screen (which has the menu button). */
-    private val showHeader get() = headerShown && !config.fullScreen
+    /** The header bar is on screen (also with the system bars hidden: the menu and the bars are separate choices). */
+    private val showHeader get() = headerShown
     /** No bar and no button: a quick two-finger tap brings the header bar over the page ([TwoFingerTap]). */
-    private val tapMode get() = config.headerTap && !headerShown && !config.fullScreen
+    private val tapMode get() = config.headerTap && !headerShown
     /** The header bar was placed over the page (tap mode) when the screen was made; a change of mode makes the screen again. */
     private var overlayHeader = false
     private var twoTap: TwoFingerTap? = null
@@ -219,7 +219,7 @@ open class MainActivity : Activity(), PageFeatures {
         }
         val refreshToggle = HeaderBar.Toggle(PageMenu.AUTO_REFRESH, { autoRefresh.isOn }) { on -> autoRefresh.setOn(on) }
         val remoteToggle = HeaderBar.Toggle(PageMenu.TV_LINKS, { tv?.links == true }) { on -> tv?.links = on; keepInWrappli("tvLinks", on) }
-        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles && !config.localFile }) }
+        val toggles = { listOfNotNull(remoteToggle.takeIf { tv != null }, refreshToggle.takeIf { config.autoRefresh }, headerToggle, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles && !config.localFile }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles,
             lead = ::menuLead)
