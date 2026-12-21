@@ -70,7 +70,7 @@ open class MainActivity : Activity(), PageFeatures {
     private val loading by lazy {
         android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progressTintList = android.content.res.ColorStateList.valueOf(midAccent())
+            progressTintList = android.content.res.ColorStateList.valueOf(appColor)
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0)
             visibility = android.view.View.GONE
         }
@@ -174,7 +174,7 @@ open class MainActivity : Activity(), PageFeatures {
                 if (pullAction() == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
             }
             // The arrow in the app's color, readable on the circle (light gray).
-            setColorSchemeColors(config.themeColor?.let { LineColor.readable(it, 0xfffafafa.toInt()) } ?: midAccent())
+            setColorSchemeColors(LineColor.readable(appColor, 0xfffafafa.toInt()))
             isEnabled = pullAction() != ShellConfig.PULL_NONE
         }
         // "Show address" moved to the settings screen; it stays in the menu only when Wrappli is
@@ -252,7 +252,7 @@ open class MainActivity : Activity(), PageFeatures {
         // Only when the app opens: a screen made again (settings changed in Wrappli, the language) keeps its page, and
         // covered it in the site's color until the page drew again.
         if (savedInstanceState == null) {
-            cover = LoadingCover(this, web, config, withIcon = !isWindow, midAccent()) { errors.isShown || popups.isOpen || findOpen }
+            cover = LoadingCover(this, web, config, withIcon = !isWindow, appColor) { errors.isShown || popups.isOpen || findOpen }
             pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         // Opened from Wrappli's list: Android lets only the home screen choose how another app opens, but an app may choose
@@ -760,7 +760,7 @@ open class MainActivity : Activity(), PageFeatures {
      * close; read when the line shows and once more a moment later (the new page may have painted by then).
      */
     private fun tintLoading() {
-        val app = config.themeColor ?: return
+        val app = appColor
         val read = {
             LineColor.sampleTop(this, web, (4 * resources.displayMetrics.density).toInt()) { under ->
                 loading.progressTintList = android.content.res.ColorStateList.valueOf(LineColor.readable(app, under))
@@ -773,8 +773,8 @@ open class MainActivity : Activity(), PageFeatures {
     }
     private var tintAgain = Runnable {}
 
-    private fun midAccent(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getColor(android.R.color.system_accent1_500) else 0xff6750a4.toInt()
+    /** The color of the loading signs: the site's, else its icon's main color (the phone's accent color has nothing to do with the app). */
+    private val appColor by lazy { config.themeColor?.let { it or 0xff000000.toInt() } ?: LineColor.ofIcon(this) }
 
     /** Forward only when the page (the pop-up's, when one is open) has somewhere to go. */
     /** The first rows of every page menu ([PageMenu.rows]). */
