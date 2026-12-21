@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_tap">Ukryty, dotknięcie dwoma palcami</string>
+    <string name="main_screen_tap_detail">Bez paska i przycisku: dotknij strony dwoma palcami, by pokazać pasek tytułu</string>
+    <string name="headertap_note_78">Pasek tytułu ukryty: szybkie dotknięcie dwoma palcami pokazuje go nad stroną, dotknięcie gdzie indziej go ukrywa (Ustawienia → Wygląd → Ekran).</string>
+</resources>

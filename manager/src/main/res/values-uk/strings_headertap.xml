@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_tap">Прихована, дотик двома пальцями</string>
+    <string name="main_screen_tap_detail">Ні панелі, ні кнопки: торкніться сторінки двома пальцями, щоб показати верхню панель</string>
+    <string name="headertap_note_78">Верхню панель приховано: швидкий дотик двома пальцями показує її над сторінкою, дотик деінде приховує (Налаштування → Вигляд → Екран).</string>
+</resources>

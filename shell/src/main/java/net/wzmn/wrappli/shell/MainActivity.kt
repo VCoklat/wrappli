@@ -95,6 +95,15 @@ open class MainActivity : Activity(), PageFeatures {
     private var headerShown = true
     /** The header bar is on screen: chosen, and the app not set to full screen (which has the menu button). */
     private val showHeader get() = headerShown && !config.fullScreen
+    /** No bar and no button: a quick two-finger tap brings the header bar over the page ([TwoFingerTap]). */
+    private val tapMode get() = config.headerTap && !headerShown && !config.fullScreen
+    /** The header bar was placed over the page (tap mode) when the screen was made; a change of mode makes the screen again. */
+    private var overlayHeader = false
+    private var twoTap: TwoFingerTap? = null
+    /** The header bar is over the page now. */
+    private var headerOut = false
+    /** A touch outside the header bar that put it away: the rest of it does not reach the page. */
+    private var dismissing = false
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
     private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
@@ -215,7 +224,8 @@ open class MainActivity : Activity(), PageFeatures {
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles,
             lead = ::menuLead)
         h.topItems = ::topItems
-        column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
+        overlayHeader = tapMode
+        if (!overlayHeader) column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
         h.quick = ::quickShare
@@ -266,7 +276,18 @@ open class MainActivity : Activity(), PageFeatures {
         tab = t
         scrollWatch = ScrollWatch { up -> t.onScroll(up); cameraStrip.sampleSoon() }
         h.view.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
-        t.setActive(!showHeader)
+        t.setActive(!showHeader && !overlayHeader)
+        if (overlayHeader) {
+            // Over the page, not above it: it comes and goes without moving the page.
+            h.view.elevation = 8 * resources.displayMetrics.density
+            pageBox.addView(h.view, FrameLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
+            twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
+            // Once: nothing on the screen says how to reach the menu.
+            if (!prefs.getBoolean("toldHeaderTap", false)) {
+                prefs.edit().putBoolean("toldHeaderTap", true).apply()
+                Toast.makeText(this, R.string.header_tap_hint, Toast.LENGTH_LONG).show()
+            }
+        }
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
@@ -891,6 +912,9 @@ open class MainActivity : Activity(), PageFeatures {
     private fun setHeaderShown(on: Boolean) {
         headerShown = on
         getSharedPreferences("wrappli", MODE_PRIVATE).edit().putBoolean(KEY_HEADER, on).apply()
+        // Into or out of tap mode: the bar moves between above the page and over it.
+        if (tapMode != overlayHeader) { recreate(); return }
+        headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
     }
@@ -899,6 +923,8 @@ open class MainActivity : Activity(), PageFeatures {
     private fun applyScreen() {
         useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
+        if (tapMode != overlayHeader) { recreate(); return }
+        headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
         window.decorView.requestApplyInsets()
@@ -1259,7 +1285,7 @@ open class MainActivity : Activity(), PageFeatures {
     private fun updateBackCallback() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val dispatcher = onBackInvokedDispatcher
-        if (fullscreen.isOn || findOpen || web.canGoBack() || popups.isOpen || TvRemote.isTv(this)) {
+        if (fullscreen.isOn || findOpen || headerOut || web.canGoBack() || popups.isOpen || TvRemote.isTv(this)) {
             if (backCallback == null) {
                 backCallback = OnBackInvokedCallback { goBack() }.also {
                     dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
@@ -1272,7 +1298,8 @@ open class MainActivity : Activity(), PageFeatures {
     }
 
     private fun goBack() {
-        if (fullscreen.isOn) fullscreen.hide()
+        if (headerOut) hideOverlayHeader()
+        else if (fullscreen.isOn) fullscreen.hide()
         else if (findOpen) find.close()
         else if (!popups.back()) { if (web.canGoBack()) web.goBack() else leaveOnSecondBack() }
         updateBackCallback()
@@ -1304,18 +1331,58 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         autoRefresh.onUsed()
+        if (overlayHeader && !fullscreen.isOn) {
+            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && headerOut && !onHeader(event)) {
+                dismissing = true
+                hideOverlayHeader()
+            }
+            if (dismissing) {
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP || event.actionMasked == android.view.MotionEvent.ACTION_CANCEL) dismissing = false
+                return true
+            }
+            if (!headerOut && twoTap?.onTouch(event) == true) return true
+        }
         return super.dispatchTouchEvent(event)
+    }
+
+    private fun passTouch(e: android.view.MotionEvent) = super.dispatchTouchEvent(e)
+
+    private fun onHeader(e: android.view.MotionEvent): Boolean {
+        val r = android.graphics.Rect()
+        return header?.view?.getGlobalVisibleRect(r) == true && r.contains(e.rawX.toInt(), e.rawY.toInt())
+    }
+
+    /** Tap mode: the header bar slides down over the page. */
+    private fun showOverlayHeader() {
+        val v = header?.view ?: return
+        headerOut = true
+        v.animate().cancel()
+        v.visibility = android.view.View.VISIBLE
+        v.translationY = -(64 * resources.displayMetrics.density)
+        v.animate().translationY(0f).setDuration(180).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        updateBackCallback()
+    }
+
+    /** …and slides up again. */
+    private fun hideOverlayHeader() {
+        val v = header?.view ?: return
+        if (!headerOut) return
+        headerOut = false
+        v.animate().cancel()
+        v.animate().translationY(-v.height.toFloat()).setDuration(160).setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction { if (!headerOut) v.visibility = android.view.View.GONE }.start()
+        updateBackCallback()
     }
 
     /** The page menu, from the header bar's ⋮ or the round button (the remote's menu key). */
     private fun openMenu() {
-        if (showHeader) header?.openMenu() else tab?.view?.performClick()
+        if (overlayHeader) { showOverlayHeader(); header?.openMenu() } else if (showHeader) header?.openMenu() else tab?.view?.performClick()
     }
 
     @Deprecated("Used only below Android 13")
     override fun onBackPressed() {
         if (AppLock.isCovered(this)) { moveTaskToBack(true); return }
-        if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack() || TvRemote.isTv(this)) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (fullscreen.isOn || findOpen || headerOut || popups.isOpen || web.canGoBack() || TvRemote.isTv(this)) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---- long press on a link or an image: a menu, as in a browser ----
@@ -1369,6 +1436,7 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun onPause() {
         autoRefresh.onPause()
+        twoTap?.reset()
         // With background play the page keeps running (and playing) when the app is left; in the
         // floating window it goes on too.
         // About to float: Android may say so only after this. If it does not, onStop stops it.
@@ -1525,7 +1593,7 @@ open class MainActivity : Activity(), PageFeatures {
 
     /** The floating menu button: only without the header bar, and never over a full-screen video or in the small window. */
     private fun updateMenuTab() {
-        tab?.setActive(!showHeader && !fullscreen.isOn && !isInPictureInPictureMode)
+        tab?.setActive(!showHeader && !overlayHeader && !fullscreen.isOn && !isInPictureInPictureMode)
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {

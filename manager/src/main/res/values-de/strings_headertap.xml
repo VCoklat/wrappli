@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_tap">Ausgeblendet, Tippen mit zwei Fingern</string>
+    <string name="main_screen_tap_detail">Keine Leiste, keine Schaltfläche: mit zwei Fingern auf die Seite tippen zeigt die Kopfleiste</string>
+    <string name="headertap_note_78">Kopfleiste ausgeblendet: kurzes Tippen mit zwei Fingern zeigt sie über der Seite, Tippen woanders blendet sie aus (Einstellungen → Darstellung → Bildschirm).</string>
+</resources>

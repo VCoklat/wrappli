@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_tap">Verborgen, tik met twee vingers</string>
+    <string name="main_screen_tap_detail">Geen balk of knop: tik met twee vingers op de pagina om de kopbalk te tonen</string>
+    <string name="headertap_note_78">Kopbalk verborgen: snel tikken met twee vingers toont hem boven de pagina, ergens anders tikken verbergt hem (Instellingen → Uiterlijk → Scherm).</string>
+</resources>

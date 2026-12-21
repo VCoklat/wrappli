@@ -1436,12 +1436,13 @@ private fun pullLabel(v: String) = when (v) {
 }
 
 /** The ways an app's screen can look: header bar, floating menu button, full screen (with the button), with or without the navigation bar. */
-private enum class ScreenKind { HEADER, BUTTON, FULL_NAV, FULL }
+private enum class ScreenKind { HEADER, BUTTON, TAP, FULL_NAV, FULL }
 
 private fun screenOf(s: AppSettingsState) = when {
     s.fullScreen && s.keepNavigationBar -> ScreenKind.FULL_NAV
     s.fullScreen -> ScreenKind.FULL
     s.headerShown -> ScreenKind.HEADER
+    s.headerTap -> ScreenKind.TAP
     else -> ScreenKind.BUTTON
 }
 
@@ -1449,6 +1450,7 @@ private fun screenOf(s: AppSettingsState) = when {
 private fun screenLabel(k: ScreenKind) = when (k) {
     ScreenKind.HEADER -> stringResource(R.string.main_screen_header)
     ScreenKind.BUTTON -> stringResource(R.string.main_screen_button)
+    ScreenKind.TAP -> stringResource(R.string.main_screen_tap)
     ScreenKind.FULL_NAV -> stringResource(R.string.main_screen_full_nav)
     ScreenKind.FULL -> stringResource(R.string.main_screen_full)
 }
@@ -1457,6 +1459,7 @@ private fun screenLabel(k: ScreenKind) = when (k) {
 private fun screenDetail(k: ScreenKind) = when (k) {
     ScreenKind.HEADER -> stringResource(R.string.main_screen_header_detail)
     ScreenKind.BUTTON -> stringResource(R.string.main_screen_button_detail)
+    ScreenKind.TAP -> stringResource(R.string.main_screen_tap_detail)
     ScreenKind.FULL_NAV -> stringResource(R.string.main_screen_full_nav_detail)
     ScreenKind.FULL -> stringResource(R.string.main_screen_full_detail)
 }
@@ -1476,6 +1479,7 @@ private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit
                 val ok = when (k) {
                     ScreenKind.FULL -> g.supported("fullScreen", null)
                     ScreenKind.FULL_NAV -> g.supported("keepNavigationBar", null)
+                    ScreenKind.TAP -> g.supported("headerTap", null)
                     else -> true
                 }
                 if (!ok) missing = true
@@ -1491,6 +1495,8 @@ private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit
                                 if (s.fullScreen) { s.fullScreen = false; changed("fullScreen") }
                                 val header = k == ScreenKind.HEADER
                                 if (s.headerShown != header) { s.headerShown = header; changed("headerShown") }
+                                val tap = k == ScreenKind.TAP
+                                if (s.headerTap != tap) { s.headerTap = tap; changed("headerTap") }
                             }
                         }.padding(horizontal = ROW_INSET),
                     verticalAlignment = Alignment.CenterVertically,

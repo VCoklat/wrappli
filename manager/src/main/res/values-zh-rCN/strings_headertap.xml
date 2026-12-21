@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_tap">隐藏，双指轻点</string>
+    <string name="main_screen_tap_detail">没有栏也没有按钮：用双指轻点页面即可显示标题栏</string>
+    <string name="headertap_note_78">标题栏隐藏：双指快速轻点会在页面上方显示它，点别处即隐藏（设置 → 外观 → 屏幕）。</string>
+</resources>

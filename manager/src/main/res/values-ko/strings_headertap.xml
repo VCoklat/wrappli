@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_tap">숨김, 두 손가락 탭</string>
+    <string name="main_screen_tap_detail">바도 버튼도 없음: 페이지를 두 손가락으로 탭하면 헤더 바 표시</string>
+    <string name="headertap_note_78">헤더 바 숨김: 두 손가락으로 빠르게 탭하면 페이지 위에 나타나고, 다른 곳을 탭하면 숨겨집니다(설정 → 모양 → 화면).</string>
+</resources>
