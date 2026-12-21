@@ -235,7 +235,9 @@ open class MainActivity : Activity(), PageFeatures {
         val pageBox = FrameLayout(this)
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
+        pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (4 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
+        // Over everything else in the page's box (the opening cover, the header bar over the page): it was hidden under them.
+        loading.elevation = 12 * resources.displayMetrics.density
         autoRefresh = AutoRefresh(this, web, { config }, busy = { fullscreen.isOn || findOpen || popups.isOpen || errors.isShown }, beforeReload = { autoReader.onReload() })
         AutoRefresh.schedule(this, config)
         autoReader = AutoReader(this, pageBox, web, { config.readerAlways }, { config.readerLinks }, REQUEST_READER)
@@ -1388,7 +1390,7 @@ open class MainActivity : Activity(), PageFeatures {
         // From where a pull left it peeking, else from above the screen.
         if (v.visibility != android.view.View.VISIBLE) v.translationY = -(64 * resources.displayMetrics.density)
         v.visibility = android.view.View.VISIBLE
-        v.animate().translationY(0f).setDuration(180).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        v.animate().translationY(0f).setDuration(180).setInterpolator(android.view.animation.DecelerateInterpolator()).setUpdateListener { placeLoading() }.start()
         // The strip beside the camera takes the color under it: now the bar's.
         cameraStrip.sampleSoon()
         updateBackCallback()
@@ -1400,10 +1402,16 @@ open class MainActivity : Activity(), PageFeatures {
         if (!headerOut) return
         headerOut = false
         v.animate().cancel()
-        v.animate().translationY(-v.height.toFloat()).setDuration(160).setInterpolator(android.view.animation.AccelerateInterpolator())
-            .withEndAction { if (!headerOut) v.visibility = android.view.View.GONE }.start()
+        v.animate().translationY(-v.height.toFloat()).setDuration(160).setInterpolator(android.view.animation.AccelerateInterpolator()).setUpdateListener { placeLoading() }
+            .withEndAction { if (!headerOut) v.visibility = android.view.View.GONE; placeLoading() }.start()
         cameraStrip.sampleSoon()
         updateBackCallback()
+    }
+
+    /** The loading line just under the header bar while that bar is over the page (it would cover the line). */
+    private fun placeLoading() {
+        val v = header?.view
+        loading.translationY = if (overlayHeader && v != null && v.visibility == android.view.View.VISIBLE) (v.translationY + v.height).coerceAtLeast(0f) else 0f
     }
 
     /** The header bar following a pull at the top of the page ([PageRefreshLayout.headerPull]). */
@@ -1415,12 +1423,13 @@ open class MainActivity : Activity(), PageFeatures {
             if (fraction <= 0f) {
                 // Let go before the bar came: it slides back up.
                 if (v.visibility == android.view.View.VISIBLE)
-                    v.animate().translationY(-v.height.toFloat()).setDuration(120).withEndAction { if (!headerOut) v.visibility = android.view.View.GONE }.start()
+                    v.animate().translationY(-v.height.toFloat()).setDuration(120).setUpdateListener { placeLoading() }.withEndAction { if (!headerOut) v.visibility = android.view.View.GONE; placeLoading() }.start()
                 return
             }
             val h = if (v.height > 0) v.height.toFloat() else 64 * resources.displayMetrics.density
             v.visibility = android.view.View.VISIBLE
             v.translationY = -h * (1f - fraction)
+            placeLoading()
         }
 
         override fun reveal(on: Boolean) {
