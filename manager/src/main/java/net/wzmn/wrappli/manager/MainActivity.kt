@@ -88,6 +88,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Surface
@@ -1312,10 +1317,9 @@ private val FINDABLE = listOf(
     Findable(R.string.main_pull_gesture, R.string.main_what_pulling_does, SettingsPage.BEHAVIOR),
     Findable(R.string.reader_always, R.string.reader_always_desc, SettingsPage.BEHAVIOR),
     Findable(R.string.reader_links, R.string.reader_links_desc, SettingsPage.BEHAVIOR),
-    Findable(R.string.refresh_auto, R.string.refresh_auto_desc, SettingsPage.BEHAVIOR),
-    Findable(R.string.refresh_hidden, R.string.refresh_hidden_desc, SettingsPage.BEHAVIOR),
-    Findable(R.string.refresh_background, R.string.refresh_background_desc, SettingsPage.BEHAVIOR),
-    Findable(R.string.saver_refresh, R.string.saver_refresh_desc, SettingsPage.BEHAVIOR),
+    Findable(R.string.refresh_auto, R.string.refresh_auto_short, SettingsPage.BEHAVIOR),
+    Findable(R.string.refresh_away, R.string.refresh_away_detail, SettingsPage.BEHAVIOR),
+    Findable(R.string.refresh_saver, R.string.refresh_saver_desc, SettingsPage.BEHAVIOR),
     Findable(R.string.screen_menu, R.string.main_screen_tap, SettingsPage.SCREEN),
     Findable(R.string.main_screen_header, R.string.main_screen_button, SettingsPage.SCREEN),
     Findable(R.string.bars_title, R.string.bars_none_detail, SettingsPage.SCREEN),
@@ -2822,36 +2826,86 @@ private fun AppThemeChoice(value: String, onChange: (String) -> Unit) {
     }
 }
 
-/** Auto refresh: on or off, how often, and whether also while the app is closed. */
-@OptIn(ExperimentalLayoutApi::class)
+/** When the page refreshes by itself: while the app is open, only in the background, or both. */
+private enum class RefreshWhen { OPEN, AWAY, ALWAYS }
+
+private fun refreshWhenOf(s: AppSettingsState) = when {
+    s.autoRefreshHidden -> RefreshWhen.AWAY
+    s.autoRefreshBackground -> RefreshWhen.ALWAYS
+    else -> RefreshWhen.OPEN
+}
+
+/** Auto refresh: on or off, when, and how often (any number of seconds, minutes or hours). */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun AutoRefreshRows(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SwitchRow(stringResource(R.string.refresh_auto), stringResource(R.string.refresh_auto_short), s.autoRefresh) { s.autoRefresh = it; changed("autoRefresh") }
+        if (!s.autoRefresh) return@Column
+        val now = refreshWhenOf(s)
+        RadioRows(stringResource(R.string.refresh_when), RefreshWhen.entries, now,
+            label = { stringResource(when (it) { RefreshWhen.OPEN -> R.string.refresh_open; RefreshWhen.AWAY -> R.string.refresh_away; RefreshWhen.ALWAYS -> R.string.refresh_always }) },
+            detail = { stringResource(when (it) { RefreshWhen.OPEN -> R.string.refresh_open_detail; RefreshWhen.AWAY -> R.string.refresh_away_detail; RefreshWhen.ALWAYS -> R.string.refresh_always_detail }) },
+            ok = { it != RefreshWhen.AWAY || g.supported("autoRefreshHidden", null) },
+        ) { k ->
+            val hidden = k == RefreshWhen.AWAY
+            val background = k != RefreshWhen.OPEN
+            if (s.autoRefreshHidden != hidden) { s.autoRefreshHidden = hidden; changed("autoRefreshHidden") }
+            if (s.autoRefreshBackground != background) { s.autoRefreshBackground = background; changed("autoRefreshBackground") }
+        }
+        RefreshInterval(s, background = now != RefreshWhen.OPEN, changed)
+        if (now != RefreshWhen.OPEN) Gated(g, "autoRefreshSaver", stringResource(R.string.refresh_saver)) { SaverRefreshRow(s, changed) }
+    }
+}
+
+/** Units for the interval, in seconds. */
+private val REFRESH_UNITS = listOf(1 to R.string.refresh_seconds, 60 to R.string.refresh_minutes, 3600 to R.string.refresh_hours)
+
+/** A number and a unit; a few chips fill both in at once. Under 10 seconds is not saved. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshInterval(s: AppSettingsState, background: Boolean, changed: (String) -> Unit) {
+    fun unitOf(sec: Int) = if (sec % 3600 == 0) 3600 else if (sec % 60 == 0) 60 else 1
+    var unit by remember { mutableStateOf(unitOf(s.autoRefreshEvery)) }
+    var text by remember { mutableStateOf((s.autoRefreshEvery / unit).toString()) }
+    val n = text.toIntOrNull()
+    val seconds = n?.toLong()?.times(unit)
+    val tooShort = seconds == null || seconds < 10
+    fun save(t: String, u: Int) {
+        text = t; unit = u
+        val v = t.toIntOrNull()?.toLong()?.times(u) ?: return
+        if (v in 10..(7 * 24 * 3600L) && v.toInt() != s.autoRefreshEvery) { s.autoRefreshEvery = v.toInt(); changed("autoRefreshEvery") }
+    }
     val locale = LocalContext.current.resources.configuration.locales[0]
     val times = remember(locale) { android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.SHORT) }
-    Column(Modifier.fillMaxWidth()) {
-        SwitchRow(stringResource(R.string.refresh_auto), stringResource(R.string.refresh_auto_desc), s.autoRefresh) { s.autoRefresh = it; changed("autoRefresh") }
-        if (s.autoRefresh) {
-            Text(stringResource(R.string.refresh_every), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (v in listOf(10, 30, 60, 300, 900, 1800, 3600)) {
-                    val t = when {
-                        v < 60 -> android.icu.util.Measure(v, android.icu.util.MeasureUnit.SECOND)
-                        v < 3600 -> android.icu.util.Measure(v / 60, android.icu.util.MeasureUnit.MINUTE)
-                        else -> android.icu.util.Measure(v / 3600, android.icu.util.MeasureUnit.HOUR)
-                    }
-                    FilterChip(selected = s.autoRefreshEvery == v, onClick = { s.autoRefreshEvery = v; changed("autoRefreshEvery") }, label = { Text(times.format(t)) })
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET).padding(top = 12.dp)) {
+        Text(stringResource(R.string.refresh_every_label), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { t -> if (t.length <= 4 && t.all { it.isDigit() }) save(t, unit) },
+                singleLine = true,
+                isError = tooShort,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                modifier = Modifier.width(88.dp),
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.weight(1f).padding(start = 12.dp)) {
+                REFRESH_UNITS.forEachIndexed { i, (u, name) ->
+                    SegmentedButton(selected = unit == u, onClick = { save(text, u) },
+                        shape = SegmentedButtonDefaults.itemShape(i, REFRESH_UNITS.size), icon = {}) { Text(stringResource(name), maxLines = 1) }
                 }
             }
-            Gated(g, "autoRefreshHidden", stringResource(R.string.refresh_hidden)) {
-                // Off the screen the refresh comes from Android's job too, so "also while closed" goes with it.
-                SwitchRow(stringResource(R.string.refresh_hidden), stringResource(R.string.refresh_hidden_desc), s.autoRefreshHidden) {
-                    s.autoRefreshHidden = it; changed("autoRefreshHidden")
-                    if (it && !s.autoRefreshBackground) { s.autoRefreshBackground = true; changed("autoRefreshBackground") }
-                }
-            }
-            SwitchRow(stringResource(R.string.refresh_background), stringResource(R.string.refresh_background_desc), s.autoRefreshBackground) { s.autoRefreshBackground = it; changed("autoRefreshBackground") }
-            if (s.autoRefreshBackground) Gated(g, "autoRefreshSaver", stringResource(R.string.saver_refresh)) { SaverRefreshRow(s, changed) }
         }
+        if (tooShort) Text(stringResource(R.string.refresh_too_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            for ((v, u) in listOf(30 to 1, 5 to 60, 1 to 3600)) {
+                val m = android.icu.util.Measure(v, when (u) { 1 -> android.icu.util.MeasureUnit.SECOND; 60 -> android.icu.util.MeasureUnit.MINUTE; else -> android.icu.util.MeasureUnit.HOUR })
+                SuggestionChip(onClick = { save(v.toString(), u) }, label = { Text(times.format(m)) })
+            }
+        }
+        if (background && s.autoRefreshEvery < 15 * 60)
+            Text(stringResource(R.string.refresh_android_min), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -2865,7 +2919,7 @@ private fun SaverRefreshRow(s: AppSettingsState, changed: (String) -> Unit) {
     fun ask() = runCatching {
         ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
     }
-    SwitchRow(stringResource(R.string.saver_refresh), stringResource(R.string.saver_refresh_desc), s.autoRefreshSaver) {
+    SwitchRow(stringResource(R.string.refresh_saver), stringResource(R.string.refresh_saver_desc), s.autoRefreshSaver) {
         s.autoRefreshSaver = it
         changed("autoRefreshSaver")
         if (it && !allowed) ask()
