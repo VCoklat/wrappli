@@ -366,14 +366,14 @@ object AppStore {
     }
 
     /** The other file: back to the previous one, or again to the newer one. */
-    @Synchronized fun swapHtml(ctx: Context, pkg: String): HtmlVersions? {
+    @Synchronized fun swapHtml(ctx: Context, pkg: String, shownName: String? = null): HtmlVersions? {
         val now = File(dir(ctx), "$pkg$HTML")
         val prev = File(dir(ctx), "$pkg$HTML_PREVIOUS")
         val a = now.takeIf { it.exists() }?.readBytes() ?: return null
         val b = prev.takeIf { it.exists() }?.readBytes() ?: return null
         val v = htmlVersions(ctx, pkg)
         writeAtomic(now, b); writeAtomic(prev, a)
-        val next = HtmlVersions(v?.previousName ?: "page.html", v?.previousAt ?: 0L, v?.currentName, v?.currentAt, onOlder = !(v?.onOlder ?: false))
+        val next = HtmlVersions(v?.previousName ?: "page.html", v?.previousAt ?: 0L, v?.currentName ?: shownName, v?.currentAt, onOlder = !(v?.onOlder ?: false))
         writeVersions(ctx, pkg, next)
         return next
     }

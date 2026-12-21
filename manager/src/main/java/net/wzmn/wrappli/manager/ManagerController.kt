@@ -1469,7 +1469,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** Back to the file before the last replacement (and again, to undo that). */
     fun previousFile(r: AppRecord) {
-        val v = AppStore.swapHtml(ctx, r.packageName) ?: return
+        val v = AppStore.swapHtml(ctx, r.packageName, r.localFile) ?: return
         val next = r.copy(localFile = v.currentName, updatedAt = System.currentTimeMillis())
         AppStore.save(ctx, next)
         reinstall(next)
