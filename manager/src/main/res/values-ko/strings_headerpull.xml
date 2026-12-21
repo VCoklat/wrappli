@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">숨김, 길게 아래로 당기기</string>
+    <string name="main_screen_pull_detail">바나 버튼 없음: 페이지 맨 위에서 새로고침보다 더 길게 아래로 당기면 헤더 바가 나타납니다</string>
+    <string name="headerpull_note_81">헤더 바 숨김: 페이지 맨 위에서 새로고침보다 더 길게 아래로 당기면 나타나고, 짧은 진동으로 그 순간을 알려 줍니다(설정 → 화면 및 메뉴).</string>
+</resources>

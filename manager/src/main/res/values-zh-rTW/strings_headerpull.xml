@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">隱藏，長距離下拉</string>
+    <string name="main_screen_pull_detail">沒有列也沒有按鈕：在頁面頂端向下拉得比重新整理更遠，即可顯示標題列</string>
+    <string name="headerpull_note_81">標題列隱藏：從頁面頂端向下拉得比重新整理更遠，它就會出現；短暫震動提示時機（設定 → 畫面和選單）。</string>
+</resources>

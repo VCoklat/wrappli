@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">Ẩn, kéo dài xuống</string>
+    <string name="main_screen_pull_detail">Không có thanh hay nút: ở đầu trang, kéo xuống thật xa, quá mức làm mới, để hiện thanh tiêu đề</string>
+    <string name="headerpull_note_81">Thanh tiêu đề ẩn: kéo xuống thật xa từ đầu trang, quá mức làm mới, thanh sẽ hiện; một rung ngắn báo thời điểm (Cài đặt → Màn hình và menu).</string>
+</resources>

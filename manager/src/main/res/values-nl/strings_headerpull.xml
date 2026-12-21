@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">Verborgen, ver omlaag trekken</string>
+    <string name="main_screen_pull_detail">Geen balk of knop: trek bovenaan de pagina ver omlaag, voorbij het vernieuwen, om de kopbalk te tonen</string>
+    <string name="headerpull_note_81">Kopbalk verborgen: trek vanaf de bovenkant van de pagina ver omlaag, voorbij het vernieuwen, en hij verschijnt; een korte trilling geeft het moment aan (Instellingen → Scherm en menu).</string>
+</resources>

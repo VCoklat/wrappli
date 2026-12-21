@@ -1445,7 +1445,7 @@ private fun pullLabel(v: String) = when (v) {
 }
 
 /** How the app's menu is reached. */
-private enum class MenuKind { HEADER, BUTTON, TAP }
+private enum class MenuKind { HEADER, BUTTON, TAP, PULL }
 
 /** Android's system bars: shown, status bar hidden, or both hidden (full screen). */
 private enum class BarsKind { SHOWN, STATUS, NONE }
@@ -1453,6 +1453,7 @@ private enum class BarsKind { SHOWN, STATUS, NONE }
 private fun menuOf(s: AppSettingsState) = when {
     s.headerShown -> MenuKind.HEADER
     s.headerTap -> MenuKind.TAP
+    s.headerPull -> MenuKind.PULL
     else -> MenuKind.BUTTON
 }
 
@@ -1467,6 +1468,7 @@ private fun menuLabel(k: MenuKind) = stringResource(when (k) {
     MenuKind.HEADER -> R.string.main_screen_header
     MenuKind.BUTTON -> R.string.main_screen_button
     MenuKind.TAP -> R.string.main_screen_tap
+    MenuKind.PULL -> R.string.main_screen_pull
 })
 
 @Composable
@@ -1519,8 +1521,9 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
             MenuKind.HEADER -> R.string.main_screen_header_detail
             MenuKind.BUTTON -> R.string.main_screen_button_detail
             MenuKind.TAP -> R.string.main_screen_tap_detail
+            MenuKind.PULL -> R.string.main_screen_pull_detail
         }) },
-        ok = { it == MenuKind.BUTTON || ((it != MenuKind.TAP || g.supported("headerTap", null)) && (bars == BarsKind.SHOWN || combos)) },
+        ok = { it == MenuKind.BUTTON || ((it != MenuKind.TAP || g.supported("headerTap", null)) && (it != MenuKind.PULL || g.supported("headerPull", null)) && (bars == BarsKind.SHOWN || combos)) },
         under = {
             if (it == MenuKind.HEADER) Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
                 SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.address_under), s.showAddress) { on -> s.showAddress = on; changed("showAddress") }
@@ -1531,6 +1534,8 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
         val tap = k == MenuKind.TAP
         if (s.headerShown != header) { s.headerShown = header; changed("headerShown") }
         if (s.headerTap != tap) { s.headerTap = tap; changed("headerTap") }
+        val pull = k == MenuKind.PULL
+        if (s.headerPull != pull) { s.headerPull = pull; changed("headerPull") }
     }
     RadioRows(stringResource(R.string.bars_title), BarsKind.entries, bars, { barsLabel(it) },
         detail = { stringResource(when (it) {

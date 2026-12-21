@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">छिपा, नीचे लंबा खींचें</string>
+    <string name="main_screen_pull_detail">न बार, न बटन: पेज के सबसे ऊपर, रीफ़्रेश से आगे तक नीचे खींचें, तो हेडर बार दिखेगा</string>
+    <string name="headerpull_note_81">हेडर बार छिपा: पेज के ऊपर से रीफ़्रेश से आगे तक नीचे खींचें, वह दिखेगा; एक छोटा कंपन उस पल को बताता है (सेटिंग्स → स्क्रीन और मेन्यू)।</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">پنهان، کشیدن طولانی به پایین</string>
+    <string name="main_screen_pull_detail">بدون نوار یا دکمه: در بالای صفحه، بیشتر از تازه‌سازی به پایین بکشید تا نوار بالا نمایش داده شود</string>
+    <string name="headerpull_note_81">نوار بالا پنهان است: از بالای صفحه بیشتر از تازه‌سازی به پایین بکشید تا ظاهر شود؛ لرزشی کوتاه لحظه را نشان می‌دهد (تنظیمات ← صفحه و منو).</string>
+</resources>

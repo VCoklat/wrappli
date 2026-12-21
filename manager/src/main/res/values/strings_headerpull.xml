@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">Hidden, long pull down</string>
+    <string name="main_screen_pull_detail">No bar or button: at the top of the page, pull down far, past the refresh, to show the header bar</string>
+    <string name="headerpull_note_81">Header bar hidden: pull down far from the top of the page, past the refresh, and it shows; a short vibration says when (Settings → Screen and menu).</string>
+</resources>

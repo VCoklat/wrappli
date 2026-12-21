@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">מוסתר, משיכה ארוכה למטה</string>
+    <string name="main_screen_pull_detail">בלי סרגל או כפתור: בראש הדף, מושכים למטה רחוק, מעבר לרענון, וסרגל הכותרת מופיע</string>
+    <string name="headerpull_note_81">סרגל הכותרת מוסתר: משיכה ארוכה למטה מראש הדף, מעבר לרענון, מציגה אותו; רטט קצר מסמן את הרגע (הגדרות ← מסך ותפריט).</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">مخفي، سحب طويل للأسفل</string>
+    <string name="main_screen_pull_detail">بلا شريط أو زر: في أعلى الصفحة اسحب للأسفل بعيدًا، أبعد من التحديث، لإظهار شريط العنوان</string>
+    <string name="headerpull_note_81">شريط العنوان مخفي: اسحب للأسفل بعيدًا من أعلى الصفحة، أبعد من التحديث، فيظهر؛ واهتزاز قصير يدل على اللحظة (الإعدادات ← الشاشة والقائمة).</string>
+</resources>

@@ -93,6 +93,7 @@ object AppFactory {
         "autoRefreshSaver" to record.autoRefreshSaver,
         "autoRefreshHidden" to record.autoRefreshHidden,
         "headerTap" to record.headerTap,
+        "headerPull" to record.headerPull,
         "localFile" to (record.localFile != null),
         "autoRefreshEvery" to record.autoRefreshEvery,
         "readerLinks" to record.readerLinks,

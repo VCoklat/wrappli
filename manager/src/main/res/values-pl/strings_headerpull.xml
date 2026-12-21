@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">Ukryty, długie przeciągnięcie w dół</string>
+    <string name="main_screen_pull_detail">Bez paska i przycisku: na górze strony przeciągnij daleko w dół, dalej niż odświeżanie, by pokazać pasek nagłówka</string>
+    <string name="headerpull_note_81">Pasek nagłówka ukryty: przeciągnij daleko w dół od góry strony, dalej niż odświeżanie, a się pojawi; krótka wibracja wskazuje ten moment (Ustawienia → Ekran i menu).</string>
+</resources>

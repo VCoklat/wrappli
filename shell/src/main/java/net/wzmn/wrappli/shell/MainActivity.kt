@@ -37,6 +37,8 @@ open class MainActivity : Activity(), PageFeatures {
 
 
     companion object {
+        /** How much of the header bar a pull shows while it is still a refresh. */
+        private const val PEEK = 0.45f
         /** Wrappli opened this app from its list. */
         const val EXTRA_FROM_WRAPPLI = "net.wzmn.wrappli.extra.FROM_WRAPPLI"
         /** The remote's arrows, and the edge each leads to. */
@@ -96,7 +98,9 @@ open class MainActivity : Activity(), PageFeatures {
     /** The header bar is on screen (also with the system bars hidden: the menu and the bars are separate choices). */
     private val showHeader get() = headerShown
     /** No bar and no button: a quick two-finger tap brings the header bar over the page ([TwoFingerTap]). */
-    private val tapMode get() = config.headerTap && !headerShown
+    private val tapMode get() = (config.headerTap || config.headerPull) && !headerShown
+    /** The header comes with a long pull (not the two-finger tap): as when the screen was made. */
+    private var overlayPull = false
     /** The header bar was placed over the page (tap mode) when the screen was made; a change of mode makes the screen again. */
     private var overlayHeader = false
     private var twoTap: TwoFingerTap? = null
@@ -280,11 +284,13 @@ open class MainActivity : Activity(), PageFeatures {
             // Over the page, not above it: it comes and goes without moving the page.
             h.view.elevation = 8 * resources.displayMetrics.density
             pageBox.addView(h.view, FrameLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
-            twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
+            overlayPull = config.headerPull
+            if (overlayPull) refresh.headerPull = HeaderPull() else twoTap = TwoFingerTap(TwoFingerTap.slopOf(this), ::passTouch) { showOverlayHeader() }
             // Once: nothing on the screen says how to reach the menu.
-            if (!prefs.getBoolean("toldHeaderTap", false)) {
-                prefs.edit().putBoolean("toldHeaderTap", true).apply()
-                Toast.makeText(this, R.string.header_tap_hint, Toast.LENGTH_LONG).show()
+            val told = if (overlayPull) "toldHeaderPull" else "toldHeaderTap"
+            if (!prefs.getBoolean(told, false)) {
+                prefs.edit().putBoolean(told, true).apply()
+                Toast.makeText(this, if (overlayPull) R.string.header_pull_hint else R.string.header_tap_hint, Toast.LENGTH_LONG).show()
             }
         }
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -932,7 +938,7 @@ open class MainActivity : Activity(), PageFeatures {
         headerShown = on
         getSharedPreferences("wrappli", MODE_PRIVATE).edit().putBoolean(KEY_HEADER, on).apply()
         // Into or out of tap mode: the bar moves between above the page and over it.
-        if (tapMode != overlayHeader) { recreate(); return }
+        if (tapMode != overlayHeader || (overlayHeader && config.headerPull != overlayPull)) { recreate(); return }
         headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
@@ -942,7 +948,7 @@ open class MainActivity : Activity(), PageFeatures {
     private fun applyScreen() {
         useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
-        if (tapMode != overlayHeader) { recreate(); return }
+        if (tapMode != overlayHeader || (overlayHeader && config.headerPull != overlayPull)) { recreate(); return }
         headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
@@ -1370,8 +1376,9 @@ open class MainActivity : Activity(), PageFeatures {
         val v = header?.view ?: return
         headerOut = true
         v.animate().cancel()
+        // From where a pull left it peeking, else from above the screen.
+        if (v.visibility != android.view.View.VISIBLE) v.translationY = -(64 * resources.displayMetrics.density)
         v.visibility = android.view.View.VISIBLE
-        v.translationY = -(64 * resources.displayMetrics.density)
         v.animate().translationY(0f).setDuration(180).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         // The strip beside the camera takes the color under it: now the bar's.
         cameraStrip.sampleSoon()
@@ -1388,6 +1395,33 @@ open class MainActivity : Activity(), PageFeatures {
             .withEndAction { if (!headerOut) v.visibility = android.view.View.GONE }.start()
         cameraStrip.sampleSoon()
         updateBackCallback()
+    }
+
+    /** The header bar following a pull at the top of the page ([PageRefreshLayout.headerPull]). */
+    private inner class HeaderPull : PageRefreshLayout.HeaderPull {
+        override fun peek(fraction: Float) {
+            val v = header?.view ?: return
+            if (headerOut) return
+            v.animate().cancel()
+            if (fraction <= 0f) {
+                // Let go before the bar came: it slides back up.
+                if (v.visibility == android.view.View.VISIBLE)
+                    v.animate().translationY(-v.height.toFloat()).setDuration(120).withEndAction { if (!headerOut) v.visibility = android.view.View.GONE }.start()
+                return
+            }
+            val h = if (v.height > 0) v.height.toFloat() else 64 * resources.displayMetrics.density
+            v.visibility = android.view.View.VISIBLE
+            // At most a little under half of it shows while the pull is still a refresh.
+            v.translationY = -h * (1f - PEEK * fraction)
+        }
+
+        override fun reveal(on: Boolean) {
+            if (on) showOverlayHeader() else if (headerOut) {
+                headerOut = false
+                cameraStrip.sampleSoon()
+                updateBackCallback()
+            }
+        }
     }
 
     /** The page menu, from the header bar's ⋮ or the round button (the remote's menu key). */

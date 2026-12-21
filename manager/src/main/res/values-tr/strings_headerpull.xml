@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">Gizli, uzun aşağı çekme</string>
+    <string name="main_screen_pull_detail">Çubuk ya da düğme yok: sayfanın en üstünde, yenilemenin ötesine kadar aşağı çekince başlık çubuğu görünür</string>
+    <string name="headerpull_note_81">Başlık çubuğu gizli: sayfanın en üstünden yenilemenin ötesine kadar aşağı çekin, görünür; kısa bir titreşim anı belirtir (Ayarlar → Ekran ve menü).</string>
+</resources>

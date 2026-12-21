@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">隐藏，长距离下拉</string>
+    <string name="main_screen_pull_detail">没有栏也没有按钮：在页面顶部向下拉得比刷新更远，即可显示标题栏</string>
+    <string name="headerpull_note_81">标题栏隐藏：从页面顶部向下拉得比刷新更远，它就会出现；短暂振动提示时机（设置 → 屏幕和菜单）。</string>
+</resources>

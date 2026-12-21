@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_screen_pull">非表示、長く下に引く</string>
+    <string name="main_screen_pull_detail">バーもボタンもなし: ページの一番上で、更新よりさらに長く下に引くとヘッダーバーが表示されます</string>
+    <string name="headerpull_note_81">ヘッダーバー非表示: ページの一番上から更新よりさらに長く下に引くと表示されます。短い振動でタイミングを知らせます（設定 → 画面とメニュー）。</string>
+</resources>
