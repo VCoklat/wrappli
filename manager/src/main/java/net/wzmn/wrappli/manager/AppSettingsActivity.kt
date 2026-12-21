@@ -77,7 +77,12 @@ class AppSettingsActivity : ComponentActivity() {
                     if (AdBlockNav.open) {
                         AdBlockScreen { if (fromAdBlock) finish() else AdBlockNav.open = false }
                     } else if (e != null) {
-                        EditScreen(controller, e, openOn = intent.getStringExtra(EXTRA_PAGE), onBack = ::finish)
+                        EditScreen(controller, e, openOn = intent.getStringExtra(EXTRA_PAGE), onBack = ::finish, onOpenWrappli = {
+                            startActivity(android.content.Intent(this@AppSettingsActivity, MainActivity::class.java)
+                                .setAction(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                            finish()
+                        })
                     } else if (controller.busy) {
                         // Saved what needs the app built again: wait for the install, then the app opens.
                         Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {

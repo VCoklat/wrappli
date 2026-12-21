@@ -1916,7 +1916,7 @@ private fun NotificationsStatus(r: AppRecord, gate: Gate) {
 private fun origin(url: String): String = android.net.Uri.parse(url).let { "${it.scheme}://${it.host?.lowercase()}:${it.port}" }
 
 @Composable
-internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, openOn: String? = null) {
+internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, openOn: String? = null, onOpenWrappli: (() -> Unit)? = null) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) c.setCustomIcon(e, uri)
     }
@@ -2095,7 +2095,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
         }
         SettingsPage.MAIN -> {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                TopBar(stringResource(if (e.isNewCopy) R.string.main_new_copy else R.string.main_settings), onBack = onBack)
+                // Opened from the app: ⋮ leads to Wrappli itself (its settings are one tap from there).
+                TopBar(stringResource(if (e.isNewCopy) R.string.main_new_copy else R.string.main_settings), onBack = onBack,
+                    menu = onOpenWrappli?.let { open -> { close -> DropdownMenuItem(text = { Text(stringResource(R.string.open_wrappli)) }, onClick = { close(); open() }) } })
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
