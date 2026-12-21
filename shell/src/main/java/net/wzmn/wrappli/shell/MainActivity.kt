@@ -102,8 +102,6 @@ open class MainActivity : Activity(), PageFeatures {
     private var twoTap: TwoFingerTap? = null
     /** The header bar is over the page now. */
     private var headerOut = false
-    /** A touch outside the header bar that put it away: the rest of it does not reach the page. */
-    private var dismissing = false
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
     private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }) { s -> onMedia(s) }
@@ -1332,14 +1330,8 @@ open class MainActivity : Activity(), PageFeatures {
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         autoRefresh.onUsed()
         if (overlayHeader && !fullscreen.isOn) {
-            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && headerOut && !onHeader(event)) {
-                dismissing = true
-                hideOverlayHeader()
-            }
-            if (dismissing) {
-                if (event.actionMasked == android.view.MotionEvent.ACTION_UP || event.actionMasked == android.view.MotionEvent.ACTION_CANCEL) dismissing = false
-                return true
-            }
+            // A touch on the page while the bar is out hides the bar and still reaches the page (owner's choice).
+            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && headerOut && !onHeader(event)) hideOverlayHeader()
             if (!headerOut && twoTap?.onTouch(event) == true) return true
         }
         return super.dispatchTouchEvent(event)
