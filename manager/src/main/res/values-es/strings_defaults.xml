@@ -5,18 +5,19 @@
     <string name="def_note">Las apps nuevas empiezan con estos ajustes. Lo que cambies aquí se puede aplicar después a tus apps.</string>
     <string name="def_changes">Cambios: %d</string>
     <string name="def_review">Revisar y aplicar</string>
-    <string name="def_apply_all_menu">Aplicar todo a las apps…</string>
     <string name="def_ext_summary">Activas en apps nuevas: %d</string>
     <string name="def_ext_note">Las extensiones activadas aquí estarán activas en cada app nueva.</string>
     <string name="def_ext_none">Aún no hay extensiones añadidas a Wrappli.</string>
     <string name="def_on">Activado</string>
     <string name="def_off">Desactivado</string>
     <string name="def_apply_title">Aplicar a tus apps</string>
-    <string name="def_mode_changes">Los cambios de arriba, a las apps</string>
-    <string name="def_mode_all">Todos los ajustes predeterminados, a las apps</string>
-    <string name="def_mode_all_warn">Sustituye estos ajustes en cada app elegida, también los que fijaste para una sola app.</string>
-    <string name="def_mode_new">Solo apps nuevas</string>
-    <string name="def_apps">Apps: %1$d de %2$d</string>
     <string name="def_apply">Aplicar</string>
     <string name="def_applied">Aplicado a %d apps</string>
+    <string name="def_apply_to">Aplicar a…</string>
+    <string name="def_to_all">Todas las apps (%d)</string>
+    <string name="def_to_some">Elegir apps…</string>
+    <string name="def_to_new">Solo apps nuevas</string>
+    <string name="def_reset">Restablecer las apps a los predeterminados</string>
+    <string name="def_choose_title">Elegir apps</string>
+    <string name="def_mode_all_warn">Se sustituye cada ajuste de estas páginas en las apps elegidas, también los fijados para una sola app.</string>
 </resources>

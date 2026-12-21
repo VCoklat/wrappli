@@ -5,18 +5,19 @@
     <string name="def_note">New apps start with these settings. What you change here can then be applied to the apps you have.</string>
     <string name="def_changes">Changes: %d</string>
     <string name="def_review">Review and apply</string>
-    <string name="def_apply_all_menu">Apply all to apps…</string>
     <string name="def_ext_summary">On in new apps: %d</string>
     <string name="def_ext_note">Extensions turned on here are on in every new app.</string>
     <string name="def_ext_none">No extensions added to Wrappli yet.</string>
     <string name="def_on">On</string>
     <string name="def_off">Off</string>
     <string name="def_apply_title">Apply to your apps</string>
-    <string name="def_mode_changes">The changes above, to the apps</string>
-    <string name="def_mode_all">All the default settings, to the apps</string>
-    <string name="def_mode_all_warn">Replaces these settings in every chosen app, also those you set for one app.</string>
-    <string name="def_mode_new">Only new apps</string>
-    <string name="def_apps">Apps: %1$d of %2$d</string>
     <string name="def_apply">Apply</string>
     <string name="def_applied">Applied to %d apps</string>
+    <string name="def_apply_to">Apply to…</string>
+    <string name="def_to_all">All apps (%d)</string>
+    <string name="def_to_some">Choose apps…</string>
+    <string name="def_to_new">Only new apps</string>
+    <string name="def_reset">Reset apps to the defaults</string>
+    <string name="def_choose_title">Choose apps</string>
+    <string name="def_mode_all_warn">Every setting on these pages is replaced in the chosen apps, also ones set for one app.</string>
 </resources>

@@ -5,18 +5,19 @@
     <string name="def_note">Les nouvelles applis démarrent avec ces réglages. Ce que vous changez ici peut ensuite être appliqué à vos applis.</string>
     <string name="def_changes">Modifications : %d</string>
     <string name="def_review">Vérifier et appliquer</string>
-    <string name="def_apply_all_menu">Tout appliquer aux applis…</string>
     <string name="def_ext_summary">Activées dans les nouvelles applis : %d</string>
     <string name="def_ext_note">Les extensions activées ici le sont dans chaque nouvelle appli.</string>
     <string name="def_ext_none">Aucune extension ajoutée à Wrappli pour l\'instant.</string>
     <string name="def_on">Activé</string>
     <string name="def_off">Désactivé</string>
     <string name="def_apply_title">Appliquer à vos applis</string>
-    <string name="def_mode_changes">Les modifications ci-dessus, aux applis</string>
-    <string name="def_mode_all">Tous les réglages par défaut, aux applis</string>
-    <string name="def_mode_all_warn">Remplace ces réglages dans chaque appli choisie, y compris ceux réglés pour une seule appli.</string>
-    <string name="def_mode_new">Seulement les nouvelles applis</string>
-    <string name="def_apps">Applis : %1$d sur %2$d</string>
     <string name="def_apply">Appliquer</string>
     <string name="def_applied">Appliqué à %d applis</string>
+    <string name="def_apply_to">Appliquer à…</string>
+    <string name="def_to_all">Toutes les applis (%d)</string>
+    <string name="def_to_some">Choisir les applis…</string>
+    <string name="def_to_new">Seulement les nouvelles applis</string>
+    <string name="def_reset">Rétablir les applis par défaut</string>
+    <string name="def_choose_title">Choisir les applis</string>
+    <string name="def_mode_all_warn">Chaque réglage de ces pages est remplacé dans les applis choisies, y compris ceux réglés pour une seule appli.</string>
 </resources>

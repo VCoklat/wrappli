@@ -5,18 +5,19 @@
     <string name="def_note">Le nuove app partono con queste impostazioni. Ciò che cambi qui si può poi applicare alle tue app.</string>
     <string name="def_changes">Modifiche: %d</string>
     <string name="def_review">Rivedi e applica</string>
-    <string name="def_apply_all_menu">Applica tutto alle app…</string>
     <string name="def_ext_summary">Attive nelle nuove app: %d</string>
     <string name="def_ext_note">Le estensioni attivate qui sono attive in ogni nuova app.</string>
     <string name="def_ext_none">Nessuna estensione aggiunta a Wrappli finora.</string>
     <string name="def_on">Attivo</string>
     <string name="def_off">Disattivo</string>
     <string name="def_apply_title">Applica alle tue app</string>
-    <string name="def_mode_changes">Le modifiche qui sopra, alle app</string>
-    <string name="def_mode_all">Tutte le impostazioni predefinite, alle app</string>
-    <string name="def_mode_all_warn">Sostituisce queste impostazioni in ogni app scelta, anche quelle impostate per una sola app.</string>
-    <string name="def_mode_new">Solo nuove app</string>
-    <string name="def_apps">App: %1$d di %2$d</string>
     <string name="def_apply">Applica</string>
     <string name="def_applied">Applicato a %d app</string>
+    <string name="def_apply_to">Applica a…</string>
+    <string name="def_to_all">Tutte le app (%d)</string>
+    <string name="def_to_some">Scegli app…</string>
+    <string name="def_to_new">Solo nuove app</string>
+    <string name="def_reset">Ripristina le app ai predefiniti</string>
+    <string name="def_choose_title">Scegli app</string>
+    <string name="def_mode_all_warn">Ogni impostazione di queste pagine viene sostituita nelle app scelte, anche quelle impostate per una sola app.</string>
 </resources>

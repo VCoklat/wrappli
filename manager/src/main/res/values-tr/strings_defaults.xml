@@ -5,18 +5,19 @@
     <string name="def_note">Yeni uygulamalar bu ayarlarla başlar. Burada değiştirdiklerinizi sonra uygulamalarınıza uygulayabilirsiniz.</string>
     <string name="def_changes">Değişiklik: %d</string>
     <string name="def_review">İncele ve uygula</string>
-    <string name="def_apply_all_menu">Tümünü uygulamalara uygula…</string>
     <string name="def_ext_summary">Yeni uygulamalarda açık: %d</string>
     <string name="def_ext_note">Burada açılan uzantılar her yeni uygulamada açık olur.</string>
     <string name="def_ext_none">Wrappli\'ye henüz uzantı eklenmedi.</string>
     <string name="def_on">Açık</string>
     <string name="def_off">Kapalı</string>
     <string name="def_apply_title">Uygulamalarınıza uygulayın</string>
-    <string name="def_mode_changes">Yukarıdaki değişiklikler, uygulamalara</string>
-    <string name="def_mode_all">Tüm varsayılan ayarlar, uygulamalara</string>
-    <string name="def_mode_all_warn">Seçilen her uygulamada bu ayarları değiştirir; tek bir uygulama için ayarladıklarınız da dahil.</string>
-    <string name="def_mode_new">Yalnızca yeni uygulamalar</string>
-    <string name="def_apps">Uygulamalar: %2$d içinden %1$d</string>
     <string name="def_apply">Uygula</string>
     <string name="def_applied">%d uygulamaya uygulandı</string>
+    <string name="def_apply_to">Şuna uygula…</string>
+    <string name="def_to_all">Tüm uygulamalar (%d)</string>
+    <string name="def_to_some">Uygulama seç…</string>
+    <string name="def_to_new">Yalnızca yeni uygulamalar</string>
+    <string name="def_reset">Uygulamaları varsayılanlara sıfırla</string>
+    <string name="def_choose_title">Uygulama seç</string>
+    <string name="def_mode_all_warn">Seçilen uygulamalarda bu sayfalardaki her ayar değiştirilir; tek bir uygulama için ayarlananlar da.</string>
 </resources>

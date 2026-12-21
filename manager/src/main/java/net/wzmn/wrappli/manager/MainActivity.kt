@@ -3301,9 +3301,6 @@ private fun FailureDialog(c: ManagerController, row: AppRow, close: () -> Unit) 
     )
 }
 
-/** What applying the defaults does: the changes listed, all the defaults, or nothing (new apps only). */
-private enum class DefaultsMode { CHANGES, ALL, NEW_ONLY }
-
 /**
  * "Default settings for apps" (Wrappli's settings): the same pages as an app's settings, without what belongs to one
  * site (name, address, icon, links, user scripts). New apps start with them. Every change is counted in a bar at the
@@ -3329,21 +3326,20 @@ internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
         AppDefaults.save(ctx, cur.copy(record = r))
         version++
     }
-    var applyMode by remember { mutableStateOf<DefaultsMode?>(null) }
-    applyMode?.let { mode ->
-        DefaultsApplyDialog(c, mode, changes, version, onDone = { applyMode = null; version++ })
-    }
+    // The review of the changes (false), or the reset of the apps to all the defaults (true).
+    var dialog by remember { mutableStateOf<Boolean?>(null) }
+    dialog?.let { reset -> DefaultsApplyDialog(c, reset, changes, version, onDone = { dialog = null; version++ }) }
     val bar: @Composable () -> Unit = {
         if (changes.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.def_changes, changes.size), style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
-                Button(onClick = { applyMode = DefaultsMode.CHANGES }) { Text(stringResource(R.string.def_review)) }
+                Button(onClick = { dialog = false }) { Text(stringResource(R.string.def_review)) }
             }
         }
     }
     val menu: @Composable (close: () -> Unit) -> Unit = { close ->
-        DropdownMenuItem(text = { Text(stringResource(R.string.def_apply_all_menu)) }, enabled = c.apps.isNotEmpty(), onClick = { close(); applyMode = DefaultsMode.ALL })
+        DropdownMenuItem(text = { Text(stringResource(R.string.def_reset)) }, enabled = c.apps.isNotEmpty(), onClick = { close(); dialog = true })
     }
     when (page) {
         SettingsPage.MAIN -> SettingsFrame(stringResource(R.string.def_title), onBack, note = stringResource(R.string.def_note), menu = menu, bottom = bar) {
@@ -3434,18 +3430,18 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
 }
 
 /**
- * Applying the defaults: the changed lines (each can be left out), how (the changes / all the defaults / new apps
- * only) and to which apps. Weakening an app's lock asks for the phone's unlock first, as in the app's settings.
+ * Applying the defaults. The review ([reset] false): the changed lines, each can be left out. The reset: every default
+ * setting, with a warning. Below, one button opens to whom: every app, chosen apps, or (the review) new apps only.
+ * Weakening an app's lock asks for the phone's unlock first, as in the app's settings.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DefaultsApplyDialog(c: ManagerController, start: DefaultsMode, changes: List<String>, version: Int, onDone: () -> Unit) {
+private fun DefaultsApplyDialog(c: ManagerController, reset: Boolean, changes: List<String>, version: Int, onDone: () -> Unit) {
     val ctx = LocalContext.current
-    var mode by remember { mutableStateOf(if (changes.isEmpty() && start == DefaultsMode.CHANGES) DefaultsMode.ALL else start) }
     var left by remember { mutableStateOf(emptySet<String>()) }
     val all = remember { c.apps.map { it.record } }
     var chosen by remember { mutableStateOf(all.map { it.packageName }.toSet()) }
-    var pickApps by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     val now = remember(version) { AppDefaults.current(ctx) }
     val was = remember(version) { AppDefaults.base(ctx) }
     val nowState = remember(version) { EditState(now.record, null).also { it.blockAds = now.record.blockAds ?: AdBlock.isOn(ctx) } }
@@ -3453,11 +3449,10 @@ private fun DefaultsApplyDialog(c: ManagerController, start: DefaultsMode, chang
     val extNames = remember { ExtensionStore.list(ctx).associate { it.id to it.name } }
     val lockTitle = stringResource(R.string.lock_confirm_title)
     val lockText = stringResource(R.string.lock_confirm_desc)
-    fun go() {
-        if (mode == DefaultsMode.NEW_ONLY) { AppDefaults.settle(ctx); onDone(); return }
-        val lines = if (mode == DefaultsMode.ALL) AppDefaults.everything(ctx) else changes - left
-        val targets = all.filter { it.packageName in chosen }
-        val apply = {
+    val lines = if (reset) AppDefaults.everything(ctx) else changes - left
+    fun apply(pkgs: Set<String>) {
+        val targets = all.filter { it.packageName in pkgs }
+        val go = {
             val n = c.applyDefaults(lines, targets.map { it.packageName })
             android.widget.Toast.makeText(ctx, ctx.getString(R.string.def_applied, n), android.widget.Toast.LENGTH_SHORT).show()
             onDone()
@@ -3465,14 +3460,33 @@ private fun DefaultsApplyDialog(c: ManagerController, start: DefaultsMode, chang
         val d = now.record
         val weaker = "appLock" in lines && targets.any { it.appLock && (!d.appLock || d.appLockAfter > it.appLockAfter) }
         val activity = ctx as? android.app.Activity
-        if (weaker && activity != null) ConfirmIdentity.ask(activity, lockTitle, lockText) { apply() } else apply()
+        if (weaker && activity != null) ConfirmIdentity.ask(activity, lockTitle, lockText) { go() } else go()
+    }
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.def_choose_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    for (r in all) Row(Modifier.fillMaxWidth().clickable { chosen = if (r.packageName in chosen) chosen - r.packageName else chosen + r.packageName }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = r.packageName in chosen, onCheckedChange = null)
+                        Text(r.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton(enabled = chosen.isNotEmpty(), onClick = { apply(chosen) }) { Text(stringResource(R.string.def_apply)) } },
+            dismissButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.main_cancel)) } },
+        )
+        return
     }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text(stringResource(R.string.def_apply_title)) },
+        title = { Text(stringResource(if (reset) R.string.def_reset else R.string.def_apply_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (changes.isNotEmpty() && mode == DefaultsMode.CHANGES) for (line in changes) {
+                if (reset) Text(stringResource(R.string.def_mode_all_warn), style = MaterialTheme.typography.bodyMedium)
+                else for (line in changes) {
                     Row(Modifier.fillMaxWidth().clickable { left = if (line in left) left - line else left + line }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = line !in left, onCheckedChange = null)
                         Column(Modifier.padding(start = 12.dp)) {
@@ -3484,38 +3498,20 @@ private fun DefaultsApplyDialog(c: ManagerController, start: DefaultsMode, chang
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Column(Modifier.selectableGroup()) {
-                    for (m in DefaultsMode.entries) {
-                        if (m == DefaultsMode.CHANGES && changes.isEmpty()) continue
-                        if (m == DefaultsMode.NEW_ONLY && changes.isEmpty()) continue
-                        Row(Modifier.fillMaxWidth().selectable(selected = mode == m, role = androidx.compose.ui.semantics.Role.RadioButton) { mode = m }.padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = mode == m, onClick = null)
-                            Text(stringResource(when (m) {
-                                DefaultsMode.CHANGES -> R.string.def_mode_changes
-                                DefaultsMode.ALL -> R.string.def_mode_all
-                                DefaultsMode.NEW_ONLY -> R.string.def_mode_new
-                            }), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
-                        }
-                    }
-                }
-                if (mode == DefaultsMode.ALL) Text(stringResource(R.string.def_mode_all_warn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                if (mode != DefaultsMode.NEW_ONLY) {
-                    TextButton(onClick = { pickApps = !pickApps }) { Text(stringResource(R.string.def_apps, chosen.size, all.size)) }
-                    if (pickApps) for (r in all) {
-                        Row(Modifier.fillMaxWidth().clickable { chosen = if (r.packageName in chosen) chosen - r.packageName else chosen + r.packageName }.padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = r.packageName in chosen, onCheckedChange = null)
-                            Text(r.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
-                        }
-                    }
-                }
             }
         },
         confirmButton = {
-            TextButton(enabled = mode == DefaultsMode.NEW_ONLY || (chosen.isNotEmpty() && (mode == DefaultsMode.ALL || (changes - left).isNotEmpty())), onClick = { go() }) {
-                Text(stringResource(R.string.def_apply))
+            Box {
+                Button(enabled = lines.isNotEmpty(), onClick = { menu = true }) {
+                    Text(stringResource(R.string.def_apply_to))
+                    Icon(UiIcons.ExpandMore, contentDescription = null, modifier = Modifier.padding(start = 4.dp))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.def_to_all, all.size)) }, enabled = all.isNotEmpty(),
+                        onClick = { menu = false; apply(all.map { it.packageName }.toSet()) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.def_to_some)) }, enabled = all.isNotEmpty(), onClick = { menu = false; choosing = true })
+                    if (!reset) DropdownMenuItem(text = { Text(stringResource(R.string.def_to_new)) }, onClick = { menu = false; AppDefaults.settle(ctx); onDone() })
+                }
             }
         },
         dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.main_cancel)) } },
