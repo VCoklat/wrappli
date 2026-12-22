@@ -84,6 +84,10 @@ data class ShellConfig(
     val tvLinks: Boolean = true,
     /** Opening the app from its icon takes its notifications away ([WebPush.clearShown]). */
     val clearOnOpen: Boolean = false,
+    /** Tapped links to other sites open in the browser when no other app takes them. */
+    val otherSitesBrowser: Boolean = false,
+    /** Nothing the sites keep outlives a run of the app (Incognito). */
+    val incognito: Boolean = false,
     /** [Offline]: without a connection, what was loaded before. */
     val offlineCopy: Boolean = false,
     /** [Offline]: never to the network. */
@@ -153,7 +157,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly",
+            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "incognito",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -249,6 +253,8 @@ data class ShellConfig(
                 readerLinks = json["readerLinks"] != false,
                 tvLinks = json["tvLinks"] != false,
                 clearOnOpen = json["clearOnOpen"] == true,
+                otherSitesBrowser = json["otherSitesBrowser"] == true,
+                incognito = json["incognito"] == true,
                 offlineCopy = json["offlineCopy"] == true || json["offlineOnly"] == true,
                 offlineOnly = json["offlineOnly"] == true,
                 autoRefresh = json["autoRefresh"] == true,

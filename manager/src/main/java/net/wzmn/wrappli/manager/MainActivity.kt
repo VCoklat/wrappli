@@ -1344,6 +1344,8 @@ private val FINDABLE = listOf(
     Findable(R.string.main_safe_browsing, R.string.main_safe_browsing_desc, SettingsPage.PRIVACY),
     Findable(R.string.lock_switch, R.string.lock_switch_desc, SettingsPage.PRIVACY),
     Findable(R.string.lock_after_title, null, SettingsPage.PRIVACY),
+    Findable(R.string.incognito_title, R.string.incognito_desc, SettingsPage.PRIVACY),
+    Findable(R.string.links_other_sites_browser, R.string.links_other_sites_browser_desc, SettingsPage.OPEN_LINKS),
     Findable(R.string.main_http_title, null, SettingsPage.PRIVACY),
     Findable(R.string.main_trusted_certificates, null, SettingsPage.PRIVACY),
     Findable(R.string.main_desktop_site, null, SettingsPage.ADVANCED),
@@ -1739,6 +1741,10 @@ private fun SettingsGroup(
                 ) { on -> weakenLock(!on) { s.appLock = on; changed("appLock") } }
                 if (s.appLock) AppLockAfterChoice(s.appLockAfter) { v -> weakenLock(v > s.appLockAfter) { s.appLockAfter = v; changed("appLockAfter") } }
             }
+            SectionLabel(stringResource(R.string.incognito_title))
+            Gated(g, "incognito", stringResource(R.string.incognito_title)) {
+                IncognitoRow(s, ask = s is EditState) { changed("incognito") }
+            }
             if (!defaults) SectionLabel(stringResource(R.string.main_connections))
             if (!defaults) PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
         }
@@ -1776,6 +1782,7 @@ private fun SettingsGroup(
             appId?.let { AppIdRow(it) }
         }
         SettingsPage.OPEN_LINKS -> {
+            OtherSitesRow(s, g, changed)
             OpeningLinks(s, host, states = null, patterns = emptyList()) { changed("linkHandlers") }
         }
         else -> {}
@@ -2025,6 +2032,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                     mismatch = { h -> if (choices >= 0) LinkChoices.mismatch(ctx, fresh, states, h) else null },
                     set = { h, v -> LinkChoices.set(ctx, r.packageName, h, v); choices++ },
                 ) else null
+                OtherSitesRow(e, gate, changed)
                 OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, fresh.registeredPatterns, choice) {}
                 if (installed) {
                     if (!differs) OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_turn_on_off_android)) }
@@ -2762,6 +2770,33 @@ private fun OpeningLinks(
     LinkTypes(s.linkHandlers, host, patterns) { s.linkHandlers = it; onChange() }
 }
 
+/** Tapped links to other sites: inside the app (as always) or in the browser. */
+@Composable
+private fun OtherSitesRow(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
+    SectionLabel(stringResource(R.string.links_other_sites_title))
+    Gated(g, "otherSitesBrowser", stringResource(R.string.links_other_sites_browser)) {
+        SwitchRow(stringResource(R.string.links_other_sites_browser), stringResource(R.string.links_other_sites_browser_desc), s.otherSitesBrowser) {
+            s.otherSitesBrowser = it; changed("otherSitesBrowser")
+        }
+    }
+}
+
+/** Incognito; turning it on in an app that exists says first what will be deleted ([ask]). */
+@Composable
+private fun IncognitoRow(s: AppSettingsState, ask: Boolean, changed: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    SwitchRow(stringResource(R.string.incognito_title), stringResource(R.string.incognito_desc), s.incognito) { on ->
+        if (on && ask) confirm = true else { s.incognito = on; changed() }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.incognito_on_title)) },
+        text = { Text(stringResource(R.string.incognito_on_text)) },
+        confirmButton = { TextButton(onClick = { confirm = false; s.incognito = true; changed() }) { Text(stringResource(R.string.incognito_turn_on)) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
 /** One address: where it comes from, what Android does with its links, the user's switch, and ✕ for the user's own. */
 @Composable
 private fun AddressRow(h: String, from: String?, states: Map<String, LinkApproval.State>?, choice: LinkChoiceUi?, onRemove: (() -> Unit)? = null) {
@@ -3417,6 +3452,8 @@ private fun defaultsLineName(line: String, extNames: Map<String, String>): Strin
         "pictureInPicture" -> R.string.main_floating_video
         "blockedPermissions" -> R.string.main_site_permissions
         "clearOnOpen" -> R.string.notif_clear
+        "otherSitesBrowser" -> R.string.links_other_sites_browser
+        "incognito" -> R.string.incognito_title
         "blockAds" -> R.string.main_block_ads
         "safeBrowsing" -> R.string.main_safe_browsing
         "appLock" -> R.string.lock_switch
@@ -3454,6 +3491,8 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "backgroundPlay" -> onOff(s.backgroundPlay)
         "pictureInPicture" -> onOff(s.pictureInPicture)
         "clearOnOpen" -> onOff(s.clearOnOpen)
+        "otherSitesBrowser" -> onOff(s.otherSitesBrowser)
+        "incognito" -> onOff(s.incognito)
         "blockAds" -> onOff(s.blockAds)
         "safeBrowsing" -> onOff(s.safeBrowsing)
         "appLock" -> onOff(s.appLock)

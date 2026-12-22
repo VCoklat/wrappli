@@ -349,7 +349,7 @@ open class MainActivity : Activity(), PageFeatures {
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
-            otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel) },
+            otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel, toBrowser = config.otherSitesBrowser) },
             showMenu = { anchor ->
                 // The same menu as the main page, without the switches that change the main screen (header bar, address, pull…).
                 PageMenuPopup(this).show(anchor, PageMenu.rows(menuLead()), isOn = { false }, alignEnd = true, top = topItems(), enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
@@ -364,6 +364,8 @@ open class MainActivity : Activity(), PageFeatures {
             popups.webView?.let(AdBlocker::install)
         }
 
+        // Incognito: a new run starts with nothing the sites kept.
+        if (savedInstanceState == null && !isWindow && config.incognito) Incognito.wipe(web)
         signInAsked = savedInstanceState?.getString(KEY_SIGN_IN)?.let(Uri::parse)
         if (this is SignInActivity) {
             // Open to other apps: only for one made by the same Wrappli, and only at this app's own site.
@@ -1144,7 +1146,7 @@ open class MainActivity : Activity(), PageFeatures {
                     if (isOwnSignIn(url)) return signInElsewhere(url, request.hasGesture())
                     // A tapped link to another site that an app on the phone opens: ask (OtherApps).
                     if (!request.hasGesture() || staysHere(url)) return false
-                    return otherApps.handle(url, pageHost, stay = { view.loadUrl(url.toString()) })
+                    return otherApps.handle(url, pageHost, stay = { view.loadUrl(url.toString()) }, toBrowser = config.otherSitesBrowser)
                 }
                 // Cleartext is not allowed; try the same page over https.
                 // Plain http: as is where the app allows unencrypted connections; otherwise its
@@ -1153,7 +1155,7 @@ open class MainActivity : Activity(), PageFeatures {
                     if (problems.httpAllowed(url)) return false
                     // A listed site, or one an app opens, is asked about by its secure address.
                     val safe = url.buildUpon().scheme("https").build()
-                    if (request.hasGesture() && !staysHere(safe) && otherApps.handle(safe, pageHost, stay = { upgradedFrom = url; view.loadUrl(safe.toString()) })) return true
+                    if (request.hasGesture() && !staysHere(safe) && otherApps.handle(safe, pageHost, stay = { upgradedFrom = url; view.loadUrl(safe.toString()) }, toBrowser = config.otherSitesBrowser)) return true
                     upgradedFrom = url
                     // Not from inside this callback: WebView crashes (native CHECK) when a new
                     // load starts while it is still deciding about this one (an http link on a home dashboard).
@@ -1681,6 +1683,7 @@ open class MainActivity : Activity(), PageFeatures {
         if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
         if (MediaService.isOf(this)) MediaService.stop(this)
         if (isFinishing) KeptPage.closed(web)
+        if (isFinishing && !isWindow && config.incognito) Incognito.wipe(web)
         popups.close()
         updates.close()
         AfterUpdate.closed(web)

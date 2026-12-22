@@ -120,6 +120,8 @@ object AppFactory {
         "readerLinks" to record.readerLinks,
         "tvLinks" to record.tvLinks,
         "clearOnOpen" to record.clearOnOpen,
+        "otherSitesBrowser" to record.otherSitesBrowser,
+        "incognito" to record.incognito,
         "offlineCopy" to record.offlineCopy,
         "offlineOnly" to record.offlineOnly,
         "cameraSpace" to record.cameraSpace,
