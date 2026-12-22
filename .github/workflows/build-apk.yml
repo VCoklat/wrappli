@@ -1,5 +1,5 @@
-# Builds a debug APK (minSdk 28 / Android 9) on every push and on demand; on a tag (v*), the APK
-# is also attached to a GitHub Release for that tag.
+# Builds a release APK (minSdk 28 / Android 9) on every push and on demand. On master and on tags
+# (v*), once the tests pass, the APK is also published as a GitHub Release.
 name: Build APK
 
 on:
@@ -35,6 +35,8 @@ jobs:
 
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      signing_note: ${{ steps.sign.outputs.note }}
     steps:
       - uses: actions/checkout@v5
 
@@ -47,34 +49,55 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
 
-      # Release build (R8: smaller and faster) signed with the key in the repository's secrets
-      # KEYSTORE_B64 and KEYSTORE_PASSWORD; without them, the debug build as before.
+      # Release build (R8: smaller and faster, with the baseline profile), signed with the key in the
+      # repository's secrets KEYSTORE_B64 and KEYSTORE_PASSWORD (alias wrappli); without them, with a
+      # one-off key, so the previous install has to be removed first.
       - name: Build
+        id: sign
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          mkdir -p "$RUNNER_TEMP/ks"
           if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p "$RUNNER_TEMP/ks"
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ks/release.jks"
-            printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=wrappli\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/ks/release.properties"
-            WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleRelease
-            cp manager/build/outputs/apk/release/manager-release.apk wrappli-android9.apk
+            echo "note=Signed with the repository key: installs over the previous release." >> "$GITHUB_OUTPUT"
           else
-            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleDebug
-            cp manager/build/outputs/apk/debug/*.apk wrappli-android9.apk
+            STORE_PASSWORD=$(openssl rand -hex 24)
+            echo "::add-mask::$STORE_PASSWORD"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ks/release.jks" -alias wrappli -keyalg RSA -keysize 3072 \
+              -validity 10000 -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" -dname "CN=Wrappli CI"
+            echo "note=Signed with a one-off key: in Wrappli, Backup first, then uninstall Wrappli, install this, Restore and Update all." >> "$GITHUB_OUTPUT"
           fi
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=wrappli\nkeyPassword=%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" > "$RUNNER_TEMP/ks/release.properties"
+          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleRelease
+          cp manager/build/outputs/apk/release/manager-release.apk wrappli-android9.apk
 
       - uses: actions/upload-artifact@v5
         with:
           name: wrappli-android9
           path: wrappli-android9.apk
 
-      - name: Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+  release:
+    needs: [test, build]
+    if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: wrappli-android9
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTE: ${{ needs.build.outputs.signing_note }}
         run: |
-          gh release create "$GITHUB_REF_NAME" wrappli-android9.apk --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --generate-notes --prerelease \
-            || gh release upload "$GITHUB_REF_NAME" wrappli-android9.apk --repo "$GITHUB_REPOSITORY" --clobber
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' manager/build.gradle.kts | head -1)
+            tag="android9-v$version-$GITHUB_RUN_NUMBER"
+          fi
+          gh release create "$tag" wrappli-android9.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$tag" --notes "$NOTE" \
+            || gh release upload "$tag" wrappli-android9.apk --repo "$GITHUB_REPOSITORY" --clobber

@@ -48,7 +48,9 @@ android {
 
 dependencies {
     implementation(project(":webmanifest"))
-    // Android's standard pull-to-refresh; the only AndroidX piece in the template.
+    // Installs src/main/baseline-prof.txt on phones where the app was sideloaded.
+    implementation(libs.profileinstaller)
+    // Android's standard pull-to-refresh.
     implementation(libs.swiperefresh)
     // Client hints (navigator.userAgentData, Sec-CH-UA): the "Android WebView" brand -> Chromium.
     implementation(libs.webkit)
