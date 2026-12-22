@@ -1,5 +1,8 @@
-# Weekly (and on demand): brings arikw/wrappli's new commits into a branch and opens a pull
-# request, so this fork keeps up without losing its own changes.
+# Weekly (and on demand): brings arikw/wrappli's new commits into the sync-upstream branch, so this
+# fork keeps up without losing its own changes. master is never changed by this workflow.
+# A clean merge is also tested and built (see the Build APK run for the sync-upstream branch).
+# Conflicts or anything GitHub does not allow the workflow to do are reported as warnings in the
+# run's summary instead of failing the run.
 name: Sync upstream
 
 on:
@@ -8,6 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -27,21 +31,48 @@ jobs:
           git remote add upstream https://github.com/arikw/wrappli.git
           git fetch upstream master
           if git merge-base --is-ancestor upstream/master HEAD; then
-            echo "Nothing new upstream."; echo "new=false" >> "$GITHUB_OUTPUT"; exit 0
+            echo "Nothing new upstream." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "new=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           git checkout -B sync-upstream
-          if git merge --no-edit upstream/master; then echo "conflict=false" >> "$GITHUB_OUTPUT"
-          else git merge --abort; git reset --hard upstream/master; echo "conflict=true" >> "$GITHUB_OUTPUT"; fi
-          git push -f origin sync-upstream
+          if git merge --no-edit upstream/master; then
+            conflict=false
+          else
+            files=$(git diff --name-only --diff-filter=U)
+            git merge --abort; git reset --hard upstream/master; conflict=true
+            { echo "### Upstream has changes that conflict with this fork"; echo "Merge by hand:"; echo "$files" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Upstream conflicts with this fork; merge by hand (see the run summary)."
+          fi
+          # The workflow's own token may not push commits that change workflow files.
+          if ! git push -f origin sync-upstream; then
+            echo "::warning::Could not push sync-upstream (does upstream change workflow files?). Sync by hand."
+            echo "new=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           echo "new=true" >> "$GITHUB_OUTPUT"
+          echo "conflict=$conflict" >> "$GITHUB_OUTPUT"
+
+      - name: Test and build the merged branch
+        if: steps.merge.outputs.new == 'true' && steps.merge.outputs.conflict == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run build-apk.yml --repo "$GITHUB_REPOSITORY" --ref sync-upstream \
+            || echo "::warning::Could not start the build for sync-upstream."
 
       - name: Open the pull request
         if: steps.merge.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+          CONFLICT: ${{ steps.merge.outputs.conflict }}
         run: |
           body="New commits from arikw/wrappli."
-          [ "${{ steps.merge.outputs.conflict }}" = "true" ] && body="$body Merge conflicts: this branch is upstream as is; resolve by hand."
-          gh pr list --head sync-upstream --state open --json number -q '.[0].number' | grep -q . \
-            || gh pr create --head sync-upstream --base "${{ github.event.repository.default_branch }}" \
-                 --title "Sync with arikw/wrappli" --body "$body"
+          [ "$CONFLICT" = "true" ] && body="$body Merge conflicts: this branch is upstream as is; resolve by hand."
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head sync-upstream --state open --json number -q '.[0].number')
+          if [ -n "$open" ]; then echo "Pull request #$open is already open."; exit 0; fi
+          if ! gh pr create --repo "$GITHUB_REPOSITORY" --head sync-upstream --base "$BASE" \
+               --title "Sync with arikw/wrappli" --body "$body"; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BASE...sync-upstream"
+            echo "Open the pull request here: $link" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::GitHub does not let Actions open pull requests here (Settings > Actions > General). Open it by hand: $link"
+          fi

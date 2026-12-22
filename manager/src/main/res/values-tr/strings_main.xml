@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">Uygulamalarınızdan güncellemeler</string>
     <string name="main_reorder_hint">Uygulamaları istediğiniz sıraya sürükleyin.</string>
     <string name="main_your_apps">Uygulamalarınız</string>
-    <string name="main_add_app">"+  Uygulama ekle"</string>
+    <string name="main_add_app">"Uygulama ekle"</string>
     <string name="main_confirm_install">Yüklemeyi onayla</string>
     <string name="main_open_app">Uygulamayı aç</string>
     <string name="main_open_this_link">Bu bağlantıyı aç</string>
@@ -51,6 +51,9 @@
     <string name="main_create_app">Uygulama oluştur</string>
     <string name="main_needs_update">Uygulamanın güncellenmesi gerekiyor</string>
     <string name="main_website_address">Web sitesi adresi</string>
+    <string name="main_site_icons">Siteden simgeler</string>
+    <string name="main_site_icons_looking">Sitenin simgeleri aranıyor…</string>
+    <string name="main_no_apps">İlk uygulamanı oluştur!</string>
     <string name="main_home_intro">Bir web sitesini kendi uygulamasına dönüştürün. Wrappli\'ye bir bağlantı da paylaşabilirsiniz.</string>
     <string name="main_theme">Tema</string>
     <string name="main_notifications">Bildirimler</string>

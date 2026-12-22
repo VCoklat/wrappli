@@ -60,6 +60,10 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         if (!on) floatFrame = null
     }
 
+    /** The page that played last: the app's own, or the pop-up's (a site opened over the app). */
+    var playingView: WebView? = null
+        private set
+
     /** The frame playing now, for the card's buttons; null: the page itself (or nothing). */
     private var playingFrame: JavaScriptReplyProxy? = null
     private var installed = false
@@ -69,13 +73,14 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         runCatching {
-            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, mainFrame, reply ->
+            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { from, message, _, mainFrame, reply ->
                 val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
                 (m["float"] as? List<*>)?.let { l -> rect(l)?.let { onFloat(it, mainFrame) }; return@addWebMessageListener }
                 val playing = m["state"] == "playing"
                 // A pause from a frame other than the one playing changes nothing.
                 if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
                 playingFrame = if (playing) reply else null
+                if (playing) playingView = from
                 onState(state(m, mainFrame))
             }
             WebViewCompat.addDocumentStartJavaScript(view, SCRIPT, setOf("*"))
@@ -86,13 +91,16 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
     /** Another page opened: the one that played ends without a word. */
     fun onPageStarted(was: State?) {
         playingFrame = null
+        playingView = null
         if (was != null && !was.over) onState(State(false, was.video, was.width, was.height, was.title, was.artist, false, false, was.album, was.artwork, over = true))
     }
 
     /** play, pause, nexttrack, previoustrack, seekto:<seconds>, say (tell the state again), to the frame that is playing. */
     fun control(view: WebView, action: String) {
         val frame = playingFrame
-        if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(view, action)
+        // After a pause no frame plays: to the page that played last, which may be the pop-up's, not [view] (play did
+        // nothing there, 2026-12-19).
+        if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(playingView ?: view, action)
     }
 
     private fun rect(l: List<*>?): RectF? {
@@ -254,10 +262,14 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 });
                 // Where a video in sight is, in fractions of what is seen of the page; null when it is
                 // mostly out of sight, small or hidden (a music site's player behind its cover).
+                // What is seen of the page, in its pixels. Not visualViewport's height: in the floating window the
+                // engine says only a part of the page is seen (371 of 838 on a Pixel 7, 2026-12-19), though the page
+                // keeps its whole size there; the picture was drawn in that part and the window showed the page under it.
+                M.seen = function(){ var q = window.visualViewport; return {W: innerWidth / q.scale, H: innerHeight / q.scale}; };
                 M.place = function(v){
                   if (!v.videoWidth || !v.isConnected) return null;
                   if (v.checkVisibility && !v.checkVisibility({opacityProperty: true, visibilityProperty: true})) return null;
-                  var vv = window.visualViewport, W = vv.width, H = vv.height, b = v.getBoundingClientRect();
+                  var vv = window.visualViewport, S = M.seen(), W = S.W, H = S.H, b = v.getBoundingClientRect();
                   // The picture itself: without the bars its box leaves beside it.
                   var a = v.videoWidth / v.videoHeight, w = b.width, h = b.height, x = b.left - vv.offsetLeft, y = b.top - vv.offsetTop;
                   if (getComputedStyle(v).objectFit !== 'cover') {
@@ -281,6 +293,28 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 addEventListener('pagehide', function(){ if (M.state === 'playing') M.send('paused'); });
                 // The floating window: the video's pictures alone, on a layer of ours over everything. The
                 // site's own elements are not touched, and its full screen goes on under it.
+                // While the window floats the engine says only a part of the page is seen (379 of 838), though the page
+                // keeps its whole size: Facebook's reels player then paused the reel as one scrolled away (2026-12-19).
+                // The page is told the size it had: visualViewport's width and height, and none of its resize events.
+                (function(){
+                  var VP = window.VisualViewport && VisualViewport.prototype; if (!VP) return;
+                  ['width', 'height'].forEach(function(k){
+                    var d = Object.getOwnPropertyDescriptor(VP, k); if (!d || !d.get) return;
+                    Object.defineProperty(VP, k, {configurable: true, enumerable: d.enumerable, get: function(){
+                      return M.floating ? (k === 'width' ? innerWidth : innerHeight) / this.scale : d.get.call(this);
+                    }});
+                  });
+                  var add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener, wraps = new WeakMap();
+                  VP.addEventListener = function(t, l, o){
+                    if ((t === 'resize' || t === 'scroll') && l && !l.wrappliOwn) {
+                      var w = wraps.get(l);
+                      if (!w) { w = function(e){ if (M.floating) return; return typeof l === 'function' ? l.call(this, e) : l.handleEvent(e); }; wraps.set(l, w); }
+                      return add.call(this, t, w, o);
+                    }
+                    return add.call(this, t, l, o);
+                  };
+                  VP.removeEventListener = function(t, l, o){ return rem.call(this, t, (l && wraps.get(l)) || l, o); };
+                })();
                 M.float = function(){
                   M.unfloat();
                   var v = M.el; if (!v || v.tagName !== 'VIDEO' || !v.videoWidth || !M.port) return;
@@ -295,12 +329,19 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                     background: 'rgba(0,0,0,.996)'});
                   function fit(){
                     if (!v.videoWidth) return;
-                    var W = vv.width, H = vv.height, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a;
+                    var S = M.seen(), W = S.W, H = S.H, a = v.videoWidth / v.videoHeight, w = Math.min(W, H * a), h = w / a, x = 0, y = 0;
+                    // Where the video itself is, when all of it is in sight: the window was cut to that place while it
+                    // shrank, so the picture stays there and nothing jumps (it flickered, 2026-12-19). Else the corner.
+                    var b = v.getBoundingClientRect(), bx = b.left - vv.offsetLeft, by = b.top - vv.offsetTop, bw = b.width, bh = b.height;
+                    if (getComputedStyle(v).objectFit !== 'cover' && bw > 0 && bh > 0) {
+                      if (bw / bh > a) { bx += (bw - bh * a) / 2; bw = bh * a; } else { by += (bh - bw / a) / 2; bh = bw / a; }
+                      if (bx >= -1 && by >= -1 && bx + bw <= W + 1 && by + bh <= H + 1 && bw * bh >= W * H * 0.15) { x = Math.max(0, bx); y = Math.max(0, by); w = Math.min(bw, W - x); h = Math.min(bh, H - y); }
+                    }
                     s(host, {left: vv.offsetLeft + 'px', top: vv.offsetTop + 'px', width: W + 'px', height: H + 'px'});
-                    s(c, {display: 'block', width: w + 'px', height: h + 'px'});
+                    s(c, {display: 'block', position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
                     var k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
                     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-                    draw(); say([0, 0, w / W, h / H]);
+                    draw(); say([x / W, y / H, w / W, h / H]);
                   }
                   var on = true, last = 0;
                   function draw(){ last = performance.now(); if (v.readyState >= 2) try { g.drawImage(v, 0, 0, c.width, c.height); } catch (e) {} }
@@ -309,7 +350,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                   host.attachShadow({mode: 'closed'}).appendChild(c);
                   document.documentElement.appendChild(host);
                   if (host.showPopover) { host.setAttribute('popover', 'manual'); try { host.showPopover(); } catch (e) {} }
-                  v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
+                  fit.wrappliOwn = true; v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
                   M.floating = {el: v, stop: function(){ on = false; v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove(); }};
                   fit(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next); tick();
                 };

@@ -151,12 +151,20 @@ data class AppRecord(
     val autoRefreshBackground: Boolean = false,
     /** The refresh in the background also with the battery saver on ([SaverRefresh]). */
     val autoRefreshSaver: Boolean = false,
+    /** Auto refresh only while the app is not on the screen: never under the user's eyes. */
+    val autoRefreshHidden: Boolean = false,
+    /** Made from an HTML file (its name, as picked), kept as `apps/<pkg>.html`; null for a site. */
+    val localFile: String? = null,
     val autoRefreshEvery: Int = 60,
     val readerLinks: Boolean = true,
     /** On a TV: the remote's arrows jump between links; off, they move a pointer. */
     val tvLinks: Boolean = true,
     /** Opening the app from its icon takes its notifications away. */
     val clearOnOpen: Boolean = false,
+    /** Without a connection the app opens from what it loaded before (the engine's own cache). */
+    val offlineCopy: Boolean = false,
+    /** The app never goes online: only what it loaded before. */
+    val offlineOnly: Boolean = false,
     /** In full screen, a strip keeps the page clear of the camera cut-out, and its color ([CameraSpace]). */
     val cameraSpace: String = CameraSpace.OFF,
     /** The strip as tall as Android gives the cut-out (the status bar's height), not just past the camera. */
@@ -228,10 +236,20 @@ fun backgroundShows(r: AppRecord, s: SiteSnapshot): Boolean =
  */
 fun siteChanges(ctx: android.content.Context, r: AppRecord, s: SiteSnapshot, sameIcon: Boolean = false): List<String> = buildList {
     val o = r.overrides
-    if (s.label != null && s.label != r.label && Field.LABEL !in o) add(ctx.getString(R.string.core_change_name, s.label))
+    if (s.label != null && s.label != r.label && !justHost(s.label, r) && Field.LABEL !in o) add(ctx.getString(R.string.core_change_name, s.label))
     if (!sameIcon && s.iconUrl != r.site.iconUrl && Field.ICON !in o) add(ctx.getString(R.string.core_change_icon))
     if (s.themeColor != null && s.themeColor != r.themeColor && Field.COLOR !in o) add(ctx.getString(R.string.core_change_color, CssColor.toHex(s.themeColor)))
     else if (backgroundShows(r, s)) add(ctx.getString(R.string.core_change_background, CssColor.toHex(s.backgroundColor!!)))
+}
+
+/**
+ * The name is only the address of the app's site: what the app sends when the page it read had no name of its
+ * own. Never a new name (Gmail's page, fetched by the app for extensions, had none: "mail.google.com", 2026-12-20).
+ */
+fun justHost(label: String, r: AppRecord): Boolean {
+    fun bare(h: String) = h.lowercase().trim().trimEnd('.').removePrefix("www.")
+    val l = bare(label)
+    return (listOfNotNull(runCatching { java.net.URI(r.startUrl).host }.getOrNull()) + r.siteHosts).any { bare(it) == l }
 }
 
 /** The color behind the launcher icon. */
@@ -293,15 +311,93 @@ object AppStore {
         return icon(ctx, r.packageName)?.contentEquals(site) == false
     }
 
-    /** [png] (a normalized icon) is byte for byte the site icon the app already has. */
-    fun sameAsSiteIcon(ctx: Context, pkg: String, png: ByteArray?): Boolean =
-        png != null && siteIcon(ctx, pkg)?.contentEquals(png) == true
+    /**
+     * [png] (a normalized icon) is the site icon the app already has: byte for byte, or drawn as an icon it looks the
+     * same ([IconRules.looksSame]: the same picture saved again or moved to another address is no new icon).
+     */
+    fun sameAsSiteIcon(ctx: Context, pkg: String, png: ByteArray?): Boolean {
+        if (png == null) return false
+        val have = siteIcon(ctx, pkg) ?: return false
+        return have.contentEquals(png) || runCatching { IconRules.looksSame(have, png) }.getOrDefault(false)
+    }
+
+    /** The addresses of every picture the app last saw on its site (signed in), for "Icons from the site". */
+    fun saveIconRefs(ctx: Context, pkg: String, icons: List<net.wzmn.wrappli.webmanifest.IconRef>) {
+        if (icons.isEmpty()) return
+        val json = Json.write(icons.map { mapOf("url" to it.url, "size" to it.size, "maskable" to it.maskable, "source" to it.source.name) })
+        runCatching { writeAtomic(File(dir(ctx), "$pkg$ICON_REFS"), json.toByteArray()) }
+    }
+
+    fun iconRefs(ctx: Context, pkg: String): List<net.wzmn.wrappli.webmanifest.IconRef> = runCatching {
+        val f = File(dir(ctx), "$pkg$ICON_REFS").takeIf { it.exists() } ?: return emptyList()
+        (Json.parse(f.readText()) as? List<*>).orEmpty().mapNotNull { i ->
+            val o = i as? Map<*, *> ?: return@mapNotNull null
+            net.wzmn.wrappli.webmanifest.IconRef(o["url"] as? String ?: return@mapNotNull null, (o["size"] as? Number)?.toInt() ?: 0, null, o["maskable"] == true,
+                runCatching { net.wzmn.wrappli.webmanifest.IconSource.valueOf(o["source"] as? String ?: "") }.getOrDefault(net.wzmn.wrappli.webmanifest.IconSource.LINK))
+        }
+    }.getOrDefault(emptyList())
+
+    private const val ICON_REFS = ".icons.json"
+    private const val HTML = ".html"
+    private const val HTML_PREVIOUS = ".previous.html"
+
+    /** The HTML file an app was made from ([AppRecord.localFile]). */
+    fun html(ctx: Context, pkg: String): ByteArray? = File(dir(ctx), "$pkg$HTML").takeIf { it.exists() }?.readBytes()
+
+    /** The file before the last "Replace the file", to go back to. */
+    fun previousHtml(ctx: Context, pkg: String): ByteArray? = File(dir(ctx), "$pkg$HTML_PREVIOUS").takeIf { it.exists() }?.readBytes()
+
+    /**
+     * Which of the two files an app shows, their names and when each was loaded. "Previous" is always the one shown
+     * before the last change: going back to it and then loading a new file keeps the one gone back to (owner, 2026-12-21).
+     */
+    data class HtmlVersions(val currentName: String, val currentAt: Long, val previousName: String?, val previousAt: Long?, val onOlder: Boolean)
+
+    private const val HTML_META = ".html.json"
+
+    fun htmlVersions(ctx: Context, pkg: String): HtmlVersions? = runCatching {
+        val m = Json.parseObject(File(dir(ctx), "$pkg$HTML_META").readText())
+        HtmlVersions(m["currentName"] as String, (m["currentAt"] as Number).toLong(), m["previousName"] as? String,
+            (m["previousAt"] as? Number)?.toLong(), m["onOlder"] == true)
+    }.getOrNull()?.takeIf { File(dir(ctx), "$pkg$HTML_PREVIOUS").exists() || it.previousName == null }
+
+    private fun writeVersions(ctx: Context, pkg: String, v: HtmlVersions) = writeAtomic(File(dir(ctx), "$pkg$HTML_META"), Json.write(mapOf(
+        "currentName" to v.currentName, "currentAt" to v.currentAt, "previousName" to v.previousName, "previousAt" to v.previousAt, "onOlder" to v.onOlder,
+    )).toByteArray())
+
+    /** A new file for the app; [keepPrevious]: the one shown until now is kept to go back to. */
+    @Synchronized fun saveHtml(ctx: Context, pkg: String, data: ByteArray, keepPrevious: Boolean, name: String = "page.html") {
+        val now = File(dir(ctx), "$pkg$HTML")
+        val was = htmlVersions(ctx, pkg)
+        val kept = keepPrevious && now.exists()
+        if (kept) writeAtomic(File(dir(ctx), "$pkg$HTML_PREVIOUS"), now.readBytes()) else File(dir(ctx), "$pkg$HTML_PREVIOUS").delete()
+        writeAtomic(now, data)
+        writeVersions(ctx, pkg, HtmlVersions(name, System.currentTimeMillis(),
+            if (kept) was?.currentName ?: name else null, if (kept) was?.currentAt ?: 0L else null, onOlder = false))
+    }
+
+    /** The other file: back to the previous one, or again to the newer one. */
+    @Synchronized fun swapHtml(ctx: Context, pkg: String, shownName: String? = null): HtmlVersions? {
+        val now = File(dir(ctx), "$pkg$HTML")
+        val prev = File(dir(ctx), "$pkg$HTML_PREVIOUS")
+        val a = now.takeIf { it.exists() }?.readBytes() ?: return null
+        val b = prev.takeIf { it.exists() }?.readBytes() ?: return null
+        val v = htmlVersions(ctx, pkg)
+        writeAtomic(now, b); writeAtomic(prev, a)
+        val next = HtmlVersions(v?.previousName ?: "page.html", v?.previousAt ?: 0L, v?.currentName ?: shownName, v?.currentAt, onOlder = !(v?.onOlder ?: false))
+        writeVersions(ctx, pkg, next)
+        return next
+    }
 
     @Synchronized fun delete(ctx: Context, pkg: String) {
         File(dir(ctx), "$pkg.json").delete()
         File(dir(ctx), "$pkg.png").delete()
         File(dir(ctx), "$pkg.site.png").delete()
         File(dir(ctx), "$pkg$SCRIPTS").delete()
+        File(dir(ctx), "$pkg$ICON_REFS").delete()
+        File(dir(ctx), "$pkg$HTML").delete()
+        File(dir(ctx), "$pkg$HTML_PREVIOUS").delete()
+        File(dir(ctx), "$pkg$HTML_META").delete()
         runCatching { ExtensionStore.forgetApp(ctx, pkg) }
         deletePending(ctx, pkg)
         runCatching { LegacyPushNames.update(ctx) }
@@ -319,6 +415,10 @@ object AppStore {
 
     @Synchronized fun pending(ctx: Context): List<PendingUpdate> =
         pendingDir(ctx).listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull { f ->
+            // Offered before pictures had to be shaped like icons (a site's wide share picture): dropped. The app
+            // reports its site again on its next start, so a new name or color comes back by itself.
+            val png = File(f.parentFile, f.nameWithoutExtension + ".png")
+            if (png.exists() && !SiteFetcher.iconShaped(png.readBytes())) { f.delete(); png.delete(); return@mapNotNull null }
             runCatching {
                 val m = Json.parseObject(f.readText())
                 PendingUpdate(m["packageName"] as String, snapshot(m["site"]), m["iconMaskable"] == true)
@@ -375,7 +475,7 @@ object AppStore {
                 ?.takeIf { name == "${it.packageName}.json" && PackageNames.isApp(it.packageName) }
         }
         for (r in records) {
-            for (suffix in listOf(".png", ".site.png", SCRIPTS)) {
+            for (suffix in listOf(".png", ".site.png", SCRIPTS, HTML, HTML_PREVIOUS, HTML_META)) {
                 val f = File(dir(ctx), r.packageName + suffix)
                 files[r.packageName + suffix]?.let { writeAtomic(f, it) } ?: f.delete()
             }
@@ -411,7 +511,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconFromFile" to r.iconFromFile, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "videoOrientation" to r.videoOrientation, "saver" to r.saver, "offlineMode" to r.offlineMode, "siteTweaks" to r.siteTweaks, "instantStart" to r.instantStart, "blockFonts" to r.blockFonts, "blockHeavyScripts" to r.blockHeavyScripts, "fpsLimit" to r.fpsLimit, "pauseHiddenFrames" to r.pauseHiddenFrames, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "videoOrientation" to r.videoOrientation, "saver" to r.saver, "offlineMode" to r.offlineMode, "siteTweaks" to r.siteTweaks, "instantStart" to r.instantStart, "blockFonts" to r.blockFonts, "blockHeavyScripts" to r.blockHeavyScripts, "fpsLimit" to r.fpsLimit, "pauseHiddenFrames" to r.pauseHiddenFrames, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "localFile" to r.localFile, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -462,10 +562,14 @@ object AppStore {
         autoRefresh = m["autoRefresh"] == true,
         autoRefreshBackground = m["autoRefreshBackground"] == true,
         autoRefreshSaver = m["autoRefreshSaver"] == true,
+        autoRefreshHidden = m["autoRefreshHidden"] == true,
+        localFile = m["localFile"] as? String,
         autoRefreshEvery = (m["autoRefreshEvery"] as? Number)?.toInt() ?: 60,
         readerLinks = m["readerLinks"] != false,
         tvLinks = m["tvLinks"] != false,
         clearOnOpen = m["clearOnOpen"] == true,
+        offlineCopy = m["offlineCopy"] == true,
+        offlineOnly = m["offlineOnly"] == true,
         cameraSpace = (m["cameraSpace"] as? String)?.takeIf { it in CameraSpace.ALL } ?: CameraSpace.OFF,
         cameraSpaceTall = m["cameraSpaceTall"] == true,
         appLock = m["appLock"] == true,

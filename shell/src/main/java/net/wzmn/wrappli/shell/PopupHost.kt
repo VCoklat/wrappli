@@ -30,15 +30,10 @@ class PopupHost(
     private val activity: Activity,
     private val root: FrameLayout,
     private val themeColor: Int?,
-    private val configure: (WebView) -> Unit,
+    /** What every page of the app gets ([PageFeatures]): the pop-up's page is no different. */
+    private val features: PageFeatures,
     private val openExternally: (Uri) -> Unit,
     private val onChange: () -> Unit,
-    /** `<input type=file>` in the pop-up: the same picker as the main page. */
-    private val chooseFiles: (android.webkit.ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
-    /** Site permissions in the pop-up: asked per site, like the main page. */
-    private val permissions: () -> SitePermissions,
-    /** Same request filter as the main page's ([LocalNetwork]). */
-    private val intercept: (WebResourceRequest) -> WebResourceResponse? = { null },
     /**
      * Offered the window's first address: true if it opened elsewhere (another screen of the
      * app, for the site's own pages), and the pop-up is dropped before it shows.
@@ -83,7 +78,7 @@ class PopupHost(
         close()
 
         val web = ShellWebView(activity)
-        configure(web)
+        features.prepare(web)
         val refresh = PageRefreshLayout(activity, web).apply {
             setOnRefreshListener { web.reload() }
             isEnabled = pullToRefresh()
@@ -169,11 +164,8 @@ class PopupHost(
                 else -> { if (AppLinks.mayOpen(url, tapped)) openExternally(url); true }
             }
         }
-        web.webViewClient = object : WebViewClient() {
-            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
+        web.webViewClient = object : PageClient(features) {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = route(view, request.url, request.hasGesture())
-
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = intercept(request)
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                 if (request.isForMainFrame) upgradeFailed(request.url)
@@ -202,19 +194,18 @@ class PopupHost(
                 reveal()
             }
 
-            override fun onPageCommitVisible(view: WebView, url: String?) = painted()
+            override fun onPageCommitVisible(view: WebView, url: String?) { super.onPageCommitVisible(view, url); painted() }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = onNavigated(view, url)
 
             override fun onPageFinished(view: WebView, url: String?) {
                 refresh.isRefreshing = false
                 painted()
-                VideoPosters.install(view)
-                DownloadHooks.install(view)
+                super.onPageFinished(view, url)
                 if (title.text.isNullOrEmpty()) title.text = url?.let { Uri.parse(it).host }
             }
         }
-        web.webChromeClient = object : WebChromeClient() {
+        web.webChromeClient = object : PageChrome(features) {
             override fun onCloseWindow(window: WebView) = close()
             // A link in the pop-up that opens a new window (target=_blank, window.open): it
             // opens in the pop-up itself, Back returns. Without this it did nothing (a third
@@ -243,13 +234,6 @@ class PopupHost(
                 progress.visibility = if (newProgress in 0..99) View.VISIBLE else View.INVISIBLE
                 if (newProgress == 100) painted()
             }
-            override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams) =
-                chooseFiles(callback, params)
-            override fun onPermissionRequest(request: android.webkit.PermissionRequest) = permissions().onRequest(request)
-            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: android.webkit.GeolocationPermissions.Callback) =
-                permissions().onLocation(origin, callback)
-            override fun getDefaultVideoPoster(): android.graphics.Bitmap =
-                android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             override fun onReceivedTitle(view: WebView, t: String?) { title.text = t ?: view.url?.let { Uri.parse(it).host } }
         }
 

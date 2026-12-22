@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import android.webkit.WebSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import net.wzmn.wrappli.webmanifest.HtmlPageReader
 import net.wzmn.wrappli.webmanifest.LinkDomains
@@ -32,6 +33,8 @@ class FetchedSite(
     val realStart: String? = null,
     /** Addresses in the page, for [SiteFetcher.otherAddresses]. */
     val links: List<String> = emptyList(),
+    /** Every picture of the site that could be read, for "Icons from the site" ([IconRules]). */
+    val choices: List<IconRules.Choice> = emptyList(),
 )
 
 /** Reads a site's page, manifest and best icon from the manager itself (no cookies, no VPN of the app). */
@@ -53,21 +56,26 @@ object SiteFetcher {
     class Step(val text: String, val maxMs: Long? = null)
 
     /** @throws IOException when the page cannot be loaded at all. */
-    suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}): FetchedSite {
-        val site = fetchAsPhone(context, url, onStep)
+    suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}, onStage: (Int) -> Unit = {}): FetchedSite {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        fun ms() = android.os.SystemClock.elapsedRealtime() - t0
+        Log.i("Wrappli", "$url: reading the site")
+        val site = fetchAsPhone(context, url, onStep, onStage)
         val side = iconSide(site.iconPng)
+        Log.i("Wrappli", "$url: site read in ${ms()} ms, icon ${side}px")
         if (site.redirectedAway || side >= SMALL_ICON) return site
-        val larger = largerIcon(context, site.metadata.startUrl, side) ?: return site
-        return FetchedSite(site.metadata, larger.png, larger.url, larger.maskable, site.redirectedAway, site.realStart, site.links)
+        val larger = largerIcon(context, site.metadata.startUrl, side).also { Log.i("Wrappli", "$url: larger icon looked for, ${ms()} ms in all") } ?: return site
+        val choices = site.choices + IconRules.Choice(larger.url, larger.png, larger.maskable, IconRules.Kind.LINK)
+        return FetchedSite(site.metadata, larger.png, larger.url, larger.maskable, site.redirectedAway, site.realStart, site.links, choices)
     }
 
-    private suspend fun fetchAsPhone(context: Context, url: String, onStep: (Step) -> Unit): FetchedSite {
+    private suspend fun fetchAsPhone(context: Context, url: String, onStep: (Step) -> Unit, onStage: (Int) -> Unit = {}): FetchedSite {
         val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
         val plain = Source(
             page = { withContext(Dispatchers.IO) { get(context, url, ua, MAX_HTML, page = true) } },
             file = { u, max, manifest -> withContext(Dispatchers.IO) { get(context, u, ua, max, manifest = manifest)?.second } },
         )
-        val first = runCatching { readSite(context, url, plain) }
+        val first = runCatching { readSite(context, url, plain, onStage) }
         // No answer at all (nothing listens, no route, a refused secure connection): a browser
         // engine would not get one either, so do not wait for it.
         (first.exceptionOrNull() as? NoAnswer)?.let { throw it }
@@ -90,7 +98,7 @@ object SiteFetcher {
                 page = { reader.url to reader.html.encodeToByteArray() },
                 file = { u, max, _ -> reader.get(u, max) },
             )
-            val read = readSite(context, url, web)
+            val read = readSite(context, url, web, onStage)
             // The WebView got no further (still elsewhere, as a sign-in page is): keep the plain
             // reading, which knows where a sign-in page returns to.
             if (read.manifestMissed || read.away) first.getOrNull()?.let { return withIcon(context, it, plain) }
@@ -100,10 +108,58 @@ object SiteFetcher {
         }
     }
 
+    fun kindOf(s: net.wzmn.wrappli.webmanifest.IconSource) = when (s) {
+        net.wzmn.wrappli.webmanifest.IconSource.MANIFEST -> IconRules.Kind.MANIFEST
+        net.wzmn.wrappli.webmanifest.IconSource.APPLE_TOUCH -> IconRules.Kind.APPLE
+        net.wzmn.wrappli.webmanifest.IconSource.SHARE_IMAGE -> IconRules.Kind.SHARE
+        else -> IconRules.Kind.LINK
+    }
+
+    /**
+     * The site's pictures as Wrappli sees them, as a phone and as a computer (for "Icons from the site"), plus [also]
+     * (addresses the app reported, seen signed in). Each read once; those that cannot be read are left out.
+     */
+    suspend fun iconChoices(context: Context, url: String, also: List<net.wzmn.wrappli.webmanifest.IconRef> = emptyList()): List<IconRules.Choice> {
+        val engine = WebSettings.getDefaultUserAgent(context)
+        val refs = LinkedHashMap<String, net.wzmn.wrappli.webmanifest.IconRef>()
+        also.forEach { refs[it.url] = it }
+        for (ua in listOf(net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(engine), net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(engine))) {
+            val source = Source(
+                page = { withContext(Dispatchers.IO) { runCatching { get(context, url, ua, MAX_HTML, page = true) }.getOrNull() } },
+                file = { u, max, manifest -> withContext(Dispatchers.IO) { runCatching { get(context, u, ua, max, manifest = manifest)?.second }.getOrNull() } },
+            )
+            runCatching { readSite(context, url, source) }.getOrNull()?.takeIf { !it.away && !it.blocked }?.meta?.icons?.forEach { refs.putIfAbsent(it.url, it) }
+        }
+        val ua = net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(engine)
+        return kotlinx.coroutines.coroutineScope {
+            refs.values.filter { it.decodable }.take(16).map { icon ->
+                async(Dispatchers.IO) {
+                    runCatching { get(context, icon.url, ua, MAX_ICON)?.second }.getOrNull()?.let(Icons::normalize)
+                        ?.let { IconRules.Choice(icon.url, it, icon.maskable, kindOf(icon.source)) }
+                }
+            }.mapNotNull { it.await() }
+        }
+            // The same picture at two addresses once; the best first.
+            .distinctBy { java.util.Arrays.hashCode(it.png) }
+            .sortedByDescending { it.score }
+    }
+
     /** Narrower than this, an icon is blurred on Android's opening screen (about 750 pixels there) and in large launchers. */
     const val SMALL_ICON = 128
 
     /** The width of a picture, 0 when it cannot be read. */
+    /**
+     * Shaped like an icon: about square. A larger icon is looked for among all the site's pictures, and its share
+     * picture (og:image, a wide banner) is larger than its favicon: rotter.net was offered its banner as "a new icon".
+     */
+    fun iconShaped(png: ByteArray?): Boolean {
+        if (png == null) return false
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size, o)
+        val small = minOf(o.outWidth, o.outHeight)
+        return small > 0 && maxOf(o.outWidth, o.outHeight) <= small * 6 / 5
+    }
+
     fun iconSide(png: ByteArray?): Int {
         if (png == null) return 0
         val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -140,10 +196,10 @@ object SiteFetcher {
         }
         Log.i("Wrappli", "larger icon, $url: ${read.meta.icons.size} icons on $host")
         for (icon in read.meta.icons.take(10)) {
-            if (!icon.decodable) continue
+            if (!icon.decodable || icon.source == net.wzmn.wrappli.webmanifest.IconSource.SHARE_IMAGE) continue
             val png = desktop.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
             Log.i("Wrappli", "larger icon? ${icon.url}: ${iconSide(png)} px (more than $than wanted)")
-            if (png != null && iconSide(png) > than) return LargerIcon(icon.url, png, icon.maskable)
+            if (png != null && iconShaped(png) && iconSide(png) > than) return LargerIcon(icon.url, png, icon.maskable)
         }
         return null
     }
@@ -159,7 +215,22 @@ object SiteFetcher {
     private suspend fun withIcon(context: Context, r: Read, source: Source): FetchedSite {
         val meta = r.meta
         val away = r.away || r.blocked
-        for (icon in meta.icons.take(4)) {
+        // All the site's readable pictures at once, then the best by [IconRules] (not simply the first of the list).
+        val refs = meta.icons.filter { it.decodable }.take(10)
+        val choices = kotlinx.coroutines.coroutineScope {
+            refs.map { icon ->
+                async {
+                    val png = source.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
+                    Log.i("Wrappli", "icon ${icon.url}: ${if (png != null) "${iconSide(png)} px" else "failed"}")
+                    png?.let { IconRules.Choice(icon.url, it, icon.maskable, kindOf(icon.source)) }
+                }
+            }.mapNotNull { it.await() }
+        }
+        withContext(Dispatchers.Default) { IconRules.best(choices) }?.let { b ->
+            Log.i("Wrappli", "icon chosen: ${b.url} (${b.side} px, ${b.kind}${if (b.maskable) ", maskable" else ""}) of ${choices.size}")
+            return FetchedSite(meta, b.png, b.url, b.maskable, away, r.real, r.links, choices)
+        }
+        for (icon in meta.icons.filter { !it.decodable }.take(2)) {
             // Android decodes PNG, JPEG, WebP, ICO; an SVG is drawn by a hidden WebView.
             val png = if (icon.decodable) {
                 source.file(icon.url, MAX_ICON, false)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
@@ -167,14 +238,17 @@ object SiteFetcher {
                 WebIconRasterizer.rasterize(context, icon.url)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
             }
             Log.i("Wrappli", "icon ${icon.url}: ${if (png != null) "ok" else "failed"}")
-            if (png != null) return FetchedSite(meta, png, icon.url, icon.maskable, away, r.real, r.links)
+            if (png != null) return FetchedSite(meta, png, icon.url, icon.maskable, away, r.real, r.links, choices)
         }
+        // Only pictures that are not square: the first of them.
+        choices.firstOrNull()?.let { return FetchedSite(meta, it.png, it.url, it.maskable, away, r.real, r.links, choices) }
         return FetchedSite(meta, null, null, false, away, r.real, r.links)
     }
 
     /** The site's details, and whether the page came from another host than [url]'s. */
-    private suspend fun readSite(context: Context, url: String, source: Source): Read {
+    private suspend fun readSite(context: Context, url: String, source: Source, onStage: (Int) -> Unit = {}): Read {
         val (finalUrl, html) = source.page() ?: throw IOException(context.getString(R.string.core_page_not_loaded))
+        onStage(1)
         val finalHost = android.net.Uri.parse(finalUrl).host
         val askedHost = android.net.Uri.parse(url).host
         // yad2.co.il → www.yad2.co.il is the same site: the app's address must be where the site
@@ -184,9 +258,14 @@ object SiteFetcher {
         val real = if (away) returnAddress(finalUrl, url)
             else if (!finalHost.equals(askedHost, ignoreCase = true)) android.net.Uri.parse(url).buildUpon().authority(finalHost).build().toString() else null
         if (away) Log.i("Wrappli", "$url sent the manager to $finalUrl (back to: $real): the app will read its site itself")
+        var t = android.os.SystemClock.elapsedRealtime()
+        fun lap(what: String) { val n = android.os.SystemClock.elapsedRealtime(); Log.i("Wrappli", "$url: $what in ${n - t} ms"); t = n }
         val text = html.decodeToString()
+        lap("page decoded (${text.length} chars)")
         val page = withContext(Dispatchers.Default) { HtmlPageReader.read(text, finalUrl) }
+        lap("page parsed")
         val links = if (away) emptyList() else withContext(Dispatchers.Default) { LinkDomains.linksIn(text) }
+        lap("links found (${links.size})")
         if (page.blocked) Log.i("Wrappli", "$url showed the manager a bot check")
         val manifest = page.manifestUrl?.let { mUrl ->
             source.file(mUrl, MAX_MANIFEST, true)?.let { bytes ->
@@ -196,6 +275,7 @@ object SiteFetcher {
         val missed = page.manifestUrl != null && manifest == null
         if (missed) Log.i("Wrappli", "$url: its manifest could not be read")
         val meta = SiteMetadataResolver.resolve(page, manifest)
+        onStage(2)
         // Without a start_url the page's own address is used; after a redirect that is often a
         // one-time URL (Facebook's login hand-off with tracking codes). Keep what the user gave.
         if (manifest?.startUrl == null && finalUrl != url) {
@@ -266,10 +346,15 @@ object SiteFetcher {
         null
     }
 
-    /** The same host, or the same host with and without `www.`. */
+    /**
+     * The same host, or the same host with and without `www.`, or its mobile version (`m.`, `mobile.`): YouTube sends a
+     * phone from www.youtube.com to m.youtube.com, which had counted as another site (like a sign-in page), so no larger
+     * icon was looked for and the app got the 32 px favicon.
+     */
     fun sameSite(a: String?, b: String?): Boolean {
         if (a == null || b == null) return false
-        fun bare(h: String) = h.lowercase().removePrefix("www.")
+        fun cut(h: String, p: String) = if (h.startsWith(p) && '.' in h.substring(p.length)) h.substring(p.length) else h
+        fun bare(h: String) = listOf("www.", "m.", "mobile.").fold(h.lowercase()) { x, p -> cut(x, p) }
         return bare(a) == bare(b)
     }
 
@@ -317,8 +402,10 @@ object SiteFetcher {
                 conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
                 conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
             }
+            val t0 = android.os.SystemClock.elapsedRealtime()
             try {
                 val code = try { conn.responseCode } catch (e: IOException) { if (page) throw NoAnswer(context, e) else throw e }
+                Log.i("Wrappli", "GET $url: HTTP $code after ${android.os.SystemClock.elapsedRealtime() - t0} ms")
                 if (code !in 200..299) { Log.w("Wrappli", "GET $url: HTTP $code"); return null }
                 if (!conn.url.protocol.equals("https", true)) return null
                 val out = ByteArrayOutputStream()
@@ -331,6 +418,7 @@ object SiteFetcher {
                         out.write(buf, 0, n)
                     }
                 }
+                Log.i("Wrappli", "GET $url: ${out.size()} bytes in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
                 conn.url.toString() to out.toByteArray()
             } finally {
                 conn.disconnect()

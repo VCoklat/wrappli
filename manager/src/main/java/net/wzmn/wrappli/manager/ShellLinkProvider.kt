@@ -64,6 +64,8 @@ class ShellLinkProvider : ContentProvider() {
                 null
             }
             "refreshed" -> { SaverRefresh.finished(caller); null }
+            "offline" -> OfflineCopy.answer(caller)
+            "offlineInfo" -> { extras?.let { OfflineCopy.report(caller, it) }; null }
             // The list as it is now: an app may have been made or updated since this one was opened.
             "otherApps" -> Bundle().apply { OtherAppLinks.putInto(ctx, this) }
             "otherAppChoice" -> OtherAppLinks.fromApp(ctx, extras)
@@ -273,7 +275,10 @@ class ShellLinkProvider : ContentProvider() {
             record = record.copy(siteHosts = meta.scopeHosts)
             AppStore.save(ctx, record)
         }
-        var icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        // Every picture it saw, for "Icons from the site" (signed in, it may see others than Wrappli).
+        AppStore.saveIconRefs(ctx, caller, meta.icons)
+        // Only a picture shaped like an icon: a site with no icon but its share picture would offer that banner.
+        var icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)?.takeIf(SiteFetcher::iconShaped)
         var iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
         SiteReports.publish(SiteReports.Report(caller, meta, icon, iconUrl, extras.getBoolean("iconMaskable")))
         val side = SiteFetcher.iconSide(icon)
@@ -285,7 +290,7 @@ class ShellLinkProvider : ContentProvider() {
         val have = if (icon != null) maxOf(side, kept) else kept
         if (have in 1 until SiteFetcher.SMALL_ICON && Field.ICON !in record.overrides) LargerIcons.lookLater(ctx, caller, record.startUrl, have)
 
-        val reported = SiteSnapshot(meta.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
+        val reported = SiteSnapshot(meta.label?.takeUnless { justHost(it, record) } ?: record.site.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
         if (reported == record.site) return Bundle().apply { putBoolean("changed", false) }
 
         // Only what would change in the app, and that the user did not set by hand, is worth asking
@@ -363,7 +368,8 @@ object LargerIcons {
 
     /** An app's answer: offered as the site's new icon when Wrappli looked by itself; else for the waiting icon screen. */
     fun answer(ctx: Context, pkg: String, extras: android.os.Bundle) {
-        val png = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        // Apps before this sent any larger picture, the site's wide share picture too.
+        val png = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)?.takeIf(SiteFetcher::iconShaped)
         val url = extras.getString("iconUrl")
         val icon = if (png != null && url != null) SiteFetcher.LargerIcon(url, png, extras.getBoolean("iconMaskable")) else null
         if (extras.getBoolean("auto")) { if (icon != null) offer(ctx, pkg, icon) } else flow.tryEmit(Found(pkg, icon))

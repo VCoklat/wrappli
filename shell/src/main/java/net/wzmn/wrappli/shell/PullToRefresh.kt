@@ -28,6 +28,9 @@ class ShellWebView(context: Context) : WebView(context) {
         super.onWindowVisibilityChanged(if (keepVisible) android.view.View.VISIBLE else visibility)
     }
 
+    /** [keepVisible] changed while the window is hidden: the engine hears it now, not at the next change. */
+    fun tellEngine() = super.onWindowVisibilityChanged(if (keepVisible) android.view.View.VISIBLE else windowVisibility)
+
     /** This touch began on the strip where Android's home gesture starts: the page never sees it. */
     private var systemSwipe = false
 

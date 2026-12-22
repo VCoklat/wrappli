@@ -19,7 +19,7 @@ object SettingVersions {
         "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
         "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
         "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-        "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "extensions",
+        "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "extensions", "offlineCopy", "offlineOnly",
     )
 
     /** What the app keeps itself (site permissions, certificates, text size) is shown in Wrappli. */
@@ -30,7 +30,7 @@ object SettingVersions {
 
     /** Since which note: settings (and features) newer than [LIVE]. */
     val SINCE = mapOf(
-        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22, "fullScreen" to 37, "safeBrowsing" to 41, "keepNavigationBar" to 42, "videoOrientation" to 71, "saver" to 72, "offlineMode" to 73, "siteTweaks" to 73, "instantStart" to 73, "blockFonts" to 73, "blockHeavyScripts" to 73, "fpsLimit" to 73, "pauseHiddenFrames" to 73, "cameraSpace" to 52, "cameraSpaceTall" to 52, "appLock" to 43, "appLockAfter" to 43, "language" to 44, "userScripts" to 46, "readerAlways" to 53, "readerLinks" to 53, "tvLinks" to 54, "autoRefresh" to 54, "autoRefreshEvery" to 54, "autoRefreshBackground" to 54, "clearOnOpen" to 55, "autoRefreshSaver" to 58, "extensions" to 61,
+        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22, "fullScreen" to 37, "safeBrowsing" to 41, "keepNavigationBar" to 42, "videoOrientation" to 78, "saver" to 79, "offlineMode" to 80, "siteTweaks" to 80, "instantStart" to 80, "blockFonts" to 80, "blockHeavyScripts" to 80, "fpsLimit" to 80, "pauseHiddenFrames" to 80, "cameraSpace" to 52, "cameraSpaceTall" to 52, "appLock" to 43, "appLockAfter" to 43, "language" to 44, "userScripts" to 46, "readerAlways" to 53, "readerLinks" to 53, "tvLinks" to 54, "autoRefresh" to 54, "autoRefreshEvery" to 54, "autoRefreshBackground" to 54, "clearOnOpen" to 55, "autoRefreshSaver" to 58, "extensions" to 61, "offlineCopy" to 73, "offlineOnly" to 73, "autoRefreshHidden" to 76,
         SITE_DATA to 21, SET_PERMISSION to 24,
     )
 

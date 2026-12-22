@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">Mises à jour de vos applications</string>
     <string name="main_reorder_hint">Faites glisser les applications dans l\'ordre souhaité.</string>
     <string name="main_your_apps">Vos applications</string>
-    <string name="main_add_app">"+  Ajouter une application"</string>
+    <string name="main_add_app">"Ajouter une application"</string>
     <string name="main_confirm_install">Confirmer l\'installation</string>
     <string name="main_open_app">Ouvrir l\'application</string>
     <string name="main_open_this_link">Ouvrir ce lien</string>
@@ -51,6 +51,9 @@
     <string name="main_create_app">Créer l\'application</string>
     <string name="main_needs_update">L\'application doit être mise à jour</string>
     <string name="main_website_address">Adresse du site web</string>
+    <string name="main_site_icons">Icônes du site</string>
+    <string name="main_site_icons_looking">Recherche des icônes du site…</string>
+    <string name="main_no_apps">Créez votre première appli !</string>
     <string name="main_home_intro">Transformez un site web en application à part entière. Vous pouvez aussi partager un lien vers Wrappli.</string>
     <string name="main_theme">Thème</string>
     <string name="main_notifications">Notifications</string>

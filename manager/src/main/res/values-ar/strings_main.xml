@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">تحديثات من تطبيقاتك</string>
     <string name="main_reorder_hint">اسحب التطبيقات إلى الترتيب الذي تريده.</string>
     <string name="main_your_apps">تطبيقاتك</string>
-    <string name="main_add_app">"+  إضافة تطبيق"</string>
+    <string name="main_add_app">"إضافة تطبيق"</string>
     <string name="main_confirm_install">تأكيد التثبيت</string>
     <string name="main_open_app">فتح التطبيق</string>
     <string name="main_open_this_link">فتح هذا الرابط</string>
@@ -51,6 +51,9 @@
     <string name="main_create_app">إنشاء التطبيق</string>
     <string name="main_needs_update">يحتاج إلى تحديث التطبيق</string>
     <string name="main_website_address">عنوان الموقع</string>
+    <string name="main_site_icons">أيقونات من الموقع</string>
+    <string name="main_site_icons_looking">جارٍ البحث عن أيقونات الموقع…</string>
+    <string name="main_no_apps">أنشئ تطبيقك الأول!</string>
     <string name="main_home_intro">حوّل أي موقع ويب إلى تطبيق مستقل. يمكنك أيضًا مشاركة رابط إلى Wrappli.</string>
     <string name="main_theme">السمة</string>
     <string name="main_notifications">الإشعارات</string>

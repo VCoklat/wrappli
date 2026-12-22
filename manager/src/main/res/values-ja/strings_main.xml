@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">アプリからの更新</string>
     <string name="main_reorder_hint">アプリをドラッグして好きな順に並べ替えます。</string>
     <string name="main_your_apps">マイアプリ</string>
-    <string name="main_add_app">"+  アプリを追加"</string>
+    <string name="main_add_app">"アプリを追加"</string>
     <string name="main_confirm_install">インストールの確認</string>
     <string name="main_open_app">アプリを開く</string>
     <string name="main_open_this_link">このリンクを開く</string>
@@ -51,6 +51,9 @@
     <string name="main_create_app">アプリを作成</string>
     <string name="main_needs_update">アプリの更新が必要です</string>
     <string name="main_website_address">ウェブサイトのアドレス</string>
+    <string name="main_site_icons">サイトのアイコン</string>
+    <string name="main_site_icons_looking">サイトのアイコンを探しています…</string>
+    <string name="main_no_apps">最初のアプリを作りましょう！</string>
     <string name="main_home_intro">ウェブサイトを専用のアプリにします。リンクを Wrappli に共有することもできます。</string>
     <string name="main_theme">テーマ</string>
     <string name="main_notifications">通知</string>

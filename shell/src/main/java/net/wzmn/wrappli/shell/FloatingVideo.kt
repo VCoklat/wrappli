@@ -17,7 +17,10 @@ import android.widget.FrameLayout
  * Nothing is laid out again meanwhile: the page keeps the size it had and never learns that its window
  * is tiny. Sites rebuild for such a size (Facebook removed the video and showed its buttons).
  */
-class FloatingVideo(private val activity: Activity, private val root: View, private val page: View, private val full: () -> View?) {
+class FloatingVideo(private val activity: Activity, private val root: View, private val pageOf: () -> View, private val full: () -> View?) {
+    /** The page whose video floats: the app's own, or the pop-up's. */
+    private val page get() = pageOf()
+
     /** A screen as it was before the window floated: its size, and where the page is in it. */
     private class Place(val width: Int, val height: Int, val page: Rect)
 
@@ -25,6 +28,9 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
     private var fullPlace: Place? = null
     private var shown: View? = null
     private var picture: RectF? = null
+    /** The window size the last zoom was for. */
+    private var appliedW = 0
+    private var appliedH = 0
 
     private val decor get() = activity.window.decorView
     private val whole = RectF(0f, 0f, 1f, 1f)
@@ -32,6 +38,12 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
     init {
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> remember() }
         decor.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (shown != null && (r - l != or - ol || b - t != ob - ot)) decor.post(::apply) }
+        // The window took a new size (the first time, or a video of other proportions): fitted before that frame is
+        // drawn, not one frame after it, when the page showed unscaled for a moment (a flicker, 2026-12-19).
+        decor.viewTreeObserver.addOnPreDrawListener {
+            if (shown != null && (decor.width != appliedW || decor.height != appliedH)) apply()
+            true
+        }
     }
 
     /** A video's full-screen view: laid out after the page under it, so its size is taken from itself. */
@@ -58,6 +70,7 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
 
     fun end() {
         shown?.let(::restore)
+        appliedW = 0; appliedH = 0
         shown = null
         picture = null
     }
@@ -82,6 +95,8 @@ class FloatingVideo(private val activity: Activity, private val root: View, priv
         if (w == 0 || h == 0 || width <= 0 || height <= 0) return
         if (v.layoutParams.let { it.width != p.width || it.height != p.height }) v.layoutParams = FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP or Gravity.LEFT)
         val scale = maxOf(w / width, h / height)
+        appliedW = w; appliedH = h
+        android.util.Log.i("Wrappli", "floating: window ${w}x$h, ${if (v === root) "page" else "full screen"} ${p.width}x${p.height} page ${p.page}, picture $a = ${width.toInt()}x${height.toInt()}, scale $scale")
         v.pivotX = 0f; v.pivotY = 0f
         v.scaleX = scale; v.scaleY = scale
         v.translationX = w / 2f - scale * (p.page.left + a.centerX() * p.page.width())

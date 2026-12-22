@@ -71,6 +71,14 @@ object Icons {
      * small inside a wide margin of their own; a larger scale makes it bigger.
      */
     fun launcherIcon(iconPng: ByteArray, maskable: Boolean, backgroundColor: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f, cutout: String = IconCutout.UNSET, tint: Int? = null, tintMode: String = IconTintMode.FILL): LauncherIcon? {
+        // Nothing chosen by the user (background, size, shape, cutout, color): the picture is laid out by [IconRules].
+        // Not for a picture really made for Android (it fills the icon as it is).
+        if (!userBackground && scale == 1f && shape == IconShape.FULL && tint == null &&
+            IconCutout.effective(cutout, false) == IconCutout.NONE && !(maskable && IconRules.reallyMaskable(iconPng))
+        ) {
+            val one = IconRules.layer(iconPng, LAYER) ?: return null
+            return LauncherIcon(png(Bitmap.createBitmap(LAYER, LAYER, Bitmap.Config.ARGB_8888)), png(one))
+        }
         val decoded = BitmapFactory.decodeByteArray(iconPng, 0, iconPng.size) ?: return null
         // A background the user chose replaces the one drawn inside the image itself (a solid
         // frame around the logo, like a dark square), so the chosen color shows.
@@ -356,4 +364,29 @@ object Icons {
     fun inverse(c: Int): Int = (c xor 0x00ffffff) or 0xff000000.toInt()
 
     private fun png(b: Bitmap) = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+
+    /** Whether the icon's outer ring of visible pixels is nearly white: it would have no edge on a light screen. */
+    fun paleEdge(b: android.graphics.Bitmap): Boolean {
+        val w = b.width; val h = b.height
+        if (w < 8 || h < 8) return false
+        var seen = 0; var pale = 0
+        val cx = w / 2f; val cy = h / 2f
+        // From the middle of each of 32 directions outward: the last visible pixel is the edge.
+        for (k in 0 until 32) {
+            val a = k * Math.PI * 2 / 32
+            val dx = Math.cos(a).toFloat(); val dy = Math.sin(a).toFloat()
+            var edge = -1
+            var r = minOf(cx, cy) - 1
+            while (r > 0) {
+                val x = (cx + dx * r).toInt().coerceIn(0, w - 1); val y = (cy + dy * r).toInt().coerceIn(0, h - 1)
+                val p = b.getPixel(x, y)
+                if ((p ushr 24) > 200) { edge = p; break }
+                r -= 1f
+            }
+            if (edge == -1) continue
+            seen++
+            if (android.graphics.Color.red(edge) > 235 && android.graphics.Color.green(edge) > 235 && android.graphics.Color.blue(edge) > 235) pale++
+        }
+        return seen > 0 && pale * 2 > seen
+    }
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -64,6 +65,8 @@ import kotlin.concurrent.thread
  */
 object SelfUpdate {
     private const val LATEST = "https://api.github.com/repos/arikw/wrappli/releases/latest"
+    /** Every release, pre-releases too (latest leaves them out), newest first. */
+    private const val ALL = "https://api.github.com/repos/arikw/wrappli/releases?per_page=15"
     private const val CHANNEL = "app-update"
     private const val NOTIFICATION = 2
     private const val JOB = 1
@@ -79,8 +82,12 @@ object SelfUpdate {
     class Release(val version: String, val notes: String, val url: String, val sha256: String?)
 
     /** @param percent of a download; null when none runs. */
-    class State(val available: Release? = null, val checking: Boolean = false, val percent: Int? = null, val checked: Boolean = false, val error: String? = null) {
-        val busy get() = checking || percent != null
+    /**
+     * @param percent of a download; null when none runs.
+     * @param waiting handed to Android, which has not answered yet (it may ask the user, or check the file first).
+     */
+    class State(val available: Release? = null, val checking: Boolean = false, val percent: Int? = null, val checked: Boolean = false, val error: String? = null, val waiting: Boolean = false) {
+        val busy get() = checking || percent != null || waiting
     }
 
     private val _state = MutableStateFlow(State())
@@ -97,6 +104,14 @@ object SelfUpdate {
         val p = prefs(ctx)
         if (!p.contains("enabled")) p.edit().putBoolean("enabled", !isStore(installer(ctx))).apply()
         return p.getBoolean("enabled", true)
+    }
+
+    /** Pre-releases (test versions) are offered too (owner, 2026-12-19). Off unless chosen. */
+    fun preReleases(ctx: Context): Boolean = prefs(ctx).getBoolean("preReleases", false)
+
+    fun setPreReleases(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean("preReleases", on).remove("latest").remove("told").apply()
+        check(ctx)
     }
 
     fun setEnabled(ctx: Context, on: Boolean) {
@@ -128,6 +143,7 @@ object SelfUpdate {
 
     /** What the last check found, as long as it is newer than what is installed now. */
     fun load(ctx: Context) {
+        cleanUp(ctx)
         val found = prefs(ctx).getString("latest", null)?.let { runCatching { read(JSONObject(it)) }.getOrNull() }
             ?.takeIf { newer(it.version, installedVersion(ctx)) }
         if (found == null) ctx.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
@@ -160,7 +176,16 @@ object SelfUpdate {
     }
 
     private fun ask(ctx: Context): Release? {
-        val json = JSONObject(open(LATEST).use { c -> c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) })
+        fun get(url: String) = open(url).use { c -> c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) }
+        fun hasApk(o: JSONObject) = o.optJSONArray("assets")?.let { a -> (0 until a.length()).any { a.getJSONObject(it).getString("name").endsWith(".apk") } } == true
+        val json = if (preReleases(ctx)) {
+            // The newest by its number, a pre-release or not.
+            val all = org.json.JSONArray(get(ALL)).let { a -> (0 until a.length()).map(a::getJSONObject) }
+                .filter { !it.optBoolean("draft") && hasApk(it) }
+            all.fold(null as JSONObject?) { best, o ->
+                if (best == null || newer(o.getString("tag_name").removePrefix("v"), best.getString("tag_name").removePrefix("v"))) o else best
+            } ?: return null
+        } else JSONObject(get(LATEST))
         val apk = json.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
             .firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
         val found = JSONObject()
@@ -183,22 +208,48 @@ object SelfUpdate {
         if (_state.value.busy) return
         _state.value = State(available = r, percent = 0)
         thread(name = "update-download") {
-            val file = File(app.cacheDir, "wrappli-update.apk")
+            // Kept until Wrappli is updated ([cleanUp]): a second try does not download it again.
+            val file = File(app.cacheDir, "wrappli-${r.version.replace(Regex("[^0-9A-Za-z.-]"), "_")}.apk")
             val error = runCatching {
-                download(r, file) { _state.value = State(available = r, percent = it) }
+                if (!file.exists() || !sameFile(r, file)) download(r, file) { _state.value = State(available = r, percent = it) }
                 val got = app.packageManager.getPackageArchiveInfo(file.path, 0)
                 check(got != null && got.packageName == app.packageName && got.longVersionCode > app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode) {
                     strings(app).getString(R.string.upd_bad_file)
                 }
                 Installer.install(app, file, app.packageName)
             }.exceptionOrNull()
-            file.delete()
-            _state.value = State(available = r, error = error?.let { it.localizedMessage ?: it.javaClass.simpleName })
+            if (error != null) {
+                file.delete()
+                _state.value = State(available = r, error = error.localizedMessage ?: error.javaClass.simpleName)
+                return@thread
+            }
+            // Android answers when it has installed (Wrappli is then restarted) or refused ([failed]).
+            // No answer in a minute: the button comes back, the same file is offered again.
+            _state.value = State(available = r, waiting = true)
+            val shown = _state.value
+            Thread.sleep(60_000)
+            if (_state.value === shown) _state.value = State(available = r)
+        }
+    }
+
+    private fun sameFile(r: Release, file: File): Boolean = runCatching {
+        if (r.sha256 == null) return false
+        val sha = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { i -> val b = ByteArray(64 * 1024); while (true) { val n = i.read(b); if (n < 0) break; sha.update(b, 0, n) } }
+        sha.digest().joinToString("") { "%02x".format(it) }.equals(r.sha256, true)
+    }.getOrDefault(false)
+
+    /** Downloaded versions that are no longer newer than the one installed. */
+    private fun cleanUp(ctx: Context) {
+        val mine = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode }.getOrNull() ?: return
+        ctx.cacheDir.listFiles { f -> f.name.startsWith("wrappli-") && f.name.endsWith(".apk") }?.forEach { f ->
+            val v = runCatching { ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.longVersionCode }.getOrNull()
+            if (v == null || v <= mine) f.delete()
         }
     }
 
     /** Android did not install it ([InstallEvent.Failure]). */
-    fun failed(message: String) { _state.value = State(available = _state.value.available, error = message) }
+    fun failed(message: String?) { _state.value = State(available = _state.value.available, error = message) }
 
     private fun download(r: Release, file: File, progress: (Int) -> Unit) = open(r.url).use { c ->
         val total = c.contentLengthLong
@@ -326,13 +377,17 @@ internal fun SelfUpdateScreen(onBack: () -> Unit) {
             val r = s.available
             if (r != null) {
                 Text(stringResource(R.string.upd_available, r.version), style = MaterialTheme.typography.titleLarge)
-                if (s.percent == null) Button(onClick = { SelfUpdate.install(ctx) }, enabled = !s.busy) { Text(stringResource(R.string.main_update)) }
+                if (s.percent == null && !s.waiting) Button(onClick = { SelfUpdate.install(ctx) }, enabled = !s.busy) { Text(stringResource(R.string.main_update)) }
             }
             Text(stringResource(R.string.upd_installed, remember { SelfUpdate.installedVersion(ctx) }), style = MaterialTheme.typography.bodyMedium)
             if (r == null && s.checked) Text(stringResource(R.string.upd_latest), style = MaterialTheme.typography.bodyMedium)
             s.percent?.let { p ->
                 Text(stringResource(R.string.upd_downloading, p), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(progress = { p / 100f }, modifier = Modifier.fillMaxWidth())
+            }
+            if (s.waiting) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.padding(2.dp).then(Modifier.size(20.dp)), strokeWidth = 2.dp)
+                Text(stringResource(R.string.upd_waiting), style = MaterialTheme.typography.bodyMedium)
             }
             s.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
             if (r == null) OutlinedButton(onClick = { SelfUpdate.check(ctx) }, enabled = !s.busy) {
@@ -341,10 +396,12 @@ internal fun SelfUpdateScreen(onBack: () -> Unit) {
             if (r != null && r.notes.isNotEmpty()) {
                 Text(stringResource(R.string.main_whats_new), style = MaterialTheme.typography.titleSmall)
                 // English notes read left to right also in a right-to-left language.
-                Text(r.notes, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                MarkdownText(r.notes, Modifier.fillMaxWidth())
             }
             HorizontalDivider()
             SwitchRow(stringResource(R.string.upd_switch), stringResource(R.string.upd_switch_desc), on) { on = it; SelfUpdate.setEnabled(ctx, it); notify = SelfUpdate.mayNotify(ctx) }
+            var pre by remember { mutableStateOf(SelfUpdate.preReleases(ctx)) }
+            SwitchRow(stringResource(R.string.upd_pre), stringResource(R.string.upd_pre_desc), pre) { pre = it; SelfUpdate.setPreReleases(ctx, it) }
             // A TV shows no notifications of apps; the home screen of Wrappli tells there.
             if (on && !notify && !Tv.isTv(ctx)) Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.upd_blocked), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

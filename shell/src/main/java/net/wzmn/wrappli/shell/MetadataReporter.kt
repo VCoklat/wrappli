@@ -12,6 +12,7 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import net.wzmn.wrappli.webmanifest.IconRasterScript
+import net.wzmn.wrappli.webmanifest.IconSource
 import net.wzmn.wrappli.webmanifest.Json
 import net.wzmn.wrappli.webmanifest.PageInfo
 import net.wzmn.wrappli.webmanifest.PageMarks
@@ -121,12 +122,14 @@ class MetadataReporter(
                         (fetch(url, userAgent, MAX_MANIFEST_BYTES, manifest = true) ?: fetchInPage(web, url, MAX_MANIFEST_BYTES))
                             ?.let { runCatching { WebManifestParser.parse(it.decodeToString(), url, page.url) }.getOrNull() }
                     }
-                    for (icon in SiteMetadataResolver.resolve(page, manifest).icons.take(10)) {
+                    // Not the share picture (og:image): larger than a favicon, but a wide banner, not an icon.
+                    for (icon in SiteMetadataResolver.resolve(page, manifest).icons.filter { it.source != IconSource.SHARE_IMAGE }.take(10)) {
                         val png = (if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES)?.let(::normalizeIcon) else null)
                             ?: rasterizeInPage(web, icon.url)?.let(::normalizeIcon) ?: continue
                         val side = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(png, 0, png.size, it) }.let { minOf(it.outWidth, it.outHeight) }
                         Log.i(TAG, "larger icon? ${icon.url}: $side px (more than $than wanted)")
-                        if (side <= than) continue
+                        val (w, h) = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(png, 0, png.size, it) }.let { it.outWidth to it.outHeight }
+                        if (side <= than || maxOf(w, h) > side * 6 / 5) continue
                         link.call("largerIcon", Bundle().apply { putByteArray("icon", png); putString("iconUrl", icon.url); putBoolean("iconMaskable", icon.maskable); putBoolean("auto", auto) })
                         found = true
                         break
@@ -138,10 +141,10 @@ class MetadataReporter(
         }
     }
 
-    /** False when the site's files are behind a login that has ended: nothing is reported then, rather than half of it. */
+    /** False when the site's files are behind a login that has ended, or its manifest did not load: nothing is reported then, rather than half of it. */
     private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String): Boolean {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
-        if (page.manifestUrl?.let { leadsToSignIn(it, userAgent) } == true) return false
+        if (page.manifestUrl?.let { leadsToSignIn(it, userAgent, manifest = true) } == true) return false
         val manifest = page.manifestUrl?.let { url ->
             // A bot manager may refuse the plain request (its TLS handshake is not a browser's)
             // but not the page itself, which has passed the check: ask the page (yad2, 2026-11-29).
@@ -154,6 +157,9 @@ class MetadataReporter(
             }
         }
         Log.i(TAG, if (manifest != null) "manifest read: ${manifest.icons.size} icons, ${manifest.shortcuts.size} shortcuts, share=${manifest.shareTarget != null}" else "no manifest")
+        // The page links a manifest that did not load: what the page says instead (its color tag, its icons) is not the
+        // site's, so nothing is reported this time. Facebook's failed and its page's white tag became an offer (2026-12-19).
+        if (manifest == null && page.manifestUrl != null) return false
         // Only apply "no actions" when the manifest is really missing, not when it failed to load.
         if (manifest != null || page.manifestUrl == null) {
             actions.apply(manifest) { url -> fetch(url, userAgent, MAX_ICON_BYTES) }
@@ -239,22 +245,31 @@ class MetadataReporter(
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
             CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
-            // As the browser asks for a manifest; some sites (Facebook) refuse requests without it.
-            if (manifest) {
-                conn.setRequestProperty("Sec-Fetch-Mode", "cors")
-                conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
-                conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
-            }
+            if (manifest) asManifest(conn)
             try {
-                if (conn.responseCode !in 200..299) return null
-                if (!conn.url.protocol.equals("https", true)) return null
+                val code = conn.responseCode
+                if (code !in 200..299 || !conn.url.protocol.equals("https", true)) {
+                    if (manifest) Log.i(TAG, "manifest $url: HTTP $code at ${conn.url}")
+                    return null
+                }
                 conn.inputStream.use { readLimited(it, maxBytes) }
             } finally {
                 conn.disconnect()
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (manifest) Log.i(TAG, "manifest $url: $e")
             null
         }
+    }
+
+    /**
+     * As the browser asks for a manifest. Facebook answers a request without these with an error page (HTML, 400) on
+     * m.facebook.com, which the check for a sign-in page took for one (2026-12-19), and the manifest with them.
+     */
+    private fun asManifest(conn: HttpURLConnection) {
+        conn.setRequestProperty("Sec-Fetch-Mode", "cors")
+        conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
+        conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
     }
 
     /** With and without www. is the same site. */
@@ -266,7 +281,7 @@ class MetadataReporter(
      * of the sign-in the user is in the middle of, and the login server then refuses the user's
      * (oauth2-proxy: 403). This request keeps no cookies, so it changes nothing.
      */
-    private fun leadsToSignIn(url: String, userAgent: String): Boolean {
+    private fun leadsToSignIn(url: String, userAgent: String, manifest: Boolean = false): Boolean {
         if (!url.startsWith("https://", ignoreCase = true)) return false
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -274,6 +289,7 @@ class MetadataReporter(
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
             CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
+            if (manifest) asManifest(conn)
             try {
                 conn.responseCode
                 val away = !sameHost(conn.url.host, URL(url).host) && !BOT_CHECK.containsMatchIn(conn.url.host) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
@@ -364,6 +380,9 @@ class MetadataReporter(
               });
               var m=links.filter(function(l){return (' '+l.rel.toLowerCase()+' ').indexOf(' manifest ')>=0;})[0];
               var t=document.querySelector('meta[name="theme-color"][content]');
+              // The link preview's picture, as the manager's page reader adds it (HtmlPageReader.SHARE_IMAGE_REL).
+              var og=document.querySelector('meta[property="og:image"][content]');
+              if(og){try{links.push({href:new URL(og.getAttribute('content'),location.href).href, rel:'${net.wzmn.wrappli.webmanifest.HtmlPageReader.SHARE_IMAGE_REL}', sizes:'', type:''});}catch(e){}}
               function q(s){try{return document.querySelector(s);}catch(e){return null;}}
               var name=null;
               ${Json.write(PageMarks.SITE_NAME_SELECTORS)}.some(function(s){var e=q(s);if(e&&e.content&&e.content.trim()){name=e.content.trim();return true;}return false;});

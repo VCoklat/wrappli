@@ -30,7 +30,7 @@
     <string name="main_updates_from_apps">来自应用的更新</string>
     <string name="main_reorder_hint">将应用拖动到你想要的顺序。</string>
     <string name="main_your_apps">我的应用</string>
-    <string name="main_add_app">"+  添加应用"</string>
+    <string name="main_add_app">"添加应用"</string>
     <string name="main_confirm_install">确认安装</string>
     <string name="main_open_app">打开应用</string>
     <string name="main_open_this_link">打开此链接</string>
@@ -51,6 +51,9 @@
     <string name="main_create_app">创建应用</string>
     <string name="main_needs_update">需要更新应用</string>
     <string name="main_website_address">网站地址</string>
+    <string name="main_site_icons">网站的图标</string>
+    <string name="main_site_icons_looking">正在查找网站的图标…</string>
+    <string name="main_no_apps">创建你的第一个应用！</string>
     <string name="main_home_intro">把网站变成独立的应用。你也可以把链接分享给 Wrappli。</string>
     <string name="main_theme">主题</string>
     <string name="main_notifications">通知</string>

@@ -97,7 +97,11 @@ object Efficiency {
         applyCacheMode(w, online(ctx))
     }
 
+    /** False while "Keep a copy for offline use" or "Offline only" is on: [Offline] sets the cache mode then. */
+    var manageCache = true
+
     fun applyCacheMode(w: WebView, online: Boolean) {
+        if (!manageCache) return
         w.settings.cacheMode = if (online) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
     }
 

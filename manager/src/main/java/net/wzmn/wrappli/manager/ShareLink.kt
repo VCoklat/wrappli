@@ -55,8 +55,9 @@ object ShareLink {
         "label", "startUrl", "scope", "display", "themeColor",
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar", "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames",
-        "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground",
+        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar",
+        "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames",
+        "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden",
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
     )
@@ -165,7 +166,7 @@ object ShareLink {
         d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.videoOrientation = r.videoOrientation; d.saver = r.saver; d.offlineMode = r.offlineMode; d.siteTweaks = r.siteTweaks; d.instantStart = r.instantStart; d.blockFonts = r.blockFonts; d.blockHeavyScripts = r.blockHeavyScripts; d.fpsLimit = r.fpsLimit; d.pauseHiddenFrames = r.pauseHiddenFrames
         d.readerAlways = r.readerAlways; d.readerLinks = r.readerLinks; d.tvLinks = r.tvLinks
         d.clearOnOpen = r.clearOnOpen
-        d.autoRefresh = r.autoRefresh; d.autoRefreshEvery = r.autoRefreshEvery; d.autoRefreshBackground = r.autoRefreshBackground
+        d.autoRefresh = r.autoRefresh; d.autoRefreshEvery = r.autoRefreshEvery; d.autoRefreshBackground = r.autoRefreshBackground; d.autoRefreshHidden = r.autoRefreshHidden
         d.cameraSpace = r.cameraSpace; d.cameraSpaceTall = r.cameraSpaceTall
         r.headerShown?.let { d.headerShown = it }
         r.showAddress?.let { d.showAddress = it }

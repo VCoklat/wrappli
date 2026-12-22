@@ -28,7 +28,7 @@ import java.util.WeakHashMap
 /**
  * The app's performance settings (in Wrappli: Media):
  * frame-rate limit and paused hidden frames (scripts), web fonts and heavy embeds refused
- * ([intercept]), offline mode ([Offline]) and instant start ([InstantStart]).
+ * ([intercept]), offline mode ([OfflineStore]) and instant start ([InstantStart]).
  */
 object Performance {
     var fps = 30
@@ -146,7 +146,7 @@ object Performance {
  * which Android may empty); without a connection they come from there. Only GET requests;
  * sound and video streams (ranges) are left to the network.
  */
-object Offline {
+object OfflineStore {
     var on = false
     private lateinit var dir: File
     private const val MAX = 80L * 1024 * 1024
