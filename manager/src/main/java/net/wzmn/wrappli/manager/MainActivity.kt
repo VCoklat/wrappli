@@ -1940,7 +1940,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
         if (uri != null) c.setCustomIcon(e, uri)
     }
     val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    var page by rememberSaveable { mutableStateOf(if (openOn == "media") SettingsPage.MEDIA else SettingsPage.MAIN) }
+    // Kept on the edit too: Wrappli's ad blocking screen (from Privacy) replaces this one, and Back must land on the same page.
+    var page by rememberSaveable { mutableStateOf(e.settingsPage?.let { n -> SettingsPage.entries.firstOrNull { it.name == n } } ?: if (openOn == "media") SettingsPage.MEDIA else SettingsPage.MAIN) }
+    LaunchedEffect(page) { e.settingsPage = page.name }
     var search by rememberSaveable { mutableStateOf("") }
     val r = e.record
     // A copy is made only on "Create copy"; an app that exists takes each change at once.

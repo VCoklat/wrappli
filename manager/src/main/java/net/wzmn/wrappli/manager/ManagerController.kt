@@ -203,6 +203,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     val siteIcons = SiteIconChoices()
     /** The app as saved; settings applied at once ([ManagerController.applyLive]) move it on. */
     var record by mutableStateOf(record0)
+    /** The settings page last shown ([EditScreen]), so a screen opened from it returns there. */
+    var settingsPage: String? = null
     val isNewCopy: Boolean get() = copiedFrom != null
     var label by mutableStateOf(record.label)
     var startUrl by mutableStateOf(record.startUrl)
