@@ -51,7 +51,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         val ring = LineColor.readable(config.themeColor ?: accent, back)
         val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
         // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
-        val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f) else 48f) * density).toInt()
+        val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f + ROOM_DP) else 48f) * density).toInt()
         addView(emblem ?: Emblem(context, icon, ring, back).also { emblem = it }, LayoutParams(size, size, Gravity.CENTER))
         if (withIcon) Remembered.load(context)?.let { show(it, null) }
         addView(status.apply {
@@ -59,7 +59,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
             alpha = 0f
-            translationY = size / 2 + 36 * density
+            translationY = size / 2 + (36 - if (withIcon) ROOM_DP else 0f) * density
         }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply { marginStart = (32 * density).toInt(); marginEnd = marginStart })
     }
 
@@ -213,6 +213,31 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 try { getColor(0, Color.TRANSPARENT) } finally { recycle() }
             }
 
+        /** Room kept around the ring for a wider gap (an icon with corners); none without an icon (the ring alone). */
+        private val room = if (icon != null) ROOM_DP * density else 0f
+        /** The icon's radius as this view draws it itself. */
+        private val iconRadius get() = width / 2f - (3.5f + GAP_DP) * density - room
+
+        /**
+         * How far the phone's icon shape reaches from its middle, against a circle in the same square: 1 for a circle (Pixel),
+         * about 1.2 for a rounded square (Samsung). Taken from the shape Android declares for icons (the same one its opening
+         * screen draws), not guessed from the picture.
+         */
+        private val reach: Float = (icon as? AdaptiveIconDrawable)?.let { runCatching { reachOf(it.iconMask) }.getOrNull() } ?: 1f
+
+        /** Extra gap between the icon and the ring for a shape with corners, which otherwise come close to the ring. */
+        private val extra = ((reach - 1f) * ICON_DP / 2f).coerceIn(0f, ROOM_DP) * density
+
+        /**
+         * Scale for the ring (drawn on the whole view) so it goes around an icon of [radius] with the usual gap, plus [extra];
+         * the gap grows with the icon, as Android's picture may be larger or smaller than this view's own icon.
+         */
+        private fun ringScale(radius: Float): Float {
+            val own = iconRadius
+            if (own <= 0f) return 1f
+            return radius / own * (own + (3.5f + GAP_DP) * density + extra) / (width / 2f)
+        }
+
         /** Its pixels, drawn small. */
         private fun colors(d: Drawable): List<Int> {
             val n = 24
@@ -259,7 +284,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 getLocationInWindow(place)
                 val r = android.graphics.RectF(at).apply { offset(-place[0].toFloat(), -place[1].toFloat()) }
                 canvas.drawBitmap(picture, null, r, null)
-                val k = (r.width() / 2f) / (mid - (3.5f + GAP_DP) * density)
+                val k = ringScale(r.width() / 2f)
                 canvas.save()
                 canvas.translate(r.centerX() - mid, r.centerY() - height / 2f)
                 canvas.scale(k, k, mid, height / 2f)
@@ -272,7 +297,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             val whole = icon is AdaptiveIconDrawable && !foregroundOnly
             if (whole) { canvas.save(); canvas.scale(160f / 192f, 160f / 192f, mid, height / 2f) }
             if (icon != null) {
-                val s = mid - (3.5f + GAP_DP) * density
+                val s = iconRadius
                 canvas.save()
                 circle.rewind()
                 circle.addCircle(mid, mid, s, Path.Direction.CW)
@@ -285,14 +310,19 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
                 } else icon.run { setBounds((mid - s).toInt(), (mid - s).toInt(), (mid + s).toInt(), (mid + s).toInt()); draw(canvas) }
                 canvas.restore()
             }
+            canvas.save()
+            ringScale(iconRadius).let { canvas.scale(it, it, mid, height / 2f) }
             ring.setBounds(0, 0, width, height)
             ring.draw(canvas)
+            canvas.restore()
             if (whole) canvas.restore()
         }
     }
 
     private companion object {
         const val ICON_DP = 192f
+        /** At most this much extra gap for icons with corners (a square reaches 1.41 times a circle's radius). */
+        const val ROOM_DP = 16f
         /** Between the icon and the ring. */
         const val GAP_DP = 10f
         const val LOOK_MS = 80L
@@ -301,4 +331,20 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         /** A page that never comes nor fails: its own state, with the loading line, says more by then. */
         const val LONGEST_MS = 30_000L
     }
+}
+
+/** Farthest point of an icon [shape] from the middle of its square, against half the square's side. */
+private fun reachOf(shape: Path): Float {
+    val b = android.graphics.RectF().also { shape.computeBounds(it, true) }
+    val half = maxOf(b.width(), b.height()) / 2f
+    if (half <= 0f) return 1f
+    val cx = b.centerX(); val cy = b.centerY()
+    val m = android.graphics.PathMeasure(shape, false)
+    val pt = FloatArray(2)
+    var far = 0f
+    do {
+        val len = m.length
+        for (i in 0..200) if (m.getPosTan(len * i / 200f, pt, null)) far = maxOf(far, kotlin.math.hypot(pt[0] - cx, pt[1] - cy))
+    } while (m.nextContour())
+    return (far / half).coerceIn(1f, 1.5f)
 }
