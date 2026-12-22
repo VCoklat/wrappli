@@ -141,9 +141,16 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     /** A second finger touched during this gesture: a pinch, never a pull to refresh. */
     private var pinch = false
     private var downY = 0f
+    private var downX = 0f
+    /**
+     * The touch's first move (past the touch slop) was not mostly downward: no pull in it, even if it turns down later
+     * (owner, 2026-12-22). Null until it has moved that far.
+     */
+    private var sideways: Boolean? = null
+    private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
 
     init {
-        setOnChildScrollUpCallback { _, _ -> pinch || (!atDown && web.canScrollUpForRefresh()) }
+        setOnChildScrollUpCallback { _, _ -> pinch || sideways == true || (!atDown && web.canScrollUpForRefresh()) }
     }
 
     /** The header bar that a pull at the top of the page brings (the "pull down" menu choice). */
@@ -188,9 +195,15 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; pullFrom = Float.NaN; revealed = false; armed = false; handed = false; phase = Phase.NONE }
+            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; downX = ev.x; sideways = null; pullFrom = Float.NaN; revealed = false; armed = false; handed = false; phase = Phase.NONE }
             MotionEvent.ACTION_POINTER_DOWN -> { pinch = true; endPull(false) }
-            MotionEvent.ACTION_MOVE -> followPull(ev)
+            MotionEvent.ACTION_MOVE -> {
+                if (sideways == null) {
+                    val dx = ev.x - downX; val dy = ev.y - downY
+                    if (dx * dx + dy * dy > slop * slop) sideways = !(dy > 0 && dy >= kotlin.math.abs(dx))
+                }
+                followPull(ev)
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val handled = super.dispatchTouchEvent(ev)
                 endPull(ev.actionMasked == MotionEvent.ACTION_UP)
@@ -202,7 +215,7 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
 
     private fun followPull(ev: MotionEvent) {
         val hp = headerPull ?: return
-        if (pinch) return
+        if (pinch || sideways != false) return
         if (pullFrom.isNaN()) {
             // From where the page could go no further up.
             if (ev.y > downY && !web.canScrollUpForRefresh()) {
