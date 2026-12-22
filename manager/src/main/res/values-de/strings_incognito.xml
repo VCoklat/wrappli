@@ -11,4 +11,5 @@
     <string name="links_note_84">Links zu anderen Websites können sich im Browser statt in der App öffnen (Einstellungen → Umgang mit Links).</string>
     <string name="incognito_note_85">Inkognito: Anmeldungen, Cookies und alles, was die Website gespeichert hat, werden beim Schließen der App gelöscht (Einstellungen → Datenschutz und Berechtigungen).</string>
     <string name="header_note_86">Eingeblendete Kopfleiste: Tippen auf die Seite oder Ziehen nach oben blendet sie aus, erneutes Ziehen nach unten behält sie.</string>
+    <string name="pull_note_87">Ziehen oben auf der Seite (Kopfleiste oder Aktualisieren) beginnt nur mit einer neuen Berührung, wenn die Seite schon oben ist; Hochscrollen bis oben löst es nicht mehr aus.</string>
 </resources>

@@ -15,6 +15,15 @@ import android.webkit.WebView
  */
 class ShellWebView(context: Context) : WebView(context) {
     private var overscrolledTop = false
+    /**
+     * This touch scrolled the page before reaching its top: no pull (header bar or refresh) in it, as in Chromium
+     * browsers, where only a touch that begins with the page already at its top pulls (owner, 2026-12-22).
+     */
+    private var scrolledFirst = false
+    /** The finger's y now, to tell an inner box's scroll (no [onScrollChanged]) by how far it went first. */
+    private var fingerY = 0f
+    private var touching = false
+    private val pullSlop = 2 * android.view.ViewConfiguration.get(context).scaledTouchSlop + 16 * context.resources.displayMetrics.density
 
     /**
      * With "keep playing in the background": the WebView never hears that its window was hidden.
@@ -66,12 +75,19 @@ class ShellWebView(context: Context) : WebView(context) {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             downX = ev.x; downY = ev.y
             overscrolledTop = false
+            scrolledFirst = false
+            fingerY = ev.y
             systemSwipe = startsInSystemGestureArea(ev)
         }
         // Android takes a swipe up from the bottom edge (home, recent apps) only after the finger
         // has moved some way; until then the page gets the touch too, and a site that follows
         // drags (Facebook's reels) moved along with the system gesture.
         if (systemSwipe) return true
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> touching = true
+            MotionEvent.ACTION_MOVE -> fingerY = ev.y
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
+        }
         return super.dispatchTouchEvent(ev)
     }
 
@@ -90,11 +106,21 @@ class ShellWebView(context: Context) : WebView(context) {
 
     override fun onOverScrolled(scrollX: Int, scrollY: Int, clampedX: Boolean, clampedY: Boolean) {
         super.onOverScrolled(scrollX, scrollY, clampedX, clampedY)
-        if (clampedY && scrollY <= 0) overscrolledTop = true
+        if (clampedY && scrollY <= 0 && !overscrolledTop) {
+            // The engine says so right after the touch slop when the page was at its top already; reached later,
+            // the finger had been scrolling something on the way (the page, or a box inside it).
+            if (fingerY - downY > pullSlop) scrolledFirst = true
+            overscrolledTop = true
+        }
+    }
+
+    override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+        super.onScrollChanged(l, t, oldl, oldt)
+        if (t != oldt && touching && !overscrolledTop) scrolledFirst = true
     }
 
     /** False only once this touch has pulled past the top: then pull-to-refresh may take over. */
-    fun canScrollUpForRefresh(): Boolean = scrollY > 0 || !overscrolledTop
+    fun canScrollUpForRefresh(): Boolean = scrollY > 0 || !overscrolledTop || scrolledFirst
 }
 
 /**

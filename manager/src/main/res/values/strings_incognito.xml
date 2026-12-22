@@ -11,4 +11,5 @@
     <string name="links_note_84">Links to other sites can open in your browser instead of in the app (Settings → Link handling).</string>
     <string name="incognito_note_85">Incognito: sign-ins, cookies and everything the site saved are deleted when the app is closed (Settings → Privacy and permissions).</string>
     <string name="header_note_86">Header bar brought out: a tap on the page or a drag up hides it again; pulling down again keeps it.</string>
+    <string name="pull_note_87">A pull at the top (header bar or refresh) starts only in a new touch that begins with the page already at its top; scrolling up to the top no longer runs into it.</string>
 </resources>
