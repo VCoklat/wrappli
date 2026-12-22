@@ -153,6 +153,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         fun reveal(on: Boolean)
         /** The bar is already out (a pull before brought it): a new pull is a refresh from its start. */
         val isOut: Boolean
+        /** Out and in its place (no longer sliding down): the refresh's circle may come from under it. */
+        val isSettled: Boolean
     }
 
     /**
@@ -228,7 +230,9 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         else if (!wasOut && revealed && phase == Phase.HEADER && dy < headerAt - back) { revealed = false; hp.reveal(false) }
         if (!revealed) hp.peek((dy / headerAt).coerceIn(0f, 1f))
         if (isEnabled) {
-            if (phase == Phase.HEADER && dy >= from) { phase = Phase.REFRESH; startRefreshAt(ev, pullFrom + from) }
+            // The refresh only once the bar stands in its place: on a quick flick one move crosses both points, and the
+            // circle came out while the bar was still sliding down (owner, 2026-12-23). Such a flick brings only the bar.
+            if (phase == Phase.HEADER && dy >= from && hp.isSettled) { phase = Phase.REFRESH; startRefreshAt(ev, pullFrom + from) }
             else if (phase == Phase.REFRESH && !wasOut && dy < from - back) { phase = Phase.HEADER; armed = false; letGoOfRefresh(ev, refreshY) }
             if (phase == Phase.REFRESH) {
                 if (!armed && dy >= armAt) { armed = true; haptic(Feel.CLICK) }
