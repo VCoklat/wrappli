@@ -2440,7 +2440,8 @@ private fun BlockAdsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
     var asking by remember { mutableStateOf(false) }
     val idle = checked && !ab.enabled
     Row(
-        Modifier.fillMaxWidth().wideRow().clickable { if (!ab.enabled && (idle || !checked)) asking = true else onChange(!checked) }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp),
+        // The name leads to Wrappli's ad blocking (lists, updates); only the switch turns it on or off here (owner, 2026-12-22).
+        Modifier.fillMaxWidth().wideRow().clickable { AdBlockNav.open = true }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -2448,7 +2449,7 @@ private fun BlockAdsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
             if (idle) Text(stringResource(R.string.ab_idle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             else Text(stringResource(R.string.main_block_ads_on), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = { on -> if (on && !ab.enabled) asking = true else onChange(on) })
+        SplitSwitch(checked) { on -> if (on && !ab.enabled) asking = true else onChange(on) }
     }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
