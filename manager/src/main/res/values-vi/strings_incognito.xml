@@ -10,4 +10,5 @@
     <string name="incognito_turn_on">Bật</string>
     <string name="links_note_84">Liên kết đến trang khác có thể mở trong trình duyệt thay vì trong ứng dụng (Cài đặt → Xử lý liên kết).</string>
     <string name="incognito_note_85">Ẩn danh: thông tin đăng nhập, cookie và mọi thứ trang web đã lưu bị xóa khi đóng ứng dụng (Cài đặt → Quyền riêng tư và quyền truy cập).</string>
+    <string name="header_note_86">Thanh tiêu đề đã hiện: chạm vào trang hoặc kéo lên sẽ ẩn nó, kéo xuống lần nữa sẽ giữ nó.</string>
 </resources>

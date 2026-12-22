@@ -10,4 +10,5 @@
     <string name="incognito_turn_on">Activar</string>
     <string name="links_note_84">Los enlaces a otros sitios pueden abrirse en tu navegador en lugar de en la app (Ajustes → Gestión de enlaces).</string>
     <string name="incognito_note_85">Incógnito: los inicios de sesión, las cookies y todo lo que guardó el sitio se borran al cerrar la app (Ajustes → Privacidad y permisos).</string>
+    <string name="header_note_86">Barra de cabecera mostrada: un toque en la página o arrastrar hacia arriba la oculta; volver a tirar hacia abajo la mantiene.</string>
 </resources>

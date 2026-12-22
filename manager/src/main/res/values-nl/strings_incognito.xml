@@ -10,4 +10,5 @@
     <string name="incognito_turn_on">Aanzetten</string>
     <string name="links_note_84">Links naar andere sites kunnen in je browser openen in plaats van in de app (Instellingen → Linkafhandeling).</string>
     <string name="incognito_note_85">Incognito: aanmeldingen, cookies en alles wat de site heeft opgeslagen worden gewist als de app sluit (Instellingen → Privacy en machtigingen).</string>
+    <string name="header_note_86">Getoonde kopbalk: tikken op de pagina of omhoog slepen verbergt hem, nogmaals omlaag trekken houdt hem.</string>
 </resources>

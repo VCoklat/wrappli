@@ -10,4 +10,5 @@
     <string name="incognito_turn_on">オンにする</string>
     <string name="links_note_84">他のサイトへのリンクをアプリではなくブラウザで開けるようになりました（設定 → リンクの処理）。</string>
     <string name="incognito_note_85">シークレット モード: アプリを閉じるとログイン、Cookie、サイトが保存したものがすべて削除されます（設定 → プライバシーと権限）。</string>
+    <string name="header_note_86">表示したヘッダー バー: ページをタップするか上にドラッグすると隠れ、もう一度下に引くと表示されたままです。</string>
 </resources>

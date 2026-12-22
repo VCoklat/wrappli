@@ -1370,14 +1370,36 @@ open class MainActivity : Activity(), PageFeatures {
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         autoRefresh.onUsed()
         if (overlayHeader && !fullscreen.isOn) {
-            // A touch on the page while the bar is out hides the bar and still reaches the page (owner's choice).
-            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && headerOut && !onHeader(event)) hideOverlayHeader()
+            // A touch on the page while the bar is out still reaches the page. A tap, or a drag any way but down, hides
+            // the bar; a drag down (pulling again) keeps it (owner, 2026-12-22; before, any touch hid it).
+            if (headerOut) headerTouch(event)
             if (!headerOut && twoTap?.onTouch(event) == true) return true
         }
         return super.dispatchTouchEvent(event)
     }
 
     private fun passTouch(e: android.view.MotionEvent) = super.dispatchTouchEvent(e)
+
+    /** Where a touch on the page began while the bar was out; NaN when it is decided (or began on the bar). */
+    private var headerTouchX = Float.NaN
+    private var headerTouchY = Float.NaN
+
+    private fun headerTouch(e: android.view.MotionEvent) {
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> if (onHeader(e)) headerTouchX = Float.NaN else { headerTouchX = e.rawX; headerTouchY = e.rawY }
+            android.view.MotionEvent.ACTION_MOVE -> if (!headerTouchX.isNaN()) {
+                val dx = e.rawX - headerTouchX
+                val dy = e.rawY - headerTouchY
+                val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+                if (dx * dx + dy * dy > slop * slop) {
+                    headerTouchX = Float.NaN
+                    if (!(dy > 0 && dy >= kotlin.math.abs(dx))) hideOverlayHeader()
+                }
+            }
+            android.view.MotionEvent.ACTION_UP -> if (!headerTouchX.isNaN()) { headerTouchX = Float.NaN; hideOverlayHeader() }
+            android.view.MotionEvent.ACTION_POINTER_DOWN, android.view.MotionEvent.ACTION_CANCEL -> headerTouchX = Float.NaN
+        }
+    }
 
     private fun onHeader(e: android.view.MotionEvent): Boolean {
         val r = android.graphics.Rect()

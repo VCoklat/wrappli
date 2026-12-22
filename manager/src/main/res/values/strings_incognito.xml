@@ -10,4 +10,5 @@
     <string name="incognito_turn_on">Turn on</string>
     <string name="links_note_84">Links to other sites can open in your browser instead of in the app (Settings → Link handling).</string>
     <string name="incognito_note_85">Incognito: sign-ins, cookies and everything the site saved are deleted when the app is closed (Settings → Privacy and permissions).</string>
+    <string name="header_note_86">Header bar brought out: a tap on the page or a drag up hides it again; pulling down again keeps it.</string>
 </resources>
