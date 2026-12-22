@@ -194,9 +194,10 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         /**
          * Android's own opening screen draws only the icon's front layer when its background is one color and that color is
          * near the screen's, or is grey while the front stands out from the screen; else the whole icon (LinkedIn: its blue
-         * square). The same rule here, so nothing changes when this cover takes its place.
+         * square). The same rule here, so nothing changes when this cover takes its place. Wrappli gives one-color backgrounds
+         * to Android as the opening screen's icon background, and Android then draws the whole icon: so does this cover.
          */
-        private val foregroundOnly = (icon as? AdaptiveIconDrawable)?.let { a ->
+        private val foregroundOnly = if (splashIconBackground(context) != Color.TRANSPARENT) false else (icon as? AdaptiveIconDrawable)?.let { a ->
             val bg = a.background?.let(::colors) ?: return@let true
             val first = bg.first()
             fun near(c: Int) = listOf(16, 8, 0).all { sh -> kotlin.math.abs((c shr sh and 255) - (first shr sh and 255)) <= 12 }
@@ -204,6 +205,13 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             val fg = a.foreground?.let(::colors)?.filter { it ushr 24 >= 128 }?.groupingBy { it and 0xf0f0f0 }?.eachCount()?.maxByOrNull { it.value }?.key?.let { it or 0xff080808.toInt() }
             similar(back, first) || (grey(first) && (fg == null || !similar(back, fg)))
         } ?: true
+
+        /** The color Wrappli set behind the icon on Android's opening screen (12+); with one, Android draws the whole icon. */
+        private fun splashIconBackground(context: Context): Int =
+            if (android.os.Build.VERSION.SDK_INT < 31) Color.TRANSPARENT
+            else context.obtainStyledAttributes(intArrayOf(android.R.attr.windowSplashScreenIconBackgroundColor)).run {
+                try { getColor(0, Color.TRANSPARENT) } finally { recycle() }
+            }
 
         /** Its pixels, drawn small. */
         private fun colors(d: Drawable): List<Int> {
