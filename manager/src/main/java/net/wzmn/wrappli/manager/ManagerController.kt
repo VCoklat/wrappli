@@ -414,6 +414,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     var showOtherApps by mutableStateOf(false)
     var showExtensions by mutableStateOf(false)
     var showDefaults by mutableStateOf(false)
+    /** The defaults' page shown, kept while Wrappli's ad blocking is opened over it. */
+    internal var defaultsPage by mutableStateOf(SettingsPage.MAIN)
     var showUpdates by mutableStateOf(false)
     /** Wrappli's own settings (the gear); the screens above open over it. */
     var showSettings by mutableStateOf(false)

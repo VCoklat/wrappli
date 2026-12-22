@@ -220,8 +220,9 @@ class MainActivity : ComponentActivity() {
                         controller.showUpdates -> Screen.UPDATES
                         controller.showExtensions -> Screen.EXTENSIONS
                         controller.showOtherApps -> Screen.OTHER_APPS
-                        controller.showDefaults -> Screen.DEFAULTS
+                        // Over the defaults too: their Block ads row opens it (it did nothing there).
                         controller.showAdBlock || AdBlockNav.open -> Screen.AD_BLOCK
+                        controller.showDefaults -> Screen.DEFAULTS
                         controller.showSettings && draft == null && edit == null -> Screen.SETTINGS
                         controller.creating != null -> controller.creating!!
                         draft != null -> draft
@@ -260,7 +261,7 @@ class MainActivity : ComponentActivity() {
                             Screen.UPDATES -> SelfUpdateScreen { controller.showUpdates = false }
                             Screen.EXTENSIONS -> ExtensionsPage(controller.extensions, null, controller.apps.map { it.record }, { controller.takesLive(it, "extensions") }, null) { controller.showExtensions = false; controller.extensions.home() }
                             Screen.OTHER_APPS -> OtherAppLinksScreen { controller.showOtherApps = false }
-                            Screen.DEFAULTS -> DefaultsScreen(controller) { controller.showDefaults = false }
+                            Screen.DEFAULTS -> DefaultsScreen(controller) { controller.showDefaults = false; controller.defaultsPage = SettingsPage.MAIN }
                             Screen.AD_BLOCK -> AdBlockScreen { controller.showAdBlock = false; AdBlockNav.open = false }
                             Screen.SETTINGS -> WrappliSettingsScreen(controller) { controller.showSettings = false }
                             is Creating -> CreatingScreen(controller, s)
@@ -682,6 +683,7 @@ internal fun screenDepth(s: Screen): Int = when (s) {
     Screen.HOME -> 0
     Screen.ADD, Screen.SETTINGS, Screen.EDIT -> 1
     Screen.DRAFT, Screen.CREATING -> 2
+    Screen.AD_BLOCK -> 3
     else -> 2
 }
 
@@ -1319,7 +1321,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 }
 
 /** The pages of an app's settings: the list, and one page per group. */
-private enum class SettingsPage(@StringRes val titleRes: Int) {
+internal enum class SettingsPage(@StringRes val titleRes: Int) {
     MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), SCREEN(R.string.page_screen), LOOK(R.string.main_appearance),
     MEDIA(R.string.main_page_media), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.main_page_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.main_page_link_handling),
     USER_SCRIPTS(R.string.us_title), EXTENSIONS(R.string.ext_title),
@@ -3391,7 +3393,7 @@ private fun FailureDialog(c: ManagerController, row: AppRow, close: () -> Unit) 
 @Composable
 internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    var page by c::defaultsPage
     // Made again when the changes are undone.
     var reloads by remember { mutableIntStateOf(0) }
     val e = remember(reloads) {
