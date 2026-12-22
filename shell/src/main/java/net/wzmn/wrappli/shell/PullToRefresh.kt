@@ -23,6 +23,10 @@ class ShellWebView(context: Context) : WebView(context) {
     /** The finger's y now, to tell an inner box's scroll (no [onScrollChanged]) by how far it went first. */
     private var fingerY = 0f
     private var touching = false
+    /** Where the page was when the finger came down: a few pixels short of the top still counts as the top. */
+    private var startScroll = 0
+    /** Yahoo Mail rests ~3 px short of the top: that much scrolled on the way is no scroll before the top. */
+    private val nearTop = (4 * context.resources.displayMetrics.density).toInt()
     private val pullSlop = 2 * android.view.ViewConfiguration.get(context).scaledTouchSlop + 16 * context.resources.displayMetrics.density
 
     /**
@@ -76,6 +80,7 @@ class ShellWebView(context: Context) : WebView(context) {
             downX = ev.x; downY = ev.y
             overscrolledTop = false
             scrolledFirst = false
+            startScroll = scrollY
             fingerY = ev.y
             systemSwipe = startsInSystemGestureArea(ev)
         }
@@ -116,7 +121,7 @@ class ShellWebView(context: Context) : WebView(context) {
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
-        if (t != oldt && touching && !overscrolledTop) scrolledFirst = true
+        if (t != oldt && touching && !overscrolledTop && startScroll > nearTop) scrolledFirst = true
     }
 
     /** False only once this touch has pulled past the top: then pull-to-refresh may take over. */
