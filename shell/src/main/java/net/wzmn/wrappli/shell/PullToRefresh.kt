@@ -20,14 +20,11 @@ class ShellWebView(context: Context) : WebView(context) {
      * browsers, where only a touch that begins with the page already at its top pulls (owner, 2026-12-22).
      */
     private var scrolledFirst = false
-    /** The finger's y now, to tell an inner box's scroll (no [onScrollChanged]) by how far it went first. */
-    private var fingerY = 0f
     private var touching = false
     /** Where the page was when the finger came down: a few pixels short of the top still counts as the top. */
     private var startScroll = 0
     /** Yahoo Mail rests ~3 px short of the top: that much scrolled on the way is no scroll before the top. */
     private val nearTop = (4 * context.resources.displayMetrics.density).toInt()
-    private val pullSlop = 2 * android.view.ViewConfiguration.get(context).scaledTouchSlop + 16 * context.resources.displayMetrics.density
 
     /**
      * With "keep playing in the background": the WebView never hears that its window was hidden.
@@ -81,7 +78,6 @@ class ShellWebView(context: Context) : WebView(context) {
             overscrolledTop = false
             scrolledFirst = false
             startScroll = scrollY
-            fingerY = ev.y
             systemSwipe = startsInSystemGestureArea(ev)
         }
         // Android takes a swipe up from the bottom edge (home, recent apps) only after the finger
@@ -90,7 +86,6 @@ class ShellWebView(context: Context) : WebView(context) {
         if (systemSwipe) return true
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> touching = true
-            MotionEvent.ACTION_MOVE -> fingerY = ev.y
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
         }
         return super.dispatchTouchEvent(ev)
@@ -111,12 +106,7 @@ class ShellWebView(context: Context) : WebView(context) {
 
     override fun onOverScrolled(scrollX: Int, scrollY: Int, clampedX: Boolean, clampedY: Boolean) {
         super.onOverScrolled(scrollX, scrollY, clampedX, clampedY)
-        if (clampedY && scrollY <= 0 && !overscrolledTop) {
-            // The engine says so right after the touch slop when the page was at its top already; reached later,
-            // the finger had been scrolling something on the way (the page, or a box inside it).
-            if (fingerY - downY > pullSlop) scrolledFirst = true
-            overscrolledTop = true
-        }
+        if (clampedY && scrollY <= 0) overscrolledTop = true
     }
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
@@ -147,6 +137,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
      * (owner, 2026-12-22). Null until it has moved that far.
      */
     private var sideways: Boolean? = null
+    /** The finger's y at the move before this one: the engine tells it reached the top one move late. */
+    private var prevY = 0f
     private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
 
     init {
@@ -195,7 +187,7 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; downX = ev.x; sideways = null; pullFrom = Float.NaN; revealed = false; armed = false; handed = false; phase = Phase.NONE }
+            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y; downX = ev.x; prevY = ev.y; sideways = null; pullFrom = Float.NaN; revealed = false; armed = false; handed = false; phase = Phase.NONE }
             MotionEvent.ACTION_POINTER_DOWN -> { pinch = true; endPull(false) }
             MotionEvent.ACTION_MOVE -> {
                 if (sideways == null) {
@@ -203,6 +195,7 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
                     if (dx * dx + dy * dy > slop * slop) sideways = !(dy > 0 && dy >= kotlin.math.abs(dx))
                 }
                 followPull(ev)
+                prevY = ev.y
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val handled = super.dispatchTouchEvent(ev)
@@ -219,7 +212,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         if (pullFrom.isNaN()) {
             // From where the page could go no further up.
             if (ev.y > downY && !web.canScrollUpForRefresh()) {
-                pullFrom = ev.y; lastTick = 0f; phase = Phase.HEADER
+                // From the move before: on a quick flick the engine says so only after the finger went hundreds of pixels.
+                pullFrom = prevY; lastTick = 0f; phase = Phase.HEADER
                 wasOut = hp.isOut
                 if (wasOut) revealed = true
             } else return
@@ -234,7 +228,7 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         else if (!wasOut && revealed && phase == Phase.HEADER && dy < headerAt - back) { revealed = false; hp.reveal(false) }
         if (!revealed) hp.peek((dy / headerAt).coerceIn(0f, 1f))
         if (isEnabled) {
-            if (phase == Phase.HEADER && dy >= from) { phase = Phase.REFRESH; startRefreshAt(ev) }
+            if (phase == Phase.HEADER && dy >= from) { phase = Phase.REFRESH; startRefreshAt(ev, pullFrom + from) }
             else if (phase == Phase.REFRESH && !wasOut && dy < from - back) { phase = Phase.HEADER; armed = false; letGoOfRefresh(ev, refreshY) }
             if (phase == Phase.REFRESH) {
                 if (!armed && dy >= armAt) { armed = true; haptic(Feel.CLICK) }
@@ -273,10 +267,12 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         up.recycle()
     }
 
-    /** Android's refresh pull starts here, from nothing (as a touch beginning at this point). */
-    private fun startRefreshAt(ev: MotionEvent) {
-        refreshY = ev.y
-        val down = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_DOWN, ev.x, ev.y, 0)
+    /** Android's refresh pull starts at [y], from nothing (as a touch beginning at that point). */
+    private fun startRefreshAt(ev: MotionEvent, y: Float) {
+        // Where the refresh part of the pull began, not where the finger is: a quick flick gives few moves, and
+        // Android's refresh measures from its start (it got none of the way before, and refused to refresh).
+        refreshY = y
+        val down = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_DOWN, ev.x, y, 0)
         atDown = true
         try { super.onInterceptTouchEvent(down) } finally { atDown = false }
         super.onTouchEvent(down)
