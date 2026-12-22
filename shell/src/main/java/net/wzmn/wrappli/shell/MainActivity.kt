@@ -1440,6 +1440,7 @@ open class MainActivity : Activity(), PageFeatures {
 
     /** The header bar following a pull at the top of the page ([PageRefreshLayout.headerPull]). */
     private inner class HeaderPull : PageRefreshLayout.HeaderPull {
+        override val isOut get() = headerOut
         override fun peek(fraction: Float) {
             val v = header?.view ?: return
             if (headerOut) return

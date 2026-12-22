@@ -121,6 +121,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         fun peek(fraction: Float)
         /** All of it out (true): it stays after the finger lets go; false: pulled back up before that. */
         fun reveal(on: Boolean)
+        /** The bar is already out (a pull before brought it): a new pull is a refresh from its start. */
+        val isOut: Boolean
     }
 
     /**
@@ -135,6 +137,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     /** Where the pull past the top began (the finger's y), NaN until the page reached its top. */
     private var pullFrom = Float.NaN
     private var revealed = false
+    /** The bar was out before this pull: no bar step, the refresh starts at once (owner, 2026-12-22). */
+    private var wasOut = false
     private var armed = false
     /** Without pull to refresh: the page has the touch again (the bar is all out, or the finger went back up). */
     private var handed = false
@@ -170,20 +174,27 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         if (pinch) return
         if (pullFrom.isNaN()) {
             // From where the page could go no further up.
-            if (ev.y > downY && !web.canScrollUpForRefresh()) { pullFrom = ev.y; lastTick = 0f; phase = Phase.HEADER } else return
+            if (ev.y > downY && !web.canScrollUpForRefresh()) {
+                pullFrom = ev.y; lastTick = 0f; phase = Phase.HEADER
+                wasOut = hp.isOut
+                if (wasOut) revealed = true
+            } else return
         }
         val dy = ev.y - pullFrom
+        // With the bar out, the refresh's distances count from the start of the pull.
+        val from = if (wasOut) 0f else refreshFrom
+        val armAt = armedAt - refreshFrom + from
         // The rough feel: a light tick for every bit of the way, both ways, until the refresh is armed.
         if (!armed && kotlin.math.abs(dy - lastTick) >= tickEvery) { lastTick = dy; haptic(Feel.TICK) }
-        if (!revealed && dy >= headerAt) { revealed = true; hp.reveal(true); haptic(Feel.CLICK) }
-        else if (revealed && phase == Phase.HEADER && dy < headerAt - back) { revealed = false; hp.reveal(false) }
+        if (!wasOut && !revealed && dy >= headerAt) { revealed = true; hp.reveal(true); haptic(Feel.CLICK) }
+        else if (!wasOut && revealed && phase == Phase.HEADER && dy < headerAt - back) { revealed = false; hp.reveal(false) }
         if (!revealed) hp.peek((dy / headerAt).coerceIn(0f, 1f))
         if (isEnabled) {
-            if (phase == Phase.HEADER && dy >= refreshFrom) { phase = Phase.REFRESH; startRefreshAt(ev) }
-            else if (phase == Phase.REFRESH && dy < refreshFrom - back) { phase = Phase.HEADER; armed = false; letGoOfRefresh(ev, refreshY) }
+            if (phase == Phase.HEADER && dy >= from) { phase = Phase.REFRESH; startRefreshAt(ev) }
+            else if (phase == Phase.REFRESH && !wasOut && dy < from - back) { phase = Phase.HEADER; armed = false; letGoOfRefresh(ev, refreshY) }
             if (phase == Phase.REFRESH) {
-                if (!armed && dy >= armedAt) { armed = true; haptic(Feel.CLICK) }
-                else if (armed && dy < armedAt - back) { armed = false; haptic(Feel.TICK) }
+                if (!armed && dy >= armAt) { armed = true; haptic(Feel.CLICK) }
+                else if (armed && dy < armAt - back) { armed = false; haptic(Feel.TICK) }
             }
         }
     }
@@ -191,8 +202,8 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     private fun endPull(up: Boolean) {
         if (pullFrom.isNaN()) return
         if (!revealed) headerPull?.peek(0f)
-        // Let go to refresh: the bar is not wanted.
-        else if (up && phase == Phase.REFRESH && isRefreshing) headerPull?.reveal(false).also { headerPull?.peek(0f) }
+        // Let go to refresh: the bar is not wanted (unless it was out before this pull).
+        else if (!wasOut && up && phase == Phase.REFRESH && isRefreshing) headerPull?.reveal(false).also { headerPull?.peek(0f) }
         pullFrom = Float.NaN
         phase = Phase.NONE
     }
