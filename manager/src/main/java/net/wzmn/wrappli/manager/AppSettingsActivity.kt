@@ -89,7 +89,11 @@ class AppSettingsActivity : ComponentActivity() {
                         }
                     }
                     val e = controller.edit
-                    if (AdBlockNav.open) {
+                    val motion = androidx.compose.runtime.remember { Motion.on() }
+                    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                    // Wrappli's ad blocking over the settings (from Privacy): the same slide as between the settings' pages.
+                    androidx.compose.animation.AnimatedContent(AdBlockNav.open, transitionSpec = { sharedAxis(targetState, motion, rtl) }, label = "adBlock") { adBlock ->
+                    if (adBlock) {
                         AdBlockScreen { if (fromAdBlock) finish() else AdBlockNav.open = false }
                     } else if (e != null) {
                         EditScreen(controller, e, openOn = intent.getStringExtra(EXTRA_PAGE), onBack = ::finish, onOpenWrappli = {
@@ -106,6 +110,7 @@ class AppSettingsActivity : ComponentActivity() {
                         }
                     } else {
                         LaunchedEffect(Unit) { finish() }
+                    }
                     }
                 }
             }

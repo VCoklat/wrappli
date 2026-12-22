@@ -48,6 +48,14 @@ object AdBlock {
         return (listOf(EASYLIST, APP_BANNERS) + langs.mapNotNull { REGIONAL[it] }).distinct()
     }
 
+    /**
+     * Rules of Wrappli's own, for "get our app" banners the lists above miss (sent upstream when found). LinkedIn's
+     * feed card "Get the full LinkedIn experience on the app" (2026-12-22): AdGuard's rule wants `?appType=` in the link.
+     */
+    private val OWN_RULES = """
+        linkedin.com##div[componentkey]:has(> div > a[href^="https://www.linkedinmobileapp.com/"])
+    """.trimIndent() + "\n"
+
     /** Lists chosen from the start besides the catalog's "recommended" ones, by their catalog name. */
     private val EXTRA_DEFAULTS = setOf("Fanboy's Annoyance List")
 
@@ -210,6 +218,7 @@ object AdBlock {
             busy(ctx.getString(R.string.core_ab_downloading_rules, i + 1, pageRules.size))
             runCatching { filters.append(get(ctx, url).use { it.readBytes().toString(Charsets.UTF_8) }).append('\n') }.onFailure { failed += "EasyList" }
         }
+        filters.append(OWN_RULES)
         busy(ctx.getString(R.string.core_ab_preparing))
         check(domains.count > 0 || filters.isNotEmpty()) { if (failed.isNotEmpty()) ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) else ctx.getString(R.string.core_ab_no_list) }
         val rules = if (filters.isNotEmpty()) AdFilters.parse(filters.toString()).size else 0

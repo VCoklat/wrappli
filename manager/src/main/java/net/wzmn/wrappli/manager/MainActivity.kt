@@ -657,6 +657,27 @@ internal fun screenKind(s: Any): Screen = when (s) {
 }
 
 /** How deep a screen is, for the direction it slides. */
+/** How deep a page of an app's settings is: its first page, a group, the icon (under App details). */
+private fun settingsDepth(p: SettingsPage): Int = when (p) {
+    SettingsPage.MAIN -> 0
+    SettingsPage.ICON -> 2
+    else -> 1
+}
+
+/**
+ * Material's shared axis: a deeper screen comes in from the end side, going back reverses it; nothing when
+ * animations are off ([motion]).
+ */
+internal fun sharedAxis(forward: Boolean, motion: Boolean, rtl: Boolean): androidx.compose.animation.ContentTransform {
+    if (!motion) return androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+    val sign = (if (forward) 1 else -1) * (if (rtl) -1 else 1)
+    val slide = 30
+    return (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, delayMillis = 60)) +
+        androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300)) { w -> sign * slide * w / 360 }) togetherWith
+        (androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)) +
+            androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(300)) { w -> -sign * slide * w / 360 })
+}
+
 internal fun screenDepth(s: Screen): Int = when (s) {
     Screen.HOME -> 0
     Screen.ADD, Screen.SETTINGS, Screen.EDIT -> 1
@@ -1951,7 +1972,10 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
     val gate = if (!live) Gate.ALL else Gate({ k, v -> c.takesLive(e.record, k, v) }, { c.reinstall(e.record) })
     val changed: (String) -> Unit = { key -> if (live) { e.touched += key; c.applyLive(e) } }
 
-    when (page) {
+    val motion = remember { Motion.on() }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    androidx.compose.animation.AnimatedContent(page, transitionSpec = { sharedAxis(settingsDepth(targetState) >= settingsDepth(initialState), motion, rtl) }, label = "settingsPages") { shown ->
+    when (shown) {
         SettingsPage.ICON -> {
             IconScreen(e.preview, onBack = { page = SettingsPage.DETAILS }, actions = {
                 OutlinedButton(onClick = pickIcon) { Text(stringResource(R.string.main_choose_image)) }
@@ -2174,7 +2198,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
             }
         }
         else -> {
-            val p = page
+            val p = shown
             var newHttp by remember { mutableStateOf<String?>(null) }
             newHttp?.let { v ->
                 AlertDialog(
@@ -2209,6 +2233,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 }
             }
         }
+    }
     }
 }
 
