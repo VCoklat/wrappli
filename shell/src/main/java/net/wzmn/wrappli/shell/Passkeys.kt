@@ -396,7 +396,11 @@ object Passkeys {
         val box = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((24 * density).toInt(), (8 * density).toInt(), (24 * density).toInt(), 0)
-            addView(TextView(a).apply { setText(help); setPadding(0, 0, 0, (12 * density).toInt()) })
+            addView(TextView(a).apply {
+                setText(help)
+                a.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary)).let { t -> try { t.getColorStateList(0) } finally { t.recycle() } }?.let(::setTextColor)
+                setPadding(0, 0, 0, (12 * density).toInt())
+            })
             addView(first)
             again?.let(::addView)
         }
