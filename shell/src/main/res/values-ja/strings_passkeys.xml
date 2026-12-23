@@ -54,4 +54,6 @@
     <string name="pw_user">ユーザー名</string>
     <string name="pw_again">再び確認する</string>
     <string name="pw_again_text">このサイトのパスワードは保存しないように設定されています。再び確認するようにしますか？</string>
+    <string name="pw_name_taken">このサイトには同じ名前のアカウントがすでにあります</string>
+    <string name="pk_skipped">読み取れなかったもの: %1$d 件</string>
 </resources>

@@ -54,4 +54,6 @@
     <string name="pw_user">שם משתמש</string>
     <string name="pw_again">לשאול שוב</string>
     <string name="pw_again_text">בחרת לא לשמור אף פעם סיסמאות לאתר הזה. לשאול עליו שוב?</string>
+    <string name="pw_name_taken">כבר יש לאתר הזה חשבון בשם הזה</string>
+    <string name="pk_skipped">לא ניתנו לקריאה: %1$d</string>
 </resources>

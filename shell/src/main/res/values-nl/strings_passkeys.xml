@@ -54,4 +54,6 @@
     <string name="pw_user">Gebruikersnaam</string>
     <string name="pw_again">Opnieuw vragen</string>
     <string name="pw_again_text">Je hebt gekozen om nooit wachtwoorden voor deze site op te slaan. Er opnieuw naar vragen?</string>
+    <string name="pw_name_taken">Deze site heeft al een account met deze naam</string>
+    <string name="pk_skipped">Niet leesbaar: %1$d</string>
 </resources>

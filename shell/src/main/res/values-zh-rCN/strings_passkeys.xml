@@ -54,4 +54,6 @@
     <string name="pw_user">用户名</string>
     <string name="pw_again">重新询问</string>
     <string name="pw_again_text">您已选择从不保存此网站的密码。要重新询问吗？</string>
+    <string name="pw_name_taken">此网站已有同名账号</string>
+    <string name="pk_skipped">无法读取：%1$d</string>
 </resources>

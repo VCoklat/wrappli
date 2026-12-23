@@ -47,7 +47,7 @@ class SecretsBar(val activity: Activity, val kind: Int, text: String, actions: L
                     scaleType = ImageView.ScaleType.CENTER
                     contentDescription = activity.getString(R.string.close)
                     background = ripple()
-                    setOnClickListener { hide(); closed() }
+                    setOnClickListener { closed() }
                 }, LinearLayout.LayoutParams(dp(48), dp(48)))
             })
             addView(LinearLayout(activity).apply {
@@ -62,7 +62,7 @@ class SecretsBar(val activity: Activity, val kind: Int, text: String, actions: L
                     setPaddingRelative(dp(14), 0, dp(14), 0)
                     background = ripple()
                     isFocusable = true
-                    setOnClickListener { hide(); run() }
+                    setOnClickListener { run() }
                 })
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }

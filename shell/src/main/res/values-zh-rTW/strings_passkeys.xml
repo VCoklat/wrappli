@@ -54,4 +54,6 @@
     <string name="pw_user">使用者名稱</string>
     <string name="pw_again">再次詢問</string>
     <string name="pw_again_text">你已選擇一律不儲存這個網站的密碼。要再次詢問嗎？</string>
+    <string name="pw_name_taken">這個網站已有同名帳戶</string>
+    <string name="pk_skipped">無法讀取：%1$d</string>
 </resources>

@@ -54,4 +54,6 @@
     <string name="pw_user">Nutzername</string>
     <string name="pw_again">Wieder fragen</string>
     <string name="pw_again_text">Du hast gewählt, für diese Website nie Passwörter zu speichern. Wieder danach fragen?</string>
+    <string name="pw_name_taken">Für diese Website gibt es schon ein Konto mit diesem Namen</string>
+    <string name="pk_skipped">Nicht lesbar: %1$d</string>
 </resources>

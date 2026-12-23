@@ -42,10 +42,12 @@ object SecretsWindow {
 
     private val main = Handler(Looper.getMainLooper())
     private val windows = mutableSetOf<Dialog>()
+    /** How many times the app was left: a file made ready meanwhile is dropped. */
+    private var left = 0
 
     /** A window of ours, closed with the others when the app is left. */
     fun track(d: Dialog) { windows.removeAll { !it.isShowing }; windows += d }
-    fun onLeft(a: Activity) { windows.toList().forEach { d -> runCatching { if (d.isShowing) d.dismiss() } }; windows.clear() }
+    fun onLeft(a: Activity) { left++; windows.toList().forEach { d -> runCatching { if (d.isShowing) d.dismiss() } }; windows.clear() }
 
     private fun AlertDialog.Builder.open(secret: Boolean = false): AlertDialog = create().also { d ->
         if (secret) d.window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -134,7 +136,9 @@ object SecretsWindow {
         val d = AlertDialog.Builder(a).setTitle(Passwords.hostOf(p.origin)).setView(form(a, null, user, password)).setPositiveButton(R.string.pw_save, null).setNegativeButton(R.string.cancel, null).open(secret = true)
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (password.length() == 0) return@setOnClickListener
-            val new = runCatching { Secrets.close(SecretsFile.Password(e.origin, user.text.toString().trim(), password.text.toString(), System.currentTimeMillis()), key) }.getOrNull()
+            val name = user.text.toString().trim()
+            if (name != p.user && Secrets.passwords(a).any { it.origin == p.origin && it.user == name }) { user.error = a.getString(R.string.pw_name_taken); return@setOnClickListener }
+            val new = runCatching { Secrets.close(SecretsFile.Password(e.origin, name, password.text.toString(), System.currentTimeMillis()), key) }.getOrNull()
             val ok = new != null && Secrets.savePasswords(a, Secrets.merged(Secrets.passwords(a).filterNot { it.origin == p.origin && it.user == p.user }, listOf(new)))
             if (ok) { d.dismiss(); changed() } else say(a, a.getString(R.string.pk_failed))
         }
@@ -167,7 +171,9 @@ object SecretsWindow {
     private fun pick(a: Activity, request: Int, i: Intent) {
         Secrets.expectTrip()
         try { a.startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), request) }
-        catch (_: ActivityNotFoundException) { Secrets.tripOver(); toWrite = null; say(a, a.getString(R.string.pk_failed)) }
+        catch (_: ActivityNotFoundException) { Secrets.tripOver(); toWrite = null; say(a, a.getString(R.string.pk_failed)); return }
+        // It did not open after all: the app was not left, and the next time it is counts.
+        main.postDelayed({ if (a.hasWindowFocus()) Secrets.tripOver() }, 3000)
     }
 
     private fun create(a: Activity, name: String) = pick(a, REQUEST_EXPORT, Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name))
@@ -177,13 +183,19 @@ object SecretsWindow {
         val passwords = Secrets.passwords(a).mapNotNull { runCatching { Secrets.open(it, key) }.getOrNull() }
         val passkeys = Secrets.passkeys(a).mapNotNull { runCatching { Secrets.open(it, key) }.getOrNull() }
         if (passwords.isEmpty() && passkeys.isEmpty()) return@askPassword say(a, a.getString(R.string.pk_failed))
+        val lost = Secrets.passwords(a).size + Secrets.passkeys(a).size - passwords.size - passkeys.size
+        val before = left
         inBackground(a, { SecretsFile.write(SecretsFile.Contents(passwords, passkeys), password) }) { result ->
             password.fill(' ')
             val bytes = result.getOrNull() ?: return@inBackground say(a, a.getString(R.string.pk_failed))
-            toWrite = bytes to a.getString(R.string.pk_exported, passwords.size + passkeys.size)
+            if (left != before) return@inBackground
+            toWrite = bytes to counted(a, R.string.pk_exported, passwords.size + passkeys.size, lost)
             create(a, "${ShellConfig.load(a).name}.wrappli-passwords")
         }
     }
+
+    /** "Exported: 5", and what could not be read, if any. */
+    private fun counted(a: Activity, text: Int, n: Int, lost: Int) = a.getString(text, n) + (if (lost > 0) "\n" + a.getString(R.string.pk_skipped, lost) else "")
 
     private fun forKeePass(a: Activity, p: Secrets.Passkey, key: ByteArray) {
         AlertDialog.Builder(a).setTitle(R.string.pk_keepass).setMessage(a.getString(R.string.pk_keepass_text, p.rpId))
@@ -226,7 +238,7 @@ object SecretsWindow {
             val passwords = Secrets.passwords(a)
             val newPasswords = all.passwords.distinctBy { it.origin to it.user }.filter { e -> passwords.none { it.origin == e.origin && it.user == e.user } }.map { Secrets.close(it, opened) }
             val ok = Secrets.savePasskeys(a, passkeys + newKeys) && Secrets.savePasswords(a, passwords + newPasswords)
-            say(a, if (ok) a.getString(R.string.pk_imported, newKeys.size + newPasswords.size) else a.getString(R.string.pk_failed))
+            say(a, if (ok) counted(a, R.string.pk_imported, newKeys.size + newPasswords.size, all.skipped) else a.getString(R.string.pk_failed))
             if (ok) list(a, opened.copyOf())
         }
     }

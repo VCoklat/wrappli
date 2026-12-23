@@ -25,7 +25,8 @@ object SecretsFile {
     /** [origin]: the page's scheme, host and port; it is offered nowhere else. */
     class Password(val origin: String, val user: String, val password: String, val created: Long)
 
-    class Contents(val passwords: List<Password>, val passkeys: List<Passkey>)
+    /** [skipped]: entries of a file that could not be read; the others are not lost with them. */
+    class Contents(val passwords: List<Password>, val passkeys: List<Passkey>, val skipped: Int = 0)
 
     class WrongPassword : Exception("wrong password or damaged file")
     class NotSecrets(message: String) : Exception(message)
@@ -60,14 +61,15 @@ object SecretsFile {
         fun list(k: String) = (all[k] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
         fun Map<*, *>.text(k: String) = this[k] as? String ?: throw NotSecrets("no $k")
         fun Map<*, *>.time() = (this["created"] as? Number)?.toLong() ?: 0
-        return Contents(
-            list("passwords").map { Password(it.text("origin"), it.text("user"), it.text("password"), it.time()) }
-                .onEach { if (!isOrigin(it.origin) || it.password.isEmpty()) throw NotSecrets("a bad password entry") },
-            list("passkeys").map { m ->
-                val key = runCatching { Base64.getDecoder().decode(m.text("key")) }.getOrElse { throw NotSecrets("a bad key") }
-                Passkey(m.text("id"), m.text("rpId"), m.text("userId"), m.text("userName"), m.time(), key).also(::check)
-            },
-        )
+        val passwords = list("passwords").map { m -> runCatching {
+            Password(m.text("origin"), m.text("user"), m.text("password"), m.time()).also { if (!isOrigin(it.origin) || it.password.isEmpty()) throw NotSecrets("a bad password entry") }
+        }.getOrNull() }
+        val passkeys = list("passkeys").map { m -> runCatching {
+            Passkey(m.text("id"), m.text("rpId"), m.text("userId"), m.text("userName"), m.time(), Base64.getDecoder().decode(m.text("key"))).also(::check)
+        }.getOrNull() }
+        val skipped = (passwords + passkeys).count { it == null }
+        if (skipped > 0 && skipped == passwords.size + passkeys.size) throw NotSecrets("nothing readable")
+        return Contents(passwords.filterNotNull(), passkeys.filterNotNull(), skipped)
     }
 
     /** "https://example.com", "http://192.168.1.4:8080": exactly as the WebView names a page's origin. */

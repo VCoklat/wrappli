@@ -54,4 +54,6 @@
     <string name="pw_user">Tên người dùng</string>
     <string name="pw_again">Hỏi lại</string>
     <string name="pw_again_text">Bạn đã chọn không bao giờ lưu mật khẩu cho trang web này. Hỏi lại về trang này?</string>
+    <string name="pw_name_taken">Trang web này đã có tài khoản mang tên này</string>
+    <string name="pk_skipped">Không đọc được: %1$d</string>
 </resources>

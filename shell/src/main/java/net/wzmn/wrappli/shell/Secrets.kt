@@ -119,12 +119,13 @@ object Secrets {
         else @Suppress("DEPRECATION") b.setDeviceCredentialAllowed(true)
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                tripOver()
+                if (question === q) tripOver()
                 if (q.over) return
                 try { use(c ?: cipher()); q.over = true } catch (_: KeyPermanentlyInvalidatedException) { lost() } catch (e: Exception) { end(false, e.toString()) }
             }
             override fun onAuthenticationError(code: Int, text: CharSequence) {
-                tripOver()
+                // A question that took this one's place has a trip of its own.
+                if (question === q) tripOver()
                 end(code in listOf(BiometricPrompt.BIOMETRIC_ERROR_CANCELED, BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED), "not confirmed ($code)")
             }
         }

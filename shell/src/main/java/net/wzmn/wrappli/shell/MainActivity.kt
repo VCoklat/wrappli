@@ -342,7 +342,7 @@ open class MainActivity : Activity(), PageFeatures {
         popups = PopupHost(this, root, config.themeColor, this, ::openExternally, {
                 // The pop-up that played closed: its sound ended with it.
                 if (mediaWatch.playingView.let { it != null && it !== web && it !== popups.webView }) mediaWatch.onPageStarted(media)
-                updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web)
+                updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web); Passwords.inFront(this, popups.webView ?: web)
             },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
@@ -398,7 +398,7 @@ open class MainActivity : Activity(), PageFeatures {
         val opened = linkFrom(intent) ?: notificationClick(intent)
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (savedInstanceState == null && intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
-        if (savedInstanceState == null && intent?.action == SecretsWindow.ACTION) web.post { AppLock.whenOpen(this) { SecretsWindow.show(this) } }
+        if (savedInstanceState == null && intent?.action == SecretsWindow.ACTION) web.post { AppLock.whenOpen(this, "secrets") { SecretsWindow.show(this) } }
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
         if (AfterUpdate.restore(web, intent, again = savedInstanceState != null)) {
             // The page from before the update, with its history, and the windows that were over it.
@@ -420,7 +420,7 @@ open class MainActivity : Activity(), PageFeatures {
         super.onNewIntent(intent)
         clearNotifications(intent)
         if (intent.action == SiteActions.ACTION_MANAGE_SELF) { updates.openSettings(::openManager); return }
-        if (intent.action == SecretsWindow.ACTION) { web.post { AppLock.whenOpen(this) { SecretsWindow.show(this) } }; return }
+        if (intent.action == SecretsWindow.ACTION) { web.post { AppLock.whenOpen(this, "secrets") { SecretsWindow.show(this) } }; return }
         if (intent.action == Extensions.ACTION_SETTINGS) {
             // It may have been turned on just now, while this screen was open.
             Extensions.sync(applicationContext, ShellConfig.load(this), link)
@@ -1503,11 +1503,11 @@ open class MainActivity : Activity(), PageFeatures {
         super.onResume()
         AfterUpdate.forget(this)
         Passwords.onBack(this)
-        signInStart?.let { signInStart = null; AppLock.whenOpen(this, it) }
+        signInStart?.let { signInStart = null; AppLock.whenOpen(this, then = it) }
         // A window over this page had the "now playing" card; this page still plays.
         if (media?.playing == true && !MediaService.isOf(this)) mediaWatch.control(web, "say")
         web.onResume()
-        Extensions.inFront(popups.webView ?: web)
+        Extensions.inFront(popups.webView ?: web); Passwords.inFront(this, popups.webView ?: web)
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
         if (ShellConfig.liveText(this) != config.live && reloadConfig()) return
@@ -1518,7 +1518,7 @@ open class MainActivity : Activity(), PageFeatures {
             listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
         }
         autoRefresh.onResume()
-        if (offerPlaying != null) AppLock.whenOpen(this, ::offerToKeepPlaying)
+        if (offerPlaying != null) AppLock.whenOpen(this, then = ::offerToKeepPlaying)
         updates.check()
         // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
         AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }

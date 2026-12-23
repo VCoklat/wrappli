@@ -54,4 +54,6 @@
     <string name="pw_user">Kullanıcı adı</string>
     <string name="pw_again">Tekrar sor</string>
     <string name="pw_again_text">Bu site için şifreleri hiç kaydetmemeyi seçtiniz. Tekrar sorulsun mu?</string>
+    <string name="pw_name_taken">Bu sitede bu adla bir hesap zaten var</string>
+    <string name="pk_skipped">Okunamayan: %1$d</string>
 </resources>

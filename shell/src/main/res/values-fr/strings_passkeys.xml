@@ -54,4 +54,6 @@
     <string name="pw_user">Nom d\'utilisateur</string>
     <string name="pw_again">Demander à nouveau</string>
     <string name="pw_again_text">Vous avez choisi de ne jamais enregistrer de mots de passe pour ce site. Demander à nouveau ?</string>
+    <string name="pw_name_taken">Ce site a déjà un compte à ce nom</string>
+    <string name="pk_skipped">Éléments illisibles : %1$d</string>
 </resources>

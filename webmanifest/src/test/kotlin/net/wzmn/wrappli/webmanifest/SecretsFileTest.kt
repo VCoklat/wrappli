@@ -34,12 +34,11 @@ class SecretsFileTest {
         for (bad in listOf(ByteArray(0), "hello".toByteArray(), ByteArray(500), file.copyOf(40))) assertThrows(SecretsFile.NotSecrets::class.java) { SecretsFile.read(bad, password) }
     }
 
-    @Test fun badEntriesAreRefused() {
-        for (e in listOf(entry(rpId = "localhost"), entry(rpId = "a.com/x"), entry(key = ByteArray(40)), entry(userId = "")))
-            assertThrows(SecretsFile.NotSecrets::class.java) { SecretsFile.read(SecretsFile.write(SecretsFile.Contents(listOf(login), listOf(e)), password, 1000), password) }
-    }
-
-    @Test fun badPasswordEntriesAreRefused() {
+    @Test fun badEntriesAreLeftOutAndTheRestKept() {
+        for (e in listOf(entry(rpId = "localhost"), entry(rpId = "a.com/x"), entry(key = ByteArray(40)), entry(userId = ""), entry(userId = "YW Jj"))) {
+            val c = SecretsFile.read(SecretsFile.write(SecretsFile.Contents(listOf(login), listOf(e, entry())), password, 1000), password)
+            assertEquals(listOf(1, 1, 1), listOf(c.passwords.size, c.passkeys.size, c.skipped))
+        }
         for (o in listOf("example.com", "https://example.com/", "https://a@example.com", "javascript:1", "file:///x", ""))
             assertThrows(SecretsFile.NotSecrets::class.java) { SecretsFile.read(SecretsFile.write(SecretsFile.Contents(listOf(SecretsFile.Password(o, "u", "p", 0)), emptyList()), password, 1000), password) }
         assertTrue(SecretsFile.isOrigin("http://192.168.1.4:8080") && SecretsFile.isOrigin("https://[::1]:1"))

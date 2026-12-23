@@ -59,4 +59,6 @@
     <string name="pw_user">User name</string>
     <string name="pw_again">Ask again</string>
     <string name="pw_again_text">You chose never to save passwords for this site. Ask about it again?</string>
+    <string name="pw_name_taken">This site already has an account with this name</string>
+    <string name="pk_skipped">Could not be read: %1$d</string>
 </resources>

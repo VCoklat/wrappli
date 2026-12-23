@@ -104,8 +104,8 @@ object Passkeys {
         if (algs != null && algs.length() > 0 && (0 until algs.length()).none { algs.optInt(it) == WebAuthn.ES256 }) return r.fail("NotSupportedError", "no ES256")
         // The site wants a separate security key, not this phone.
         if (m.optString("attachment") == "cross-platform") return r.refused("asks for a security key")
-        val userId = m.getString("userId")
-        require(Base64.decode(userId, Secrets.B64).size in 1..64)
+        // Written anew: Android reads base64 loosely, the export file does not.
+        val userId = b64(Base64.decode(m.getString("userId"), Secrets.B64).also { require(it.size in 1..64) })
         val userName = m.optString("userName").ifEmpty { m.optString("displayName") }.filterNot { it.isISOControl() }.take(100)
         val a = r.activity
         r.dialog = ChoiceDialog.show(

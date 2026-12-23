@@ -54,4 +54,6 @@
     <string name="pw_user">उपयोगकर्ता नाम</string>
     <string name="pw_again">फिर से पूछें</string>
     <string name="pw_again_text">आपने इस साइट के पासवर्ड कभी सेव न करना चुना है। इसके बारे में फिर से पूछें?</string>
+    <string name="pw_name_taken">इस साइट का इस नाम का खाता पहले से है</string>
+    <string name="pk_skipped">पढ़े नहीं जा सके: %1$d</string>
 </resources>

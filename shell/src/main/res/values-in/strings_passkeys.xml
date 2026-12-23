@@ -54,4 +54,6 @@
     <string name="pw_user">Nama pengguna</string>
     <string name="pw_again">Tanya lagi</string>
     <string name="pw_again_text">Anda memilih untuk tidak pernah menyimpan sandi situs ini. Tanyakan lagi?</string>
+    <string name="pw_name_taken">Situs ini sudah memiliki akun dengan nama ini</string>
+    <string name="pk_skipped">Tidak dapat dibaca: %1$d</string>
 </resources>

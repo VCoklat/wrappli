@@ -54,4 +54,6 @@
     <string name="pw_user">Имя пользователя</string>
     <string name="pw_again">Спрашивать снова</string>
     <string name="pw_again_text">Вы выбрали никогда не сохранять пароли для этого сайта. Спрашивать снова?</string>
+    <string name="pw_name_taken">Для этого сайта уже есть аккаунт с таким именем</string>
+    <string name="pk_skipped">Не удалось прочитать: %1$d</string>
 </resources>

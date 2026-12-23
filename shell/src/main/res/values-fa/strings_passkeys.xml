@@ -54,4 +54,6 @@
     <string name="pw_user">نام کاربری</string>
     <string name="pw_again">دوباره بپرس</string>
     <string name="pw_again_text">انتخاب کرده‌اید که گذرواژه‌های این سایت هرگز ذخیره نشوند. دوباره دربارهٔ آن پرسیده شود؟</string>
+    <string name="pw_name_taken">این سایت از قبل حسابی با این نام دارد</string>
+    <string name="pk_skipped">خوانده نشد: %1$d</string>
 </resources>

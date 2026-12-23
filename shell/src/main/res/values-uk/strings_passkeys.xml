@@ -54,4 +54,6 @@
     <string name="pw_user">Ім’я користувача</string>
     <string name="pw_again">Питати знову</string>
     <string name="pw_again_text">Ви вибрали ніколи не зберігати паролі для цього сайту. Питати знову?</string>
+    <string name="pw_name_taken">Для цього сайту вже є обліковий запис із таким іменем</string>
+    <string name="pk_skipped">Не вдалося прочитати: %1$d</string>
 </resources>

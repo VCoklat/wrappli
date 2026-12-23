@@ -54,4 +54,6 @@
     <string name="pw_user">Nazwa użytkownika</string>
     <string name="pw_again">Pytaj ponownie</string>
     <string name="pw_again_text">Wybrano, aby nigdy nie zapisywać haseł do tej witryny. Pytać o nią ponownie?</string>
+    <string name="pw_name_taken">Ta witryna ma już konto o tej nazwie</string>
+    <string name="pk_skipped">Nie udało się odczytać: %1$d</string>
 </resources>
