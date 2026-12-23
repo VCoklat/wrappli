@@ -2,6 +2,6 @@
 <resources>
     <string name="passkeys_title">Khóa truy cập</string>
     <string name="passkeys_switch">Cho phép trang web lưu khóa truy cập trong ứng dụng này</string>
-    <string name="passkeys_desc">Khóa truy cập chỉ nằm trong ứng dụng này trên điện thoại này, và mỗi lần dùng đều cần vân tay, khuôn mặt hoặc khóa màn hình. Khóa sẽ mất nếu bạn gỡ cài đặt ứng dụng.</string>
+    <string name="passkeys_desc">Khóa truy cập nằm trong ứng dụng này trên điện thoại này, và mỗi lần dùng đều cần vân tay, khuôn mặt hoặc khóa màn hình. Để giữ bản sao, hãy xuất từ trình đơn trang.</string>
     <string name="passkeys_note_88">Khóa truy cập: trang web có thể lưu khóa truy cập trong ứng dụng, dùng bằng vân tay hoặc khóa màn hình (Cài đặt → Quyền riêng tư và quyền).</string>
 </resources>

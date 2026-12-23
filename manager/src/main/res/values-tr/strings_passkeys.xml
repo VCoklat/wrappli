@@ -2,6 +2,6 @@
 <resources>
     <string name="passkeys_title">Geçiş anahtarları</string>
     <string name="passkeys_switch">Sitelerin bu uygulamada geçiş anahtarı kaydetmesine izin ver</string>
-    <string name="passkeys_desc">Geçiş anahtarları bu telefonda, bu uygulamada kalır ve her kullanım parmak izi, yüz veya ekran kilidi gerektirir. Uygulamayı kaldırırsanız kaybolurlar.</string>
+    <string name="passkeys_desc">Geçiş anahtarları bu telefonda, bu uygulamada kalır ve her kullanım parmak izi, yüz veya ekran kilidi gerektirir. Bir kopyasını saklamak için sayfa menüsünden dışa aktarın.</string>
     <string name="passkeys_note_88">Geçiş anahtarları: siteler uygulamaya geçiş anahtarı kaydedebilir; parmak izi veya ekran kilidiyle kullanılır (Ayarlar → Gizlilik ve izinler).</string>
 </resources>

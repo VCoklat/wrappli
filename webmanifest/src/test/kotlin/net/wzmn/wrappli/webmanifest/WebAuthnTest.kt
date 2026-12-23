@@ -61,7 +61,7 @@ class WebAuthnTest {
             val a = WebAuthn.authenticatorData("example.com", id, key)
             assertEquals(37 + 16 + 2 + 32 + 77, a.size)
             assertArrayEquals(WebAuthn.sha256("example.com".toByteArray()), a.copyOfRange(0, 32))
-            assertEquals(0x45, a[32].toInt())
+            assertEquals(0x4d, a[32].toInt())
             assertEquals(32, a[54].toInt())
             assertArrayEquals(id, a.copyOfRange(55, 87))
             assertEquals(key.w.affineX, java.math.BigInteger(1, a.copyOfRange(97, 129)))
@@ -77,7 +77,7 @@ class WebAuthnTest {
         val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         val auth = WebAuthn.authenticatorData("example.com")
         assertEquals(37, auth.size)
-        assertEquals(0x05, auth[32].toInt())
+        assertEquals(0x0d, auth[32].toInt())
         val client = WebAuthn.clientData(false, "abc", "https://example.com")
         val sig = Signature.getInstance("SHA256withECDSA").run { initSign(pair.private); update(WebAuthn.signed(auth, client)); sign() }
         assertTrue(Signature.getInstance("SHA256withECDSA").run { initVerify(pair.public); update(auth + WebAuthn.sha256(client)); verify(sig) })

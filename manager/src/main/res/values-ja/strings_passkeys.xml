@@ -2,6 +2,6 @@
 <resources>
     <string name="passkeys_title">パスキー</string>
     <string name="passkeys_switch">サイトがこのアプリにパスキーを保存できるようにする</string>
-    <string name="passkeys_desc">パスキーはこのスマートフォンのこのアプリ内にだけ保存され、使うたびに指紋、顔、または画面ロックでの確認が必要です。アプリをアンインストールすると失われます。</string>
+    <string name="passkeys_desc">パスキーはこのスマートフォンのこのアプリ内に保存され、使うたびに指紋、顔、または画面ロックでの確認が必要です。コピーを残すには、ページメニューからエクスポートしてください。</string>
     <string name="passkeys_note_88">パスキー: サイトがアプリにパスキーを保存でき、指紋または画面ロックで使えます（設定 → プライバシーと権限）。</string>
 </resources>

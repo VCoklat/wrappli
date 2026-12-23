@@ -875,6 +875,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         WebPush.onActivityResult(requestCode, resultCode)
+        if (Passkeys.onActivityResult(this, requestCode, data?.data?.takeIf { resultCode == RESULT_OK })) return
         if (requestCode == REQUEST_SIGN_IN) { onSignInResult(resultCode, data); return }
         if (requestCode == REQUEST_READER) {
             val inPage = !(readerInPopup && popups.webView != null)

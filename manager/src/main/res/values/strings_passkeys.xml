@@ -3,6 +3,6 @@
     <!-- Settings → Privacy: passkeys kept in the app itself -->
     <string name="passkeys_title">Passkeys</string>
     <string name="passkeys_switch">Let sites save passkeys in this app</string>
-    <string name="passkeys_desc">Passkeys stay in this app on this phone, and each use needs your fingerprint, face or screen lock. They are lost if you uninstall the app.</string>
+    <string name="passkeys_desc">Passkeys stay in this app on this phone, and each use needs your fingerprint, face or screen lock. To keep a copy, export them from the page menu.</string>
     <string name="passkeys_note_88">Passkeys: sites can save a passkey in the app, used with your fingerprint or screen lock (Settings → Privacy and permissions).</string>
 </resources>

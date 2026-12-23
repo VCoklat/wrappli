@@ -2,6 +2,6 @@
 <resources>
     <string name="passkeys_title">패스키</string>
     <string name="passkeys_switch">사이트가 이 앱에 패스키를 저장하도록 허용</string>
-    <string name="passkeys_desc">패스키는 이 휴대전화의 이 앱에만 보관되며, 사용할 때마다 지문, 얼굴 또는 화면 잠금이 필요합니다. 앱을 제거하면 사라집니다.</string>
+    <string name="passkeys_desc">패스키는 이 휴대전화의 이 앱에 보관되며, 사용할 때마다 지문, 얼굴 또는 화면 잠금이 필요합니다. 사본을 보관하려면 페이지 메뉴에서 내보내세요.</string>
     <string name="passkeys_note_88">패스키: 사이트가 앱에 패스키를 저장할 수 있으며, 지문이나 화면 잠금으로 사용합니다(설정 → 개인정보 보호 및 권한).</string>
 </resources>

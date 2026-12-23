@@ -2,6 +2,6 @@
 <resources>
     <string name="passkeys_title">Klucze dostępu</string>
     <string name="passkeys_switch">Zezwalaj witrynom na zapisywanie kluczy dostępu w tej aplikacji</string>
-    <string name="passkeys_desc">Klucze dostępu pozostają w tej aplikacji na tym telefonie, a każde użycie wymaga odcisku palca, twarzy lub blokady ekranu. Przepadają po odinstalowaniu aplikacji.</string>
+    <string name="passkeys_desc">Klucze dostępu pozostają w tej aplikacji na tym telefonie, a każde użycie wymaga odcisku palca, twarzy lub blokady ekranu. Aby mieć kopię, wyeksportuj je z menu strony.</string>
     <string name="passkeys_note_88">Klucze dostępu: witryny mogą zapisać klucz dostępu w aplikacji, używany z odciskiem palca lub blokadą ekranu (Ustawienia → Prywatność i uprawnienia).</string>
 </resources>

@@ -2,6 +2,6 @@
 <resources>
     <string name="passkeys_title">Llaves de acceso</string>
     <string name="passkeys_switch">Permitir que los sitios guarden llaves de acceso en esta app</string>
-    <string name="passkeys_desc">Las llaves de acceso se quedan en esta app y en este teléfono, y cada uso requiere tu huella, tu cara o el bloqueo de pantalla. Se pierden si desinstalas la app.</string>
+    <string name="passkeys_desc">Las llaves de acceso se quedan en esta app y en este teléfono, y cada uso requiere tu huella, tu cara o el bloqueo de pantalla. Para guardar una copia, expórtalas desde el menú de la página.</string>
     <string name="passkeys_note_88">Llaves de acceso: los sitios pueden guardar una llave de acceso en la app, que se usa con la huella o el bloqueo de pantalla (Ajustes → Privacidad y permisos).</string>
 </resources>

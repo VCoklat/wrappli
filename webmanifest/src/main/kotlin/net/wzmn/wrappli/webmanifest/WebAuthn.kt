@@ -66,14 +66,16 @@ object WebAuthn {
     private const val USER_PRESENT = 0x01
     private const val USER_VERIFIED = 0x04
     private const val HAS_KEY = 0x40
+    /** The key can be exported and restored elsewhere. Said at creation, and must then never change. */
+    private const val CAN_BE_COPIED = 0x08
 
     /** At sign-in. No counter (0), as synced passkeys: sites then skip the check. */
-    fun authenticatorData(rpId: String): ByteArray = head(rpId, USER_PRESENT or USER_VERIFIED)
+    fun authenticatorData(rpId: String): ByteArray = head(rpId, USER_PRESENT or USER_VERIFIED or CAN_BE_COPIED)
 
     /** At creation: with the new passkey's id and public key. */
     fun authenticatorData(rpId: String, credentialId: ByteArray, key: ECPublicKey): ByteArray {
         val out = ByteArrayOutputStream()
-        out.write(head(rpId, USER_PRESENT or USER_VERIFIED or HAS_KEY))
+        out.write(head(rpId, USER_PRESENT or USER_VERIFIED or CAN_BE_COPIED or HAS_KEY))
         out.write(ByteArray(16)) // Which make of authenticator: not said.
         out.write(ByteBuffer.allocate(2).putShort(credentialId.size.toShort()).array())
         out.write(credentialId)
