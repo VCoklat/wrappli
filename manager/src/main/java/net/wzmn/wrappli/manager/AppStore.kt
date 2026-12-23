@@ -153,6 +153,11 @@ data class AppRecord(
     val autoRefreshSaver: Boolean = false,
     /** Auto refresh only while the app is not on the screen: never under the user's eyes. */
     val autoRefreshHidden: Boolean = false,
+    val headerTap: Boolean = false,
+    /** Header bar hidden: a long pull down from the top of the page shows it (past the refresh). */
+    val headerPull: Boolean = false,
+    /** Header bar hidden and no floating menu button: only [headerTap] / [headerPull], or neither (settings from the icon's long press). */
+    val menuHidden: Boolean = false,
     /** Made from an HTML file (its name, as picked), kept as `apps/<pkg>.html`; null for a site. */
     val localFile: String? = null,
     val autoRefreshEvery: Int = 60,
@@ -161,6 +166,10 @@ data class AppRecord(
     val tvLinks: Boolean = true,
     /** Opening the app from its icon takes its notifications away. */
     val clearOnOpen: Boolean = false,
+    /** Tapped links to other sites open in the browser (when no other app takes them), not inside the app. */
+    val otherSitesBrowser: Boolean = false,
+    /** Nothing the sites keep (cookies, storage, cache) outlives a run of the app. */
+    val incognito: Boolean = false,
     /** Without a connection the app opens from what it loaded before (the engine's own cache). */
     val offlineCopy: Boolean = false,
     /** The app never goes online: only what it loaded before. */
@@ -353,6 +362,24 @@ object AppStore {
      */
     data class HtmlVersions(val currentName: String, val currentAt: Long, val previousName: String?, val previousAt: Long?, val onOlder: Boolean)
 
+    /**
+     * Saved before the menu and the system bars were separate choices: full screen came with the round button,
+     * whatever the header choice said. Kept so: the header bar does not appear in such an app by surprise.
+     */
+    private fun oldFullScreen(m: Map<String, Any?>) = m["fullScreen"] == true && m["screen2"] != true
+
+    /**
+     * This fork numbered its own notes 78 to 80 before upstream used those numbers for other things.
+     * A record saved back then (no "screen2" yet) counts as 77: its app is offered an update and is
+     * not sent settings its build does not know.
+     */
+    private fun notesSeen(m: Map<String, Any?>): Int {
+        val seen = (m["notesSeen"] as? Number)?.toInt() ?: 0
+        return if (m["screen2"] != true) minOf(seen, LAST_SHARED_NOTE) else seen
+    }
+
+    private const val LAST_SHARED_NOTE = 77
+
     private const val HTML_META = ".html.json"
 
     fun htmlVersions(ctx: Context, pkg: String): HtmlVersions? = runCatching {
@@ -457,7 +484,7 @@ object AppStore {
 
     /** Every file kept about the apps (records, icons, user scripts), by file name: what a backup holds. */
     @Synchronized fun exportFiles(ctx: Context): Map<String, ByteArray> =
-        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.name.endsWith(SCRIPTS)) }.orEmpty()
+        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.name.endsWith(SCRIPTS) || AppDefaults.isFile(f.name)) }.orEmpty()
             .associate { it.name to it.readBytes() }
 
     /**
@@ -482,6 +509,8 @@ object AppStore {
             writeAtomic(File(dir(ctx), "${r.packageName}.json"), Json.write(toJson(r)).toByteArray())
             deletePending(ctx, r.packageName)
         }
+        // The default settings for new apps, when the backup has them (the first file is the defaults, the other what their changes are counted from).
+        for ((name, data) in files) if (AppDefaults.isFile(name)) writeAtomic(File(dir(ctx), name), data)
         _version.value++
         SaverRefresh.schedule(ctx)
         return records
@@ -511,7 +540,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconFromFile" to r.iconFromFile, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "videoOrientation" to r.videoOrientation, "saver" to r.saver, "offlineMode" to r.offlineMode, "siteTweaks" to r.siteTweaks, "instantStart" to r.instantStart, "blockFonts" to r.blockFonts, "blockHeavyScripts" to r.blockHeavyScripts, "fpsLimit" to r.fpsLimit, "pauseHiddenFrames" to r.pauseHiddenFrames, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "localFile" to r.localFile, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "videoOrientation" to r.videoOrientation, "saver" to r.saver, "offlineMode" to r.offlineMode, "siteTweaks" to r.siteTweaks, "instantStart" to r.instantStart, "blockFonts" to r.blockFonts, "blockHeavyScripts" to r.blockHeavyScripts, "fpsLimit" to r.fpsLimit, "pauseHiddenFrames" to r.pauseHiddenFrames, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "otherSitesBrowser" to r.otherSitesBrowser, "incognito" to r.incognito, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "headerTap" to r.headerTap, "headerPull" to r.headerPull, "menuHidden" to r.menuHidden, "screen2" to true, "localFile" to r.localFile, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -563,11 +592,16 @@ object AppStore {
         autoRefreshBackground = m["autoRefreshBackground"] == true,
         autoRefreshSaver = m["autoRefreshSaver"] == true,
         autoRefreshHidden = m["autoRefreshHidden"] == true,
+        headerTap = m["headerTap"] == true && !oldFullScreen(m),
+        headerPull = m["headerPull"] == true,
+        menuHidden = m["menuHidden"] == true,
         localFile = m["localFile"] as? String,
         autoRefreshEvery = (m["autoRefreshEvery"] as? Number)?.toInt() ?: 60,
         readerLinks = m["readerLinks"] != false,
         tvLinks = m["tvLinks"] != false,
         clearOnOpen = m["clearOnOpen"] == true,
+        otherSitesBrowser = m["otherSitesBrowser"] == true,
+        incognito = m["incognito"] == true,
         offlineCopy = m["offlineCopy"] == true,
         offlineOnly = m["offlineOnly"] == true,
         cameraSpace = (m["cameraSpace"] as? String)?.takeIf { it in CameraSpace.ALL } ?: CameraSpace.OFF,
@@ -575,7 +609,7 @@ object AppStore {
         appLock = m["appLock"] == true,
         appLockAfter = (m["appLockAfter"] as? Number)?.toInt() ?: 0,
         language = m["language"] as? String ?: "",
-        headerShown = m["headerShown"] as? Boolean,
+        headerShown = if (oldFullScreen(m)) false else m["headerShown"] as? Boolean,
         showAddress = m["showAddress"] as? Boolean,
         pullAction = (m["pullAction"] as? String)?.takeIf { it in PullAction.ALL },
         pullOn = m["pullOn"] as? Boolean,
@@ -591,7 +625,7 @@ object AppStore {
         needsMetadata = m["needsMetadata"] == true,
         site = snapshot(m["site"]),
         templateVersion = m["templateVersion"] as? String,
-        notesSeen = (m["notesSeen"] as? Number)?.toInt() ?: 0,
+        notesSeen = notesSeen(m),
         overrides = (m["overrides"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
         createdAt = (m["createdAt"] as Double).toLong(),
         updatedAt = (m["updatedAt"] as Double).toLong(),
