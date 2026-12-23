@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">密碼金鑰</string>
+    <string name="passkeys_switch">允許網站在這個應用程式中儲存密碼金鑰</string>
+    <string name="passkeys_desc">密碼金鑰只會保留在這支手機的這個應用程式中，每次使用都需要指紋、臉孔或螢幕鎖定驗證。解除安裝應用程式後就會遺失。</string>
+    <string name="passkeys_note_88">密碼金鑰：網站可以在應用程式中儲存密碼金鑰，使用指紋或螢幕鎖定驗證（設定 → 隱私權和權限）。</string>
+</resources>

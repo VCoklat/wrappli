@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Ключи доступа</string>
+    <string name="pk_empty">В этом приложении пока нет ключей доступа</string>
+    <string name="pk_create_title">Создать ключ доступа?</string>
+    <string name="pk_create_text">Для %1$s, аккаунт %2$s. Ключ доступа хранится только в этом приложении на этом телефоне. Если удалить приложение или стереть его данные, ключ будет потерян, поэтому сохраните другой способ входа.</string>
+    <string name="pk_create">Создать</string>
+    <string name="pk_not_now">Не сейчас</string>
+    <string name="pk_sign_in">Вход на %1$s</string>
+    <string name="pk_none">В этом приложении нет ключа доступа для %1$s</string>
+    <string name="pk_exists">В этом приложении уже есть ключ доступа для этого аккаунта на %1$s</string>
+    <string name="pk_gone">Ключ доступа для %1$s больше не работает, потому что блокировка экрана телефона была отключена. Создайте новый на сайте.</string>
+    <string name="pk_delete_title">Удалить этот ключ доступа?</string>
+    <string name="pk_delete_text">Войти с ним на %1$s (%2$s) больше не получится. Удалите его и в настройках сайта.</string>
+    <string name="pk_delete">Удалить</string>
+</resources>

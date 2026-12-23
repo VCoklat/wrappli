@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">گذرکلیدها</string>
+    <string name="passkeys_switch">سایت‌ها بتوانند گذرکلید را در این برنامه ذخیره کنند</string>
+    <string name="passkeys_desc">گذرکلیدها در همین برنامه و همین تلفن می‌مانند و هر بار استفاده به اثر انگشت، چهره یا قفل صفحه نیاز دارد. با حذف نصب برنامه از دست می‌روند.</string>
+    <string name="passkeys_note_88">گذرکلیدها: سایت‌ها می‌توانند گذرکلید را در برنامه ذخیره کنند و با اثر انگشت یا قفل صفحه از آن استفاده می‌شود (تنظیمات ← حریم خصوصی و مجوزها).</string>
+</resources>

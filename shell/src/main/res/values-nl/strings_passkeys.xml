@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Toegangssleutels</string>
+    <string name="pk_empty">Nog geen toegangssleutels in deze app</string>
+    <string name="pk_create_title">Toegangssleutel maken?</string>
+    <string name="pk_create_text">Voor %1$s, account %2$s. De toegangssleutel wordt alleen in deze app op deze telefoon bewaard. Als je de app verwijdert of de gegevens ervan wist, gaat hij verloren. Houd dus een andere manier om in te loggen.</string>
+    <string name="pk_create">Maken</string>
+    <string name="pk_not_now">Niet nu</string>
+    <string name="pk_sign_in">Inloggen bij %1$s</string>
+    <string name="pk_none">Geen toegangssleutel voor %1$s in deze app</string>
+    <string name="pk_exists">Deze app heeft al een toegangssleutel voor dit account bij %1$s</string>
+    <string name="pk_gone">De toegangssleutel voor %1$s werkt niet meer, omdat de schermvergrendeling van de telefoon is uitgezet. Maak een nieuwe op de site.</string>
+    <string name="pk_delete_title">Deze toegangssleutel verwijderen?</string>
+    <string name="pk_delete_text">Je kunt er niet meer mee inloggen bij %1$s (%2$s). Verwijder hem ook in de instellingen van de site.</string>
+    <string name="pk_delete">Verwijderen</string>
+</resources>

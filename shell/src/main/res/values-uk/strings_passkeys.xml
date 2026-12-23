@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Ключі доступу</string>
+    <string name="pk_empty">У цьому додатку ще немає ключів доступу</string>
+    <string name="pk_create_title">Створити ключ доступу?</string>
+    <string name="pk_create_text">Для %1$s, обліковий запис %2$s. Ключ доступу зберігається лише в цьому додатку на цьому телефоні. Якщо видалити додаток або стерти його дані, ключ буде втрачено, тож збережіть інший спосіб входу.</string>
+    <string name="pk_create">Створити</string>
+    <string name="pk_not_now">Не зараз</string>
+    <string name="pk_sign_in">Вхід на %1$s</string>
+    <string name="pk_none">У цьому додатку немає ключа доступу для %1$s</string>
+    <string name="pk_exists">У цьому додатку вже є ключ доступу для цього облікового запису на %1$s</string>
+    <string name="pk_gone">Ключ доступу для %1$s більше не працює, бо блокування екрана телефона було вимкнено. Створіть новий на сайті.</string>
+    <string name="pk_delete_title">Видалити цей ключ доступу?</string>
+    <string name="pk_delete_text">Увійти з ним на %1$s (%2$s) більше не вдасться. Видаліть його і в налаштуваннях сайту.</string>
+    <string name="pk_delete">Видалити</string>
+</resources>

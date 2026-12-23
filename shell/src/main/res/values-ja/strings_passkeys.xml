@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">パスキー</string>
+    <string name="pk_empty">このアプリにはまだパスキーがありません</string>
+    <string name="pk_create_title">パスキーを作成しますか？</string>
+    <string name="pk_create_text">%1$s、アカウント %2$s 用です。パスキーはこのスマートフォンのこのアプリ内にだけ保存されます。アプリをアンインストールするかデータを消去すると失われるため、別のログイン方法も残しておいてください。</string>
+    <string name="pk_create">作成</string>
+    <string name="pk_not_now">後で</string>
+    <string name="pk_sign_in">%1$s にログイン</string>
+    <string name="pk_none">このアプリには %1$s のパスキーがありません</string>
+    <string name="pk_exists">このアプリには %1$s のこのアカウントのパスキーがすでにあります</string>
+    <string name="pk_gone">スマートフォンの画面ロックがオフにされたため、%1$s のパスキーは使えなくなりました。サイトで新しく作成してください。</string>
+    <string name="pk_delete_title">このパスキーを削除しますか？</string>
+    <string name="pk_delete_text">このパスキーでは %1$s（%2$s）にログインできなくなります。サイトの設定でも削除してください。</string>
+    <string name="pk_delete">削除</string>
+</resources>

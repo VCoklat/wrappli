@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Chaves de acesso</string>
+    <string name="pk_empty">Ainda não há chaves de acesso neste app</string>
+    <string name="pk_create_title">Criar uma chave de acesso?</string>
+    <string name="pk_create_text">Para %1$s, conta %2$s. A chave de acesso fica apenas neste app, neste celular. Se você desinstalar o app ou limpar os dados dele, ela será perdida; mantenha outra forma de fazer login.</string>
+    <string name="pk_create">Criar</string>
+    <string name="pk_not_now">Agora não</string>
+    <string name="pk_sign_in">Fazer login em %1$s</string>
+    <string name="pk_none">Nenhuma chave de acesso para %1$s neste app</string>
+    <string name="pk_exists">Este app já tem uma chave de acesso para esta conta em %1$s</string>
+    <string name="pk_gone">A chave de acesso de %1$s não funciona mais porque o bloqueio de tela do celular foi desativado. Crie uma nova no site.</string>
+    <string name="pk_delete_title">Excluir esta chave de acesso?</string>
+    <string name="pk_delete_text">Não será mais possível fazer login em %1$s (%2$s) com ela. Remova-a também nas configurações do site.</string>
+    <string name="pk_delete">Excluir</string>
+</resources>

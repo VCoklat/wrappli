@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Passkeys</string>
+    <string name="pk_empty">Noch keine Passkeys in dieser App</string>
+    <string name="pk_create_title">Passkey erstellen?</string>
+    <string name="pk_create_text">Für %1$s, Konto %2$s. Der Passkey wird nur in dieser App auf diesem Smartphone gespeichert. Wenn du die App deinstallierst oder ihre Daten löschst, geht er verloren. Behalte daher eine weitere Anmeldemöglichkeit.</string>
+    <string name="pk_create">Erstellen</string>
+    <string name="pk_not_now">Nicht jetzt</string>
+    <string name="pk_sign_in">Bei %1$s anmelden</string>
+    <string name="pk_none">Kein Passkey für %1$s in dieser App</string>
+    <string name="pk_exists">Diese App hat bereits einen Passkey für dieses Konto bei %1$s</string>
+    <string name="pk_gone">Der Passkey für %1$s funktioniert nicht mehr, weil die Displaysperre des Smartphones deaktiviert wurde. Erstelle auf der Website einen neuen.</string>
+    <string name="pk_delete_title">Diesen Passkey löschen?</string>
+    <string name="pk_delete_text">Du kannst dich damit nicht mehr bei %1$s (%2$s) anmelden. Entferne ihn auch in den Einstellungen der Website.</string>
+    <string name="pk_delete">Löschen</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page menu's item, and the window with the passkeys kept in this app -->
+    <string name="pk_title">Passkeys</string>
+    <string name="pk_empty">No passkeys in this app yet</string>
+    <!-- A site asks to make one -->
+    <string name="pk_create_title">Create a passkey?</string>
+    <!-- %1$s is the site, %2$s the account's name -->
+    <string name="pk_create_text">For %1$s, account %2$s. The passkey is kept only in this app on this phone. If you uninstall the app or clear its data, the passkey is lost, so keep another way to sign in.</string>
+    <string name="pk_create">Create</string>
+    <string name="pk_not_now">Not now</string>
+    <!-- Title of Android's fingerprint / screen lock prompt; %1$s is the site -->
+    <string name="pk_sign_in">Sign in to %1$s</string>
+    <string name="pk_none">No passkey for %1$s in this app</string>
+    <string name="pk_exists">This app already has a passkey for this account at %1$s</string>
+    <string name="pk_gone">The passkey for %1$s no longer works, because the phone\'s screen lock was turned off. Create a new one on the site.</string>
+    <string name="pk_delete_title">Delete this passkey?</string>
+    <!-- %1$s is the site, %2$s the account's name -->
+    <string name="pk_delete_text">You won\'t be able to sign in to %1$s (%2$s) with it anymore. Remove it in the site\'s settings too.</string>
+    <string name="pk_delete">Delete</string>
+</resources>

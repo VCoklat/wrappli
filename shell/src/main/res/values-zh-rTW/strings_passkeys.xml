@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">密碼金鑰</string>
+    <string name="pk_empty">這個應用程式中還沒有密碼金鑰</string>
+    <string name="pk_create_title">要建立密碼金鑰嗎？</string>
+    <string name="pk_create_text">用於 %1$s，帳戶 %2$s。密碼金鑰只會儲存在這支手機的這個應用程式中。解除安裝應用程式或清除其資料後就會遺失，因此請保留其他登入方式。</string>
+    <string name="pk_create">建立</string>
+    <string name="pk_not_now">暫時不要</string>
+    <string name="pk_sign_in">登入 %1$s</string>
+    <string name="pk_none">這個應用程式中沒有 %1$s 的密碼金鑰</string>
+    <string name="pk_exists">這個應用程式中已有這個帳戶在 %1$s 的密碼金鑰</string>
+    <string name="pk_gone">由於手機的螢幕鎖定已關閉，%1$s 的密碼金鑰無法再使用。請在網站上建立新的密碼金鑰。</string>
+    <string name="pk_delete_title">要刪除這個密碼金鑰嗎？</string>
+    <string name="pk_delete_text">你將無法再用它登入 %1$s（%2$s）。請一併在網站設定中移除。</string>
+    <string name="pk_delete">刪除</string>
+</resources>

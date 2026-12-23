@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">מפתחות גישה</string>
+    <string name="pk_empty">אין עדיין מפתחות גישה באפליקציה הזו</string>
+    <string name="pk_create_title">ליצור מפתח גישה?</string>
+    <string name="pk_create_text">עבור %1$s, חשבון %2$s. מפתח הגישה נשמר רק באפליקציה הזו ובטלפון הזה. אם מסירים את האפליקציה או מוחקים את הנתונים שלה, הוא אובד, לכן כדאי להשאיר עוד דרך להתחבר.</string>
+    <string name="pk_create">יצירה</string>
+    <string name="pk_not_now">לא עכשיו</string>
+    <string name="pk_sign_in">התחברות אל %1$s</string>
+    <string name="pk_none">אין באפליקציה הזו מפתח גישה עבור %1$s</string>
+    <string name="pk_exists">כבר יש באפליקציה הזו מפתח גישה לחשבון הזה ב-%1$s</string>
+    <string name="pk_gone">מפתח הגישה של %1$s כבר לא עובד, כי נעילת המסך של הטלפון כובתה. אפשר ליצור חדש באתר.</string>
+    <string name="pk_delete_title">למחוק את מפתח הגישה?</string>
+    <string name="pk_delete_text">לא יהיה אפשר להתחבר איתו יותר אל %1$s (%2$s). כדאי להסיר אותו גם בהגדרות של האתר.</string>
+    <string name="pk_delete">מחיקה</string>
+</resources>

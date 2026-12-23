@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">通行密钥</string>
+    <string name="pk_empty">此应用中还没有通行密钥</string>
+    <string name="pk_create_title">创建通行密钥？</string>
+    <string name="pk_create_text">用于 %1$s，账号 %2$s。通行密钥只保存在这部手机的此应用中。卸载应用或清除其数据后会丢失，因此请保留其他登录方式。</string>
+    <string name="pk_create">创建</string>
+    <string name="pk_not_now">以后再说</string>
+    <string name="pk_sign_in">登录 %1$s</string>
+    <string name="pk_none">此应用中没有 %1$s 的通行密钥</string>
+    <string name="pk_exists">此应用中已有此账号在 %1$s 的通行密钥</string>
+    <string name="pk_gone">由于手机的屏幕锁定已被关闭，%1$s 的通行密钥不再可用。请在网站上创建新的。</string>
+    <string name="pk_delete_title">删除此通行密钥？</string>
+    <string name="pk_delete_text">将无法再用它登录 %1$s（%2$s）。请同时在网站设置中移除。</string>
+    <string name="pk_delete">删除</string>
+</resources>

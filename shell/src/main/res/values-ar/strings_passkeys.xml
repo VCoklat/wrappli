@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">مفاتيح المرور</string>
+    <string name="pk_empty">لا توجد مفاتيح مرور في هذا التطبيق بعد</string>
+    <string name="pk_create_title">هل تريد إنشاء مفتاح مرور؟</string>
+    <string name="pk_create_text">للموقع %1$s، الحساب %2$s. يُحفظ مفتاح المرور في هذا التطبيق على هذا الهاتف فقط. إذا ألغيت تثبيت التطبيق أو محوت بياناته فسيُفقد المفتاح، لذا احتفظ بطريقة أخرى لتسجيل الدخول.</string>
+    <string name="pk_create">إنشاء</string>
+    <string name="pk_not_now">ليس الآن</string>
+    <string name="pk_sign_in">تسجيل الدخول إلى %1$s</string>
+    <string name="pk_none">لا يوجد مفتاح مرور للموقع %1$s في هذا التطبيق</string>
+    <string name="pk_exists">يوجد بالفعل في هذا التطبيق مفتاح مرور لهذا الحساب في %1$s</string>
+    <string name="pk_gone">لم يعد مفتاح المرور للموقع %1$s يعمل لأن قفل شاشة الهاتف أُوقف. أنشئ مفتاحًا جديدًا في الموقع.</string>
+    <string name="pk_delete_title">هل تريد حذف مفتاح المرور هذا؟</string>
+    <string name="pk_delete_text">لن تتمكن بعد الآن من تسجيل الدخول به إلى %1$s (%2$s). أزله من إعدادات الموقع أيضًا.</string>
+    <string name="pk_delete">حذف</string>
+</resources>

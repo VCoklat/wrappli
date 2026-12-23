@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Llaves de acceso</string>
+    <string name="pk_empty">Aún no hay llaves de acceso en esta app</string>
+    <string name="pk_create_title">¿Crear una llave de acceso?</string>
+    <string name="pk_create_text">Para %1$s, cuenta %2$s. La llave de acceso se guarda solo en esta app y en este teléfono. Si desinstalas la app o borras sus datos, se pierde, así que conserva otra forma de iniciar sesión.</string>
+    <string name="pk_create">Crear</string>
+    <string name="pk_not_now">Ahora no</string>
+    <string name="pk_sign_in">Iniciar sesión en %1$s</string>
+    <string name="pk_none">No hay ninguna llave de acceso para %1$s en esta app</string>
+    <string name="pk_exists">Esta app ya tiene una llave de acceso para esta cuenta en %1$s</string>
+    <string name="pk_gone">La llave de acceso de %1$s ya no funciona porque se desactivó el bloqueo de pantalla del teléfono. Crea una nueva en el sitio.</string>
+    <string name="pk_delete_title">¿Eliminar esta llave de acceso?</string>
+    <string name="pk_delete_text">Ya no podrás iniciar sesión con ella en %1$s (%2$s). Quítala también en los ajustes del sitio.</string>
+    <string name="pk_delete">Eliminar</string>
+</resources>

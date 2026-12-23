@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">Chaves de acesso</string>
+    <string name="passkeys_switch">Permitir que os sites salvem chaves de acesso neste app</string>
+    <string name="passkeys_desc">As chaves de acesso ficam neste app, neste celular, e cada uso exige sua impressão digital, seu rosto ou o bloqueio de tela. Elas são perdidas se você desinstalar o app.</string>
+    <string name="passkeys_note_88">Chaves de acesso: os sites podem salvar uma chave de acesso no app, usada com a impressão digital ou o bloqueio de tela (Configurações → Privacidade e permissões).</string>
+</resources>

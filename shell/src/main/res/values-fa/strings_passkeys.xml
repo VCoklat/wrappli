@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">گذرکلیدها</string>
+    <string name="pk_empty">هنوز گذرکلیدی در این برنامه نیست</string>
+    <string name="pk_create_title">گذرکلید ایجاد شود؟</string>
+    <string name="pk_create_text">برای %1$s، حساب %2$s. گذرکلید فقط در همین برنامه و همین تلفن نگه داشته می‌شود. اگر برنامه را حذف نصب کنید یا داده‌های آن را پاک کنید، از دست می‌رود؛ پس راه دیگری برای ورود نگه دارید.</string>
+    <string name="pk_create">ایجاد</string>
+    <string name="pk_not_now">اکنون نه</string>
+    <string name="pk_sign_in">ورود به %1$s</string>
+    <string name="pk_none">در این برنامه گذرکلیدی برای %1$s نیست</string>
+    <string name="pk_exists">این برنامه از قبل برای این حساب در %1$s گذرکلید دارد</string>
+    <string name="pk_gone">گذرکلید %1$s دیگر کار نمی‌کند، چون قفل صفحهٔ تلفن خاموش شده است. در سایت یک گذرکلید تازه ایجاد کنید.</string>
+    <string name="pk_delete_title">این گذرکلید حذف شود؟</string>
+    <string name="pk_delete_text">دیگر نمی‌توانید با آن به %1$s (%2$s) وارد شوید. آن را در تنظیمات سایت هم حذف کنید.</string>
+    <string name="pk_delete">حذف</string>
+</resources>

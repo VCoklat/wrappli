@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">Passkeys</string>
+    <string name="passkeys_switch">Websites dürfen Passkeys in dieser App speichern</string>
+    <string name="passkeys_desc">Passkeys bleiben in dieser App auf diesem Smartphone, und jede Nutzung erfordert Fingerabdruck, Gesicht oder Displaysperre. Beim Deinstallieren der App gehen sie verloren.</string>
+    <string name="passkeys_note_88">Passkeys: Websites können einen Passkey in der App speichern, der mit Fingerabdruck oder Displaysperre genutzt wird (Einstellungen → Datenschutz und Berechtigungen).</string>
+</resources>

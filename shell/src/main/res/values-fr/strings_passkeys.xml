@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Clés d\'accès</string>
+    <string name="pk_empty">Aucune clé d\'accès dans cette appli pour l\'instant</string>
+    <string name="pk_create_title">Créer une clé d\'accès ?</string>
+    <string name="pk_create_text">Pour %1$s, compte %2$s. La clé d\'accès est conservée uniquement dans cette appli, sur ce téléphone. Si vous désinstallez l\'appli ou effacez ses données, elle est perdue : gardez un autre moyen de vous connecter.</string>
+    <string name="pk_create">Créer</string>
+    <string name="pk_not_now">Pas maintenant</string>
+    <string name="pk_sign_in">Se connecter à %1$s</string>
+    <string name="pk_none">Aucune clé d\'accès pour %1$s dans cette appli</string>
+    <string name="pk_exists">Cette appli a déjà une clé d\'accès pour ce compte sur %1$s</string>
+    <string name="pk_gone">La clé d\'accès de %1$s ne fonctionne plus, car le verrouillage de l\'écran du téléphone a été désactivé. Créez-en une nouvelle sur le site.</string>
+    <string name="pk_delete_title">Supprimer cette clé d\'accès ?</string>
+    <string name="pk_delete_text">Vous ne pourrez plus l\'utiliser pour vous connecter à %1$s (%2$s). Retirez-la aussi dans les paramètres du site.</string>
+    <string name="pk_delete">Supprimer</string>
+</resources>

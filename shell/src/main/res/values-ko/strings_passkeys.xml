@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">패스키</string>
+    <string name="pk_empty">이 앱에는 아직 패스키가 없습니다</string>
+    <string name="pk_create_title">패스키를 만들까요?</string>
+    <string name="pk_create_text">%1$s, 계정 %2$s용입니다. 패스키는 이 휴대전화의 이 앱에만 보관됩니다. 앱을 제거하거나 데이터를 지우면 사라지므로 다른 로그인 방법도 남겨 두세요.</string>
+    <string name="pk_create">만들기</string>
+    <string name="pk_not_now">나중에</string>
+    <string name="pk_sign_in">%1$s에 로그인</string>
+    <string name="pk_none">이 앱에는 %1$s의 패스키가 없습니다</string>
+    <string name="pk_exists">이 앱에는 %1$s의 이 계정용 패스키가 이미 있습니다</string>
+    <string name="pk_gone">휴대전화의 화면 잠금이 꺼져서 %1$s의 패스키가 더 이상 작동하지 않습니다. 사이트에서 새로 만드세요.</string>
+    <string name="pk_delete_title">이 패스키를 삭제할까요?</string>
+    <string name="pk_delete_text">더 이상 이 패스키로 %1$s(%2$s)에 로그인할 수 없습니다. 사이트 설정에서도 삭제하세요.</string>
+    <string name="pk_delete">삭제</string>
+</resources>

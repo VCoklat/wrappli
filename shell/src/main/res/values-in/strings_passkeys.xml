@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Kunci sandi</string>
+    <string name="pk_empty">Belum ada kunci sandi di aplikasi ini</string>
+    <string name="pk_create_title">Buat kunci sandi?</string>
+    <string name="pk_create_text">Untuk %1$s, akun %2$s. Kunci sandi hanya disimpan di aplikasi ini di ponsel ini. Jika aplikasi di-uninstal atau datanya dihapus, kunci sandi hilang, jadi tetap siapkan cara lain untuk login.</string>
+    <string name="pk_create">Buat</string>
+    <string name="pk_not_now">Lain kali</string>
+    <string name="pk_sign_in">Login ke %1$s</string>
+    <string name="pk_none">Tidak ada kunci sandi untuk %1$s di aplikasi ini</string>
+    <string name="pk_exists">Aplikasi ini sudah memiliki kunci sandi untuk akun ini di %1$s</string>
+    <string name="pk_gone">Kunci sandi untuk %1$s tidak berfungsi lagi karena kunci layar ponsel dinonaktifkan. Buat yang baru di situsnya.</string>
+    <string name="pk_delete_title">Hapus kunci sandi ini?</string>
+    <string name="pk_delete_text">Anda tidak akan bisa lagi login ke %1$s (%2$s) dengannya. Hapus juga di setelan situs.</string>
+    <string name="pk_delete">Hapus</string>
+</resources>

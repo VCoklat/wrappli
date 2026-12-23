@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">מפתחות גישה (Passkeys)</string>
+    <string name="passkeys_switch">אתרים יכולים לשמור מפתחות גישה באפליקציה</string>
+    <string name="passkeys_desc">מפתחות הגישה נשארים באפליקציה הזו ובטלפון הזה, וכל שימוש דורש טביעת אצבע, פנים או נעילת מסך. הם אובדים אם מסירים את האפליקציה.</string>
+    <string name="passkeys_note_88">מפתחות גישה (Passkeys): אתרים יכולים לשמור מפתח גישה באפליקציה, והשימוש בו הוא בטביעת אצבע או בנעילת המסך (הגדרות ← פרטיות והרשאות).</string>
+</resources>

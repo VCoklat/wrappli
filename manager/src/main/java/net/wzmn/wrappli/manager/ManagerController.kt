@@ -71,6 +71,7 @@ interface AppSettingsState {
     var clearOnOpen: Boolean
     var otherSitesBrowser: Boolean
     var incognito: Boolean
+    var passkeys: Boolean
     var offlineCopy: Boolean
     var offlineOnly: Boolean
     var cameraSpace: String
@@ -181,6 +182,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var clearOnOpen by mutableStateOf(false)
     override var otherSitesBrowser by mutableStateOf(false)
     override var incognito by mutableStateOf(false)
+    override var passkeys by mutableStateOf(false)
     override var offlineCopy by mutableStateOf(false)
     override var offlineOnly by mutableStateOf(false)
     override var cameraSpace by mutableStateOf(CameraSpace.OFF)
@@ -245,6 +247,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var clearOnOpen by mutableStateOf(record.clearOnOpen)
     override var otherSitesBrowser by mutableStateOf(record.otherSitesBrowser)
     override var incognito by mutableStateOf(record.incognito)
+    override var passkeys by mutableStateOf(record.passkeys)
     override var offlineCopy by mutableStateOf(record.offlineCopy)
     override var offlineOnly by mutableStateOf(record.offlineOnly)
     override var cameraSpace by mutableStateOf(record.cameraSpace)
@@ -829,6 +832,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             clearOnOpen = d.clearOnOpen,
             otherSitesBrowser = d.otherSitesBrowser,
             incognito = d.incognito,
+            passkeys = d.passkeys,
             offlineCopy = d.offlineCopy,
             offlineOnly = d.offlineOnly,
             cameraSpace = d.cameraSpace,
@@ -1256,6 +1260,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             clearOnOpen = e.clearOnOpen,
             otherSitesBrowser = e.otherSitesBrowser,
             incognito = e.incognito,
+            passkeys = e.passkeys,
             offlineCopy = e.offlineCopy,
             offlineOnly = e.offlineOnly,
             cameraSpace = e.cameraSpace,
@@ -1364,6 +1369,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             clearOnOpen = e.clearOnOpen,
             otherSitesBrowser = e.otherSitesBrowser,
             incognito = e.incognito,
+            passkeys = e.passkeys,
             offlineCopy = e.offlineCopy,
             offlineOnly = e.offlineOnly,
             cameraSpace = e.cameraSpace,

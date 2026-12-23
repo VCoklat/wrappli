@@ -1368,6 +1368,7 @@ private val FINDABLE = listOf(
     Findable(R.string.lock_switch, R.string.lock_switch_desc, SettingsPage.PRIVACY),
     Findable(R.string.lock_after_title, null, SettingsPage.PRIVACY),
     Findable(R.string.incognito_title, R.string.incognito_desc, SettingsPage.PRIVACY),
+    Findable(R.string.passkeys_title, R.string.passkeys_desc, SettingsPage.PRIVACY),
     Findable(R.string.links_other_sites_browser, R.string.links_other_sites_browser_desc, SettingsPage.OPEN_LINKS),
     Findable(R.string.main_http_title, null, SettingsPage.PRIVACY),
     Findable(R.string.main_trusted_certificates, null, SettingsPage.PRIVACY),
@@ -1763,6 +1764,10 @@ private fun SettingsGroup(
                     s.appLock,
                 ) { on -> weakenLock(!on) { s.appLock = on; changed("appLock") } }
                 if (s.appLock) AppLockAfterChoice(s.appLockAfter) { v -> weakenLock(v > s.appLockAfter) { s.appLockAfter = v; changed("appLockAfter") } }
+            }
+            SectionLabel(stringResource(R.string.passkeys_title))
+            Gated(g, "passkeys", stringResource(R.string.passkeys_title)) {
+                SwitchRow(stringResource(R.string.passkeys_switch), stringResource(R.string.passkeys_desc), s.passkeys) { s.passkeys = it; changed("passkeys") }
             }
             SectionLabel(stringResource(R.string.incognito_title))
             Gated(g, "incognito", stringResource(R.string.incognito_title)) {
@@ -3484,6 +3489,7 @@ private fun defaultsLineName(line: String, extNames: Map<String, String>): Strin
         "clearOnOpen" -> R.string.notif_clear
         "otherSitesBrowser" -> R.string.links_other_sites_browser
         "incognito" -> R.string.incognito_title
+        "passkeys" -> R.string.passkeys_title
         "blockAds" -> R.string.main_block_ads
         "safeBrowsing" -> R.string.main_safe_browsing
         "appLock" -> R.string.lock_switch
@@ -3523,6 +3529,7 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "clearOnOpen" -> onOff(s.clearOnOpen)
         "otherSitesBrowser" -> onOff(s.otherSitesBrowser)
         "incognito" -> onOff(s.incognito)
+        "passkeys" -> onOff(s.passkeys)
         "blockAds" -> onOff(s.blockAds)
         "safeBrowsing" -> onOff(s.safeBrowsing)
         "appLock" -> onOff(s.appLock)

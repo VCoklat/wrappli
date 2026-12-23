@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Klucze dostępu</string>
+    <string name="pk_empty">W tej aplikacji nie ma jeszcze kluczy dostępu</string>
+    <string name="pk_create_title">Utworzyć klucz dostępu?</string>
+    <string name="pk_create_text">Dla %1$s, konto %2$s. Klucz dostępu jest przechowywany tylko w tej aplikacji na tym telefonie. Po odinstalowaniu aplikacji lub wyczyszczeniu jej danych przepadnie, więc zachowaj inny sposób logowania.</string>
+    <string name="pk_create">Utwórz</string>
+    <string name="pk_not_now">Nie teraz</string>
+    <string name="pk_sign_in">Logowanie do %1$s</string>
+    <string name="pk_none">Brak klucza dostępu do %1$s w tej aplikacji</string>
+    <string name="pk_exists">Ta aplikacja ma już klucz dostępu do tego konta w %1$s</string>
+    <string name="pk_gone">Klucz dostępu do %1$s już nie działa, ponieważ wyłączono blokadę ekranu telefonu. Utwórz nowy w witrynie.</string>
+    <string name="pk_delete_title">Usunąć ten klucz dostępu?</string>
+    <string name="pk_delete_text">Nie będzie już można zalogować się nim do %1$s (%2$s). Usuń go też w ustawieniach witryny.</string>
+    <string name="pk_delete">Usuń</string>
+</resources>

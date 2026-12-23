@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">Geçiş anahtarları</string>
+    <string name="pk_empty">Bu uygulamada henüz geçiş anahtarı yok</string>
+    <string name="pk_create_title">Geçiş anahtarı oluşturulsun mu?</string>
+    <string name="pk_create_text">%1$s için, hesap: %2$s. Geçiş anahtarı yalnızca bu telefonda, bu uygulamada saklanır. Uygulamayı kaldırır veya verilerini silerseniz kaybolur; oturum açmak için başka bir yol da bulundurun.</string>
+    <string name="pk_create">Oluştur</string>
+    <string name="pk_not_now">Şimdi değil</string>
+    <string name="pk_sign_in">Oturum aç: %1$s</string>
+    <string name="pk_none">Bu uygulamada %1$s için geçiş anahtarı yok</string>
+    <string name="pk_exists">Bu uygulamada %1$s sitesindeki bu hesap için zaten bir geçiş anahtarı var</string>
+    <string name="pk_gone">Telefonun ekran kilidi kapatıldığı için %1$s geçiş anahtarı artık çalışmıyor. Sitede yeni bir tane oluşturun.</string>
+    <string name="pk_delete_title">Bu geçiş anahtarı silinsin mi?</string>
+    <string name="pk_delete_text">Artık bununla %1$s (%2$s) oturumu açamazsınız. Sitenin ayarlarından da kaldırın.</string>
+    <string name="pk_delete">Sil</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">Kunci sandi</string>
+    <string name="passkeys_switch">Izinkan situs menyimpan kunci sandi di aplikasi ini</string>
+    <string name="passkeys_desc">Kunci sandi tetap berada di aplikasi ini di ponsel ini, dan setiap penggunaan memerlukan sidik jari, wajah, atau kunci layar. Kunci sandi hilang jika aplikasi di-uninstal.</string>
+    <string name="passkeys_note_88">Kunci sandi: situs dapat menyimpan kunci sandi di aplikasi, digunakan dengan sidik jari atau kunci layar (Setelan → Privasi dan izin).</string>
+</resources>

@@ -167,6 +167,7 @@ open class MainActivity : Activity(), PageFeatures {
         config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
 
         PageMenu.localFile = config.localFile
+        PageMenu.passkeys = config.passkeys
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
         refresh = PageRefreshLayout(this, web).apply {
@@ -822,6 +823,7 @@ open class MainActivity : Activity(), PageFeatures {
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)
             R.string.extensions -> Extensions.openFrom(this)
+            R.string.pk_title -> Passkeys.manage(this)
             R.string.site_permissions -> sitePermissions.showList { web.clearSslPreferences(); popups.webView?.clearSslPreferences() }
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
@@ -1039,6 +1041,7 @@ open class MainActivity : Activity(), PageFeatures {
         AdBlocker.install(w)
         UserScriptRunner.install(w)
         Extensions.install(w)
+        Passkeys.install(w, this, config)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true

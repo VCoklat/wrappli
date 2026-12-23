@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">Passkey</string>
+    <string name="passkeys_switch">Consenti ai siti di salvare passkey in questa app</string>
+    <string name="passkeys_desc">Le passkey restano in questa app su questo telefono e ogni utilizzo richiede impronta, volto o blocco schermo. Si perdono se disinstalli l\'app.</string>
+    <string name="passkeys_note_88">Passkey: i siti possono salvare una passkey nell\'app, da usare con l\'impronta o il blocco schermo (Impostazioni → Privacy e autorizzazioni).</string>
+</resources>

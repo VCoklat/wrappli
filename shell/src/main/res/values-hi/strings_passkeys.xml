@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pk_title">पासकी</string>
+    <string name="pk_empty">इस ऐप में अभी कोई पासकी नहीं है</string>
+    <string name="pk_create_title">पासकी बनाएँ?</string>
+    <string name="pk_create_text">%1$s के लिए, खाता %2$s। पासकी सिर्फ़ इस फ़ोन पर इसी ऐप में रहती है। ऐप अनइंस्टॉल करने या उसका डेटा मिटाने पर यह खो जाती है, इसलिए साइन इन करने का कोई और तरीका भी रखें।</string>
+    <string name="pk_create">बनाएँ</string>
+    <string name="pk_not_now">अभी नहीं</string>
+    <string name="pk_sign_in">%1$s में साइन इन करें</string>
+    <string name="pk_none">इस ऐप में %1$s के लिए कोई पासकी नहीं है</string>
+    <string name="pk_exists">इस ऐप में %1$s के इस खाते की पासकी पहले से है</string>
+    <string name="pk_gone">%1$s की पासकी अब काम नहीं करती, क्योंकि फ़ोन का स्क्रीन लॉक बंद किया गया था। साइट पर नई पासकी बनाएँ।</string>
+    <string name="pk_delete_title">यह पासकी मिटाएँ?</string>
+    <string name="pk_delete_text">इससे अब %1$s (%2$s) में साइन इन नहीं हो पाएगा। इसे साइट की सेटिंग से भी हटाएँ।</string>
+    <string name="pk_delete">मिटाएँ</string>
+</resources>

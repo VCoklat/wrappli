@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkeys_title">Clés d\'accès</string>
+    <string name="passkeys_switch">Autoriser les sites à enregistrer des clés d\'accès dans cette appli</string>
+    <string name="passkeys_desc">Les clés d\'accès restent dans cette appli, sur ce téléphone, et chaque utilisation demande votre empreinte, votre visage ou le verrouillage de l\'écran. Elles sont perdues si vous désinstallez l\'appli.</string>
+    <string name="passkeys_note_88">Clés d\'accès : les sites peuvent enregistrer une clé d\'accès dans l\'appli, utilisée avec l\'empreinte ou le verrouillage de l\'écran (Paramètres → Confidentialité et autorisations).</string>
+</resources>
