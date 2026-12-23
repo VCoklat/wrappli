@@ -167,7 +167,7 @@ open class MainActivity : Activity(), PageFeatures {
         config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
 
         PageMenu.localFile = config.localFile
-        PageMenu.passkeys = config.passkeys
+        PageMenu.secrets = config.passkeys || config.passwords
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
         refresh = PageRefreshLayout(this, web).apply {
@@ -398,6 +398,7 @@ open class MainActivity : Activity(), PageFeatures {
         val opened = linkFrom(intent) ?: notificationClick(intent)
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (savedInstanceState == null && intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
+        if (savedInstanceState == null && intent?.action == SecretsWindow.ACTION) web.post { AppLock.whenOpen(this) { SecretsWindow.show(this) } }
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
         if (AfterUpdate.restore(web, intent, again = savedInstanceState != null)) {
             // The page from before the update, with its history, and the windows that were over it.
@@ -419,6 +420,7 @@ open class MainActivity : Activity(), PageFeatures {
         super.onNewIntent(intent)
         clearNotifications(intent)
         if (intent.action == SiteActions.ACTION_MANAGE_SELF) { updates.openSettings(::openManager); return }
+        if (intent.action == SecretsWindow.ACTION) { web.post { AppLock.whenOpen(this) { SecretsWindow.show(this) } }; return }
         if (intent.action == Extensions.ACTION_SETTINGS) {
             // It may have been turned on just now, while this screen was open.
             Extensions.sync(applicationContext, ShellConfig.load(this), link)
@@ -823,7 +825,7 @@ open class MainActivity : Activity(), PageFeatures {
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)
             R.string.extensions -> Extensions.openFrom(this)
-            R.string.pk_title -> Passkeys.manage(this)
+            R.string.sec_title -> SecretsWindow.show(this)
             R.string.site_permissions -> sitePermissions.showList { web.clearSslPreferences(); popups.webView?.clearSslPreferences() }
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
@@ -875,7 +877,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         WebPush.onActivityResult(requestCode, resultCode)
-        if (Passkeys.onActivityResult(this, requestCode, data?.data?.takeIf { resultCode == RESULT_OK })) return
+        if (SecretsWindow.onActivityResult(this, requestCode, data?.data?.takeIf { resultCode == RESULT_OK })) return
         if (requestCode == REQUEST_SIGN_IN) { onSignInResult(resultCode, data); return }
         if (requestCode == REQUEST_READER) {
             val inPage = !(readerInPopup && popups.webView != null)
@@ -1043,6 +1045,7 @@ open class MainActivity : Activity(), PageFeatures {
         UserScriptRunner.install(w)
         Extensions.install(w)
         Passkeys.install(w, this, config)
+        Passwords.install(w, this, config)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true
@@ -1499,6 +1502,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onResume() {
         super.onResume()
         AfterUpdate.forget(this)
+        Passwords.onBack(this)
         signInStart?.let { signInStart = null; AppLock.whenOpen(this, it) }
         // A window over this page had the "now playing" card; this page still plays.
         if (media?.playing == true && !MediaService.isOf(this)) mediaWatch.control(web, "say")
@@ -1551,6 +1555,9 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun onStop() {
         started = false
+        Passkeys.onLeft(this)
+        Passwords.onLeft(this)
+        SecretsWindow.onLeft(this)
         // The floating window was closed, or the app left without background play: stop playing.
         if (!config.backgroundPlay) {
             offerPlaying = media?.takeIf { it.playing && !isChangingConfigurations && !isFinishing }?.let { if (it.video && (fullscreen.isOn || it.place != null) && !config.pictureInPicture) "pictureInPicture" else "backgroundPlay" }
@@ -1705,6 +1712,7 @@ open class MainActivity : Activity(), PageFeatures {
     }
 
     override fun onDestroy() {
+        Passwords.closed(this)
         AdBlocker.changed = null
         if (::errors.isInitialized) errors.hide()
         offline.close()

@@ -3,5 +3,14 @@
     <string name="passkeys_title">Kunci sandi</string>
     <string name="passkeys_switch">Izinkan situs menyimpan kunci sandi di aplikasi ini</string>
     <string name="passkeys_desc">Kunci sandi tetap berada di aplikasi ini di ponsel ini, dan setiap penggunaan memerlukan sidik jari, wajah, atau kunci layar. Untuk menyimpan salinan, ekspor dari menu halaman.</string>
-    <string name="passkeys_note_88">Kunci sandi: situs dapat menyimpan kunci sandi di aplikasi, digunakan dengan sidik jari atau kunci layar (Setelan → Privasi dan izin).</string>
+    <string name="passkeys_note_88">Kunci sandi: situs dapat menyimpan kunci sandi di aplikasi, digunakan dengan sidik jari atau kunci layar (Setelan → Sandi dan kunci sandi).</string>
+    <string name="secrets_title">Sandi dan kunci sandi</string>
+    <string name="passwords_switch">Simpan sandi di aplikasi ini</string>
+    <string name="passwords_desc">Menawarkan untuk menyimpan sandi saat Anda login dan mengisinya lain kali. Setiap penggunaan memerlukan sidik jari, wajah, atau kunci layar.</string>
+    <string name="passwords_autofill">Ponsel Anda sudah memiliki pengelola sandi, dan juga berfungsi di aplikasi ini. Anda tidak memerlukan keduanya.</string>
+    <string name="secrets_warn_title">Hanya disimpan di ponsel ini</string>
+    <string name="secrets_warn_text">Sandi dan kunci sandi hanya disimpan di aplikasi ini di ponsel ini. Jika aplikasi di-uninstal atau ponsel hilang, tidak ada yang dapat memulihkannya, kecuali Anda telah mengekspor file. Tetap siapkan juga cara lain untuk login.</string>
+    <string name="secrets_manage">Lihat dan kelola</string>
+    <string name="secrets_manage_desc">Terbuka di aplikasi: lihat, edit, hapus, ekspor, dan impor</string>
+    <string name="passwords_note_89">Sandi: aplikasi dapat menyimpan sandi Anda dan mengisinya, dengan sidik jari atau kunci layar (Setelan → Sandi dan kunci sandi).</string>
 </resources>

@@ -3,5 +3,14 @@
     <string name="passkeys_title">מפתחות גישה (Passkeys)</string>
     <string name="passkeys_switch">אתרים יכולים לשמור מפתחות גישה באפליקציה</string>
     <string name="passkeys_desc">מפתחות הגישה נשארים באפליקציה הזו ובטלפון הזה, וכל שימוש דורש טביעת אצבע, פנים או נעילת מסך. כדי לשמור עותק, אפשר לייצא אותם מתפריט הדף.</string>
-    <string name="passkeys_note_88">מפתחות גישה (Passkeys): אתרים יכולים לשמור מפתח גישה באפליקציה, והשימוש בו הוא בטביעת אצבע או בנעילת המסך (הגדרות ← פרטיות והרשאות).</string>
+    <string name="passkeys_note_88">מפתחות גישה (Passkeys): אתרים יכולים לשמור מפתח גישה באפליקציה, והשימוש בו הוא בטביעת אצבע או בנעילת המסך (הגדרות ← סיסמאות ומפתחות גישה).</string>
+    <string name="secrets_title">סיסמאות ומפתחות גישה</string>
+    <string name="passwords_switch">שמירת סיסמאות באפליקציה</string>
+    <string name="passwords_desc">מציעה לשמור את הסיסמה כשמתחברים, ולמלא אותה בפעם הבאה. כל שימוש דורש טביעת אצבע, פנים או נעילת מסך.</string>
+    <string name="passwords_autofill">בטלפון כבר מוגדר מנהל סיסמאות, והוא עובד גם באפליקציה הזו. אין צורך בשניהם.</string>
+    <string name="secrets_warn_title">נשמר רק בטלפון הזה</string>
+    <string name="secrets_warn_text">הסיסמאות ומפתחות הגישה נשמרים רק באפליקציה הזו, בטלפון הזה. אם האפליקציה תוסר או שהטלפון יאבד, אף אחד לא יוכל לשחזר אותם, אלא אם ייצאת קובץ. כדאי להשאיר עוד דרך להתחבר.</string>
+    <string name="secrets_manage">הצגה וניהול</string>
+    <string name="secrets_manage_desc">נפתח באפליקציה: צפייה, עריכה, מחיקה, ייצוא וייבוא</string>
+    <string name="passwords_note_89">סיסמאות: האפליקציה יכולה לשמור את הסיסמאות ולמלא אותן, בטביעת אצבע או בנעילת המסך (הגדרות ← סיסמאות ומפתחות גישה).</string>
 </resources>

@@ -3,5 +3,14 @@
     <string name="passkeys_title">密碼金鑰</string>
     <string name="passkeys_switch">允許網站在這個應用程式中儲存密碼金鑰</string>
     <string name="passkeys_desc">密碼金鑰會保留在這支手機的這個應用程式中，每次使用都需要指紋、臉孔或螢幕鎖定驗證。如要保留副本，請從頁面選單匯出。</string>
-    <string name="passkeys_note_88">密碼金鑰：網站可以在應用程式中儲存密碼金鑰，使用指紋或螢幕鎖定驗證（設定 → 隱私權和權限）。</string>
+    <string name="passkeys_note_88">密碼金鑰：網站可以在應用程式中儲存密碼金鑰，使用指紋或螢幕鎖定驗證（設定 → 密碼和密碼金鑰）。</string>
+    <string name="secrets_title">密碼和密碼金鑰</string>
+    <string name="passwords_switch">在這個應用程式中儲存密碼</string>
+    <string name="passwords_desc">登入時詢問是否儲存密碼，並在下次填入。每次使用都需要指紋、臉孔或螢幕鎖定驗證。</string>
+    <string name="passwords_autofill">你的手機已有密碼管理工具，在這個應用程式中同樣有效。不需要同時使用兩者。</string>
+    <string name="secrets_warn_title">只儲存在這支手機上</string>
+    <string name="secrets_warn_text">密碼和密碼金鑰只會儲存在這支手機的這個應用程式中。如果解除安裝應用程式或遺失手機，除非你已匯出檔案，否則任何人都無法復原。請同時保留其他登入方式。</string>
+    <string name="secrets_manage">顯示與管理</string>
+    <string name="secrets_manage_desc">在應用程式中開啟：查看、編輯、刪除、匯出和匯入</string>
+    <string name="passwords_note_89">密碼：應用程式可以儲存並填入你的密碼，使用指紋或螢幕鎖定驗證（設定 → 密碼和密碼金鑰）。</string>
 </resources>

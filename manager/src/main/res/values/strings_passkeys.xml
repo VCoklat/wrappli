@@ -4,5 +4,14 @@
     <string name="passkeys_title">Passkeys</string>
     <string name="passkeys_switch">Let sites save passkeys in this app</string>
     <string name="passkeys_desc">Passkeys stay in this app on this phone, and each use needs your fingerprint, face or screen lock. To keep a copy, export them from the page menu.</string>
-    <string name="passkeys_note_88">Passkeys: sites can save a passkey in the app, used with your fingerprint or screen lock (Settings → Privacy and permissions).</string>
+    <string name="passkeys_note_88">Passkeys: sites can save a passkey in the app, used with your fingerprint or screen lock (Settings → Passwords and passkeys).</string>
+    <string name="secrets_title">Passwords and passkeys</string>
+    <string name="passwords_switch">Save passwords in this app</string>
+    <string name="passwords_desc">Offers to save the password when you sign in, and to fill it the next time. Each use needs your fingerprint, face or screen lock.</string>
+    <string name="passwords_autofill">Your phone already has a password manager, and it works in this app too. You don\'t need both.</string>
+    <string name="secrets_warn_title">Kept only on this phone</string>
+    <string name="secrets_warn_text">Passwords and passkeys are kept only in this app, on this phone. If you uninstall the app or lose the phone, nobody can restore them, unless you exported a file. Keep another way to sign in too.</string>
+    <string name="secrets_manage">Show and manage</string>
+    <string name="secrets_manage_desc">Opens in the app: see, edit, delete, export and import</string>
+    <string name="passwords_note_89">Passwords: the app can save your passwords and fill them, used with your fingerprint or screen lock (Settings → Passwords and passkeys).</string>
 </resources>

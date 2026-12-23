@@ -3,5 +3,14 @@
     <string name="passkeys_title">通行密钥</string>
     <string name="passkeys_switch">允许网站在此应用中保存通行密钥</string>
     <string name="passkeys_desc">通行密钥保存在这部手机的此应用中，每次使用都需要指纹、面孔或屏幕锁定验证。如需保留副本，请从页面菜单导出。</string>
-    <string name="passkeys_note_88">通行密钥：网站可以在应用中保存通行密钥，使用指纹或屏幕锁定验证（设置 → 隐私和权限）。</string>
+    <string name="passkeys_note_88">通行密钥：网站可以在应用中保存通行密钥，使用指纹或屏幕锁定验证（设置 → 密码和通行密钥）。</string>
+    <string name="secrets_title">密码和通行密钥</string>
+    <string name="passwords_switch">在此应用中保存密码</string>
+    <string name="passwords_desc">登录时提示保存密码，并在下次填写。每次使用都需要指纹、面孔或屏幕锁定验证。</string>
+    <string name="passwords_autofill">您的手机已有密码管理器，它在此应用中同样有效。无需同时使用两者。</string>
+    <string name="secrets_warn_title">仅保存在这部手机上</string>
+    <string name="secrets_warn_text">密码和通行密钥仅保存在这部手机的此应用中。如果卸载应用或丢失手机，除非您已导出文件，否则任何人都无法恢复。请同时保留其他登录方式。</string>
+    <string name="secrets_manage">查看和管理</string>
+    <string name="secrets_manage_desc">在应用中打开：查看、编辑、删除、导出和导入</string>
+    <string name="passwords_note_89">密码：应用可以保存并填写您的密码，使用指纹或屏幕锁定验证（设置 → 密码和通行密钥）。</string>
 </resources>

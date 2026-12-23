@@ -3,5 +3,14 @@
     <string name="passkeys_title">Passkeys</string>
     <string name="passkeys_switch">Websites dürfen Passkeys in dieser App speichern</string>
     <string name="passkeys_desc">Passkeys bleiben in dieser App auf diesem Smartphone, und jede Nutzung erfordert Fingerabdruck, Gesicht oder Displaysperre. Für eine Kopie exportierst du sie über das Seitenmenü.</string>
-    <string name="passkeys_note_88">Passkeys: Websites können einen Passkey in der App speichern, der mit Fingerabdruck oder Displaysperre genutzt wird (Einstellungen → Datenschutz und Berechtigungen).</string>
+    <string name="passkeys_note_88">Passkeys: Websites können einen Passkey in der App speichern, der mit Fingerabdruck oder Displaysperre genutzt wird (Einstellungen → Passwörter und Passkeys).</string>
+    <string name="secrets_title">Passwörter und Passkeys</string>
+    <string name="passwords_switch">Passwörter in dieser App speichern</string>
+    <string name="passwords_desc">Bietet beim Anmelden an, das Passwort zu speichern, und füllt es beim nächsten Mal aus. Jede Nutzung erfordert Fingerabdruck, Gesicht oder Displaysperre.</string>
+    <string name="passwords_autofill">Dein Smartphone hat bereits einen Passwortmanager, der auch in dieser App funktioniert. Du brauchst nicht beide.</string>
+    <string name="secrets_warn_title">Nur auf diesem Smartphone gespeichert</string>
+    <string name="secrets_warn_text">Passwörter und Passkeys werden nur in dieser App auf diesem Smartphone gespeichert. Wenn du die App deinstallierst oder das Smartphone verlierst, kann niemand sie wiederherstellen, es sei denn, du hast eine Datei exportiert. Behalte auch eine weitere Anmeldemöglichkeit.</string>
+    <string name="secrets_manage">Anzeigen und verwalten</string>
+    <string name="secrets_manage_desc">Öffnet sich in der App: ansehen, bearbeiten, löschen, exportieren und importieren</string>
+    <string name="passwords_note_89">Passwörter: Die App kann deine Passwörter speichern und ausfüllen, mit Fingerabdruck oder Displaysperre (Einstellungen → Passwörter und Passkeys).</string>
 </resources>
