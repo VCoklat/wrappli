@@ -20,14 +20,16 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// Engine tests run against the real template, built by :shell.
-val shellApkDir = project(":shell").layout.buildDirectory.dir("outputs/apk/release")
+// Engine tests run against the real templates, built by :shell.
+val shellApks = project(":shell").layout.buildDirectory.dir("outputs/apk")
 tasks.test {
-    dependsOn(":shell:assembleRelease")
-    inputs.dir(shellApkDir)
+    dependsOn(":shell:assembleModernRelease", ":shell:assembleLegacyRelease")
+    inputs.dir(shellApks)
     doFirst {
-        val apk = shellApkDir.get().asFile.listFiles { f -> f.extension == "apk" }!!.single()
-        systemProperty("wrappli.templateApk", apk.absolutePath)
+        fun apk(flavor: String) = shellApks.get().dir("$flavor/release").asFile
+            .listFiles { f -> f.extension == "apk" }!!.single().absolutePath
+        systemProperty("wrappli.templateApk", apk("modern"))
+        systemProperty("wrappli.legacyTemplateApk", apk("legacy"))
     }
     System.getenv("ANDROID_HOME")?.let { systemProperty("wrappli.androidHome", it) }
 }

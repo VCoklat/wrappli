@@ -94,28 +94,32 @@ fun releaseSigning(): com.android.build.api.dsl.ApkSigningConfig? {
     }
 }
 
-/** Puts the release build of :shell into manager's assets as `template.apk`. */
+/** Puts a release build of :shell into manager's assets under [name]. */
 abstract class CopyShellTemplate : DefaultTask() {
     @get:InputDirectory abstract val apkDir: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
+    @get:Input abstract val assetName: Property<String>
 
     @TaskAction fun copy() {
         val apk = apkDir.get().asFile.listFiles { f -> f.extension == "apk" }!!.single()
         val out = outputDir.get().asFile
         out.deleteRecursively()
         out.mkdirs()
-        apk.copyTo(File(out, "template.apk"))
+        apk.copyTo(File(out, assetName.get()))
     }
 }
 
-val copyShellTemplate = tasks.register<CopyShellTemplate>("copyShellTemplate") {
-    dependsOn(":shell:assembleRelease")
-    apkDir.set(project(":shell").layout.buildDirectory.dir("outputs/apk/release"))
+val shellTemplates = listOf("Modern" to "template.apk", "Legacy" to "template-legacy.apk").map { (flavor, asset) ->
+    tasks.register<CopyShellTemplate>("copy${flavor}ShellTemplate") {
+        dependsOn(":shell:assemble${flavor}Release")
+        apkDir.set(project(":shell").layout.buildDirectory.dir("outputs/apk/${flavor.lowercase()}/release"))
+        assetName.set(asset)
+    }
 }
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyShellTemplate, CopyShellTemplate::outputDir)
+        for (task in shellTemplates) variant.sources.assets?.addGeneratedSourceDirectory(task, CopyShellTemplate::outputDir)
     }
 }
 

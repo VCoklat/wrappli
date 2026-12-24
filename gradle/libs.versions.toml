@@ -10,6 +10,9 @@ bouncycastle = "1.87"
 junit = "4.13.2"
 swiperefresh = "1.2.0"
 webkit = "1.18.0"
+# The last releases for Android 5: keep these two as they are (webkit 1.15 needs Android 6).
+webkitLegacy = "1.14.0"
+desugar = "2.1.5"
 jsoup = "1.24.1"
 
 [libraries]
@@ -25,6 +28,8 @@ bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "b
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 swiperefresh = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefresh" }
 webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+webkit-legacy = { module = "androidx.webkit:webkit", version.ref = "webkitLegacy" }
+desugar = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugar" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 
 [plugins]

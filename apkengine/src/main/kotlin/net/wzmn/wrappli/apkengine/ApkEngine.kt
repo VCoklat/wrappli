@@ -35,6 +35,8 @@ class ShellSpec(
      * then drops a one-color icon background that is near the screen's color, showing only the logo).
      */
     val splashIconBackground: Int? = null,
+    /** The oldest Android the template runs on; below 24 the APK also needs the old (v1) signature. */
+    val minSdk: Int = ApkEngine.MIN_SDK,
 )
 
 /** The two layers of an adaptive icon, as PNG files of 432×432 pixels (108dp at xxxhdpi). */
@@ -65,13 +67,15 @@ object ApkEngine {
     const val ICON_FOREGROUND = "ic_launcher_foreground"
     const val ICON_BACKGROUND = "ic_launcher_background"
     const val MIN_SDK = 29
+    /** `minSdkVersion` of the legacy template (Android 5). */
+    const val LEGACY_MIN_SDK = 21
     const val SPLASH_ICON_BACKGROUND = "splash_icon_background"
 
     fun build(template: File, spec: ShellSpec, key: SigningKey, out: File) {
         val unsigned = File(out.parentFile, out.name + ".unsigned")
         try {
             writeUnsigned(template, spec, unsigned)
-            sign(unsigned, key, out)
+            sign(unsigned, key, out, spec.minSdk)
         } finally {
             unsigned.delete()
         }
@@ -195,13 +199,13 @@ object ApkEngine {
         return manifest.bytes
     }
 
-    private fun sign(input: File, key: SigningKey, out: File) {
+    private fun sign(input: File, key: SigningKey, out: File, minSdk: Int) {
         val signer = ApkSigner.SignerConfig.Builder("wrappli", KeyConfig.Jca(key.privateKey), listOf(key.certificate)).build()
         ApkSigner.Builder(listOf(signer))
             .setInputApk(input)
             .setOutputApk(out)
-            .setMinSdkVersion(MIN_SDK)
-            .setV1SigningEnabled(false) // not needed from Android 7 on
+            .setMinSdkVersion(minSdk)
+            .setV1SigningEnabled(minSdk < 24) // Android 7 on reads v2
             .setV2SigningEnabled(true)
             .setV3SigningEnabled(true)
             .setV4SigningEnabled(false)
