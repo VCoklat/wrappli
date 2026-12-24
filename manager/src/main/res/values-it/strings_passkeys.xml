@@ -13,7 +13,7 @@
     <string name="secrets_manage_desc">Vedi, modifica, elimina, esporta e importa</string>
     <string name="passwords_note_89">Password: l\'app può salvare le tue password e compilarle, con l\'impronta o il blocco schermo (Impostazioni → Password e passkey).</string>
     <string name="passwords_note_90">Password e passkey sono più sicure: non vengono proposte su un sito aperto nonostante un avviso sul certificato, e l\'elenco aperto si blocca da solo dopo un po\'. Consigliato a chi le usa.</string>
-    <string name="passwords_auto">Compila senza toccare</string>
+    <string name="passwords_auto">Compilazione automatica al caricamento della pagina</string>
     <string name="passwords_auto_desc">Se per il sito è salvato un solo account, la richiesta di impronta, volto o blocco schermo si apre da sola nel modulo di accesso.</string>
     <string name="passwords_note_91">Password: l\'app può aprire da sola la richiesta dell\'impronta quando appare un modulo di accesso, se per il sito è salvato un solo account (Impostazioni → Password e passkey).</string>
     <string name="secrets_def_note">Ogni app conserva le proprie password e passkey, separate dalle altre app. Per vederle, modificarle o esportarle, apri le impostazioni di quell\'app.</string>
