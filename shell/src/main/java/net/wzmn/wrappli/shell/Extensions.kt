@@ -10,12 +10,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.webkit.JavaScriptExecutionException
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import androidx.webkit.WebViewOutcomeReceiver
 import net.wzmn.wrappli.webmanifest.UserScripts
 import org.json.JSONArray
 import org.json.JSONObject
@@ -64,7 +62,7 @@ object Extensions {
     private lateinit var app: Context
     private lateinit var link: ManagerLink
 
-    val supported get() = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD) &&
+    val supported get() = NewerWebKit.worlds &&
         WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
         WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
 
@@ -269,10 +267,7 @@ object Extensions {
         "woff" to "font/woff", "woff2" to "font/woff2", "ttf" to "font/ttf", "oga" to "audio/ogg", "ogg" to "audio/ogg", "mp3" to "audio/mpeg", "wasm" to "application/wasm",
     )
 
-    private val quiet = object : WebViewOutcomeReceiver<String, JavaScriptExecutionException> {
-        override fun onResult(result: String?) = Unit
-        override fun onError(error: JavaScriptExecutionException) { Log.w(TAG, "extension script: $error") }
-    }
+    private val quiet = { error: Any -> Log.w(TAG, "extension script: $error"); Unit }
 
     /** The hidden pages of the service workers, held here: a WebView nobody holds is collected, and R8 drops a field that is only written. */
     private val relays = HashSet<WebView>()
@@ -675,9 +670,9 @@ object Extensions {
 
         fun install(w: WebView) {
             val any = setOf("*")
-            val world = WebViewCompat.getExecutionWorld(w, "ext-$id")
-            WebViewCompat.addWebMessageListener(w, BRIDGE, any, world) { view, m, _, isMain, reply ->
-                val o = JSONObject(m.data ?: return@addWebMessageListener)
+            val world = NewerWebKit.world(w, "ext-$id")
+            NewerWebKit.listen(w, BRIDGE, any, world) { view, m, _, isMain, reply ->
+                val o = JSONObject(m.data ?: return@listen)
                 if (o.optString("k") == "bye") gone(o.optString("doc"))
                 else if (o.optString("k") == "hello") {
                     places.filter { it.web?.get().let { v -> v == null || (isMain && v === view) } }.forEach { gone(it.doc) }
@@ -691,7 +686,7 @@ object Extensions {
             }
             attachFrames(w)
             // Not in the extensions' own pages inside a site.
-            WebViewCompat.addJavaScriptOnEvent(w, "if (!location.hostname.endsWith('$SUFFIX')) {\n${setup(page = false)}\n}", WebViewCompat.INJECTION_EVENT_DOCUMENT_START, any, world)
+            NewerWebKit.inject(w, "if (!location.hostname.endsWith('$SUFFIX')) {\n${setup(page = false)}\n}", true, any, world)
             manifest.optJSONArray("content_scripts")?.let { for (i in 0 until it.length()) add(w, it.getJSONObject(i)) }
             handlers[w] = HashMap<String, List<ScriptHandler>>().also { h -> for (id in registered.keys()) h[id] = add(w, registered.getJSONObject(id)) }
         }
@@ -801,23 +796,22 @@ object Extensions {
         /** One entry of content scripts into [w]'s pages, from the next page on. */
         private fun add(w: WebView, e: JSONObject): List<ScriptHandler> = buildList {
                 val any = setOf("*")
-                val world = WebViewCompat.getExecutionWorld(w, "ext-$id")
-                val page = WebViewCompat.getExecutionWorld(w, "")
+                val world = NewerWebKit.world(w, "ext-$id")
+                val page = NewerWebKit.world(w, "")
                 val inWorld = if (e.optString("world") == "MAIN") page else world
                 val test = condition(e)
                 val css = e.optJSONArray("css").strings().joinToString("\n") { text(it) }
                 if (css.isNotEmpty()) {
                     val sheet = css.replace("__MSG_@@extension_id__", id).replace("chrome-extension://$id", origin)
-                    this += WebViewCompat.addJavaScriptOnEvent(w, "if ($test) { (function(){ var s = new CSSStyleSheet({baseURL: ${JSONObject.quote("$origin/")}}); s.replaceSync(${JSONObject.quote(sheet)}); document.adoptedStyleSheets.push(s); })(); }",
-                        WebViewCompat.INJECTION_EVENT_DOCUMENT_START, any, world)
+                    this += NewerWebKit.inject(w, "if ($test) { (function(){ var s = new CSSStyleSheet({baseURL: ${JSONObject.quote("$origin/")}}); s.replaceSync(${JSONObject.quote(sheet)}); document.adoptedStyleSheets.push(s); })(); }",
+                        true, any, world)
                 }
                 val code = (e.optJSONArray("js").strings().map(::text) + e.optJSONArray("code").strings()).joinToString("\n;\n")
                 if (code.isEmpty()) return@buildList
                 val start = e.optString("run_at") == "document_start"
                 val idle = !start && e.optString("run_at") != "document_end"
                 val body = if (idle) "setTimeout(function(){\n$code\n}, 0);" else code
-                this += WebViewCompat.addJavaScriptOnEvent(w, "if ($test) {\n$body\n}",
-                    if (start) WebViewCompat.INJECTION_EVENT_DOCUMENT_START else WebViewCompat.INJECTION_EVENT_DOCUMENT_END, any, inWorld)
+                this += NewerWebKit.inject(w, "if ($test) {\n$body\n}", start, any, inWorld)
         }
 
         // ---- scripts it registers while it runs (chrome.scripting), kept until its next version ----
@@ -1017,7 +1011,7 @@ object Extensions {
                     val q = JSONObject.quote(css)
                     val js = if (a.getBoolean("on")) "(function(){ var m = globalThis.__wxCss = globalThis.__wxCss || new Map(); if (m.has($q)) return; var s = new CSSStyleSheet(); s.replaceSync($q); m.set($q, s); document.adoptedStyleSheets.push(s); (globalThis.__wxRoots || []).forEach(function(w){ var r = w.deref(); if (r) r.adoptedStyleSheets = r.adoptedStyleSheets.concat([s]); }); })()"
                         else "(function(){ var m = globalThis.__wxCss, s = m && m.get($q); if (!s) return; m.delete($q); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(x){ return x !== s; }); (globalThis.__wxRoots || []).forEach(function(w){ var r = w.deref(); if (r) r.adoptedStyleSheets = r.adoptedStyleSheets.filter(function(x){ return x !== s; }); }); })()"
-                    targets(a.getJSONObject("target")).forEach { it.reply.executeJavaScript(js, quiet) }
+                    targets(a.getJSONObject("target")).forEach { NewerWebKit.execute(it.reply, js, quiet) }
                     answer(null, null)
                 }
                 "scripting.execute" -> {
@@ -1035,10 +1029,7 @@ object Extensions {
                         val w = p.web?.get()
                         if (mainWorld && p.frame == 0 && w != null) w.evaluateJavascript(code) { done(it) }
                         else if (mainWorld) done(null)
-                        else p.reply.executeJavaScript(code, object : WebViewOutcomeReceiver<String, JavaScriptExecutionException> {
-                            override fun onResult(result: String?) = done(result)
-                            override fun onError(error: JavaScriptExecutionException) { Log.w(TAG, "extension $id: $error"); done(null) }
-                        })
+                        else NewerWebKit.execute(p.reply, code, { Log.w(TAG, "extension $id: $it"); done(null) }) { done(it) }
                     }
                 }
                 "inject" -> {
