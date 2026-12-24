@@ -1095,6 +1095,9 @@ private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expand
     var sharing by remember { mutableStateOf(false) }
     if (sharing) ShareDialog(r) { sharing = false }
     val tv = Tv.isTv(LocalContext.current)
+    val saveAndroid5 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
+        if (uri != null) c.saveForAndroid5(r, uri)
+    }
     DropdownMenu(expanded = expanded, onDismissRequest = close) {
                     if (outdated) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.main_update_the_app)) }, leadingIcon = { Icon(UiIcons.Download, null) },
@@ -1109,6 +1112,9 @@ private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expand
                         // A TV has nothing to send it with.
                         if (!tv && r.localFile == null) DropdownMenuItem(text = { Text(stringResource(R.string.share_menu)) }, leadingIcon = { Icon(UiIcons.Share, null) },
                             onClick = { close(); sharing = true })
+                        // A file for an older phone: this one installs its own apps.
+                        if (!tv) DropdownMenuItem(text = { Text(stringResource(R.string.a5_menu)) }, leadingIcon = { Icon(UiIcons.Download, null) },
+                            enabled = !c.busy, onClick = { close(); saveAndroid5.launch("${r.label.replace(Regex("""[/\\:*?"<>|]"""), "_")}-android5.apk") })
                         if (c.homeScreenSupported) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.main_add_to_home_screen)) }, leadingIcon = { Icon(UiIcons.Home, null) },
                                 onClick = { close(); c.addToHomeScreen(r) })

@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "wrappli"
-include(":shell", ":manager", ":apkengine", ":webmanifest")
+include(":shell", ":shelllite", ":manager", ":apkengine", ":webmanifest")

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Downloads into the public Download folder on Android 5-9. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- The placeholders below are the ones ApkEngine rewrites (the same as :shell's). -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Wrappli Lite"
+        android:supportsRtl="true"
+        android:theme="@style/Lite"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security">
+
+        <activity
+            android:name="net.wzmn.wrappli.lite.MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="site.wrappli.invalid" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wrappli-scheme-0" />
+                <data android:scheme="wrappli-scheme-1" />
+                <data android:scheme="wrappli-scheme-2" />
+                <data android:scheme="wrappli-scheme-3" />
+                <data android:scheme="wrappli-scheme-4" />
+                <data android:scheme="wrappli-scheme-5" />
+                <data android:scheme="wrappli-scheme-6" />
+                <data android:scheme="wrappli-scheme-7" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="wrappli-host-0.invalid" />
+                <data android:host="wrappli-host-1.invalid" />
+                <data android:host="wrappli-host-2.invalid" />
+                <data android:host="wrappli-host-3.invalid" />
+                <data android:host="wrappli-host-4.invalid" />
+                <data android:host="wrappli-host-5.invalid" />
+                <data android:host="wrappli-host-6.invalid" />
+                <data android:host="wrappli-host-7.invalid" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

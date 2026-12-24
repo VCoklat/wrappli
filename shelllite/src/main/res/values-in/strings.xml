@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">Tidak ada koneksi</string>
+    <string name="offline_text">Halaman ini belum ada di cache aplikasi. Akan dimuat lagi saat jaringan kembali.</string>
+    <string name="error_title">Halaman gagal dimuat</string>
+    <string name="ssl_title">Koneksi tidak tepercaya</string>
+    <string name="ssl_text">Aplikasi tidak bisa memverifikasi sertifikat situs ini, jadi halaman tidak dimuat.</string>
+    <string name="ssl_old_android">Android 7.0 ke bawah tidak mengenal beberapa otoritas sertifikat baru, misalnya ISRG Root X1 milik Let\'s Encrypt.</string>
+    <string name="retry">Coba lagi</string>
+    <string name="rotate">Putar</string>
+    <string name="download_started">Mengunduh %1$s</string>
+    <string name="download_saved">Tersimpan: %1$s</string>
+    <string name="download_failed">Unduhan gagal</string>
+    <string name="download_no_permission">Unduhan perlu izin menyimpan file</string>
+</resources>

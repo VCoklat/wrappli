@@ -78,8 +78,63 @@ jobs:
           name: wrappli-android9
           path: wrappli-android9.apk
 
+  # The Android 5 template: nothing newer than Android 5 used unguarded (also after an upstream merge).
+  android5-lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Lint (NewApi)
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :shelllite:lintRelease
+
+  # An app made from that template, installed and opened on an Android 5.0 emulator.
+  android5-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Build the demo app
+        env:
+          # The page scripts/smoke-android5.sh serves (10.0.2.2: this machine, seen from the emulator).
+          WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8000/","plainHttp":"all"}'
+        run: |
+          WRAPPLI_DEMO_LEGACY=1 WRAPPLI_DEMO_OUT="$PWD/demo-android5.apk" \
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk --tests net.wzmn.wrappli.apkengine.ApkEngineTest.legacyTemplateIsSignedForAndroid5
+          test -s demo-android5.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on Android 5.0
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 21
+          arch: x86_64
+          sdcard-path-or-size: 100M  # for Download/ and screenshots
+          script: sh scripts/smoke-android5.sh demo-android5.apk
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android5-smoke
+          path: |
+            smoke/
+            demo-android5.apk
+
   release:
-    needs: [test, build]
+    needs: [test, build, android5-lint, android5-smoke]
     if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:

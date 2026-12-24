@@ -7,6 +7,7 @@ import java.io.File
 /**
  * Not a test: writes a demo app to look at on a phone, when WRAPPLI_DEMO_OUT is set.
  * Package `net.wzmn.wrappli.demo`, so it never clashes with real apps. Signed with a fresh key, or the one kept at WRAPPLI_DEMO_KEY.
+ * WRAPPLI_DEMO_LEGACY=1: from the Android 5 template.
  * With WRAPPLI_DEMO_OUT2 and WRAPPLI_DEMO_CONFIG2 also a second one, `net.wzmn.wrappli.demo2`, with the same key.
  */
 class DemoApk {
@@ -36,7 +37,10 @@ class DemoApk {
         assumeTrue(out != null)
         val config = System.getenv("WRAPPLI_DEMO_CONFIG")
             ?: """{"name":"Demo","startUrl":"https://example.org/","scope":"https://example.org/","menuStyle":"header"}"""
-        val template = withExtensions(File(System.getProperty("wrappli.templateApk")))
+        val legacy = System.getenv("WRAPPLI_DEMO_LEGACY") == "1"
+        // The Android 5 template has no extensions.
+        val template = if (legacy) File(System.getProperty("wrappli.legacyTemplateApk"))
+        else withExtensions(File(System.getProperty("wrappli.templateApk")))
         // A kept key (WRAPPLI_DEMO_KEY) lets a new build go over the old one, with its sign-ins.
         val kept = System.getenv("WRAPPLI_DEMO_KEY")?.let(::File)
         val key = if (kept?.isFile == true) SigningKey.fromPkcs12(kept.readBytes(), "demo".toCharArray())
@@ -45,6 +49,7 @@ class DemoApk {
             val config2 = System.getenv("WRAPPLI_DEMO_CONFIG2").toByteArray()
             ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demo2", "Demo 2", 1, config2, "example.com"), key, File(out2))
         }
-        ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demo", "Demo", 1, config.toByteArray(), "example.org", cleartext = "\"plainHttp\"" in config), key, File(out))
+        ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demo", "Demo", 1, config.toByteArray(), "example.org", cleartext = "\"plainHttp\"" in config,
+            minSdk = if (legacy) ApkEngine.LEGACY_MIN_SDK else ApkEngine.MIN_SDK), key, File(out))
     }
 }

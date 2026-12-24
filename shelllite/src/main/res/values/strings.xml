@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">No connection</string>
+    <string name="offline_text">This page is not in the app\'s cache. It loads again when the network is back.</string>
+    <string name="error_title">The page did not load</string>
+    <string name="ssl_title">The connection is not trusted</string>
+    <string name="ssl_text">The app could not verify this site\'s certificate, so it did not load the page.</string>
+    <string name="ssl_old_android">Android 7.0 and older do not know some newer certificate authorities, such as Let\'s Encrypt\'s ISRG Root X1.</string>
+    <string name="retry">Try again</string>
+    <string name="rotate">Rotate</string>
+    <string name="download_started">Downloading %1$s</string>
+    <string name="download_saved">Saved %1$s</string>
+    <string name="download_failed">The download failed</string>
+    <string name="download_no_permission">The download needs permission to save files</string>
+</resources>
