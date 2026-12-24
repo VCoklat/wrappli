@@ -137,7 +137,7 @@ data class AppRecord(
     val keepNavigationBar: Boolean = false,
     /** Full-screen video's orientation: "" by the video's shape, "landscape", "system". */
     val videoOrientation: String = "",
-    /** Data and battery saver: H.264, low video quality and pictures on demand on mobile data, lazy loading, idle pages rest. */
+    /** Data and battery saver: YouTube in a format the phone's chip decodes, low video quality and pictures on demand on mobile data, lazy loading, idle pages rest. */
     val saver: Boolean = true,
     val offlineMode: Boolean = false,
     val siteTweaks: Boolean = true,

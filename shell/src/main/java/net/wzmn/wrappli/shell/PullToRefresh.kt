@@ -44,6 +44,9 @@ class ShellWebView(context: Context) : WebView(context) {
     /** This touch began on the strip where Android's home gesture starts: the page never sees it. */
     private var systemSwipe = false
 
+    /** Pull to refresh, the menu, a new try: the offline mode's kept files are checked with the site too. */
+    override fun reload() { OfflineStore.reloading = true; super.reload() }
+
     /** Adds to the bar over selected text (what the extensions offer for it). */
     var selectionItems: ((android.view.Menu, android.view.ActionMode) -> Unit)? = null
 

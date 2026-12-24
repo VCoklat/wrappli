@@ -728,7 +728,7 @@ open class MainActivity : Activity(), PageFeatures {
             ?: ExtensionFrames.intercept(applicationContext, request, Identity.userAgent)
             ?: (if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null)
             // Our offline mode's own store; "Offline only" must never reach the network.
-            ?: (if (main && !config.offlineOnly) OfflineStore.intercept(request, Efficiency.online(this)) else null)
+            ?: (if (main && OfflineStore.on && !config.offlineOnly) OfflineStore.intercept(request, Efficiency.online(this)) else null)
     }
 
     override fun pageShown(view: WebView) {
@@ -1246,6 +1246,7 @@ open class MainActivity : Activity(), PageFeatures {
 
         override fun onPageFinished(view: WebView, url: String?) {
             refresh.isRefreshing = false
+            if (view === web) OfflineStore.reloading = false
             errors.onPageFinished(view, url)
             offline.onPageFinished(view, url)
             if (view === web) cover?.onPageFinished()

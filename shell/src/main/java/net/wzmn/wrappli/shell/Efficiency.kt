@@ -1,9 +1,12 @@
 package net.wzmn.wrappli.shell
 
 import android.content.Context
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -17,8 +20,9 @@ import java.util.WeakHashMap
 /**
  * Lighter and kinder to the battery, and pages from the cache when offline:
  *
- * - YouTube plays H.264 (avc1), which almost every phone decodes in hardware, not VP9 or AV1,
- *   which many (most on Android 9) decode on the CPU; and no 60 fps.
+ * - YouTube plays VP9 or AV1 (smaller files than H.264) where this phone decodes them on a chip of
+ *   its own, and H.264 elsewhere: decoding on the CPU costs more battery than the smaller file
+ *   saves. No 60 fps and no HDR.
  * - On mobile data (a metered network), YouTube offers nothing above 720p.
  * - In Android's battery saver, pages run without animations and transitions.
  * - Without a connection, pages and their files come from the cache (whatever the site said
@@ -86,7 +90,7 @@ object Efficiency {
         val ctx = w.context
         ytScripts.remove(w)?.remove()
         saverScripts.remove(w)?.remove()
-        if (on) runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(metered(ctx)), YT) }
+        if (on) runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(metered(ctx), chipFormats(ctx)), YT) }
         // On mobile data, other sites' streaming video too (those that ask the browser by size).
         if (on && metered(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
         saver2.remove(w)?.remove()
@@ -131,10 +135,34 @@ object Efficiency {
         return { runCatching { cm.unregisterNetworkCallback(cb) } }
     }
 
-    private fun youTube(metered: Boolean) = """
+    /**
+     * The video formats this phone decodes on a chip of its own, as Android names them. Looked up once
+     * for each Android build: Android's list takes a moment, and this runs at every start.
+     */
+    private fun chipFormats(ctx: Context): Set<String> {
+        val prefs = ctx.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+        prefs.getString("chipFormats", null)?.split('\n')?.takeIf { it[0] == Build.FINGERPRINT }?.let { return it.drop(1).toSet() }
+        val found = runCatching {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder && onChip(it) }
+                .flatMap { it.supportedTypes.asList() }.map { it.lowercase() }.filter { it.startsWith("video/") }.toSet()
+        }.getOrNull() ?: return emptySet()
+        prefs.edit().putString("chipFormats", (listOf(Build.FINGERPRINT) + found).joinToString("\n")).apply()
+        return found
+    }
+
+    /** Before Android 10 only a decoder's name tells; the browser engine goes by it too. */
+    private fun onChip(codec: MediaCodecInfo): Boolean {
+        if (Build.VERSION.SDK_INT >= 29) return codec.isHardwareAccelerated
+        val n = codec.name
+        return (n.startsWith("OMX.") || n.startsWith("c2.")) && !n.startsWith("OMX.google.") && !n.startsWith("c2.android.") && !n.contains(".sw.")
+    }
+
+    private fun youTube(metered: Boolean, chip: Set<String>) = """
 (function(){
   if (window.__wrappliYtCodec) return; window.__wrappliYtCodec = true;
   var METERED = $metered, MAX = METERED ? 480 : 0;
+  // What this phone's chip decodes; the CPU never does.
+  var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip};
   // On mobile data: each video starts at 360p; 480p is the most that can be chosen.
   if (METERED) {
     try {
@@ -152,7 +180,10 @@ object Efficiency {
   }
   function bad(t){
     if (typeof t !== 'string') return false;
-    if (/vp0?9|av01|av1/i.test(t)) return true;
+    if (!VP9 && /vp0?9/i.test(t)) return true;
+    if (!AV1 && /av01|av1/i.test(t)) return true;
+    // HDR (10 bits a colour): bigger files, and many chips decode only the plain form.
+    if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
     var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
     var h = /height=(\d+)/.exec(t); if (MAX && h && +h[1] > MAX) return true;
     return false;

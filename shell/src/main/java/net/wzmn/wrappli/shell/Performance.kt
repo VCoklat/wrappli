@@ -17,6 +17,7 @@ import android.widget.ImageView
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import net.wzmn.wrappli.webmanifest.HttpCopy
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -145,9 +146,14 @@ object Performance {
  * Offline mode: every page and file the app loads is kept on the phone (not the browser cache,
  * which Android may empty); without a connection they come from there. Only GET requests;
  * sound and video streams (ranges) are left to the network.
+ *
+ * With a connection the kept copy saves data too, by the rules browsers follow ([HttpCopy]): a file the
+ * site said is still good is not asked for at all, any other is asked for "only if it changed".
  */
 object OfflineStore {
     var on = false
+    /** The page is being loaded again at the user's word: its files are asked about, also those still good. */
+    @Volatile var reloading = false
     private lateinit var dir: File
     private const val MAX = 80L * 1024 * 1024
 
@@ -158,52 +164,88 @@ object OfflineStore {
 
     private fun key(url: String) = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
 
+    /** What is kept of one address: `<key>.body` and what the site said about it, `<key>.json`. */
+    private class Copy(val name: String, val meta: JSONObject, val body: File) {
+        private fun map(field: String): Map<String, String> =
+            meta.optJSONObject(field)?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty()
+
+        /** Copies from before this kept no date: never "still good", but asked for by their mark. */
+        val http = HttpCopy(map("http").ifEmpty { map("headers") }, meta.optLong("time"), map("vary"))
+
+        fun response() = WebResourceResponse(meta.optString("mime", "application/octet-stream"), meta.optString("enc").ifEmpty { null },
+            200, "OK", map("headers"), body.inputStream())
+
+        /** The site said it has not changed: good again from now on, as long as it says. */
+        fun stillGood(answer: Map<String, String>) = write(
+            meta.put("time", System.currentTimeMillis()).put("http", JSONObject(HttpCopy.refreshed(map("http").ifEmpty { map("headers") }, answer) as Map<*, *>)), name)
+    }
+
+    private fun kept(url: String): Copy? = runCatching {
+        val k = key(url)
+        val meta = JSONObject(File(dir, "$k.json").takeIf { it.exists() }?.readText() ?: return null)
+        val body = File(dir, "$k.body")
+        if (!body.exists() || (meta.has("size") && meta.getLong("size") != body.length())) null else Copy(k, meta, body)
+    }.getOrNull()
+
+    /** Whole or not at all: the same file may be read for another request meanwhile. */
+    private fun replace(name: String, bytes: ByteArray) {
+        val tmp = File.createTempFile(name, ".tmp", dir)
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(File(dir, name))) tmp.delete()
+    }
+
+    private fun write(meta: JSONObject, name: String) = replace("$name.json", meta.toString().toByteArray())
+
     fun intercept(request: WebResourceRequest, online: Boolean): WebResourceResponse? {
         if (!on || request.method != "GET") return null
         val url = request.url.toString()
         if (!url.startsWith("http")) return null
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) }) return null
-        return if (online) runCatching { fetchAndKeep(url, headers) }.getOrNull() else fromDisk(url)
-    }
-
-    private fun fromDisk(url: String): WebResourceResponse? {
-        val k = key(url)
-        val meta = File(dir, "$k.json").takeIf { it.exists() } ?: return null
-        val m = JSONObject(meta.readText())
-        val h = mutableMapOf<String, String>()
-        m.optJSONObject("headers")?.let { o -> o.keys().forEach { h[it] = o.getString(it) } }
-        return WebResourceResponse(m.optString("mime", "application/octet-stream"), m.optString("enc").ifEmpty { null },
-            200, "OK", h, File(dir, "$k.body").inputStream())
+        val copy = kept(url)
+        if (!online || copy?.http?.fresh(System.currentTimeMillis(), request.isForMainFrame, reloading, headers) == true) return copy?.response()
+        // The network is there but the site does not answer: its copy, as without a connection.
+        return try { fetchAndKeep(url, headers, copy) } catch (_: Exception) { copy?.response() }
     }
 
     private val KEEP_HEADERS = setOf("access-control-allow-origin", "access-control-allow-credentials", "content-security-policy",
         "cross-origin-opener-policy", "cross-origin-embedder-policy", "cross-origin-resource-policy", "cache-control", "last-modified", "etag")
+    /** What [HttpCopy] decides by. */
+    private val HTTP_HEADERS = setOf("cache-control", "date", "expires", "age", "etag", "last-modified", "vary")
 
-    private fun fetchAndKeep(url: String, reqHeaders: Map<String, String>): WebResourceResponse? {
+    private fun fetchAndKeep(url: String, reqHeaders: Map<String, String>, copy: Copy?): WebResourceResponse? {
         var u = URL(url); var hops = 0
         var c: HttpURLConnection
         val cookies = CookieManager.getInstance()
+        // Not when the page itself asks "only if it changed": the answer is then the page's to read.
+        val conditions = if (copy == null || reqHeaders.keys.any { it.startsWith("If-", true) }) emptyMap() else copy.http.conditions(reqHeaders)
         while (true) {
             c = (u.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000; readTimeout = 30000; instanceFollowRedirects = false
                 reqHeaders.forEach { (k, v) -> if (!k.equals("Accept-Encoding", true)) setRequestProperty(k, v) }
+                conditions.forEach { (k, v) -> setRequestProperty(k, v) }
                 cookies.getCookie(u.toString())?.let { setRequestProperty("Cookie", it) }
             }
             c.headerFields["Set-Cookie"]?.forEach { cookies.setCookie(u.toString(), it) }
             // Redirects: followed here; the page sees the final answer (its address stays the asked one).
-            if (c.responseCode in 300..399 && hops++ < 6) {
+            if (c.responseCode in 300..399 && c.responseCode != 304 && hops++ < 6) {
                 val loc = c.getHeaderField("Location") ?: break
                 u = URL(u, loc); c.disconnect(); continue
             }
             break
         }
         val code = c.responseCode
+        fun answer(names: Set<String>): Map<String, String> = buildMap {
+            c.headerFields.forEach { (k, v) -> if (k != null && k.lowercase() in names && v.isNotEmpty()) put(k.lowercase(), v.joinToString(", ")) }
+        }
+        if (code == 304 && copy != null && conditions.isNotEmpty()) {
+            runCatching { copy.stillGood(answer(HTTP_HEADERS)) }
+            return copy.response()
+        }
         val type = c.contentType ?: "application/octet-stream"
         val mime = type.substringBefore(';').trim()
         val enc = Regex("charset=([^;]+)", RegexOption.IGNORE_CASE).find(type)?.groupValues?.get(1)?.trim()
-        val headers = mutableMapOf<String, String>()
-        c.headerFields.forEach { (k, v) -> if (k != null && k.lowercase() in KEEP_HEADERS && v.isNotEmpty()) headers[k] = v.joinToString(", ") }
+        val headers = answer(KEEP_HEADERS)
         if (code != 200) {
             val body = (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() } ?: ByteArray(0)
             return WebResourceResponse(mime, enc, code, c.responseMessage?.ifBlank { null } ?: "Status", headers, ByteArrayInputStream(body))
@@ -214,9 +256,11 @@ object OfflineStore {
         val body = c.inputStream.use { it.readBytes() }
         val k = key(url)
         if (body.size < MAX) runCatching {
-            File(dir, "$k.body").writeBytes(body)
-            File(dir, "$k.json").writeText(JSONObject().put("url", url).put("mime", mime).put("enc", enc ?: "")
-                .put("headers", JSONObject(headers as Map<*, *>)).toString())
+            val http = answer(HTTP_HEADERS)
+            replace("$k.body", body)
+            write(JSONObject().put("url", url).put("mime", mime).put("enc", enc ?: "").put("size", body.size).put("time", System.currentTimeMillis())
+                .put("headers", JSONObject(headers as Map<*, *>)).put("http", JSONObject(http as Map<*, *>))
+                .put("vary", JSONObject(HttpCopy.varyOf(http["vary"], reqHeaders) as Map<*, *>)), k)
         }
         return WebResourceResponse(mime, enc, 200, "OK", headers, ByteArrayInputStream(body))
     }

@@ -8,10 +8,10 @@
     <string name="main_video_orientation_system">Ikuti posisi HP</string>
     <string name="media_note_71">Video layar penuh berputar sesuai bentuknya (Shorts tetap tegak), ada tombol putar, dan orientasinya bisa dipilih di Media.</string>
     <string name="main_saver">Hemat data dan baterai</string>
-    <string name="main_saver_desc">Video H.264, 360p (maks. 480p) dan gambar saat diminta di data seluler, lazy loading, halaman diam diistirahatkan di latar belakang</string>
+    <string name="main_saver_desc">YouTube memakai format yang diputar chip HP (VP9 atau AV1, selain itu H.264), 360p (maks. 480p) dan gambar saat diminta di data seluler, lazy loading, halaman diam diistirahatkan di latar belakang</string>
     <string name="media_note_72">Hemat data dan baterai, di Media, bisa dimatikan per aplikasi.</string>
     <string name="perf_offline">Mode offline</string>
-    <string name="perf_offline_desc">Simpan halaman dan file situs agar aplikasi terbuka tanpa internet</string>
+    <string name="perf_offline_desc">Simpan halaman dan file situs agar aplikasi terbuka tanpa internet, dan saat online hanya mengunduh yang berubah</string>
     <string name="perf_instant">Buka instan</string>
     <string name="perf_instant_desc">Tampilkan layar terakhir seketika sambil halaman dimuat</string>
     <string name="perf_tweaks">Tweak situs</string>
@@ -26,4 +26,5 @@
     <string name="perf_scripts">Blokir skrip berat</string>
     <string name="perf_scripts_desc">Tanpa widget tersemat dari situs lain (komentar, chat, tombol sosial, peta)</string>
     <string name="media_note_73">Mode offline, buka instan, tweak situs, frame tersembunyi, batas frame rate, blokir font dan skrip berat: di Media.</string>
+    <string name="media_note_74">Lebih hemat data: mode offline tidak lagi mengunduh ulang file yang tidak berubah, dan YouTube memakai VP9 atau AV1 (file lebih kecil) di HP yang chip-nya mendukung.</string>
 </resources>
