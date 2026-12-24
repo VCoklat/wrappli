@@ -8,7 +8,7 @@
     <string name="passwords_switch">提示保存密码</string>
     <string name="passwords_desc">登录时提示保存密码，并在下次填写。每次使用都需要指纹、面孔或屏幕锁定验证。</string>
     <string name="secrets_warn_title">仅保存在这部手机上</string>
-    <string name="secrets_warn_text">每个应用的密码和通行密钥仅保存在这部手机上。如果卸载应用或丢失手机，除非您已导出文件，否则任何人都无法恢复。请同时保留其他登录方式。</string>
+    <string name="secrets_warn_text">每个应用的密码和通行密钥仅保存在这部手机上。如果卸载应用、丢失手机或关闭手机的屏幕锁定，除非您已导出文件，否则任何人都无法恢复。请同时保留其他登录方式。</string>
     <string name="secrets_manage">管理密码和通行密钥</string>
     <string name="secrets_manage_desc">查看、编辑、删除、导出和导入</string>
     <string name="passwords_note_89">密码：应用可以保存并填写您的密码，使用指纹或屏幕锁定验证（设置 → 密码和通行密钥）。</string>

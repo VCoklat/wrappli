@@ -8,7 +8,7 @@
     <string name="passwords_switch">Proponuj zapisywanie haseł</string>
     <string name="passwords_desc">Proponuje zapisanie hasła przy logowaniu i wypełnia je następnym razem. Każde użycie wymaga odcisku palca, twarzy lub blokady ekranu.</string>
     <string name="secrets_warn_title">Przechowywane tylko na tym telefonie</string>
-    <string name="secrets_warn_text">Każda aplikacja przechowuje własne hasła i klucze dostępu, tylko na tym telefonie. Jeśli odinstalujesz aplikację lub zgubisz telefon, nikt ich nie odzyska, chyba że wyeksportujesz wcześniej plik. Zachowaj też inny sposób logowania.</string>
+    <string name="secrets_warn_text">Każda aplikacja przechowuje własne hasła i klucze dostępu, tylko na tym telefonie. Jeśli odinstalujesz aplikację, zgubisz telefon lub wyłączysz jego blokadę ekranu, nikt ich nie odzyska, chyba że wyeksportujesz wcześniej plik. Zachowaj też inny sposób logowania.</string>
     <string name="secrets_manage">Zarządzaj hasłami i kluczami dostępu</string>
     <string name="secrets_manage_desc">Podgląd, edycja, usuwanie, eksport i import</string>
     <string name="passwords_note_89">Hasła: aplikacja może zapisywać Twoje hasła i je wypełniać, z odciskiem palca lub blokadą ekranu (Ustawienia → Hasła i klucze dostępu).</string>

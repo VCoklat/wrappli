@@ -62,7 +62,7 @@ object Passwords {
             WebViewCompat.addWebMessageListener(w, "wrappliPasswords", setOf("*")) { view, message, source, isMainFrame, proxy ->
                 val origin = source.toString()
                 val m = runCatching { JSONObject(message.data.orEmpty()) }.getOrNull()
-                if (m != null && isMainFrame && SecretsFile.isOrigin(origin)) heard(activity, view, origin, m, proxy, config.incognito)
+                if (m != null && isMainFrame && SecretsFile.isOrigin(origin) && !ConnectionProblems.isDoubtful(origin)) heard(activity, view, origin, m, proxy, config.incognito)
             }
             WebViewCompat.addDocumentStartJavaScript(w, SCRIPT, setOf("*"))
         }.onFailure { Log.w(Secrets.TAG, "passwords: $it") }
@@ -164,6 +164,9 @@ object Passwords {
         Secrets.unlock(a, a.getString(R.string.pk_sign_in, hostOf(p.origin)), short(s.user), CancellationSignal(), { byUser -> if (!byUser) Secrets.say(a, a.getString(R.string.pk_failed)); offerToFill(p) }) { opened ->
             // The page may have moved on to its password field meanwhile (the same page, another message).
             val now = pages[p.web]?.takeIf { it.doc == p.doc && it.origin == p.origin } ?: p
+            // The page moved to another site, or its certificate came into doubt.
+            val shown = android.net.Uri.parse(p.web.url.orEmpty()).let { "${it.scheme}://${it.encodedAuthority}" }
+            if (shown != p.origin || ConnectionProblems.isDoubtful(p.origin)) { Log.i(Secrets.TAG, "password: the page was left"); return@unlock }
             val o = JSONObject().put("user", s.user)
             if (now.password) o.put("password", Secrets.open(s, opened).password)
             filled[p.origin] = s.user
@@ -218,7 +221,8 @@ object Passwords {
 
     private fun short(user: String) = if (user.length > 60) user.take(59) + "…" else user
 
-    fun hostOf(origin: String): String = android.net.Uri.parse(origin).let { it.host.orEmpty().removePrefix("www.") + (if (it.port != -1) ":${it.port}" else "") }
+    /** The site's name as shown to the user; one without encryption says so. */
+    fun hostOf(origin: String): String = android.net.Uri.parse(origin).let { (if (it.scheme == "http") "http://" else "") + it.host.orEmpty().removePrefix("www.") + (if (it.port != -1) ":${it.port}" else "") }
 
     /** The page's side (tested on many kinds of forms outside the app). */
     private val SCRIPT = """
