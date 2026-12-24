@@ -591,7 +591,10 @@ class MainActivity : Activity() {
                     userAgent?.let { request.addRequestHeader("User-Agent", it) }
                     (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
                 }.onSuccess { toast(getString(R.string.download_started, name)) }
-                    .onFailure { toast(getString(R.string.download_failed)) }
+                    .onFailure {
+                        Log.w(TAG, "download", it)
+                        toast(getString(R.string.download_failed))
+                    }
             }
         }
     }

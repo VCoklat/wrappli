@@ -14,7 +14,12 @@ HTML
 echo "downloaded" > "$site/smoke.bin"
 python3 -m http.server 8000 --directory "$site" > smoke/server.txt 2>&1 &
 server=$!
-trap 'kill $server 2>/dev/null' EXIT
+# The screenshots also go into the run's log, as base64: readable where the artifact cannot be fetched.
+finish() {
+  kill $server 2>/dev/null
+  for f in smoke/*.png; do [ -f "$f" ] && echo "SHOT ${f#smoke/} $(base64 -w0 "$f")"; done
+}
+trap finish EXIT
 
 adb logcat -c
 adb install -r "$apk" > smoke/install.txt 2>&1

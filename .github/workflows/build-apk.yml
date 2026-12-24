@@ -123,6 +123,7 @@ jobs:
         with:
           api-level: 21
           arch: x86_64
+          sdcard-path-or-size: 100M  # for Download/ and screenshots
           script: sh scripts/smoke-android5.sh demo-android5.apk
       - uses: actions/upload-artifact@v5
         if: always()
