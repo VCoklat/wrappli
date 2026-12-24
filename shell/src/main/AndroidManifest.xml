@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- App lock: the phone's fingerprint / face / screen lock prompt. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Other apps' windows go away while a password is offered or shown. Granted by itself, no question. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <!-- Only for sites the user allows, one site at a time (SitePermissions); Android asks too. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
