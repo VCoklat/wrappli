@@ -58,6 +58,10 @@ class AppDefaultsTest {
         val json = { m: Map<String, Any?> -> net.wzmn.wrappli.webmanifest.Json.parseObject(net.wzmn.wrappli.webmanifest.Json.write(m)) }
         assertEquals(77, AppStore.fromJson(json(old - "screen2")).notesSeen)
         assertEquals(80, AppStore.fromJson(json(old)).notesSeen)
+        // And 88 to 90 before beta.7.
+        val beta6 = AppStore.toJson(record("p").copy(notesSeen = 90))
+        assertEquals(87, AppStore.fromJson(json(beta6 - "notes3")).notesSeen)
+        assertEquals(90, AppStore.fromJson(json(beta6)).notesSeen)
     }
 
     @Test fun everyRecordKeyOfALineExists() {

@@ -181,6 +181,7 @@ open class MainActivity : Activity(), PageFeatures {
         config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
 
         PageMenu.localFile = config.localFile
+        PageMenu.secrets = config.passkeys || config.passwords
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
         refresh = PageRefreshLayout(this, web).apply {
@@ -361,7 +362,7 @@ open class MainActivity : Activity(), PageFeatures {
         popups = PopupHost(this, root, config.themeColor, this, ::openExternally, {
                 // The pop-up that played closed: its sound ended with it.
                 if (mediaWatch.playingView.let { it != null && it !== web && it !== popups.webView }) mediaWatch.onPageStarted(media)
-                updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web)
+                updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web); Passwords.inFront(this, popups.webView ?: web)
             },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
@@ -855,6 +856,7 @@ open class MainActivity : Activity(), PageFeatures {
             R.string.update_app -> updates.confirmFromMenu()
             R.string.app_settings -> updates.openSettings(::openManager)
             R.string.extensions -> Extensions.openFrom(this)
+            R.string.sec_title -> startActivity(Intent(this, SecretsActivity::class.java))
             R.string.site_permissions -> sitePermissions.showList { web.clearSslPreferences(); popups.webView?.clearSslPreferences() }
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
@@ -1083,6 +1085,8 @@ open class MainActivity : Activity(), PageFeatures {
         Performance.install(w)
         UserScriptRunner.install(w)
         Extensions.install(w)
+        Passkeys.install(w, this, config)
+        Passwords.install(w, this, config)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true
@@ -1553,14 +1557,15 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onResume() {
         super.onResume()
         AfterUpdate.forget(this)
-        signInStart?.let { signInStart = null; AppLock.whenOpen(this, it) }
+        Passwords.onBack(this)
+        signInStart?.let { signInStart = null; AppLock.whenOpen(this, then = it) }
         // A window over this page had the "now playing" card; this page still plays.
         if (media?.playing == true && !MediaService.isOf(this)) mediaWatch.control(web, "say")
         web.onResume()
         web.resumeTimers()
         // Mobile data or battery saver may have changed while away: for the next pages.
         Efficiency.install(web)
-        Extensions.inFront(popups.webView ?: web)
+        Extensions.inFront(popups.webView ?: web); Passwords.inFront(this, popups.webView ?: web)
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
         if (ShellConfig.liveText(this) != config.live && reloadConfig()) return
@@ -1571,7 +1576,7 @@ open class MainActivity : Activity(), PageFeatures {
             listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
         }
         autoRefresh.onResume()
-        if (offerPlaying != null) AppLock.whenOpen(this, ::offerToKeepPlaying)
+        if (offerPlaying != null) AppLock.whenOpen(this, then = ::offerToKeepPlaying)
         updates.check()
         // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
         AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
@@ -1611,6 +1616,8 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStop() {
         if (!isChangingConfigurations && !isInPictureInPictureMode) instant?.keep(web)
         started = false
+        Passkeys.onLeft(this)
+        Passwords.onLeft(this)
         // The floating window was closed, or the app left without background play: stop playing.
         if (!config.backgroundPlay) {
             offerPlaying = media?.takeIf { it.playing && !isChangingConfigurations && !isFinishing }?.let { if (it.video && (fullscreen.isOn || it.place != null) && !config.pictureInPicture) "pictureInPicture" else "backgroundPlay" }
@@ -1771,6 +1778,7 @@ open class MainActivity : Activity(), PageFeatures {
     }
 
     override fun onDestroy() {
+        Passwords.closed(this)
         AdBlocker.changed = null
         stopWatchingNetwork?.invoke(); stopWatchingNetwork = null
         if (::errors.isInitialized) errors.hide()

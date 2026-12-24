@@ -170,6 +170,10 @@ data class AppRecord(
     val otherSitesBrowser: Boolean = false,
     /** Nothing the sites keep (cookies, storage, cache) outlives a run of the app. */
     val incognito: Boolean = false,
+    /** Sites may keep passkeys in the app itself, behind the phone's fingerprint or screen lock. */
+    val passkeys: Boolean = false,
+    /** The app offers to save passwords and to fill them, kept in the app itself as well. */
+    val passwords: Boolean = false,
     /** Without a connection the app opens from what it loaded before (the engine's own cache). */
     val offlineCopy: Boolean = false,
     /** The app never goes online: only what it loaded before. */
@@ -369,16 +373,22 @@ object AppStore {
     private fun oldFullScreen(m: Map<String, Any?>) = m["fullScreen"] == true && m["screen2"] != true
 
     /**
-     * This fork numbered its own notes 78 to 80 before upstream used those numbers for other things.
-     * A record saved back then (no "screen2" yet) counts as 77: its app is offered an update and is
-     * not sent settings its build does not know.
+     * This fork numbered its own notes before upstream used the same numbers for other things, twice:
+     * 78 to 80 (records with no "screen2" yet count as 77), then 88 to 90 before upstream's beta.7
+     * (records with no "notes3" yet count as 87). Such an app is offered an update and is not sent
+     * settings its build does not know.
      */
     private fun notesSeen(m: Map<String, Any?>): Int {
         val seen = (m["notesSeen"] as? Number)?.toInt() ?: 0
-        return if (m["screen2"] != true) minOf(seen, LAST_SHARED_NOTE) else seen
+        return when {
+            m["screen2"] != true -> minOf(seen, LAST_SHARED_BEFORE_SCREEN2)
+            m["notes3"] != true -> minOf(seen, LAST_SHARED_BEFORE_NOTES3)
+            else -> seen
+        }
     }
 
-    private const val LAST_SHARED_NOTE = 77
+    private const val LAST_SHARED_BEFORE_SCREEN2 = 77
+    private const val LAST_SHARED_BEFORE_NOTES3 = 87
 
     private const val HTML_META = ".html.json"
 
@@ -540,7 +550,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconFromFile" to r.iconFromFile, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "videoOrientation" to r.videoOrientation, "saver" to r.saver, "offlineMode" to r.offlineMode, "siteTweaks" to r.siteTweaks, "instantStart" to r.instantStart, "blockFonts" to r.blockFonts, "blockHeavyScripts" to r.blockHeavyScripts, "fpsLimit" to r.fpsLimit, "pauseHiddenFrames" to r.pauseHiddenFrames, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "otherSitesBrowser" to r.otherSitesBrowser, "incognito" to r.incognito, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "headerTap" to r.headerTap, "headerPull" to r.headerPull, "menuHidden" to r.menuHidden, "screen2" to true, "localFile" to r.localFile, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "videoOrientation" to r.videoOrientation, "saver" to r.saver, "offlineMode" to r.offlineMode, "siteTweaks" to r.siteTweaks, "instantStart" to r.instantStart, "blockFonts" to r.blockFonts, "blockHeavyScripts" to r.blockHeavyScripts, "fpsLimit" to r.fpsLimit, "pauseHiddenFrames" to r.pauseHiddenFrames, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "otherSitesBrowser" to r.otherSitesBrowser, "incognito" to r.incognito, "passkeys" to r.passkeys, "passwords" to r.passwords, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "headerTap" to r.headerTap, "headerPull" to r.headerPull, "menuHidden" to r.menuHidden, "screen2" to true, "notes3" to true, "localFile" to r.localFile, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -602,6 +612,8 @@ object AppStore {
         clearOnOpen = m["clearOnOpen"] == true,
         otherSitesBrowser = m["otherSitesBrowser"] == true,
         incognito = m["incognito"] == true,
+        passkeys = m["passkeys"] == true,
+        passwords = m["passwords"] == true,
         offlineCopy = m["offlineCopy"] == true,
         offlineOnly = m["offlineOnly"] == true,
         cameraSpace = (m["cameraSpace"] as? String)?.takeIf { it in CameraSpace.ALL } ?: CameraSpace.OFF,
