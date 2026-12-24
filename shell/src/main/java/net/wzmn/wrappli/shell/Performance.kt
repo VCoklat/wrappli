@@ -169,6 +169,9 @@ object OfflineStore {
         private fun map(field: String): Map<String, String> =
             meta.optJSONObject(field)?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty()
 
+        /** Where it came from in the end: another address when the site sent the request on. */
+        val from: String = meta.optString("from").ifEmpty { meta.optString("url") }
+
         /** Copies from before this kept no date: never "still good", but asked for by their mark. */
         val http = HttpCopy(map("http").ifEmpty { map("headers") }, meta.optLong("time"), map("vary"))
 
@@ -203,7 +206,9 @@ object OfflineStore {
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) }) return null
         val copy = kept(url)
-        if (!online || copy?.http?.fresh(System.currentTimeMillis(), request.isForMainFrame, reloading, headers) == true) return copy?.response()
+        // Sent on to another address: the site may send it elsewhere now (signed in or out), so it is asked.
+        val good = copy != null && copy.from == url && copy.http.fresh(System.currentTimeMillis(), request.isForMainFrame, reloading, headers)
+        if (!online || good) return copy?.response()
         // The network is there but the site does not answer: its copy, as without a connection.
         return try { fetchAndKeep(url, headers, copy) } catch (_: Exception) { copy?.response() }
     }
@@ -223,7 +228,7 @@ object OfflineStore {
             c = (u.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000; readTimeout = 30000; instanceFollowRedirects = false
                 reqHeaders.forEach { (k, v) -> if (!k.equals("Accept-Encoding", true)) setRequestProperty(k, v) }
-                conditions.forEach { (k, v) -> setRequestProperty(k, v) }
+                if (u.toString() == copy?.from) conditions.forEach { (k, v) -> setRequestProperty(k, v) }
                 cookies.getCookie(u.toString())?.let { setRequestProperty("Cookie", it) }
             }
             c.headerFields["Set-Cookie"]?.forEach { cookies.setCookie(u.toString(), it) }
@@ -258,7 +263,7 @@ object OfflineStore {
         if (body.size < MAX) runCatching {
             val http = answer(HTTP_HEADERS)
             replace("$k.body", body)
-            write(JSONObject().put("url", url).put("mime", mime).put("enc", enc ?: "").put("size", body.size).put("time", System.currentTimeMillis())
+            write(JSONObject().put("url", url).put("from", u.toString()).put("mime", mime).put("enc", enc ?: "").put("size", body.size).put("time", System.currentTimeMillis())
                 .put("headers", JSONObject(headers as Map<*, *>)).put("http", JSONObject(http as Map<*, *>))
                 .put("vary", JSONObject(HttpCopy.varyOf(http["vary"], reqHeaders) as Map<*, *>)), k)
         }

@@ -39,7 +39,7 @@ class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private
     fun fresh(now: Long, page: Boolean, reload: Boolean, request: Map<String, String>): Boolean {
         if (reload && !immutable) return false
         if (now < storedAt || !matches(request) || variesByUser()) return false
-        if (request.keys.any { it.equals("Authorization", true) }) return false
+        if (request.any { (k, v) -> asksAnew(k.lowercase(), v.lowercase()) }) return false
         // The answer may have waited in a cache on the way (Age), or been made some time before it came (Date).
         val made = time(h["date"])?.let { storedAt - it } ?: 0
         val age = maxOf((h["age"]?.trim()?.toLongOrNull() ?: 0) * 1000, made, 0) + (now - storedAt)
@@ -62,6 +62,10 @@ class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private
         val asked = varyOf(h["vary"], request)
         return names.none { it !in USER_HEADERS && asked[it].orEmpty() != vary[it].orEmpty() }
     }
+
+    /** The page itself wants the site's word (a feed it looks at again, a page behind a password). */
+    private fun asksAnew(name: String, value: String) = name == "authorization" || (name == "pragma" && "no-cache" in value) ||
+        (name == "cache-control" && listOf("no-cache", "no-store", "max-age=0").any { it in value })
 
     private fun variesByUser() = varyNames(h["vary"]).any { it in USER_HEADERS }
 

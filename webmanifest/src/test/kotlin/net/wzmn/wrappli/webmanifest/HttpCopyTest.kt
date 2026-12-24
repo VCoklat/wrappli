@@ -79,6 +79,13 @@ class HttpCopyTest {
         assertEquals(mapOf("If-None-Match" to "\"a\""), copy.conditions(none))
     }
 
+    @Test fun aPageThatAsksAnewIsHeard() {
+        val h = mapOf("Cache-Control" to "max-age=600")
+        assertFalse(fresh(h, 1, request = mapOf("Cache-Control" to "no-cache")))
+        assertFalse(fresh(h, 1, request = mapOf("Pragma" to "no-cache")))
+        assertTrue(fresh(h, 1, request = mapOf("Accept" to "*/*")))
+    }
+
     @Test fun conditions() {
         val copy = HttpCopy(mapOf("etag" to "W/\"5\"", "last-modified" to "Mon, 14 Dec 2026 09:00:00 GMT"), at)
         assertEquals(mapOf("If-None-Match" to "W/\"5\"", "If-Modified-Since" to "Mon, 14 Dec 2026 09:00:00 GMT"), copy.conditions(none))
