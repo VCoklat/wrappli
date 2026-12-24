@@ -42,6 +42,8 @@ data class ShellConfig(
     val backgroundPlay: Boolean = false,
     /** A full-screen video goes on in a floating window (picture-in-picture) when the app is left. */
     val pictureInPicture: Boolean = true,
+    /** How the screen turns for a video in full screen: [Fullscreen.BY_VIDEO], [Fullscreen.BY_TILT] or [Fullscreen.BY_PHONE]. */
+    val videoTurn: String = Fullscreen.BY_VIDEO,
     /** The app covers the whole screen: Android's bars hidden, the floating menu button instead of the header bar. */
     val fullScreen: Boolean = false,
     /** In full screen, keep Android's navigation bar (only the status bar is hidden). */
@@ -161,7 +163,7 @@ data class ShellConfig(
         val LIVE_KEYS = setOf(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-            "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
+            "backgroundPlay", "pictureInPicture", "videoTurn", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
             "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "incognito", "passkeys", "passwords", "passwordsAuto",
         )
@@ -234,6 +236,7 @@ data class ShellConfig(
                 darkenSites = json["darkenSites"] == true,
                 backgroundPlay = json["backgroundPlay"] == true,
                 pictureInPicture = json["pictureInPicture"] != false,
+                videoTurn = (json["videoTurn"] as? String)?.takeIf { it == Fullscreen.BY_TILT || it == Fullscreen.BY_PHONE } ?: Fullscreen.BY_VIDEO,
                 blockedPermissions = (json["blockedPermissions"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
                 userAgentMode = json["userAgentMode"] as? String ?: net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
                 userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },

@@ -1360,6 +1360,7 @@ private val FINDABLE = listOf(
     Findable(R.string.main_force_zoom, R.string.main_force_zoom_desc, SettingsPage.LOOK),
     Findable(R.string.main_bg_play, R.string.main_bg_play_desc, SettingsPage.MEDIA),
     Findable(R.string.main_floating_video, R.string.main_floating_video_desc, SettingsPage.MEDIA),
+    Findable(R.string.video_turn, R.string.video_turn_video_desc, SettingsPage.MEDIA),
     Findable(R.string.main_notifications, null, SettingsPage.NOTIFICATIONS),
     Findable(R.string.notif_clear, R.string.notif_clear_desc, SettingsPage.NOTIFICATIONS),
     Findable(R.string.main_site_permissions, R.string.main_site_permissions_help, SettingsPage.PRIVACY),
@@ -1498,6 +1499,13 @@ private fun menuLabel(k: MenuKind) = stringResource(when (k) {
 })
 
 @Composable
+private fun videoTurnLabel(v: String) = stringResource(when (v) {
+    VideoTurn.TILT -> R.string.video_turn_tilt
+    VideoTurn.PHONE -> R.string.video_turn_phone
+    else -> R.string.video_turn_video
+})
+
+@Composable
 private fun barsLabel(k: BarsKind) = stringResource(when (k) {
     BarsKind.SHOWN -> R.string.bars_shown
     BarsKind.STATUS -> R.string.bars_status
@@ -1613,7 +1621,7 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
     SettingsPage.BEHAVIOR -> contents(stringResource(if (Tv.isTv(LocalContext.current)) R.string.tv_links else R.string.main_pull_gesture), stringResource(R.string.reader_view), stringResource(R.string.refresh_auto))
     SettingsPage.SCREEN -> contents(menuLabel(menuOf(s)), stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s)))
     SettingsPage.LOOK -> contents(stringResource(R.string.main_app_color), stringResource(R.string.main_theme), stringResource(R.string.lang_title))
-    SettingsPage.MEDIA -> contents(stringResource(R.string.main_bg_play), stringResource(R.string.main_floating_video))
+    SettingsPage.MEDIA -> contents(stringResource(R.string.main_bg_play), stringResource(R.string.main_floating_video), stringResource(R.string.video_turn))
     SettingsPage.PRIVACY -> contents(stringResource(R.string.main_site_permissions), stringResource(R.string.main_ads), stringResource(R.string.lock_section))
     SettingsPage.PASSWORDS -> contents(
         stringResource(R.string.passwords_switch) + ": " + stringResource(if (s.passwords) R.string.def_on else R.string.def_off),
@@ -1705,6 +1713,15 @@ private fun SettingsGroup(
             }
             Gated(g, "pictureInPicture", stringResource(R.string.main_floating_video)) {
                 SwitchRow(stringResource(R.string.main_floating_video), stringResource(R.string.main_floating_video_desc), s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
+            }
+            // A television does not turn.
+            if (!Tv.isTv(LocalContext.current)) Gated(g, "videoTurn", stringResource(R.string.video_turn)) {
+                RadioRows(stringResource(R.string.video_turn), VideoTurn.ALL, s.videoTurn, { videoTurnLabel(it) },
+                    detail = { stringResource(when (it) {
+                        VideoTurn.TILT -> R.string.video_turn_tilt_desc
+                        VideoTurn.PHONE -> R.string.video_turn_phone_desc
+                        else -> R.string.video_turn_video_desc
+                    }) }) { s.videoTurn = it; changed("videoTurn") }
             }
         }
         SettingsPage.NOTIFICATIONS -> {
@@ -3523,6 +3540,7 @@ private fun defaultsLineName(line: String, extNames: Map<String, String>): Strin
         "darkenSites" -> R.string.main_darken_sites
         "backgroundPlay" -> R.string.main_bg_play
         "pictureInPicture" -> R.string.main_floating_video
+        "videoTurn" -> R.string.video_turn
         "blockedPermissions" -> R.string.main_site_permissions
         "clearOnOpen" -> R.string.notif_clear
         "otherSitesBrowser" -> R.string.links_other_sites_browser
@@ -3565,6 +3583,7 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "darkenSites" -> onOff(s.darkenSites)
         "backgroundPlay" -> onOff(s.backgroundPlay)
         "pictureInPicture" -> onOff(s.pictureInPicture)
+        "videoTurn" -> videoTurnLabel(s.videoTurn)
         "clearOnOpen" -> onOff(s.clearOnOpen)
         "otherSitesBrowser" -> onOff(s.otherSitesBrowser)
         "incognito" -> onOff(s.incognito)

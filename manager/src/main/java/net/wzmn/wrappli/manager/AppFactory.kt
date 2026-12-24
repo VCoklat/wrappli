@@ -104,6 +104,7 @@ object AppFactory {
         "darkenSites" to record.darkenSites,
         "backgroundPlay" to record.backgroundPlay,
         "pictureInPicture" to record.pictureInPicture,
+        "videoTurn" to record.videoTurn,
         "fullScreen" to record.fullScreen,
         "safeBrowsing" to record.safeBrowsing,
         "keepNavigationBar" to record.keepNavigationBar,

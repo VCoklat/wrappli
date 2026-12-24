@@ -48,7 +48,7 @@ class DemoApk {
         }
         System.getenv("WRAPPLI_DEMO_HTML")?.let { html ->
             val name = System.getenv("WRAPPLI_DEMO_NAME") ?: "Demo file"
-            ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demofile", name, 1, config.toByteArray(), "demo.file.wrappli.invalid", assets = mapOf("site/index.html" to File(html).readBytes())), key, File(out))
+            ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demofile" + (System.getenv("WRAPPLI_DEMO_SUFFIX") ?: ""), name, 1, config.toByteArray(), "demo.file.wrappli.invalid", assets = mapOf("site/index.html" to File(html).readBytes())), key, File(out))
             return
         }
         ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demo", "Demo", 1, config.toByteArray(), "example.org", cleartext = "\"plainHttp\"" in config), key, File(out))

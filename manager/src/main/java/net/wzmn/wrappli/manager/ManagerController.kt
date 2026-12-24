@@ -54,6 +54,7 @@ interface AppSettingsState {
     var darkenSites: Boolean
     var backgroundPlay: Boolean
     var pictureInPicture: Boolean
+    var videoTurn: String
     var fullScreen: Boolean
     var safeBrowsing: Boolean
     var keepNavigationBar: Boolean
@@ -167,6 +168,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var darkenSites by mutableStateOf(false)
     override var backgroundPlay by mutableStateOf(false)
     override var pictureInPicture by mutableStateOf(false)
+    override var videoTurn by mutableStateOf(VideoTurn.VIDEO)
     override var fullScreen by mutableStateOf(false)
     override var safeBrowsing by mutableStateOf(false)
     override var keepNavigationBar by mutableStateOf(false)
@@ -234,6 +236,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var darkenSites by mutableStateOf(record.darkenSites)
     override var backgroundPlay by mutableStateOf(record.backgroundPlay)
     override var pictureInPicture by mutableStateOf(record.pictureInPicture)
+    override var videoTurn by mutableStateOf(record.videoTurn)
     override var fullScreen by mutableStateOf(record.fullScreen)
     override var safeBrowsing by mutableStateOf(record.safeBrowsing)
     override var keepNavigationBar by mutableStateOf(record.keepNavigationBar)
@@ -825,6 +828,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = d.darkenSites,
             backgroundPlay = d.backgroundPlay,
             pictureInPicture = d.pictureInPicture,
+            videoTurn = d.videoTurn,
             fullScreen = d.fullScreen,
             safeBrowsing = d.safeBrowsing,
             keepNavigationBar = d.keepNavigationBar,
@@ -1255,6 +1259,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = e.darkenSites,
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
+            videoTurn = e.videoTurn,
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
@@ -1366,6 +1371,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = e.darkenSites,
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
+            videoTurn = e.videoTurn,
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
