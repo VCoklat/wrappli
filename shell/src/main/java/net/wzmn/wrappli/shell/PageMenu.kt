@@ -29,7 +29,7 @@ object PageMenu {
     /** While one with a window of its own is on: its window, or which one ([Extensions.openFrom]). */
     val EXTENSIONS = Item(R.string.extensions, R.drawable.ic_extension)
 
-    /** While the app may keep passwords or passkeys: the list of them, and of the passwords ([SecretsWindow]). */
+    /** While the app may keep passwords or passkeys: the list of them, and of the passwords ([SecretsActivity]). */
     val SECRETS = Item(R.string.sec_title, R.drawable.ic_passkey)
     @Volatile var secrets = false
 

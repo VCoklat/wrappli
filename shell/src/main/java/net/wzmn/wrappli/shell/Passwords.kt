@@ -138,6 +138,9 @@ object Passwords {
 
     // ---- Filling ----
 
+    /** The list of a site's accounts, while it is open. */
+    private var choosing: AlertDialog? = null
+
     private fun offerToFill(p: Page) {
         val a = p.activity
         // Behind a pop-up: not what the user sees.
@@ -152,7 +155,7 @@ object Passwords {
             if (one != null) fill(p, one)
             else AlertDialog.Builder(a).setTitle(title)
                 .setItems(mine.map { short(it.user).ifEmpty { hostOf(it.origin) } }.toTypedArray()) { _, i -> fill(p, mine[i]) }
-                .setOnCancelListener { offerToFill(p) }.show().also { SecretsWindow.track(it) }
+                .setOnCancelListener { offerToFill(p) }.show().also { choosing = it }
         })) { closedFor = p.doc }
     }
 
@@ -199,6 +202,8 @@ object Passwords {
         if (typed?.activity === a) { main.removeCallbacks(decide); typed = null }
         if (name?.activity === a) name = null
         if (bar?.activity === a) hideBar()
+        choosing?.let { d -> runCatching { d.dismiss() } }
+        choosing = null
     }
 
     /** Back in the app: the page still has its form, and it will not say so again. */

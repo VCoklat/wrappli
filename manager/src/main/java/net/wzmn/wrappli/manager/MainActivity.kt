@@ -1720,6 +1720,8 @@ private fun SettingsGroup(
             }
         }
         SettingsPage.PASSWORDS -> {
+            // No list here: each app has its own, in its own settings.
+            if (defaults) Text(stringResource(R.string.secrets_def_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Gated(g, "passwords", stringResource(R.string.passwords_switch)) {
                 KeptHereSwitch(stringResource(R.string.passwords_switch), stringResource(R.string.passwords_desc), s.passwords) { s.passwords = it; changed("passwords") }
                 val ctx = LocalContext.current
@@ -2847,10 +2849,10 @@ private fun KeptHereSwitch(label: String, more: String, on: Boolean, change: (Bo
     )
 }
 
-/** The list of the app's passwords and passkeys, in the app itself: only it can open them. */
+/** The list of the app's passwords and passkeys: a screen of the app itself (only it can open them), over this one, so Back returns here. */
 private fun openSecrets(ctx: android.content.Context, pkg: String) {
-    val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return
-    runCatching { ctx.startActivity(i.setAction("net.wzmn.wrappli.shell.action.SECRETS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { ctx.startActivity(android.content.Intent().setClassName(pkg, "net.wzmn.wrappli.shell.SecretsActivity")) }
+        .onFailure { android.widget.Toast.makeText(ctx, R.string.main_needs_update, android.widget.Toast.LENGTH_LONG).show() }
 }
 
 /** Incognito; turning it on in an app that exists says first what will be deleted ([ask]). */
