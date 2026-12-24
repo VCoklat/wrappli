@@ -13,5 +13,6 @@
     <string name="secrets_manage">Manage passwords and passkeys</string>
     <string name="secrets_manage_desc">See, edit, delete, export and import</string>
     <string name="passwords_note_89">Passwords: the app can save your passwords and fill them, used with your fingerprint or screen lock (Settings → Passwords and passkeys).</string>
+    <string name="passwords_note_90">Passwords and passkeys are safer: they are not offered on a site opened despite a certificate warning, and the open list locks itself after a while. Recommended for anyone who uses them.</string>
     <string name="secrets_def_note">Each app keeps its own passwords and passkeys, apart from the other apps. To see, edit or export them, open that app\'s settings.</string>
 </resources>

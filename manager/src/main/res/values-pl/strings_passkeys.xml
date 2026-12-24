@@ -12,5 +12,6 @@
     <string name="secrets_manage">Zarządzaj hasłami i kluczami dostępu</string>
     <string name="secrets_manage_desc">Podgląd, edycja, usuwanie, eksport i import</string>
     <string name="passwords_note_89">Hasła: aplikacja może zapisywać Twoje hasła i je wypełniać, z odciskiem palca lub blokadą ekranu (Ustawienia → Hasła i klucze dostępu).</string>
+    <string name="passwords_note_90">Hasła i klucze dostępu są bezpieczniejsze: nie są proponowane na stronie otwartej mimo ostrzeżenia o certyfikacie, a otwarta lista po pewnym czasie sama się blokuje. Zalecane dla wszystkich, którzy ich używają.</string>
     <string name="secrets_def_note">Każda aplikacja przechowuje własne hasła i klucze dostępu, oddzielnie od innych aplikacji. Aby je zobaczyć, edytować lub wyeksportować, otwórz ustawienia tej aplikacji.</string>
 </resources>

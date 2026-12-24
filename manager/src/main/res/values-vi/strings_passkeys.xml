@@ -12,5 +12,6 @@
     <string name="secrets_manage">Quản lý mật khẩu và khóa truy cập</string>
     <string name="secrets_manage_desc">Xem, chỉnh sửa, xóa, xuất và nhập</string>
     <string name="passwords_note_89">Mật khẩu: ứng dụng có thể lưu mật khẩu của bạn và điền chúng, bằng vân tay hoặc khóa màn hình (Cài đặt → Mật khẩu và khóa truy cập).</string>
+    <string name="passwords_note_90">Mật khẩu và khóa truy cập an toàn hơn: không được đề xuất trên trang web được mở bất chấp cảnh báo chứng chỉ, và danh sách đang mở sẽ tự khóa sau một lúc. Khuyên dùng cho mọi người đang sử dụng.</string>
     <string name="secrets_def_note">Mỗi ứng dụng giữ mật khẩu và khóa truy cập riêng, tách biệt với các ứng dụng khác. Để xem, chỉnh sửa hoặc xuất, hãy mở cài đặt của ứng dụng đó.</string>
 </resources>

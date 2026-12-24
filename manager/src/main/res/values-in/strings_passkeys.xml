@@ -12,5 +12,6 @@
     <string name="secrets_manage">Kelola sandi dan kunci sandi</string>
     <string name="secrets_manage_desc">Lihat, edit, hapus, ekspor, dan impor</string>
     <string name="passwords_note_89">Sandi: aplikasi dapat menyimpan sandi Anda dan mengisinya, dengan sidik jari atau kunci layar (Setelan → Sandi dan kunci sandi).</string>
+    <string name="passwords_note_90">Sandi dan kunci sandi lebih aman: tidak ditawarkan di situs yang dibuka meski ada peringatan sertifikat, dan daftar yang terbuka terkunci sendiri setelah beberapa saat. Disarankan bagi semua yang memakainya.</string>
     <string name="secrets_def_note">Setiap aplikasi menyimpan sandi dan kunci sandinya sendiri, terpisah dari aplikasi lain. Untuk melihat, mengedit, atau mengekspornya, buka setelan aplikasi tersebut.</string>
 </resources>

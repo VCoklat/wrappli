@@ -12,5 +12,6 @@
     <string name="secrets_manage">Gestionar contraseñas y llaves de acceso</string>
     <string name="secrets_manage_desc">Ver, editar, eliminar, exportar e importar</string>
     <string name="passwords_note_89">Contraseñas: la app puede guardar tus contraseñas y rellenarlas, con la huella o el bloqueo de pantalla (Ajustes → Contraseñas y llaves de acceso).</string>
+    <string name="passwords_note_90">Las contraseñas y llaves de acceso son más seguras: no se ofrecen en un sitio abierto pese a una advertencia de certificado, y la lista abierta se bloquea sola al cabo de un rato. Recomendado para quienes las usan.</string>
     <string name="secrets_def_note">Cada app guarda sus propias contraseñas y llaves de acceso, separadas de las demás apps. Para verlas, editarlas o exportarlas, abre los ajustes de esa app.</string>
 </resources>

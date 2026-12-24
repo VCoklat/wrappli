@@ -12,5 +12,6 @@
     <string name="secrets_manage">管理密码和通行密钥</string>
     <string name="secrets_manage_desc">查看、编辑、删除、导出和导入</string>
     <string name="passwords_note_89">密码：应用可以保存并填写您的密码，使用指纹或屏幕锁定验证（设置 → 密码和通行密钥）。</string>
+    <string name="passwords_note_90">密码和通行密钥更安全了：在无视证书警告而打开的网站上不会提供它们，打开的列表过一会儿会自动锁定。建议所有使用者更新。</string>
     <string name="secrets_def_note">每个应用单独保存自己的密码和通行密钥，与其他应用互不相通。要查看、编辑或导出，请打开该应用的设置。</string>
 </resources>
