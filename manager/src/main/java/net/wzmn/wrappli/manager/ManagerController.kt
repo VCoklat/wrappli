@@ -444,7 +444,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     private var shownMessage by mutableStateOf("")
     var message: String
         get() = shownMessage
-        set(v) { shownMessage = v; messageOnIcon = false }
+        set(v) { shownMessage = v; messageOnIcon = false; messageAbout = null }
+    /** The app [message] is about ("": "Update all" as a whole); null: what was just done on the screen shown. */
+    private var messageAbout by mutableStateOf<String?>(null)
+    /** What [pkg]'s settings screens show of [message]: nothing of other apps being updated meanwhile (owner, 2026-12-24). */
+    fun messageFor(pkg: String) = if (messageAbout == null || messageAbout == pkg) message else ""
     /** Last failure, for windows that show only the outcome (UpdateActivity). */
     var lastError by mutableStateOf<String?>(null)
         private set
@@ -1682,7 +1686,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 if (e.uninstalled) {
                     message = ctx.getString(R.string.core_removed)
                 } else if (updateTotal > 0) {
-                    message = if (updateQueue.isEmpty() && updating.isEmpty()) ctx.getString(R.string.core_all_done) else message
+                    if (updateQueue.isEmpty() && updating.isEmpty()) { message = ctx.getString(R.string.core_all_done); messageAbout = "" }
                 } else if (creating?.packageName == e.packageName) {
                     // Its own screen says it is ready, with Open: no line on the home screen.
                     creating?.phase = Creating.Phase.READY
@@ -1693,7 +1697,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                         message = ""
                         scrollTo = e.packageName
                         snack = Snack(ctx.getString(R.string.add_ready, AppStore.get(ctx, e.packageName)?.label ?: e.packageName), e.packageName)
-                    } else message = ctx.getString(R.string.core_installed)
+                    } else { message = ctx.getString(R.string.core_installed); messageAbout = e.packageName }
                     // The settings screen of that app goes on with what was just installed.
                     edit?.takeIf { it.record.packageName == e.packageName }?.let { ed -> AppStore.get(ctx, ed.record.packageName)?.let { settled(ed, it) } }
                     returnTo?.takeIf { it.first == e.packageName }?.let { (pkg, url) ->
@@ -1719,7 +1723,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     android.widget.Toast.makeText(ctx, reason, android.widget.Toast.LENGTH_SHORT).show()
                 } else {
                     e.packageName?.let { failures[it] = reason }
-                    message = reason; messageOnIcon = e.packageName != null; lastError = reason
+                    message = reason; messageOnIcon = e.packageName != null; messageAbout = e.packageName; lastError = reason
                 }
                 refresh(); continueUpdates()
             }
@@ -1778,8 +1782,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         lastError = null
         busy = true
         installing = record.packageName
+        // "Building … 3/22" belongs to the round, also while it is this app's turn.
+        val about = if (progress.isEmpty()) record.packageName else ""
         message = ctx.getString(R.string.core_building, record.label, progress).trim()
         messageOnIcon = true
+        messageAbout = about
         failures -= record.packageName
         scope.launch {
             try {
@@ -1791,6 +1798,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     }
                     message = ctx.getString(R.string.core_installing, record.label, progress).trim()
                     messageOnIcon = true
+                    messageAbout = about
                     creating?.takeIf { it.packageName == record.packageName }?.phase = Creating.Phase.INSTALLING
                     withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
                     // Timed from the request to Android, not from building it (owner, 2026-12-20).
@@ -1802,6 +1810,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             } catch (e: Exception) {
                 ended(record.packageName)
                 message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
+                messageAbout = record.packageName
                 lastError = message
                 creating?.takeIf { it.packageName == record.packageName }?.let { it.phase = Creating.Phase.FAILED; it.error = message }
                 continueUpdates()

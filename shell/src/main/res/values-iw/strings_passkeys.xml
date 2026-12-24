@@ -34,7 +34,7 @@
     <string name="sec_empty">עוד לא נשמר כלום באפליקציה הזו</string>
     <string name="sec_no_lock">צריך להגדיר קודם נעילת מסך בטלפון: היא שומרת על מה שנשמר כאן</string>
     <string name="pw_title">סיסמאות</string>
-    <string name="pw_never_for">לא לשמור אף פעם עבור</string>
+    <string name="pw_never_for">אתרים שהסיסמאות שלהם לא נשמרות</string>
     <string name="pw_save_q">לשמור את הסיסמה של %1$s?</string>
     <string name="pw_save_q_site">לשמור את הסיסמה עבור %1$s?</string>
     <string name="pw_update_q">לעדכן את הסיסמה של %1$s?</string>

@@ -1724,10 +1724,6 @@ private fun SettingsGroup(
             if (defaults) Text(stringResource(R.string.secrets_def_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Gated(g, "passwords", stringResource(R.string.passwords_switch)) {
                 KeptHereSwitch(stringResource(R.string.passwords_switch), stringResource(R.string.passwords_desc), s.passwords) { s.passwords = it; changed("passwords") }
-                val ctx = LocalContext.current
-                // Android's autofill service (Google's, KeePassDX, Bitwarden…).
-                val other = remember { ctx.getSystemService(android.view.autofill.AutofillManager::class.java)?.isEnabled == true }
-                if (other) Text(stringResource(R.string.passwords_autofill), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Gated(g, "passkeys", stringResource(R.string.passkeys_switch)) {
                 KeptHereSwitch(stringResource(R.string.passkeys_switch), stringResource(R.string.passkeys_desc), s.passkeys) { s.passkeys = it; changed("passkeys") }
@@ -2122,7 +2118,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                     Button(enabled = !c.locked(e.record.packageName) && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text(stringResource(R.string.main_save)) }
                 }) else null,
             ) {
-                if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+                c.messageFor(r.packageName).let { if (it.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodyMedium) }
                 IconAndName(
                     e.preview, e.label, { e.label = it; e.reset -= Field.LABEL }, onIconClick = { page = SettingsPage.ICON },
                     onLabelReset = if (e.labelIsOwn) ({ c.resetLabel(e) }) else null,
@@ -2177,7 +2173,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                             Text(r.localFile ?: android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+                    c.messageFor(r.packageName).let { if (it.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodyMedium) }
                     if (installed && !SettingVersions.supported(r.notesSeen, "theme")) {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
