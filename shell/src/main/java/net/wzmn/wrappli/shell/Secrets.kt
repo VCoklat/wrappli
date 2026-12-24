@@ -65,6 +65,8 @@ object Secrets {
     /** The question on the screen now: only the latest counts, an earlier one is dropped with its answer. */
     private class Question(val cancel: CancellationSignal, val failed: (Boolean) -> Unit) { var over = false }
     private var question: Question? = null
+    /** A question is open: one the user did not ask for must not take its place. */
+    val isAsking get() = question?.over == false
     private val endTrip = Runnable { AppLock.expectReturn(false) }
 
     /** The app is about to be covered by a screen it started itself (the PIN, a file picker): not a way out of it. */
