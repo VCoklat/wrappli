@@ -91,7 +91,7 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
       - name: Lint (NewApi)
-        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 -Pwrappli.newApiGate :shell:lintLegacyRelease
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :shelllite:lintRelease
 
   # An app made from that template, installed and opened on an Android 5.0 emulator.
   android5-smoke:
@@ -106,9 +106,12 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
       - name: Build the demo app
+        env:
+          # The page scripts/smoke-android5.sh serves (10.0.2.2: this machine, seen from the emulator).
+          WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8000/","plainHttp":"all"}'
         run: |
           WRAPPLI_DEMO_LEGACY=1 WRAPPLI_DEMO_OUT="$PWD/demo-android5.apk" \
-            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk --tests net.wzmn.wrappli.apkengine.ApkEngineTest.legacyTemplateIsSignedForAndroid5
           test -s demo-android5.apk
       - name: Enable KVM
         run: |

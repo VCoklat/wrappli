@@ -22,17 +22,6 @@ android {
         versionName = "1"
     }
 
-    // Two templates: "modern" is what Wrappli installs on the phone it runs on; "legacy" is the one
-    // "Save APK for Android 5" writes, for an older device (libraries held at their last minSdk 21 release).
-    flavorDimensions += "android"
-    productFlavors {
-        create("modern") { dimension = "android" }
-        create("legacy") {
-            dimension = "android"
-            minSdk = 21
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -46,18 +35,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // For the legacy template: java.util classes that Android 5 to 7 do not have (also used by jsoup).
-        isCoreLibraryDesugaringEnabled = true
     }
 
     // The Android 9 test build has Android 10-only calls left (local/tv-minsdk28-lint.txt).
-    // CI runs `lintLegacyRelease -Pwrappli.newApiGate` so that nothing newer than Android 5 slips in unguarded.
-    lint {
-        checkReleaseBuilds = false
-        val gate = findProperty("wrappli.newApiGate") != null
-        abortOnError = gate
-        if (gate) { checkOnly += "NewApi"; textReport = true }
-    }
+    lint { checkReleaseBuilds = false; abortOnError = false }
 
     dependenciesInfo {
         includeInApk = false
@@ -72,7 +53,5 @@ dependencies {
     // Android's standard pull-to-refresh.
     implementation(libs.swiperefresh)
     // Client hints (navigator.userAgentData, Sec-CH-UA): the "Android WebView" brand -> Chromium.
-    "modernImplementation"(libs.webkit)
-    "legacyImplementation"(libs.webkit.legacy)
-    coreLibraryDesugaring(libs.desugar)
+    implementation(libs.webkit)
 }

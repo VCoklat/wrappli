@@ -38,7 +38,9 @@ class DemoApk {
         val config = System.getenv("WRAPPLI_DEMO_CONFIG")
             ?: """{"name":"Demo","startUrl":"https://example.org/","scope":"https://example.org/","menuStyle":"header"}"""
         val legacy = System.getenv("WRAPPLI_DEMO_LEGACY") == "1"
-        val template = withExtensions(File(System.getProperty(if (legacy) "wrappli.legacyTemplateApk" else "wrappli.templateApk")))
+        // The Android 5 template has no extensions.
+        val template = if (legacy) File(System.getProperty("wrappli.legacyTemplateApk"))
+        else withExtensions(File(System.getProperty("wrappli.templateApk")))
         // A kept key (WRAPPLI_DEMO_KEY) lets a new build go over the old one, with its sign-ins.
         val kept = System.getenv("WRAPPLI_DEMO_KEY")?.let(::File)
         val key = if (kept?.isFile == true) SigningKey.fromPkcs12(kept.readBytes(), "demo".toCharArray())

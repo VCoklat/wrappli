@@ -14,6 +14,8 @@ import java.security.MessageDigest
 /** Builds the APK for one app on the device, from the template embedded in the manager. */
 object AppFactory {
     private const val TEMPLATE_ASSET = "template.apk"
+    /** :shelllite, for "Save APK for Android 5". */
+    private const val LEGACY_TEMPLATE_ASSET = "template-legacy.apk"
 
     @Volatile private var version: String? = null
 
@@ -39,16 +41,18 @@ object AppFactory {
         null
     }?.also { placeholder = it }
 
-    fun build(context: Context, record: AppRecord, iconPng: ByteArray?): File {
+    /** [android5]: from the small template, as a package of its own (`….a5`), to be saved as a file. */
+    fun build(context: Context, record: AppRecord, iconPng: ByteArray?, android5: Boolean = false): File {
         val dir = File(context.cacheDir, "build").apply { mkdirs() }
         // One per app: several are built at the same time ("Update all").
-        val template = File(dir, "${record.packageName}.template")
-        context.assets.open(TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
+        val name = if (android5) "${record.packageName}.a5" else record.packageName
+        val template = File(dir, "$name.template")
+        context.assets.open(if (android5) LEGACY_TEMPLATE_ASSET else TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
 
         val config = config(context, record)
         val icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale, record.iconCutout, record.iconTint, record.iconTintMode) }
         val spec = ShellSpec(
-            packageName = record.packageName,
+            packageName = name,
             label = record.label,
             versionCode = record.versionCode,
             configJson = Json.write(config).toByteArray(),
@@ -58,9 +62,11 @@ object AppFactory {
             cleartext = record.plainHttp != PlainHttp.OFF,
             assets = record.localFile?.let { AppStore.html(context, record.packageName) }?.let { mapOf("site/index.html" to it) }.orEmpty(),
             icon = icon,
-            splashIconBackground = icon?.let { solidColor(it.backgroundPng) },
+            // Android 12's opening screen; the small template has nothing for it.
+            splashIconBackground = if (android5) null else icon?.let { solidColor(it.backgroundPng) },
+            minSdk = if (android5) ApkEngine.LEGACY_MIN_SDK else ApkEngine.MIN_SDK,
         )
-        val out = File(dir, "${record.packageName}.apk")
+        val out = File(dir, "$name.apk")
         try { ApkEngine.build(template, spec, KeyRepository.getOrCreate(context), out) } finally { template.delete() }
         return out
     }

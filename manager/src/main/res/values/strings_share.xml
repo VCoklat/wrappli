@@ -10,4 +10,6 @@
     <string name="share_scripts_desc">Only the scripts\' addresses are sent. The other phone asks before downloading them. Scripts you added from a file aren\'t included.</string>
     <string name="share_add_scripts">Add the user scripts from this link</string>
     <string name="share_add_scripts_desc">A script can read and change everything on this site, even while you\'re signed in. Turn this on only if you trust the person who sent the link.</string>
+    <string name="a5_menu">Save APK for Android 5</string>
+    <string name="a5_saved">Saved the Android 5 APK of %1$s. It has no app lock, passwords, passkeys or extensions.</string>
 </resources>

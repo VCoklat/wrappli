@@ -1879,6 +1879,33 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         0
     }
 
+    // ---- Android 5 ----
+
+    /** "Save APK for Android 5": the app made from the small template, written to [uri] (a file the user picked). */
+    fun saveForAndroid5(record: AppRecord, uri: Uri) {
+        busy = true
+        message = ctx.getString(R.string.core_building, record.label, "").trim()
+        scope.launch {
+            message = try {
+                withContext(Dispatchers.IO) {
+                    val apk = AppFactory.build(ctx, record, AppStore.icon(ctx, record.packageName), android5 = true)
+                    try {
+                        ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out -> apk.inputStream().use { it.copyTo(out) } }
+                    } finally {
+                        apk.delete()
+                    }
+                }
+                ctx.getString(R.string.a5_saved, record.label)
+            } catch (e: Exception) {
+                // No empty or half-written file left behind.
+                runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
+                ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     // ---- backup ----
 
     /** Writes a backup to [uri] (a file the user picked). */

@@ -20,16 +20,19 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// Engine tests run against the real templates, built by :shell.
-val shellApks = project(":shell").layout.buildDirectory.dir("outputs/apk")
+// Engine tests run against the real templates, built by :shell and :shelllite.
+val shellApkDir = project(":shell").layout.buildDirectory.dir("outputs/apk/release")
+val liteApkDir = project(":shelllite").layout.buildDirectory.dir("outputs/apk/release")
 tasks.test {
-    dependsOn(":shell:assembleModernRelease", ":shell:assembleLegacyRelease")
-    inputs.dir(shellApks)
+    dependsOn(":shell:assembleRelease")
+    inputs.dir(shellApkDir)
+    dependsOn(":shelllite:assembleRelease")
+    inputs.dir(liteApkDir)
     doFirst {
-        fun apk(flavor: String) = shellApks.get().dir("$flavor/release").asFile
-            .listFiles { f -> f.extension == "apk" }!!.single().absolutePath
-        systemProperty("wrappli.templateApk", apk("modern"))
-        systemProperty("wrappli.legacyTemplateApk", apk("legacy"))
+        val apk = shellApkDir.get().asFile.listFiles { f -> f.extension == "apk" }!!.single()
+        systemProperty("wrappli.templateApk", apk.absolutePath)
+        val lite = liteApkDir.get().asFile.listFiles { f -> f.extension == "apk" }!!.single()
+        systemProperty("wrappli.legacyTemplateApk", lite.absolutePath)
     }
     System.getenv("ANDROID_HOME")?.let { systemProperty("wrappli.androidHome", it) }
 }

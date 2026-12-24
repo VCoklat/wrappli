@@ -94,7 +94,7 @@ fun releaseSigning(): com.android.build.api.dsl.ApkSigningConfig? {
     }
 }
 
-/** Puts a release build of :shell into manager's assets under [name]. */
+/** Puts the release build of a template module into manager's assets under [assetName]. */
 abstract class CopyShellTemplate : DefaultTask() {
     @get:InputDirectory abstract val apkDir: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
@@ -109,17 +109,23 @@ abstract class CopyShellTemplate : DefaultTask() {
     }
 }
 
-val shellTemplates = listOf("Modern" to "template.apk", "Legacy" to "template-legacy.apk").map { (flavor, asset) ->
-    tasks.register<CopyShellTemplate>("copy${flavor}ShellTemplate") {
-        dependsOn(":shell:assemble${flavor}Release")
-        apkDir.set(project(":shell").layout.buildDirectory.dir("outputs/apk/${flavor.lowercase()}/release"))
-        assetName.set(asset)
-    }
+val copyShellTemplate = tasks.register<CopyShellTemplate>("copyShellTemplate") {
+    dependsOn(":shell:assembleRelease")
+    apkDir.set(project(":shell").layout.buildDirectory.dir("outputs/apk/release"))
+    assetName.set("template.apk")
+}
+
+// The small template behind "Save APK for Android 5".
+val copyLiteTemplate = tasks.register<CopyShellTemplate>("copyLiteTemplate") {
+    dependsOn(":shelllite:assembleRelease")
+    apkDir.set(project(":shelllite").layout.buildDirectory.dir("outputs/apk/release"))
+    assetName.set("template-legacy.apk")
 }
 
 androidComponents {
     onVariants { variant ->
-        for (task in shellTemplates) variant.sources.assets?.addGeneratedSourceDirectory(task, CopyShellTemplate::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(copyShellTemplate, CopyShellTemplate::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(copyLiteTemplate, CopyShellTemplate::outputDir)
     }
 }
 
