@@ -71,6 +71,8 @@ interface AppSettingsState {
     var tvLinks: Boolean
     var clearOnOpen: Boolean
     var otherSitesBrowser: Boolean
+    var otherSubdomains: Boolean
+    var linkExceptions: List<net.wzmn.wrappli.webmanifest.LinkException>
     var incognito: Boolean
     var passkeys: Boolean
     var passwords: Boolean
@@ -96,6 +98,9 @@ interface AppSettingsState {
     var userHosts: List<String>
     /** Addresses the site names in its manifest ([AppRecord.siteHosts]). */
     var siteHosts: List<String>
+    /** Kinds of files the site opens ([AppRecord.siteFiles]), and those chosen ([AppRecord.openFiles]). */
+    var siteFiles: List<net.wzmn.wrappli.webmanifest.FileHandler>
+    var openFiles: List<String>
 }
 
 /** "Icons from the site": the pictures found, while they are looked for. */
@@ -114,6 +119,8 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var extraHosts by mutableStateOf<List<String>>(emptyList())
     override var userHosts by mutableStateOf<List<String>>(emptyList())
     override var siteHosts by mutableStateOf<List<String>>(emptyList())
+    override var siteFiles by mutableStateOf<List<net.wzmn.wrappli.webmanifest.FileHandler>>(emptyList())
+    override var openFiles by mutableStateOf<List<String>>(emptyList())
     var fetching by mutableStateOf(true)
     /** How far the reading got: 1 the page, 2 its name and colors, 3 its icon (the reading screen's steps). */
     var stage by mutableStateOf(0)
@@ -185,6 +192,8 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var tvLinks by mutableStateOf(true)
     override var clearOnOpen by mutableStateOf(false)
     override var otherSitesBrowser by mutableStateOf(false)
+    override var otherSubdomains by mutableStateOf(false)
+    override var linkExceptions by mutableStateOf<List<net.wzmn.wrappli.webmanifest.LinkException>>(emptyList())
     override var incognito by mutableStateOf(false)
     override var passkeys by mutableStateOf(false)
     override var passwords by mutableStateOf(false)
@@ -253,6 +262,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var tvLinks by mutableStateOf(record.tvLinks)
     override var clearOnOpen by mutableStateOf(record.clearOnOpen)
     override var otherSitesBrowser by mutableStateOf(record.otherSitesBrowser)
+    override var otherSubdomains by mutableStateOf(record.otherSubdomains)
+    override var linkExceptions by mutableStateOf(record.linkExceptions)
     override var incognito by mutableStateOf(record.incognito)
     override var passkeys by mutableStateOf(record.passkeys)
     override var passwords by mutableStateOf(record.passwords)
@@ -268,6 +279,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var extraHosts by mutableStateOf(record.extraHosts)
     override var userHosts by mutableStateOf(record.userHosts)
     override var siteHosts by mutableStateOf(record.siteHosts)
+    override var siteFiles by mutableStateOf(record.siteFiles)
+    override var openFiles by mutableStateOf(record.openFiles)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
     // and kept only once changed here ([touched]).
     override var headerShown by mutableStateOf(record.headerShown ?: (record.menuStyle == MenuStyle.HEADER))
@@ -688,6 +701,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 site.realStart?.let(net.wzmn.wrappli.webmanifest.StartUrls::clean)?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
                 d.linkHandlers = m.linkHandlers
                 d.siteHosts = m.scopeHosts
+                d.siteFiles = m.fileHandlers.orEmpty()
+                d.openFiles = emptyList()
                 // The site's other addresses (t.me…), checked while the user looks at the form.
                 val siteHost = Uri.parse(d.startUrl).host
                 if (siteHost != null && !site.redirectedAway) launch {
@@ -823,6 +838,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             extraHosts = d.extraHosts,
             userHosts = d.userHosts,
             siteHosts = d.siteHosts,
+            siteFiles = d.siteFiles,
+            openFiles = d.openFiles,
             plainHttp = d.plainHttp,
             theme = d.theme,
             darkenSites = d.darkenSites,
@@ -845,6 +862,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             tvLinks = d.tvLinks,
             clearOnOpen = d.clearOnOpen,
             otherSitesBrowser = d.otherSitesBrowser,
+            otherSubdomains = d.otherSubdomains,
+            linkExceptions = d.linkExceptions,
             incognito = d.incognito,
             passkeys = d.passkeys,
             passwords = d.passwords,
@@ -1142,7 +1161,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         // New kinds of links from the site; the user's own stay as they are.
         val have = e.linkHandlers.map { it.scheme }.toSet()
         e.linkHandlers = (e.linkHandlers + m.linkHandlers.filter { it.scheme !in have }).take(LinkHandler.MAX)
-        if (m.hasManifest) e.siteHosts = m.scopeHosts
+        if (m.hasManifest) { e.siteHosts = m.scopeHosts; m.fileHandlers?.let { e.siteFiles = it } }
         val own = e.record.overrides - e.reset
         if (Field.LABEL !in own) { e.label = m.label; e.reset += Field.LABEL }
         if (Field.COLOR !in own) { e.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty(); e.reset += Field.COLOR }
@@ -1276,6 +1295,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             tvLinks = e.tvLinks,
             clearOnOpen = e.clearOnOpen,
             otherSitesBrowser = e.otherSitesBrowser,
+            otherSubdomains = e.otherSubdomains,
+            linkExceptions = e.linkExceptions,
             incognito = e.incognito,
             passkeys = e.passkeys,
             passwords = e.passwords,
@@ -1297,6 +1318,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             userHosts = e.userHosts,
             // Another site: the old one's addresses are not its own.
             siteHosts = if (start.host.equals(oldStart.host, true)) e.siteHosts else emptyList(),
+            siteFiles = if (start.host.equals(oldStart.host, true)) e.siteFiles else emptyList(),
+            openFiles = if (start.host.equals(oldStart.host, true)) e.openFiles else emptyList(),
             versionCode = r.versionCode + 1,
             overrides = overrides,
             site = e.site,
@@ -1340,7 +1363,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val r = e.record
         if (e.isNewCopy || installedVersionCode(r.packageName) == 0L) return true
         if (r.templateVersion != AppFactory.templateVersion(ctx) || AppStore.isBehind(ctx, r)) return true
-        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.filterHosts != r.filterHosts) return true
+        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.fileHandlers != r.fileHandlers || record.filterHosts != r.filterHosts) return true
         if (!Uri.parse(record.startUrl).host.equals(Uri.parse(r.startUrl).host, ignoreCase = true)) return true
         if (record.iconMaskable != r.iconMaskable || record.iconBackground != r.iconBackground || record.iconShape != r.iconShape ||
             record.iconScale != r.iconScale || record.iconCutout != r.iconCutout || record.iconTint != r.iconTint ||
@@ -1388,6 +1411,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             tvLinks = e.tvLinks,
             clearOnOpen = e.clearOnOpen,
             otherSitesBrowser = e.otherSitesBrowser,
+            otherSubdomains = e.otherSubdomains,
+            linkExceptions = e.linkExceptions,
             incognito = e.incognito,
             passkeys = e.passkeys,
             passwords = e.passwords,
