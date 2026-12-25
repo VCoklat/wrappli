@@ -20,6 +20,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -54,4 +55,6 @@ dependencies {
     implementation(libs.swiperefresh)
     // Client hints (navigator.userAgentData, Sec-CH-UA): the "Android WebView" brand -> Chromium.
     implementation(libs.webkit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

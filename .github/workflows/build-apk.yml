@@ -133,6 +133,34 @@ jobs:
             smoke/
             demo-android5.apk
 
+  # Ad blocking on an emulator: the real lists downloaded and worked through, ad boxes hidden in a real WebView. Beside
+  # the release, not before it: it depends on the lists' servers.
+  ad-blocking:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Build
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :shell:assembleDebug :shell:assembleDebugAndroidTest :manager:assembleDebug :manager:assembleDebugAndroidTest
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: sh scripts/test-ads.sh
+
   release:
     needs: [test, build, android5-lint, android5-smoke]
     if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')

@@ -21,6 +21,7 @@ android {
         (findProperty("wrappli.versionCode") as String?)?.let { versionCode = it.toInt() }
         versionName = "0.1.13-beta.7"
         (findProperty("wrappli.versionName") as String?)?.let { versionName = it }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -138,5 +139,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.profileinstaller)
     implementation(libs.coroutines.android)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
 }
