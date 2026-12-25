@@ -13,10 +13,10 @@
     <string name="links_exception_add">अपवाद जोड़ें</string>
     <string name="links_exception_edit">अपवाद बदलें</string>
     <string name="links_note_95">साइट के दूसरे सबडोमेन के लिंक भी ऐप के बाहर खुल सकते हैं और आप पते के हिसाब से अपवाद तय कर सकते हैं (सेटिंग → लिंक का संचालन)।</string>
-    <string name="files_title">फ़ाइलें खोलना</string>
-    <string name="files_switch">इस ऐप से फ़ाइलें खोलें</string>
+    <string name="files_title">फ़ाइलों का संचालन</string>
+    <string name="files_switch">काम करने वाली फ़ाइलें खोलें</string>
     <string name="files_switch_desc">आपकी चुनी हुई तरह की फ़ाइलों के लिए ऐप Android के \"इसमें खोलें\" में दिखता है। मूल फ़ाइल नहीं बदलती: आप जो सेव करते हैं वह डाउनलोड में जाता है।</string>
     <string name="files_more">%1$s और अन्य</string>
-    <string name="files_note_96">फ़ाइलें खोलना: जो साइटें इसकी सुविधा देती हैं (जैसे Photopea), उनके ऐप Android के \"इसमें खोलें\" में दिख सकते हैं (सेटिंग → फ़ाइलें खोलना)। चालू करने तक बंद रहता है।</string>
+    <string name="files_note_96">फ़ाइलों का संचालन: जो साइटें इसकी सुविधा देती हैं (जैसे Photopea), उनके ऐप Android के \"इसमें खोलें\" में दिख सकते हैं (सेटिंग → फ़ाइलों का संचालन)। चालू करने तक बंद रहता है।</string>
     <string name="links_out_none">बंद</string>
 </resources>

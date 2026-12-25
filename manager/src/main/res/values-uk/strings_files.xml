@@ -13,10 +13,10 @@
     <string name="links_exception_add">Додати виняток</string>
     <string name="links_exception_edit">Змінити виняток</string>
     <string name="links_note_95">Посилання на інші піддомени сайту теж можуть відкриватися поза застосунком, і можна задати винятки за адресами (Налаштування → Обробка посилань).</string>
-    <string name="files_title">Відкриття файлів</string>
-    <string name="files_switch">Відкривати файли в цьому застосунку</string>
+    <string name="files_title">Обробка файлів</string>
+    <string name="files_switch">Відкривати підтримувані файли</string>
     <string name="files_switch_desc">Застосунок з\'являється в списку «Відкрити за допомогою» Android для вибраних типів файлів. Оригінальний файл не змінюється: збережене потрапляє до Завантажень.</string>
     <string name="files_more">%1$s та інші</string>
-    <string name="files_note_96">Відкриття файлів: застосунки сайтів, які це підтримують (наприклад, Photopea), можуть з\'являтися в списку «Відкрити за допомогою» Android (Налаштування → Відкриття файлів). Вимкнено, доки ви не ввімкнете.</string>
+    <string name="files_note_96">Обробка файлів: застосунки сайтів, які це підтримують (наприклад, Photopea), можуть з\'являтися в списку «Відкрити за допомогою» Android (Налаштування → Обробка файлів). Вимкнено, доки ви не ввімкнете.</string>
     <string name="links_out_none">Вимк.</string>
 </resources>

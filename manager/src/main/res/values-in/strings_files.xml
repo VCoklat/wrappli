@@ -13,10 +13,10 @@
     <string name="links_exception_add">Tambahkan pengecualian</string>
     <string name="links_exception_edit">Ubah pengecualian</string>
     <string name="links_note_95">Tautan ke subdomain lain dari situs juga dapat dibuka di luar aplikasi, dan Anda dapat mengatur pengecualian per alamat (Setelan → Penanganan tautan).</string>
-    <string name="files_title">Buka file</string>
-    <string name="files_switch">Buka file dengan aplikasi ini</string>
+    <string name="files_title">Penanganan file</string>
+    <string name="files_switch">Buka file yang didukung</string>
     <string name="files_switch_desc">Aplikasi muncul di \"Buka dengan\" Android untuk jenis file yang Anda pilih. File asli tidak berubah: yang Anda simpan masuk ke Download.</string>
     <string name="files_more">%1$s dan lainnya</string>
-    <string name="files_note_96">Membuka file: aplikasi dari situs yang mendukungnya (seperti Photopea) dapat muncul di \"Buka dengan\" Android (Setelan → Buka file). Nonaktif sampai Anda mengaktifkannya.</string>
+    <string name="files_note_96">Penanganan file: aplikasi dari situs yang mendukungnya (seperti Photopea) dapat muncul di \"Buka dengan\" Android (Setelan → Penanganan file). Nonaktif sampai Anda mengaktifkannya.</string>
     <string name="links_out_none">Nonaktif</string>
 </resources>

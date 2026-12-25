@@ -13,10 +13,10 @@
     <string name="links_exception_add">افزودن استثنا</string>
     <string name="links_exception_edit">تغییر استثنا</string>
     <string name="links_note_95">پیوندهای زیردامنه‌های دیگر سایت هم می‌توانند خارج از برنامه باز شوند و می‌توانید برای هر نشانی استثنا تعیین کنید (تنظیمات ← مدیریت پیوندها).</string>
-    <string name="files_title">باز کردن فایل‌ها</string>
-    <string name="files_switch">باز کردن فایل‌ها با این برنامه</string>
+    <string name="files_title">مدیریت فایل‌ها</string>
+    <string name="files_switch">باز کردن فایل‌های پشتیبانی‌شده</string>
     <string name="files_switch_desc">برنامه برای انواع فایلی که انتخاب می‌کنید در «باز کردن با» در Android نشان داده می‌شود. فایل اصلی تغییر نمی‌کند: آنچه ذخیره کنید به بارگیری‌ها می‌رود.</string>
     <string name="files_more">%1$s و بیشتر</string>
-    <string name="files_note_96">باز کردن فایل‌ها: برنامه‌های سایت‌هایی که از آن پشتیبانی می‌کنند (مانند Photopea) می‌توانند در «باز کردن با» در Android نشان داده شوند (تنظیمات ← باز کردن فایل‌ها). تا روشنش نکنید خاموش است.</string>
+    <string name="files_note_96">مدیریت فایل‌ها: برنامه‌های سایت‌هایی که از آن پشتیبانی می‌کنند (مانند Photopea) می‌توانند در «باز کردن با» در Android نشان داده شوند (تنظیمات ← مدیریت فایل‌ها). تا روشنش نکنید خاموش است.</string>
     <string name="links_out_none">خاموش</string>
 </resources>

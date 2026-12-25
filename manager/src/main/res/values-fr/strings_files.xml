@@ -13,10 +13,10 @@
     <string name="links_exception_add">Ajouter une exception</string>
     <string name="links_exception_edit">Modifier l’exception</string>
     <string name="links_note_95">Les liens vers d’autres sous-domaines du site peuvent aussi s’ouvrir hors de l’appli, avec des exceptions par adresse (Paramètres → Gestion des liens).</string>
-    <string name="files_title">Ouvrir des fichiers</string>
-    <string name="files_switch">Ouvrir des fichiers avec cette appli</string>
+    <string name="files_title">Gestion des fichiers</string>
+    <string name="files_switch">Ouvrir les fichiers compatibles</string>
     <string name="files_switch_desc">L’appli apparaît dans « Ouvrir avec » d’Android pour les types de fichiers choisis. Le fichier d’origine n’est pas modifié : ce que vous enregistrez va dans Téléchargements.</string>
     <string name="files_more">%1$s et d’autres</string>
-    <string name="files_note_96">Ouverture de fichiers : les applis des sites qui le permettent (comme Photopea) peuvent apparaître dans « Ouvrir avec » d’Android (Paramètres → Ouvrir des fichiers). Désactivé tant que vous ne l’activez pas.</string>
+    <string name="files_note_96">Gestion des fichiers : les applis des sites qui le permettent (comme Photopea) peuvent apparaître dans « Ouvrir avec » d’Android (Paramètres → Gestion des fichiers). Désactivé tant que vous ne l’activez pas.</string>
     <string name="links_out_none">Désactivé</string>
 </resources>

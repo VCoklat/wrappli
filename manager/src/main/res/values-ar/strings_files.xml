@@ -13,10 +13,10 @@
     <string name="links_exception_add">إضافة استثناء</string>
     <string name="links_exception_edit">تعديل الاستثناء</string>
     <string name="links_note_95">يمكن أيضًا فتح روابط النطاقات الفرعية الأخرى للموقع خارج التطبيق، ويمكن تحديد استثناءات حسب العنوان (الإعدادات ← التعامل مع الروابط).</string>
-    <string name="files_title">فتح الملفات</string>
-    <string name="files_switch">فتح الملفات بهذا التطبيق</string>
+    <string name="files_title">التعامل مع الملفات</string>
+    <string name="files_switch">فتح الملفات المتوافقة</string>
     <string name="files_switch_desc">يظهر التطبيق في \"فتح باستخدام\" في Android لأنواع الملفات التي تختارها. لا يتغير الملف الأصلي: ما تحفظه يُحفظ في التنزيلات.</string>
     <string name="files_more">%1$s والمزيد</string>
-    <string name="files_note_96">فتح الملفات: يمكن لتطبيقات المواقع التي تدعم ذلك (مثل Photopea) أن تظهر في \"فتح باستخدام\" في Android (الإعدادات ← فتح الملفات). متوقف حتى تشغّله.</string>
+    <string name="files_note_96">التعامل مع الملفات: يمكن لتطبيقات المواقع التي تدعم ذلك (مثل Photopea) أن تظهر في \"فتح باستخدام\" في Android (الإعدادات ← التعامل مع الملفات). متوقف حتى تشغّله.</string>
     <string name="links_out_none">متوقف</string>
 </resources>

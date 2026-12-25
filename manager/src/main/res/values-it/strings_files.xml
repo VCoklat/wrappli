@@ -13,10 +13,10 @@
     <string name="links_exception_add">Aggiungi un\'eccezione</string>
     <string name="links_exception_edit">Modifica l\'eccezione</string>
     <string name="links_note_95">Anche i link ad altri sottodomini del sito possono aprirsi fuori dall\'app, e puoi impostare eccezioni per indirizzo (Impostazioni → Gestione dei link).</string>
-    <string name="files_title">Apri file</string>
-    <string name="files_switch">Apri i file con questa app</string>
+    <string name="files_title">Gestione dei file</string>
+    <string name="files_switch">Apri i file supportati</string>
     <string name="files_switch_desc">L\'app compare in \"Apri con\" di Android per i tipi di file che scegli. Il file originale non cambia: ciò che salvi va in Download.</string>
     <string name="files_more">%1$s e altri</string>
-    <string name="files_note_96">Apertura dei file: le app dei siti che lo supportano (come Photopea) possono comparire in \"Apri con\" di Android (Impostazioni → Apri file). Disattivato finché non lo attivi.</string>
+    <string name="files_note_96">Gestione dei file: le app dei siti che lo supportano (come Photopea) possono comparire in \"Apri con\" di Android (Impostazioni → Gestione dei file). Disattivato finché non lo attivi.</string>
     <string name="links_out_none">Disattivo</string>
 </resources>

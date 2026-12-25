@@ -13,10 +13,10 @@
     <string name="links_exception_add">Adicionar exceção</string>
     <string name="links_exception_edit">Alterar a exceção</string>
     <string name="links_note_95">Links para outros subdomínios do site também podem abrir fora do app, e você pode definir exceções por endereço (Configurações → Tratamento de links).</string>
-    <string name="files_title">Abrir arquivos</string>
-    <string name="files_switch">Abrir arquivos com este app</string>
+    <string name="files_title">Tratamento de arquivos</string>
+    <string name="files_switch">Abrir arquivos compatíveis</string>
     <string name="files_switch_desc">O app aparece em \"Abrir com\" do Android para os tipos de arquivo que você escolher. O arquivo original não muda: o que você salvar vai para Downloads.</string>
     <string name="files_more">%1$s e mais</string>
-    <string name="files_note_96">Abrir arquivos: apps de sites que oferecem isso (como o Photopea) podem aparecer em \"Abrir com\" do Android (Configurações → Abrir arquivos). Desativado até você ativar.</string>
+    <string name="files_note_96">Tratamento de arquivos: apps de sites que oferecem isso (como o Photopea) podem aparecer em \"Abrir com\" do Android (Configurações → Tratamento de arquivos). Desativado até você ativar.</string>
     <string name="links_out_none">Desativado</string>
 </resources>

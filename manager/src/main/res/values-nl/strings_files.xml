@@ -13,10 +13,10 @@
     <string name="links_exception_add">Uitzondering toevoegen</string>
     <string name="links_exception_edit">Uitzondering wijzigen</string>
     <string name="links_note_95">Ook links naar andere subdomeinen van de site kunnen buiten de app worden geopend, en je kunt uitzonderingen per adres instellen (Instellingen → Linkafhandeling).</string>
-    <string name="files_title">Bestanden openen</string>
-    <string name="files_switch">Bestanden openen met deze app</string>
+    <string name="files_title">Bestandsafhandeling</string>
+    <string name="files_switch">Ondersteunde bestanden openen</string>
     <string name="files_switch_desc">De app verschijnt in \'Openen met\' van Android voor de bestandstypen die je kiest. Het originele bestand verandert niet: wat je opslaat, komt in Downloads.</string>
     <string name="files_more">%1$s en meer</string>
-    <string name="files_note_96">Bestanden openen: apps van sites die dit ondersteunen (zoals Photopea) kunnen in \'Openen met\' van Android verschijnen (Instellingen → Bestanden openen). Uit totdat je het aanzet.</string>
+    <string name="files_note_96">Bestandsafhandeling: apps van sites die dit ondersteunen (zoals Photopea) kunnen in \'Openen met\' van Android verschijnen (Instellingen → Bestandsafhandeling). Uit totdat je het aanzet.</string>
     <string name="links_out_none">Uit</string>
 </resources>

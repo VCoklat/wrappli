@@ -13,10 +13,10 @@
     <string name="links_exception_add">Thêm ngoại lệ</string>
     <string name="links_exception_edit">Thay đổi ngoại lệ</string>
     <string name="links_note_95">Liên kết đến các tên miền phụ khác của trang cũng có thể mở bên ngoài ứng dụng, và bạn có thể đặt ngoại lệ theo địa chỉ (Cài đặt → Xử lý liên kết).</string>
-    <string name="files_title">Mở tệp</string>
-    <string name="files_switch">Mở tệp bằng ứng dụng này</string>
+    <string name="files_title">Xử lý tệp</string>
+    <string name="files_switch">Mở các tệp được hỗ trợ</string>
     <string name="files_switch_desc">Ứng dụng xuất hiện trong \"Mở bằng\" của Android cho các loại tệp bạn chọn. Tệp gốc không thay đổi: những gì bạn lưu sẽ vào mục Tải xuống.</string>
     <string name="files_more">%1$s và các loại khác</string>
-    <string name="files_note_96">Mở tệp: ứng dụng của các trang hỗ trợ việc này (như Photopea) có thể xuất hiện trong \"Mở bằng\" của Android (Cài đặt → Mở tệp). Tắt cho đến khi bạn bật.</string>
+    <string name="files_note_96">Xử lý tệp: ứng dụng của các trang hỗ trợ việc này (như Photopea) có thể xuất hiện trong \"Mở bằng\" của Android (Cài đặt → Xử lý tệp). Tắt cho đến khi bạn bật.</string>
     <string name="links_out_none">Tắt</string>
 </resources>

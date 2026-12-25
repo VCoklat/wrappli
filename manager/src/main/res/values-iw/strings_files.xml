@@ -13,10 +13,10 @@
     <string name="links_exception_add">הוספת חריג</string>
     <string name="links_exception_edit">שינוי החריג</string>
     <string name="links_note_95">גם קישורים לתת-דומיינים אחרים של האתר יכולים להיפתח מחוץ לאפליקציה, ואפשר לקבוע חריגים לפי כתובת (הגדרות ← טיפול בקישורים).</string>
-    <string name="files_title">פתיחת קבצים</string>
-    <string name="files_switch">פתיחת קבצים באפליקציה הזו</string>
+    <string name="files_title">טיפול בקבצים</string>
+    <string name="files_switch">פתיחת קבצים נתמכים</string>
     <string name="files_switch_desc">האפליקציה תופיע ב\"פתיחה באמצעות\" של Android עבור סוגי הקבצים שתבחרו. הקובץ המקורי לא משתנה: מה ששומרים נכנס להורדות.</string>
     <string name="files_more">%1$s ועוד</string>
-    <string name="files_note_96">פתיחת קבצים: אפליקציות של אתרים שתומכים בזה (כמו Photopea) יכולות להופיע ב\"פתיחה באמצעות\" של Android (הגדרות ← פתיחת קבצים). כבוי עד שמפעילים.</string>
+    <string name="files_note_96">טיפול בקבצים: אפליקציות של אתרים שתומכים בזה (כמו Photopea) יכולות להופיע ב\"פתיחה באמצעות\" של Android (הגדרות ← טיפול בקבצים). כבוי עד שמפעילים.</string>
     <string name="links_out_none">כבוי</string>
 </resources>

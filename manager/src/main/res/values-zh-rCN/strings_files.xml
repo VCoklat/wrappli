@@ -13,10 +13,10 @@
     <string name="links_exception_add">添加例外</string>
     <string name="links_exception_edit">更改例外</string>
     <string name="links_note_95">指向网站其他子域名的链接也可以在应用外打开，还可以按地址设置例外（设置 → 链接处理）。</string>
-    <string name="files_title">打开文件</string>
-    <string name="files_switch">用此应用打开文件</string>
+    <string name="files_title">文件处理</string>
+    <string name="files_switch">打开支持的文件</string>
     <string name="files_switch_desc">对于你选择的文件类型，此应用会出现在 Android 的“打开方式”中。原文件不会改变：保存的内容会放到“下载”中。</string>
     <string name="files_more">%1$s 等</string>
-    <string name="files_note_96">打开文件：支持此功能的网站（如 Photopea）的应用可以出现在 Android 的“打开方式”中（设置 → 打开文件）。开启之前为关闭状态。</string>
+    <string name="files_note_96">文件处理：支持此功能的网站（如 Photopea）的应用可以出现在 Android 的“打开方式”中（设置 → 文件处理）。开启之前为关闭状态。</string>
     <string name="links_out_none">关</string>
 </resources>

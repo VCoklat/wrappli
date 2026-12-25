@@ -13,10 +13,10 @@
     <string name="links_exception_add">例外を追加</string>
     <string name="links_exception_edit">例外を変更</string>
     <string name="links_note_95">サイトの他のサブドメインへのリンクもアプリの外で開けるようになり、アドレスごとに例外を設定できます（設定 → リンクの処理）。</string>
-    <string name="files_title">ファイルを開く</string>
-    <string name="files_switch">このアプリでファイルを開く</string>
+    <string name="files_title">ファイルの処理</string>
+    <string name="files_switch">対応ファイルを開く</string>
     <string name="files_switch_desc">選んだ種類のファイルで、Android の「アプリで開く」にこのアプリが表示されます。元のファイルは変わりません。保存したものはダウンロードに入ります。</string>
     <string name="files_more">%1$s など</string>
-    <string name="files_note_96">ファイルを開く: 対応しているサイト（Photopea など）のアプリを、Android の「アプリで開く」に表示できます（設定 → ファイルを開く）。オンにするまではオフです。</string>
+    <string name="files_note_96">ファイルの処理: 対応しているサイト（Photopea など）のアプリを、Android の「アプリで開く」に表示できます（設定 → ファイルの処理）。オンにするまではオフです。</string>
     <string name="links_out_none">オフ</string>
 </resources>
