@@ -370,6 +370,7 @@ open class MainActivity : Activity(), PageFeatures {
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
+            adPage = { u, from, tapped -> AdBlocker.refusesPage(this, u, from ?: pageHost ?: config.startUrl.host) { tapped } },
             otherApp = { u, from, stay, left, cancel -> !staysHere(u) && !isOwnSignIn(u) && otherApps.handle(u, from, stay, left, cancel, toBrowser = config.otherSitesBrowser) },
             showMenu = { anchor ->
                 // The same menu as the main page, without the switches that change the main screen (header bar, address, pull…).
@@ -384,6 +385,7 @@ open class MainActivity : Activity(), PageFeatures {
         OfflineStore.init(this, config.offlineMode && !config.incognito)
         SiteTweaks.enabled = config.siteTweaks
         Efficiency.warmUp(config.startUrl.host)
+        AdBlocker.choose(this, config)
         configureWebView()
         stopWatchingNetwork = Efficiency.watch(this, { web }, { failedOffline }) { failedOffline = false; offlineRetry = null; web.reload() }
         AdBlocker.changed = { if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() } }
@@ -1067,6 +1069,11 @@ open class MainActivity : Activity(), PageFeatures {
         )
     }
 
+    /** The link that was tapped last leads to [url]'s site (scripts send a page elsewhere on a tap, too). */
+    private fun leadsTo(w: WebView, url: Uri): Boolean = w.hitTestResult.let { hit ->
+        hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE && hit.extra?.let { Uri.parse(it).host } == url.host
+    }
+
     /** Same settings for the main page and for pop-up windows. */
     private fun applySettings(w: WebView) {
         w.setOnLongClickListener { longPress.onLongPress(w) }
@@ -1188,6 +1195,7 @@ open class MainActivity : Activity(), PageFeatures {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame) return false
             val url = request.url
+            if (AdBlocker.refusesPage(this@MainActivity, url, pageHost) { leadsTo(view, url) }) return true
             requestedHost = url.host
             when (url.scheme?.lowercase()) {
                 // Every web page stays in the app, as in an installed web app: sign-in through

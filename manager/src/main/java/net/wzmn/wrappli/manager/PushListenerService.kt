@@ -175,6 +175,7 @@ class PushBootReceiver : BroadcastReceiver() {
         PushListenerService.start(context)
         runCatching { SaverRefresh.schedule(context) }
         runCatching { SelfUpdate.schedule(context); SelfUpdate.load(context) }
+        runCatching { AdBlock.begin(context) }
     }
 }
 

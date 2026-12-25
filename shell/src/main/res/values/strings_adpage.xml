@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tapped link led to a page on the ad lists: %1$s is its host. -->
+    <string name="ad_page_refused">Ad page blocked: %1$s. Tap the link again to open it.</string>
+</resources>

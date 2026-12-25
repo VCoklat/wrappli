@@ -52,6 +52,11 @@ class PopupHost(
     /** The pop-up's page went somewhere else (null: a page start), or the pop-up closed. */
     private val onNavigated: (WebView, String?) -> Unit = { _, _ -> },
     /**
+     * An ad's page, which stays closed ([AdBlocker.refusesPage]): address, the site that opens it
+     * (null: the main page's), whether the user tapped a link to it.
+     */
+    private val adPage: (Uri, String?, Boolean) -> Boolean = { _, _, _ -> false },
+    /**
      * A tapped link that an app on the phone opens ([OtherApps.handle]): address, the site it
      * leaves (null: the main page's), stay, left, cancel. True when taken.
      */
@@ -132,6 +137,12 @@ class PopupHost(
         }
         /** Where an address the pop-up is sent to goes; true when it was handled (not loaded as is). */
         fun route(view: WebView, url: Uri, tapped: Boolean = false): Boolean {
+            // Nothing but this ad so far, or a page that would go on to one.
+            val here = view.url?.let(Uri::parse)?.takeIf { it.scheme == "https" || it.scheme == "http" }?.host
+            if (adPage(url, here, if (here == null) mayBeScreen && link?.host.let { it == null || it == url.host } else tapped)) {
+                if (here == null) { decided = true; root.post { if (popup === web) close() } }
+                return true
+            }
             if (!decided && mayBeScreen && openAsScreen(url)) {
                 decided = true
                 // Not from inside the WebView's own callback.

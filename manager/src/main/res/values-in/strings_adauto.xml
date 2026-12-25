@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ab_auto">Otomatis (terbaik)</string>
+    <string name="ab_auto_about">Daftar yang paling lengkap, tanpa perlu memilih. Yang terbaru datang sendiri seminggu sekali, lewat Wi-Fi.</string>
+    <string name="ab_auto_footer">Iklan dan pelacak ditolak sebelum terunduh, jendela iklan tetap tertutup, dan kotak kosong bekas iklan disembunyikan. Daftarnya diolah sekali saja, di Wrappli; aplikasi hanya mencari di hasilnya. Kalau ada situs yang tidak jalan, matikan untuk aplikasi itu saja di pengaturannya.</string>
+    <string name="ab_auto_use">Pakai daftar otomatis</string>
+    <string name="ab_note_94">Pemblokir iklan menyala sendiri dengan daftar paling lengkap. Aplikasi mencari yang diblokir di berkas siap pakai: tidak ada yang dibaca saat mulai, halaman lebih cepat tampil, dan jendela iklan tetap tertutup.</string>
+</resources>

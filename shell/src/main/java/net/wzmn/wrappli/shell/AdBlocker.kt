@@ -1,25 +1,30 @@
 package net.wzmn.wrappli.shell
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import androidx.webkit.ScriptHandler
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
+import android.widget.Toast
+import androidx.webkit.JavaScriptReplyProxy
 import java.io.ByteArrayInputStream
+import java.util.WeakHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import net.wzmn.wrappli.webmanifest.AdFilters
+import net.wzmn.wrappli.webmanifest.AdRules
 import net.wzmn.wrappli.webmanifest.DomainSet
 
 /**
- * Ad blocking, with the filter list the manager keeps (off there until the user turns it on).
- * Ad requests are refused in `shouldInterceptRequest`; ad boxes on the app's site are hidden by a
- * style sheet put into each page as it starts. The user can turn it off for this app in the menu.
- * The list is copied from the manager when it changes and read once per run, off the main thread.
+ * Ad blocking, with the filter lists the manager keeps. Ad requests are refused in `shouldInterceptRequest`, ad pages are
+ * not opened ([refusesPage]), and ad boxes on the page are hidden ([AdHider]). The user can turn it off for this app in
+ * the menu. The manager made one file of the rules ([AdRules]): it is mapped, not read, so starting an app costs nothing
+ * for it.
  */
 internal object AdBlocker {
     @Volatile private var filters: Lists? = null
@@ -29,9 +34,14 @@ internal object AdBlocker {
     /** Set by the open screen: Wrappli said something changed (see [recheck]). */
     var changed: (() -> Unit)? = null
     private var checking = false
-    private var hideScript: String? = null
     private val waiting = mutableListOf<() -> Unit>()
-    private val scripts = java.util.WeakHashMap<WebView, ScriptHandler>()
+    /** While the lists are on their way (they take a moment longer when Wrappli has to start first). */
+    @Volatile private var loading: CountDownLatch? = null
+    @Volatile private var loadingUntil = 0L
+    /** Pages that asked what to hide before the lists were there. */
+    private val asked = ArrayList<() -> Unit>()
+    /** Whether the scripts in each WebView were put there with ad blocking on. */
+    private val scripts = WeakHashMap<WebView, Boolean>()
 
     /** The manager has a list and ad blocking is on there. */
     val available: Boolean get() = filters != null
@@ -43,34 +53,49 @@ internal object AdBlocker {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
 
+    /** What the user chose for this app, before its first page is made. */
+    fun choose(ctx: Context, config: ShellConfig) {
+        siteOn = config.blockAds ?: prefs(ctx.applicationContext).getBoolean(KEY_SITE_ON, true)
+    }
+
     /** Reads the list (once per run); [onReady] runs on the main thread when ad blocking is ready. */
     fun start(ctx: Context, config: ShellConfig, link: ManagerLink, onReady: () -> Unit) {
-        val app = ctx.applicationContext
-        siteOn = config.blockAds ?: prefs(app).getBoolean(KEY_SITE_ON, true)
+        choose(ctx, config)
         if (filters != null) { onReady(); return }
         waiting += onReady
         if (started) return
         started = true
+        val gate = CountDownLatch(1)
+        loadingUntil = SystemClock.uptimeMillis() + WAIT_MS
+        loading = gate
         Thread {
-            val host = config.startUrl.host
-            val f = runCatching { load(link, host) }.onFailure { Log.w(TAG, "ad blocking: cannot load the lists", it) }.getOrNull()
-            val hide = if (host != null) f?.filters?.hiding(host).orEmpty() else emptyList()
-            val script = if (hide.isNotEmpty()) script(hide) else null
+            val f = runCatching { load(link, config.startUrl.host) }.onFailure { Log.w(TAG, "ad blocking: cannot load the lists", it) }.getOrNull()
+            filters = f
+            loading = null
+            gate.countDown()
             Handler(Looper.getMainLooper()).post {
-                filters = f
-                hideScript = script
-                if (f != null) waiting.forEach { it() }
-                waiting.clear()
                 // Off in Wrappli (or unreadable): asked again on the next start.
                 if (f == null) started = false
+                asked.toList().also { asked.clear() }.forEach { it() }
+                if (f != null) waiting.forEach { it() }
+                waiting.clear()
             }
         }.start()
     }
 
+    /** The lists; a request that comes just before they are there waits, so that the first page has no ads either. */
+    private fun ready(): Lists? {
+        filters?.let { return it }
+        val gate = loading ?: return filters
+        val left = loadingUntil - SystemClock.uptimeMillis()
+        if (left > 0) runCatching { gate.await(left, TimeUnit.MILLISECONDS) }
+        return filters
+    }
+
     /**
      * On return to the app: ad blocking may have been turned on or off in Wrappli, or its lists
-     * updated, while the app was away. [onChange] runs on the main thread when the app's lists
-     * changed (the page should load again).
+     * updated, while the app was away. [onChange] runs on the main thread when it was turned on or off
+     * (the page should load again); newer lists are simply used from now on.
      */
     fun recheck(ctx: Context, config: ShellConfig, link: ManagerLink, onChange: () -> Unit) {
         if (checking || (started && filters == null)) { Log.i(TAG, "ad blocking: recheck skipped (checking $checking, loading ${started && filters == null})"); return }
@@ -81,23 +106,22 @@ internal object AdBlocker {
             val version = answer?.getLong("version", 0) ?: 0L
             // Only the version is wanted here: close what was handed over.
             @Suppress("DEPRECATION")
-            for (key in listOf("domains", "filters")) runCatching { answer?.getParcelable<ParcelFileDescriptor>(key)?.close() }
+            for (key in listOf("domains", "rules", "filters")) runCatching { answer?.getParcelable<ParcelFileDescriptor>(key)?.close() }
             Handler(Looper.getMainLooper()).post {
                 checking = false
                 Log.i(TAG, "ad blocking: Wrappli has version $version (answer ${answer != null}), the app has $loadedVersion, lists ${filters != null}")
                 if (answer == null) return@post
                 if (version == 0L && filters != null) {
                     filters = null
-                    hideScript = null
                     loadedVersion = 0
                     started = false
                     onChange()
-                } else if (version != 0L && version != loadedVersion) {
-                    filters = null
-                    hideScript = null
+                } else if (version != 0L && filters == null) {
                     started = false
                     start(app, config, link, onChange)
-                }
+                } else if (version != 0L && version != loadedVersion) Thread {
+                    runCatching { load(link, config.startUrl.host) }.getOrNull()?.let { filters = it }
+                }.start()
             }
         }.start()
     }
@@ -113,23 +137,38 @@ internal object AdBlocker {
             fd.use { java.io.FileInputStream(it.fileDescriptor).channel.use { ch -> DomainSet.read(ch.map(java.nio.channels.FileChannel.MapMode.READ_ONLY, 0, ch.size())) } }
         }
         @Suppress("DEPRECATION")
-        val filters = answer.getParcelable<ParcelFileDescriptor>("filters")?.let { fd ->
-            ParcelFileDescriptor.AutoCloseInputStream(fd).use { AdFilters.parse(it.readBytes().toString(Charsets.UTF_8)) }
+        val rules = answer.getParcelable<ParcelFileDescriptor>("rules")?.let { fd ->
+            fd.use { java.io.FileInputStream(it.fileDescriptor).channel.use { ch -> AdRules.read(ch.map(java.nio.channels.FileChannel.MapMode.READ_ONLY, 0, ch.size())) } }
         }
-        if (domains == null && filters == null) return null
-        Log.i(TAG, "ad blocking: ${domains?.size ?: 0} domains, ${filters?.size ?: 0} rules, read in ${System.currentTimeMillis() - t} ms")
-        return Lists(domains, filters, appHost?.let(AdFilters::registrable))
+        // The lists' text, from a Wrappli that does not make that file yet.
+        @Suppress("DEPRECATION")
+        val filters = answer.getParcelable<ParcelFileDescriptor>("filters")?.let { fd ->
+            ParcelFileDescriptor.AutoCloseInputStream(fd).use { if (rules != null) null else AdFilters.parse(it.readBytes().toString(Charsets.UTF_8)) }
+        }
+        if (domains == null && rules == null && filters == null) return null
+        Log.i(TAG, "ad blocking: ${domains?.size ?: 0} domains, ${rules?.size ?: filters?.size ?: 0} rules, read in ${System.currentTimeMillis() - t} ms")
+        return Lists(domains, rules, filters, appHost)
     }
 
-    private class Lists(val domains: DomainSet?, val filters: AdFilters?, val appSite: String?) {
-        fun blocks(url: String, host: String, pageHost: String?): Boolean {
-            // The app's own site is never cut off by a domain list (a DNS list may name it).
-            val own = appSite != null && (host == appSite || host.endsWith(".$appSite"))
-            if (!own && domains?.contains(host) == true) {
+    private class Lists(val domains: DomainSet?, val rules: AdRules?, val filters: AdFilters?, appHost: String?) {
+        private val appSite = appHost?.let(AdFilters::registrable)
+        /** The app is for a site that a domain list names: that list does not cut it off. */
+        private val listed = appHost != null && domains?.contains(appHost) == true
+
+        private fun own(host: String) = appSite != null && (host == appSite || host.endsWith(".$appSite"))
+
+        fun blocks(url: String, host: String, pageHost: String?, kinds: Int): Boolean {
+            if (domains?.contains(host) == true && !(listed && own(host))) {
                 // ...unless a page rule makes an exception for it.
-                return filters == null || !filters.excepted(url, pageHost)
+                return if (rules != null) !rules.excepted(url, pageHost, kinds) else filters == null || !filters.excepted(url, pageHost)
             }
-            return filters?.blocks(url, pageHost) == true
+            return if (rules != null) rules.blocks(url, pageHost, kinds) else filters?.blocks(url, pageHost) == true
+        }
+
+        /** The same for a page that a page on [pageHost] opens, or leaves for. */
+        fun blocksPage(url: String, host: String, pageHost: String?): Boolean {
+            if (rules == null || own(host)) return false
+            return if (domains?.contains(host) == true) !rules.exceptedWindow(url, pageHost) else rules.blocksWindow(url, pageHost)
         }
     }
 
@@ -143,50 +182,57 @@ internal object AdBlocker {
         YouTubeAds.intercept(request, siteOn)?.let { return it }
         if (siteOn) Efficiency.intercept(request, pageHost)?.let { return it }
         if (!siteOn || request.isForMainFrame) return null
-        val f = filters ?: return null
         val url = request.url.toString()
         val host = request.url.host?.lowercase() ?: return null
         if (!url.startsWith("http")) return null
-        if (!f.blocks(url, host, pageHost)) return null
+        val f = ready() ?: return null
+        if (!f.blocks(url, host, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) return null
         return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 
-    /** Puts the hiding style sheet into every page of [w] from its start (and into the page now). */
+    private var refused: String? = null
+    private var refusedAt = 0L
+
+    /**
+     * Whether [url], which a page on [from] opens as a window or leaves for, is an ad's page and stays closed. Sites do
+     * that on any tap; when the user [tapped] a link that leads there, it is told, and opens when tapped once more.
+     */
+    fun refusesPage(ctx: Context, url: Uri, from: String?, tapped: () -> Boolean): Boolean {
+        if (!siteOn || (url.scheme != "https" && url.scheme != "http")) return false
+        val host = url.host?.lowercase() ?: return false
+        if (filters?.blocksPage(url.toString(), host, from) != true) return false
+        if (tapped()) {
+            val now = SystemClock.elapsedRealtime()
+            if (refused == host && now - refusedAt < AGAIN_MS) { refusedAt = now; return false }
+            refused = host
+            refusedAt = now
+            Toast.makeText(ctx, ctx.getString(R.string.ad_page_refused, host), Toast.LENGTH_LONG).show()
+        }
+        Log.i(TAG, "ad blocking: a page on $host stays closed")
+        return true
+    }
+
+    /** Makes [w] ready before its first page, and again when ad blocking is turned on or off in this app. */
     fun install(w: WebView) {
-        scripts.remove(w)?.remove()
+        AdHider.install(w, ::ask)
+        if (scripts.put(w, siteOn) == siteOn) return
         YouTubeAds.install(w, siteOn)
         SiteTweaks.install(w, siteOn)
-        val s = hideScript ?: return
-        if (!siteOn) return
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            runCatching { scripts[w] = WebViewCompat.addDocumentStartJavaScript(w, s, setOf("*")) }
-        }
-        w.evaluateJavascript(s, null)
     }
 
-    private fun script(selectors: List<String>): String {
-        val list = org.json.JSONArray(selectors).toString()
-        return """
-            (function(){
-              if (window.top !== window || document.querySelector('style[data-wrappli-ads]')) return;
-              // Whole rules (a selector with its own style, from :style()) one by one; the rest hidden in groups.
-              var all = $list, sels = [], rules = [];
-              all.forEach(function(s){ (s.indexOf('{') >= 0 ? rules : sels).push(s); });
-              var st = document.createElement('style');
-              st.setAttribute('data-wrappli-ads', '');
-              (document.head || document.documentElement).appendChild(st);
-              var sh = st.sheet;
-              // One bad selector spoils its whole rule: groups of 100, and one by one if a group fails.
-              for (var i = 0; i < sels.length; i += 100) {
-                var g = sels.slice(i, i + 100);
-                try { sh.insertRule(g.join(',') + '{display:none!important}', sh.cssRules.length); }
-                catch (e) { g.forEach(function(s){ try { sh.insertRule(s + '{display:none!important}', sh.cssRules.length); } catch (e2) {} }); }
-              }
-              rules.forEach(function(r){ try { sh.insertRule(r, sh.cssRules.length); } catch (e) {} });
-            })();
-        """.trimIndent()
+    /** A page on [host] tells what it has ([AdHider]): answered with what of it to hide, once the lists are there. */
+    private fun ask(host: String?, told: String, reply: JavaScriptReplyProxy) {
+        if (!siteOn || host.isNullOrEmpty()) return
+        // The lists are there before "loading" ends.
+        val f = filters ?: if (loading != null) { asked += { ask(host, told, reply) }; return } else filters ?: return
+        val answer = f.rules?.let { AdHider.answer(it, host, told) } ?: if (f.rules == null) f.filters?.let { AdHider.answer(it, host, told) } else null
+        if (answer != null) runCatching { reply.postMessage(answer) }
     }
 
+    /** How long the first requests wait for the lists, at most. */
+    private const val WAIT_MS = 1500L
+    /** A link to a refused page opens when tapped again within this time. */
+    private const val AGAIN_MS = 10_000L
     private const val TAG = "Wrappli"
     private const val KEY_SITE_ON = "blockAds"
 }

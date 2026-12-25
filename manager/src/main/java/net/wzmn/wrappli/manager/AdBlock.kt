@@ -6,24 +6,25 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import net.wzmn.wrappli.webmanifest.AdFilters
+import net.wzmn.wrappli.webmanifest.AdRulesBuilder
 import net.wzmn.wrappli.webmanifest.DomainSet
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Ad and tracker blocking for all apps: off until the user turns it on.
+ * Ad and tracker blocking for all apps: on from the start, with lists nobody has to choose ([AdLists]).
  *
- * The lists are the ones RethinkDNS offers: its public catalog (serverless-dns/blocklists on
+ * Who would rather choose gets the lists RethinkDNS offers: its public catalog (serverless-dns/blocklists on
  * GitHub, MPL-2.0) names each list and where its authors publish it, and Wrappli downloads the
  * chosen ones from there. Starts with the catalog's "recommended" lists, as RethinkDNS does, plus
  * Fanboy's Annoyance List (pop-ups and overlays, which the recommended lists leave; a user's report).
  * Besides, EasyList's page rules always come along (and its list for the phone's language), which a DNS
  * blocker cannot use: they hide the empty boxes ads leave.
  *
- * Nothing is downloaded on its own: only when the user turns this on, opens the list choice
- * (the catalog), or taps "Update now". The apps get the result from [ShellLinkProvider] when they
- * start: `domains.bin` ([DomainSet]) and `filters.txt` ([AdFilters]).
+ * The lists are downloaded at once when there are none yet, and then weekly on Wi-Fi ([AdLists.schedule]).
+ * They are worked through once, here; the apps get the result from [ShellLinkProvider] when they start and only map
+ * it: `domains.bin` ([DomainSet]) and `rules.bin` ([net.wzmn.wrappli.webmanifest.AdRules]). `filters.txt` is for
+ * apps with an older template ([net.wzmn.wrappli.webmanifest.AdFilters]).
  */
 object AdBlock {
     const val CATALOG_URL = "https://raw.githubusercontent.com/serverless-dns/blocklists/main/config.json"
@@ -41,6 +42,8 @@ object AdBlock {
         "it" to "https://easylist-downloads.adblockplus.org/easylistitaly.txt",
         "nl" to "https://easylist-downloads.adblockplus.org/easylistdutch.txt",
         "zh" to "https://easylist-downloads.adblockplus.org/easylistchina.txt",
+        "in" to "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
+        "id" to "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
     )
 
     private fun pageRuleLists(): List<String> {
@@ -61,7 +64,7 @@ object AdBlock {
     }
 
     class State(
-        val enabled: Boolean = false,
+        val enabled: Boolean = true,
         val pageRules: Boolean = true,
         val chosen: Set<String> = emptySet(),
         val updatedAt: Long = 0,
@@ -72,6 +75,8 @@ object AdBlock {
         val catalog: List<Entry> = emptyList(),
         /** The chosen lists changed since the last download. */
         val stale: Boolean = false,
+        /** [AdLists] are used; false: the user's own choice ([chosen]). */
+        val automatic: Boolean = true,
     )
 
     private val _state = MutableStateFlow(State())
@@ -80,6 +85,7 @@ object AdBlock {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("adblock", Context.MODE_PRIVATE)
     private fun dir(ctx: Context) = File(ctx.filesDir, "adblock")
     fun domainsFile(ctx: Context) = File(dir(ctx), "domains.bin")
+    fun rulesFile(ctx: Context) = File(dir(ctx), "rules.bin")
     fun filtersFile(ctx: Context) = File(dir(ctx), "filters.txt")
     private fun catalogFile(ctx: Context) = File(dir(ctx), "catalog.json")
 
@@ -88,7 +94,7 @@ object AdBlock {
         val catalog = _state.value.catalog.ifEmpty { runCatching { parseCatalog(catalogFile(ctx).readText()) }.getOrDefault(emptyList()) }
         _state.value = _state.value.let { s ->
             State(
-                enabled = p.getBoolean("enabled", false),
+                enabled = p.getBoolean("enabled", true),
                 pageRules = p.getBoolean("pageRules", true),
                 chosen = p.getStringSet("chosen", null) ?: emptySet(),
                 updatedAt = p.getLong("updatedAt", 0),
@@ -96,6 +102,7 @@ object AdBlock {
                 rules = p.getInt("rules", 0),
                 busy = s.busy, error = s.error, catalog = catalog,
                 stale = p.getBoolean("stale", false),
+                automatic = !p.getBoolean("own", false),
             )
         }
     }
@@ -104,27 +111,36 @@ object AdBlock {
     fun version(ctx: Context): Long {
         val p = prefs(ctx)
         val any = domainsFile(ctx).isFile || filtersFile(ctx).isFile
-        return if (p.getBoolean("enabled", false) && any) p.getLong("updatedAt", 0) else 0
+        return if (p.getBoolean("enabled", true) && any) p.getLong("updatedAt", 0) else 0
     }
 
-    fun isOn(ctx: Context) = prefs(ctx).getBoolean("enabled", false)
+    fun isOn(ctx: Context) = prefs(ctx).getBoolean("enabled", true)
 
     /**
-     * Once: apps' "Block ads" switches used to be on by default even while ad blocking was off in
-     * Wrappli, so they blocked nothing. With it off, turn them off, so turning one on (which asks to
-     * turn on ad blocking in Wrappli) means something.
+     * Wrappli started or was updated: ad blocking goes on by itself. The first time with this version it is turned on
+     * for every app, with the lists nobody has to choose (it used to be off, and the apps' switches with it); after
+     * that everything stays as the user sets it.
      */
-    fun clearIdleSwitches(ctx: Context) {
-        val p = prefs(ctx)
-        if (p.getBoolean("idleSwitchesCleared", false)) return
-        if (!isOn(ctx)) for (r in AppStore.all(ctx)) if (r.blockAds != false) AppStore.save(ctx, r.copy(blockAds = false))
-        p.edit().putBoolean("idleSwitchesCleared", true).apply()
+    fun begin(ctx: Context) {
+        val app = ctx.applicationContext
+        val p = prefs(app)
+        if (!p.getBoolean("begun", false)) {
+            p.edit().putBoolean("enabled", true).putBoolean("own", false).putBoolean("begun", true).apply()
+            for (r in AppStore.all(app)) if (r.blockAds != true) AppStore.save(app, r.copy(blockAds = true))
+        }
+        // Or the lists are weeks old (a phone that is never on Wi-Fi).
+        if (waiting(app) || (isOn(app) && System.currentTimeMillis() - p.getLong("updatedAt", 0) > 4 * AdLists.WEEK_MS)) update(app)
+        AdLists.schedule(app)
     }
+
+    /** On, and the first lists are still to be downloaded. */
+    fun waiting(ctx: Context): Boolean = isOn(ctx) && (version(ctx) == 0L || prefs(ctx).run { !getBoolean("own", false) && !getBoolean("automaticBuilt", false) })
 
     fun setEnabled(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("enabled", on).apply()
         load(ctx)
-        if (on && version(ctx) == 0L) update(ctx) else tellApps(ctx)
+        AdLists.schedule(ctx)
+        if (waiting(ctx)) update(ctx) else tellApps(ctx)
     }
 
     /**
@@ -141,7 +157,13 @@ object AdBlock {
     }
 
     fun setChosen(ctx: Context, names: Set<String>) {
-        prefs(ctx).edit().putStringSet("chosen", names).putBoolean("stale", true).apply()
+        prefs(ctx).edit().putStringSet("chosen", names).putBoolean("own", true).putBoolean("automaticBuilt", false).putBoolean("stale", true).apply()
+        load(ctx)
+    }
+
+    /** Back to the lists nobody has to choose. */
+    fun setAutomatic(ctx: Context) {
+        prefs(ctx).edit().putBoolean("own", false).putBoolean("stale", true).apply()
         load(ctx)
     }
 
@@ -159,19 +181,77 @@ object AdBlock {
                 catalogFile(app).writeText(text)
                 _state.value = State(catalog = list)
             }.exceptionOrNull()?.let { describe(app, it) }
-            done(app, error)
+            done(app, error, tell = false)
         }.start()
     }
 
-    /** Downloads the chosen lists again and builds what the apps use, on a worker thread. */
-    fun update(ctx: Context) {
+    /** Downloads the lists again and builds what the apps use, on a worker thread; [then] false when nothing came of it. */
+    fun update(ctx: Context, then: (Boolean) -> Unit = {}) {
         val app = ctx.applicationContext
-        if (_state.value.busy != null) return
+        if (_state.value.busy != null) { then(true); return }
+        load(app)
         busy(app.getString(R.string.core_ab_starting))
         Thread {
-            val error = runCatching { build(app) }.exceptionOrNull()?.let { describe(app, it) }
-            done(app, error)
+            val first = version(app) == 0L
+            val e = runCatching { if (_state.value.automatic) buildAutomatic(app) else build(app) }.exceptionOrNull()
+            // Newer lists: each app takes them when it is opened next, without being woken for them.
+            done(app, e?.let { describe(app, it) }, tell = first)
+            AdLists.schedule(app)
+            then(e == null || e is Partial)
         }.start()
+    }
+
+    /**
+     * [AdLists]: the hosts first, so that rules for hosts that are refused anyway need not be kept. Line by line; the
+     * lists are never whole in memory.
+     */
+    private fun buildAutomatic(ctx: Context) {
+        dir(ctx).mkdirs()
+        val failed = ArrayList<String>()
+        val steps = AdLists.RULES.size + 1
+        fun step(n: Int, name: String) = busy(ctx.getString(R.string.core_ab_downloading, n, steps, name))
+        step(1, AdLists.HOSTS.name)
+        val hosts = DomainSet.Builder()
+        runCatching { get(ctx, AdLists.HOSTS.url).bufferedReader().useLines { lines -> lines.forEach { hosts.addLine(it, "wildcard") } } }
+            .onFailure { failed += AdLists.HOSTS.name }
+        val tmpD = File(dir(ctx), "domains.tmp")
+        val unique = tmpD.outputStream().use { hosts.write(it) }
+        val known = DomainSet.read(java.nio.ByteBuffer.wrap(tmpD.readBytes()))
+        val rules = AdRulesBuilder { known?.contains(it) == true }
+        val tmpF = File(dir(ctx), "filters.tmp")
+        tmpF.bufferedWriter().use { old ->
+            AdLists.RULES.forEachIndexed { i, list ->
+                step(i + 2, list.name)
+                runCatching {
+                    get(ctx, list.url).bufferedReader().useLines { lines ->
+                        lines.forEach { line ->
+                            rules.add(line)
+                            if (list.old) old.append(line).append('\n')
+                        }
+                    }
+                }.onFailure { failed += list.name }
+                rules.endOfList()
+            }
+        }
+        busy(ctx.getString(R.string.core_ab_preparing))
+        // What there is now is better than half of something newer.
+        if (failed.isNotEmpty() && rulesFile(ctx).isFile && prefs(ctx).getBoolean("automaticBuilt", false)) {
+            tmpD.delete()
+            tmpF.delete()
+            error(ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()))
+        }
+        check(unique > 0 || rules.size > 0) { ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) }
+        prefs(ctx).edit().putBoolean("automaticBuilt", true).apply()
+        finish(ctx, tmpD, unique, rules, tmpF, failed)
+    }
+
+    /** Puts the finished files in place of the ones before. */
+    private fun finish(ctx: Context, hosts: File, unique: Int, rules: AdRulesBuilder, old: File, failed: List<String>) {
+        val tmpR = File(dir(ctx), "rules.tmp")
+        tmpR.outputStream().use { rules.write(it) }
+        check(hosts.renameTo(domainsFile(ctx)) && tmpR.renameTo(rulesFile(ctx)) && old.renameTo(filtersFile(ctx))) { ctx.getString(R.string.core_ab_cannot_save) }
+        prefs(ctx).edit().putLong("updatedAt", System.currentTimeMillis()).putInt("domains", unique).putInt("rules", rules.size).putBoolean("stale", false).apply()
+        if (failed.isNotEmpty()) throw Partial(ctx.getString(R.string.core_ab_partial, failed.distinct().joinToString()))
     }
 
     private fun build(ctx: Context) {
@@ -190,7 +270,10 @@ object AdBlock {
         }
         val chosen = catalog.filter { it.name in chosenNames }
         val domains = DomainSet.Builder()
-        val filters = StringBuilder()
+        val rules = AdRulesBuilder()
+        dir(ctx).mkdirs()
+        val tmpF = File(dir(ctx), "filters.tmp")
+        val filters = tmpF.bufferedWriter()
         val failed = ArrayList<String>()
         val files = chosen.flatMap { e -> e.files.map { e to it } }
         files.forEachIndexed { i, (e, file) ->
@@ -200,38 +283,37 @@ object AdBlock {
                 get(ctx, url).bufferedReader().useLines { lines ->
                     if (format == "abp") lines.forEach { line ->
                         // Whole-domain rules go with the domains; the rest (paths, page rules) to the filters.
-                        if (!domains.addLine(line, "abp")) filters.append(line).append('\n')
+                        if (!domains.addLine(line, "abp")) { rules.add(line); filters.append(line).append('\n') }
                     } else lines.forEach { domains.addLine(it, format) }
                 }
             }.onFailure { failed += e.name }
+            rules.endOfList()
         }
         val pageRules = pageRuleLists()
         pageRules.forEachIndexed { i, url ->
             busy(ctx.getString(R.string.core_ab_downloading_rules, i + 1, pageRules.size))
-            runCatching { filters.append(get(ctx, url).use { it.readBytes().toString(Charsets.UTF_8) }).append('\n') }.onFailure { failed += "EasyList" }
+            runCatching {
+                get(ctx, url).bufferedReader().useLines { lines -> lines.forEach { rules.add(it); filters.append(it).append('\n') } }
+            }.onFailure { failed += "EasyList" }
+            rules.endOfList()
         }
+        filters.close()
         busy(ctx.getString(R.string.core_ab_preparing))
-        check(domains.count > 0 || filters.isNotEmpty()) { if (failed.isNotEmpty()) ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) else ctx.getString(R.string.core_ab_no_list) }
-        val rules = if (filters.isNotEmpty()) AdFilters.parse(filters.toString()).size else 0
-        dir(ctx).mkdirs()
+        check(domains.count > 0 || rules.size > 0) { if (failed.isNotEmpty()) ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) else ctx.getString(R.string.core_ab_no_list) }
         val tmpD = File(dir(ctx), "domains.tmp")
         val unique = tmpD.outputStream().use { domains.write(it) }
-        val tmpF = File(dir(ctx), "filters.tmp")
-        tmpF.writeText(filters.toString())
-        check(tmpD.renameTo(domainsFile(ctx)) && tmpF.renameTo(filtersFile(ctx))) { ctx.getString(R.string.core_ab_cannot_save) }
-        p.edit().putLong("updatedAt", System.currentTimeMillis()).putInt("domains", unique).putInt("rules", rules).putBoolean("stale", false).apply()
-        if (failed.isNotEmpty()) throw Partial(ctx.getString(R.string.core_ab_partial, failed.distinct().joinToString()))
+        finish(ctx, tmpD, unique, rules, tmpF, failed)
     }
 
     private class Partial(message: String) : Exception(message)
 
-    private fun busy(text: String) { _state.value = _state.value.let { State(it.enabled, it.pageRules, it.chosen, it.updatedAt, it.domains, it.rules, text, null, it.catalog, it.stale) } }
+    private fun busy(text: String) { _state.value = _state.value.let { State(it.enabled, it.pageRules, it.chosen, it.updatedAt, it.domains, it.rules, text, null, it.catalog, it.stale, it.automatic) } }
 
-    private fun done(ctx: Context, error: String?) {
+    private fun done(ctx: Context, error: String?, tell: Boolean = true) {
         _state.value = _state.value.let { State(catalog = it.catalog) }
         load(ctx)
-        _state.value = _state.value.let { State(it.enabled, it.pageRules, it.chosen, it.updatedAt, it.domains, it.rules, null, error, it.catalog, it.stale) }
-        tellApps(ctx)
+        _state.value = _state.value.let { State(it.enabled, it.pageRules, it.chosen, it.updatedAt, it.domains, it.rules, null, error, it.catalog, it.stale, it.automatic) }
+        if (tell) tellApps(ctx)
     }
 
     private fun describe(ctx: Context, t: Throwable) = when (t) {

@@ -421,6 +421,7 @@ object WebPush {
         ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
             override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
                 Extensions.forSite(request, worker = true) ?: intercept(app, config, request)
+                    ?: AdBlocker.intercept(request, config.startUrl.host)
                     ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
         })
     }

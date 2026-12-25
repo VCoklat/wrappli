@@ -143,6 +143,9 @@
         <!-- The daily look for a new Wrappli version (can be turned off). -->
         <service android:name=".SelfUpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Newer ad blocking lists once a week, on Wi-Fi (AdLists). -->
+        <service android:name=".AdListsJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Refreshing closed apps with the battery saver on, for the apps set to it (SaverRefresh). -->
         <service android:name=".SaverRefreshJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service

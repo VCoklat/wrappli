@@ -51,7 +51,10 @@ object Backups {
             "theme" to ThemeSetting.value,
             "appOrder" to AppOrder.get(ctx),
             "adBlock" to ads.enabled,
-            "adBlockLists" to ads.chosen.sorted(),
+            // Empty: the lists nobody has to choose. A backup from before those has no "adBlockOwn", and its lists and
+            // its "off" are left alone.
+            "adBlockLists" to if (ads.automatic) emptyList() else ads.chosen.sorted(),
+            "adBlockOwn" to !ads.automatic,
             "otherApps" to OtherAppLinks.forBackup(ctx),
         )
     }
@@ -59,10 +62,10 @@ object Backups {
     private fun restoreManagerSettings(ctx: Context, m: Map<String, Any?>) {
         (m["theme"] as? String)?.takeIf { it in listOf(ThemeSetting.SYSTEM, ThemeSetting.LIGHT, ThemeSetting.DARK) }?.let { ThemeSetting.set(ctx, it) }
         (m["appOrder"] as? List<*>)?.filterIsInstance<String>()?.let { AppOrder.set(ctx, it) }
-        (m["adBlockLists"] as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() }?.let { AdBlock.setChosen(ctx, it.toSet()) }
+        if (m["adBlockOwn"] == true) (m["adBlockLists"] as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() }?.let { AdBlock.setChosen(ctx, it.toSet()) }
         (m["otherApps"] as? Map<*, *>)?.let { OtherAppLinks.fromBackup(ctx, it) }
         // On: the lists are downloaded now, as when it is turned on by hand.
-        (m["adBlock"] as? Boolean)?.let { AdBlock.setEnabled(ctx, it) }
+        if (m["adBlockOwn"] is Boolean) (m["adBlock"] as? Boolean)?.let { AdBlock.setEnabled(ctx, it) }
     }
 
     private fun siteDataJson(d: AppSiteData.Data) = mapOf(

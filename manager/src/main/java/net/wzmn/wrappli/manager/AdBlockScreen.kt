@@ -101,16 +101,17 @@ internal fun AdBlockScreen(onBack: () -> Unit) {
                         when (val n = s.chosen.size) {
                             0 -> stringResource(R.string.scr_adblock_recommended_lists)
                             else -> pluralStringResource(R.plurals.scr_adblock_lists_from, n, n)
-                        },
+                        }.let { if (s.automatic) stringResource(R.string.ab_auto) else it },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         if (s.updatedAt > 0) stringResource(R.string.scr_adblock_updated, s.domains, ago(s.updatedAt)) else stringResource(R.string.scr_adblock_not_downloaded),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    val names = s.chosen.ifEmpty { AdBlock.defaults(s.catalog) }.sorted()
+                    if (s.automatic) Text(stringResource(R.string.ab_auto_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val names = if (s.automatic) AdLists.names else s.chosen.ifEmpty { AdBlock.defaults(s.catalog) }.sorted()
                     if (names.isNotEmpty()) Text(names.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
-                    if (s.stale && s.updatedAt > 0) Text(stringResource(R.string.scr_adblock_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    if (s.stale && s.updatedAt > 0 && s.busy == null && !s.automatic) Text(stringResource(R.string.scr_adblock_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled = s.busy == null, onClick = { choosing = true }) { Text(stringResource(R.string.scr_adblock_choose_lists)) }
                         Button(enabled = s.busy == null, onClick = { AdBlock.update(ctx) }) { Text(stringResource(R.string.scr_adblock_update_now)) }
@@ -119,11 +120,11 @@ internal fun AdBlockScreen(onBack: () -> Unit) {
             }
 
             Text(
-                stringResource(R.string.scr_adblock_footer),
+                stringResource(if (s.automatic) R.string.ab_auto_footer else R.string.scr_adblock_footer),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            TextButton(onClick = { uri.openUri(AdBlock.CATALOG_PAGE) }, modifier = Modifier.padding(bottom = 24.dp)) { Text(stringResource(R.string.scr_adblock_catalog)) }
+            if (!s.automatic) TextButton(onClick = { uri.openUri(AdBlock.CATALOG_PAGE) }, modifier = Modifier.padding(bottom = 24.dp)) { Text(stringResource(R.string.scr_adblock_catalog)) }
         }
     }
 }
@@ -144,7 +145,7 @@ private fun ListChoice(s: AdBlock.State, onDone: () -> Unit) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { if (s.catalog.isEmpty()) AdBlock.fetchCatalog(ctx) }
     val recommended = remember(s.catalog) { AdBlock.defaults(s.catalog) }
-    var picked by remember(s.catalog) { mutableStateOf(s.chosen.ifEmpty { recommended }) }
+    var picked by remember(s.catalog) { mutableStateOf(if (s.automatic) emptySet() else s.chosen.ifEmpty { recommended }) }
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(s.catalog, query) {
         val q = query.trim().lowercase()
@@ -168,6 +169,8 @@ private fun ListChoice(s: AdBlock.State, onDone: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Nothing picked: the lists nobody has to choose.
+                    FilterChip(selected = picked.isEmpty(), onClick = { picked = emptySet() }, label = { Text(stringResource(R.string.ab_auto)) })
                     for (p in Preset.entries) {
                         val set = if (p == Preset.RECOMMENDED) recommended else s.catalog.filter { e -> e.packs.any { it in p.packs } }.map { it.name }.toSet()
                         FilterChip(selected = picked == set, onClick = { picked = set }, label = { Text(stringResource(R.string.scr_adblock_preset_count, stringResource(p.label), set.size)) })
@@ -202,11 +205,11 @@ private fun ListChoice(s: AdBlock.State, onDone: () -> Unit) {
             enabled = true,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             onClick = {
-                AdBlock.setChosen(ctx, picked)
+                if (picked.isEmpty()) AdBlock.setAutomatic(ctx) else AdBlock.setChosen(ctx, picked)
                 if (s.enabled) AdBlock.update(ctx)
                 onDone()
             },
-        ) { Text(pluralStringResource(if (s.enabled) R.plurals.scr_adblock_use_download else R.plurals.scr_adblock_use, picked.size, picked.size)) }
+        ) { Text(if (picked.isEmpty()) stringResource(R.string.ab_auto_use) else pluralStringResource(if (s.enabled) R.plurals.scr_adblock_use_download else R.plurals.scr_adblock_use, picked.size, picked.size)) }
     }
 }
 

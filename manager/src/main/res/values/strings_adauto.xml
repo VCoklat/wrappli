@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ad blocking with lists nobody has to choose. -->
+    <string name="ab_auto">Automatic (best)</string>
+    <string name="ab_auto_about">The most complete lists, without choosing. Newer ones come by themselves once a week, on Wi-Fi.</string>
+    <string name="ab_auto_footer">Ads and trackers are refused before they are downloaded, ad windows stay closed, and the empty boxes ads leave are hidden. The lists are worked through once, here in Wrappli; the apps only look things up in the result. Turn it off for one app in its settings if a site does not work with it.</string>
+    <string name="ab_auto_use">Use the automatic lists</string>
+    <string name="ab_note_94">Ad blocking is on by itself, with the most complete lists. The app finds what to block in a ready file: nothing to read at the start, pages show sooner, and ad windows stay closed.</string>
+</resources>

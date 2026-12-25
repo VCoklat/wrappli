@@ -34,7 +34,7 @@ home-screen shortcut:
 - **Reader view**: only the article's text and pictures
 - **Zoom and text size**: pinch to zoom works on every site
 - **Find in page**: search for words on the page you're reading
-- **Ad blocking**: blocks ads and trackers, with the filter lists you choose
+- **Ad blocking**: blocks ads, trackers and ad windows from the start, with the most complete lists (or the ones you choose)
 - **User scripts**: add them from Greasy Fork, a link or a file
 - **Extensions (experimental)**: Chrome and Firefox extensions, such as uBlock Origin, added once and turned on in the apps you choose
 - **Push notifications**: from sites that offer them, also while the app is closed

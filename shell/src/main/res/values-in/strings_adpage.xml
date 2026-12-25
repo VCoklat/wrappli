@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_page_refused">Halaman iklan diblokir: %1$s. Ketuk tautannya sekali lagi untuk tetap membuka.</string>
+</resources>

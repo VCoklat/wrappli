@@ -105,8 +105,8 @@ class ShellLinkProvider : ContentProvider() {
 
     /**
      * Ad blocking for the calling app: "version" (0 = off), and the files themselves, read-only:
-     * "domains" (blocked domains, [net.wzmn.wrappli.webmanifest.DomainSet]) and "filters" (page
-     * rules). The app maps them; it keeps no copy.
+     * "domains" (blocked domains, [net.wzmn.wrappli.webmanifest.DomainSet]) and "rules" (page
+     * rules, [net.wzmn.wrappli.webmanifest.AdRules]). The app maps them; it keeps no copy.
      */
     private fun adBlock(ctx: Context): Bundle {
         val out = Bundle()
@@ -117,6 +117,8 @@ class ShellLinkProvider : ContentProvider() {
                 runCatching { android.os.ParcelFileDescriptor.open(it, android.os.ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()
             }
             open(AdBlock.domainsFile(ctx))?.let { out.putParcelable("domains", it) }
+            open(AdBlock.rulesFile(ctx))?.let { out.putParcelable("rules", it) }
+            // For apps with an older template, which read the text.
             open(AdBlock.filtersFile(ctx))?.let { out.putParcelable("filters", it) }
         }
         return out

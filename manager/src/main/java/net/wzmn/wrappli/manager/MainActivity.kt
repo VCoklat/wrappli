@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         ThemeSetting.load(applicationContext)
         controller = ManagerController.forMainScreen(applicationContext)
-        runCatching { AdBlock.clearIdleSwitches(applicationContext) }
+        runCatching { AdBlock.begin(applicationContext) }
         runCatching { SelfUpdate.schedule(applicationContext); SelfUpdate.load(applicationContext) }
         // Made again (a new language, chosen in these very settings): stay in them.
         controller.showSettings = savedInstanceState?.getBoolean(KEY_SETTINGS) == true
