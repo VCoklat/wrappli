@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.PixelCopy
 import android.view.View
@@ -21,9 +22,23 @@ import android.webkit.WebView
 class BlankPage(private val activity: Activity, private val root: View, private val web: WebView, private val covered: () -> Boolean) {
     private val main = Handler(Looper.getMainLooper())
 
-    fun onStart() { stop(); main.postDelayed({ look(0) }, FIRST_MS) }
+    private val bornAt = SystemClock.elapsedRealtime()
+    private var leftAt = bornAt
+    private var startedAt = bornAt
 
-    fun stop() = main.removeCallbacksAndMessages(null)
+    fun onStart() { main.removeCallbacksAndMessages(null); startedAt = SystemClock.elapsedRealtime(); main.postDelayed({ look(0) }, FIRST_MS) }
+
+    fun stop() { main.removeCallbacksAndMessages(null); leftAt = SystemClock.elapsedRealtime() }
+
+    /** Kept in the app's own files too, the last few only: Android's log forgets within minutes. No address in it. */
+    private fun note(what: String) {
+        Log.w(TAG, "blank page: $what")
+        runCatching {
+            val f = java.io.File(activity.filesDir, "blank-page.txt")
+            val before = if (f.isFile) f.readLines().takeLast(39) else emptyList()
+            f.writeText((before + "${java.time.LocalDateTime.now().withNano(0)} $what").joinToString("\n"))
+        }
+    }
 
     private fun look(tried: Int) {
         if (activity.isFinishing || activity.isDestroyed || covered() || !web.isAttachedToWindow || web.width < GRID || web.height < GRID || web.url == null) return
@@ -36,14 +51,14 @@ class BlankPage(private val activity: Activity, private val root: View, private 
             PixelCopy.request(activity.window, area, picture, { result ->
                 val blank = result == PixelCopy.SUCCESS && allOf(picture, behind)
                 picture.recycle()
-                if (blank) again(tried) else if (tried > 0) Log.i(TAG, "blank page: drawn again (step $tried)")
+                if (blank) again(tried) else if (tried > 0) note("drawn again (step $tried)")
             }, main)
         }.onFailure { picture.recycle() }
     }
 
     private fun again(tried: Int) {
         if (activity.isFinishing || activity.isDestroyed || covered()) return
-        Log.w(TAG, "blank page: the engine drew nothing (tried $tried, loaded ${web.progress}%)")
+        note("the engine drew nothing (tried $tried, loaded ${web.progress}%, away ${(startedAt - leftAt) / 1000} s, app up ${(startedAt - bornAt) / 1000} s)")
         when (tried) {
             0 -> { web.visibility = View.INVISIBLE; web.post { web.visibility = View.VISIBLE; web.invalidate() } }
             1 -> (web.parent as? ViewGroup)?.let { p ->
