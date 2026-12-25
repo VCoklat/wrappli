@@ -1522,14 +1522,14 @@ private fun <T> RadioRows(title: String, items: List<T>, selected: T, label: @Co
     ok: (T) -> Boolean = { true }, under: @Composable (T) -> Unit = {}, pick: (T) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = ROW_INSET).padding(top = 12.dp, bottom = 4.dp))
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
         Column(Modifier.selectableGroup()) {
             for (k in items) {
                 val enabled = ok(k)
                 Row(
                     Modifier.fillMaxWidth().wideRow().heightIn(min = 56.dp)
                         .selectable(selected = selected == k, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton) { pick(k) }
-                        .padding(horizontal = ROW_INSET),
+                        .padding(horizontal = ROW_INSET, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = selected == k, onClick = null, enabled = enabled)
