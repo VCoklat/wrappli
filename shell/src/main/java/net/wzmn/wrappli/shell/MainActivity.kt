@@ -381,6 +381,7 @@ open class MainActivity : Activity(), PageFeatures {
         WebPush.installServiceWorkerClient(this, config)
         Efficiency.on = config.saver
         Efficiency.manageCache = !config.offlineCopy && !config.offlineOnly
+        SlowLine.recall(this)
         Performance.from(config)
         OfflineStore.init(this, config.offlineMode && !config.incognito)
         SiteTweaks.enabled = config.siteTweaks
@@ -1183,6 +1184,7 @@ open class MainActivity : Activity(), PageFeatures {
             pageHost = url?.let { Uri.parse(it).host }
             if (view === web) loginWatch.onPageStarted()
             if (view === web) mediaWatch.onPageStarted(media)
+            if (view === web && config.saver) SlowLine.measure(this@MainActivity) { Efficiency.install(web) }
             // Back on this site: its next sign-in may be asked about again.
             if (signInHere != null && url?.let { leavesForOwn(Uri.parse(it)) } == true) signInHere = null
             errors.onPageStarted(url)
@@ -1255,6 +1257,7 @@ open class MainActivity : Activity(), PageFeatures {
         override fun onPageFinished(view: WebView, url: String?) {
             refresh.isRefreshing = false
             if (view === web) OfflineStore.reloading = false
+            if (view === web) SlowLine.loaded()
             errors.onPageFinished(view, url)
             offline.onPageFinished(view, url)
             if (view === web) cover?.onPageFinished()
@@ -1601,11 +1604,12 @@ open class MainActivity : Activity(), PageFeatures {
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
         web.resumeTimers()
-        if (config.saver && isYouTube()) web.evaluateJavascript(YT_QUALITY.replace("Q", if (Efficiency.metered(this)) "'medium','large'" else "'auto','highres'"), null)
+        if (config.saver && isYouTube()) web.evaluateJavascript(YT_QUALITY.replace("Q", if (Efficiency.light(this)) "'medium','large'" else "'auto','highres'"), null)
     }
 
     override fun onPause() {
         autoRefresh.onPause()
+        SlowLine.stop()
         twoTap?.reset()
         // With background play the page keeps running (and playing) when the app is left; in the
         // floating window it goes on too.

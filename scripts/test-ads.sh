@@ -1,6 +1,7 @@
 #!/bin/sh
-# Runs the ad blocking tests of the app template and of Wrappli on the running emulator.
+# Runs the tests of the app template and of Wrappli that need Android on the running emulator: ad blocking, slow lines.
 set -e
+python3 scripts/slow-server.py &
 adb install -r -t $(ls shell/build/outputs/apk/debug/*.apk)
 adb install -r -t $(ls shell/build/outputs/apk/androidTest/debug/*.apk)
 adb install -r -t $(ls manager/build/outputs/apk/debug/*.apk)
@@ -13,4 +14,5 @@ for t in $(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumen
   echo "$out" | grep -q "^OK (" || bad=1
 done
 adb logcat -d -s WrappliTest Wrappli AndroidRuntime | tail -60
+kill %1 2>/dev/null || true
 exit $bad

@@ -8,7 +8,7 @@
     <string name="main_video_orientation_system">As the phone is held</string>
     <string name="media_note_71">Full-screen video turns by its shape (Shorts stay upright), has a rotate button, and its orientation can be chosen in Media.</string>
     <string name="main_saver">Data and battery saver</string>
-    <string name="main_saver_desc">YouTube in the format the phone\'s chip plays (VP9 or AV1, else H.264), 360p (up to 480p) and pictures on demand on mobile data, lazy loading, idle pages rest in the background</string>
+    <string name="main_saver_desc">YouTube in the format the phone\'s chip plays (VP9 or AV1, else H.264), 360p (up to 480p) on mobile data and slow lines, pictures on demand on mobile data, pages without their own fonts on slow lines, lazy loading, idle pages rest in the background</string>
     <string name="media_note_72">Data and battery saver, in Media, can be turned off for each app.</string>
     <string name="perf_offline">Offline mode</string>
     <string name="perf_offline_desc">Keep the site\'s pages and files so the app opens without a connection, and downloads only what changed with one</string>
@@ -27,4 +27,5 @@
     <string name="perf_scripts_desc">No embedded widgets of other sites (comments, chat, social buttons, maps)</string>
     <string name="media_note_73">Offline mode, instant start, site tweaks, hidden frames, frame limit, font and heavy script blocking: in Media.</string>
     <string name="media_note_74">Less data: offline mode no longer downloads files again that have not changed, and YouTube plays VP9 or AV1 (smaller files) on phones whose chip decodes them.</string>
+    <string name="media_note_95">The app notices a slow line (about 1.6 Mbit/s or less, also behind Wi-Fi or a VPN): text then shows at once in the phone\'s own font, and videos start small.</string>
 </resources>

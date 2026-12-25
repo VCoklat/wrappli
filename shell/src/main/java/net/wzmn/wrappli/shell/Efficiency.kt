@@ -23,7 +23,8 @@ import java.util.WeakHashMap
  * - YouTube plays VP9 or AV1 (smaller files than H.264) where this phone decodes them on a chip of
  *   its own, and H.264 elsewhere: decoding on the CPU costs more battery than the smaller file
  *   saves. No 60 fps and no HDR.
- * - On mobile data (a metered network), YouTube offers nothing above 720p.
+ * - On mobile data (a metered network) and on a slow line ([SlowLine]) videos start at 360p and offer
+ *   nothing above 480p.
  * - In Android's battery saver, pages run without animations and transitions.
  * - Without a connection, pages and their files come from the cache (whatever the site said
  *   about their age); with it back, from the network again.
@@ -74,6 +75,9 @@ object Efficiency {
     fun metered(ctx: Context): Boolean =
         (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
 
+    /** Mobile data, or a line that turned out slow: small videos. */
+    fun light(ctx: Context): Boolean = metered(ctx) || SlowLine.slow
+
     fun powerSave(ctx: Context): Boolean =
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
 
@@ -90,9 +94,9 @@ object Efficiency {
         val ctx = w.context
         ytScripts.remove(w)?.remove()
         saverScripts.remove(w)?.remove()
-        if (on) runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(metered(ctx), chipFormats(ctx)), YT) }
-        // On mobile data, other sites' streaming video too (those that ask the browser by size).
-        if (on && metered(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
+        if (on) runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(light(ctx), chipFormats(ctx)), YT) }
+        // Other sites' streaming video too (those that ask the browser by size).
+        if (on && light(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
         saver2.remove(w)?.remove()
         if (powerSave(ctx)) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
         lazyScripts.remove(w)?.remove()
@@ -163,7 +167,7 @@ object Efficiency {
   var METERED = $metered, MAX = METERED ? 480 : 0;
   // What this phone's chip decodes; the CPU never does.
   var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip};
-  // On mobile data: each video starts at 360p; 480p is the most that can be chosen.
+  // On mobile data or a slow line: each video starts at 360p; 480p is the most that can be chosen.
   if (METERED) {
     try {
       var now = Date.now();

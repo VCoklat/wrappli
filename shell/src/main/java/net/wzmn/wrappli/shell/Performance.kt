@@ -69,6 +69,8 @@ object Performance {
     private fun registrable(host: String) = host.split('.').takeLast(2).joinToString(".")
 
     fun intercept(request: WebResourceRequest, pageHost: String?): WebResourceResponse? {
+        // A slow line spends seconds on a font, and until then its text is not seen.
+        val blockFonts = blockFonts || Efficiency.on && SlowLine.slow
         if (request.isForMainFrame || (!blockFonts && !blockHeavy)) return null
         val url = request.url
         val host = url.host?.lowercase() ?: return null
