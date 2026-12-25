@@ -243,11 +243,19 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 };
                 document.addEventListener('fullscreenchange', M.tellFull, true);
                 ['loadedmetadata', 'resize'].forEach(function(t){ document.addEventListener(t, function(e){ if (e.target === M.full()) M.tellFull(); }, true); });
-                // The engine leaves full screen when the phone is turned to landscape under a tall video ("done watching").
-                // Turning the phone only turns the picture here; Back leaves.
-                if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function(e){
-                  var v = M.full(); if (v && v.videoHeight > v.videoWidth && /^landscape/.test(screen.orientation.type)) e.stopImmediatePropagation();
-                });
+                // The engine leaves full screen when the phone is turned away from the video's shape ("done watching"):
+                // to landscape under a tall one, upright under a wide one; and enters it when turned to the shape, so
+                // also when the screen turns back right after Back. Turning only turns the picture here; Back leaves.
+                // The engine listens on the window; which of the two events it takes has changed over time.
+                M.leftFull = -1e9;
+                document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement) M.leftFull = performance.now(); }, true);
+                M.turned = function(e){
+                  var v = M.full(), o = window.screen && screen.orientation;
+                  if (v ? o && v.videoWidth !== v.videoHeight && (v.videoWidth > v.videoHeight) !== /^landscape/.test(o.type)
+                    : performance.now() - M.leftFull < 1500) e.stopImmediatePropagation();
+                };
+                window.addEventListener('orientationchange', M.turned, true);
+                if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', M.turned, true);
                 function audible(el){ return el && !el.muted && el.volume > 0; }
                 M.send = function(state){
                   var el = M.el; if (!M.port || !el) return;
