@@ -8,4 +8,5 @@
     <string name="video_turn_phone">依手機設定</string>
     <string name="video_turn_phone_desc">僅在 Android 自動旋轉開啟時旋轉</string>
     <string name="video_turn_note_93">全螢幕影片：直式影片維持直向，不再自動關閉；也可以選擇螢幕如何旋轉（設定）。</string>
+    <string name="blank_page_note_94">隔一段時間返回應用程式時，若頁面停留在單色空白狀態，現在會自動重新繪製。</string>
 </resources>

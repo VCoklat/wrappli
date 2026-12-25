@@ -124,6 +124,7 @@ open class MainActivity : Activity(), PageFeatures {
     private var readerInPopup = false
     private lateinit var find: FindInPage
     private lateinit var cameraStrip: CameraStrip
+    private var blankPage: BlankPage? = null
     private val findOpen: Boolean get() = ::find.isInitialized && find.isOpen
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
@@ -316,6 +317,8 @@ open class MainActivity : Activity(), PageFeatures {
         // The strip kept clear of the camera: black, the app's color or the page's.
         cameraStrip = CameraStrip(this, root, config, barColor ?: MenuTab.DEFAULT_COLOR).also { it.start() }
         setContentView(root)
+        // Only on a return: while the app opens, the cover is over the page.
+        blankPage = BlankPage(this, root, web) { !started || fullscreen.isOn || popups.isOpen || errors.isShown || isInPictureInPictureMode || AppLock.isCovered(this) }
         floating = FloatingVideo(this, root, { mediaWatch.playingView?.takeIf { it === popups.webView } ?: web }) { fullscreen.shown }
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
@@ -1523,10 +1526,13 @@ open class MainActivity : Activity(), PageFeatures {
 
     /** Between onStart and onStop. */
     private var started = false
+    /** Stopped at least once: the next start is a return. */
+    private var left = false
 
     override fun onStart() {
         super.onStart()
         started = true
+        if (left) blankPage?.onStart()
         if (cardPlay) playFromCard(false)
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
@@ -1552,6 +1558,8 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun onStop() {
         started = false
+        left = true
+        blankPage?.stop()
         Passkeys.onLeft(this)
         Passwords.onLeft(this)
         // The floating window was closed, or the app left without background play: stop playing.

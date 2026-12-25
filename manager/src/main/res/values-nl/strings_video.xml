@@ -8,4 +8,5 @@
     <string name="video_turn_phone">Volgens de instelling van de telefoon</string>
     <string name="video_turn_phone_desc">Draait alleen als automatisch draaien van Android aan staat</string>
     <string name="video_turn_note_93">Video op volledig scherm: hoge video’s blijven staand in plaats van te sluiten, en je kunt kiezen hoe het scherm draait (Instellingen).</string>
+    <string name="blank_page_note_94">Als een pagina leeg en in één kleur blijft wanneer je na een tijdje terugkeert in de app, wordt die nu vanzelf opnieuw getekend.</string>
 </resources>

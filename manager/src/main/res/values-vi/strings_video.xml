@@ -8,4 +8,5 @@
     <string name="video_turn_phone">Theo cài đặt điện thoại</string>
     <string name="video_turn_phone_desc">Chỉ xoay khi bật tự động xoay của Android</string>
     <string name="video_turn_note_93">Video toàn màn hình: video dọc giữ nguyên chiều dọc thay vì bị đóng, và bạn có thể chọn cách màn hình xoay (Cài đặt).</string>
+    <string name="blank_page_note_94">Khi quay lại ứng dụng sau một lúc, trang bị trống với một màu duy nhất giờ sẽ tự được vẽ lại.</string>
 </resources>

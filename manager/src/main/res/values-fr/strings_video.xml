@@ -8,4 +8,5 @@
     <string name="video_turn_phone">Selon le réglage du téléphone</string>
     <string name="video_turn_phone_desc">Tourne seulement si la rotation automatique d’Android est activée</string>
     <string name="video_turn_note_93">Vidéo en plein écran : les vidéos verticales restent en portrait au lieu de se fermer, et vous pouvez choisir comment l’écran tourne (Paramètres).</string>
+    <string name="blank_page_note_94">Au retour dans l\'application après un moment, une page restée vide, d\'une seule couleur, est maintenant redessinée automatiquement.</string>
 </resources>

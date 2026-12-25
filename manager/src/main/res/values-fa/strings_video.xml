@@ -8,4 +8,5 @@
     <string name="video_turn_phone">بر اساس تنظیم گوشی</string>
     <string name="video_turn_phone_desc">فقط وقتی چرخش خودکار Android روشن است می‌چرخد</string>
     <string name="video_turn_note_93">ویدیوی تمام‌صفحه: ویدیوهای عمودی به‌جای بسته شدن عمودی می‌مانند و می‌توانید نحوهٔ چرخش صفحه را انتخاب کنید (تنظیمات).</string>
+    <string name="blank_page_note_94">هنگام بازگشت به برنامه پس از مدتی، صفحه‌ای که خالی و یک‌رنگ می‌ماند اکنون خودبه‌خود دوباره رسم می‌شود.</string>
 </resources>

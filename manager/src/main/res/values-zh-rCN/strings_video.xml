@@ -8,4 +8,5 @@
     <string name="video_turn_phone">按手机设置</string>
     <string name="video_turn_phone_desc">仅在 Android 自动旋转开启时旋转</string>
     <string name="video_turn_note_93">全屏视频：竖视频保持竖屏，不再自动退出；还可以选择屏幕如何旋转（设置）。</string>
+    <string name="blank_page_note_94">隔一段时间返回应用时，若页面停留在单色空白状态，现在会自动重新绘制。</string>
 </resources>

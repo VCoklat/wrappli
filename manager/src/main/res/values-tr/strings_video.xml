@@ -8,4 +8,5 @@
     <string name="video_turn_phone">Telefonun ayarına göre</string>
     <string name="video_turn_phone_desc">Yalnızca Android’in otomatik döndürmesi açıkken döner</string>
     <string name="video_turn_note_93">Tam ekran video: dikey videolar kapanmak yerine dikey kalır ve ekranın nasıl döneceğini seçebilirsiniz (Ayarlar).</string>
+    <string name="blank_page_note_94">Bir süre sonra uygulamaya dönüldüğünde boş ve tek renk kalan sayfa artık kendiliğinden yeniden çiziliyor.</string>
 </resources>

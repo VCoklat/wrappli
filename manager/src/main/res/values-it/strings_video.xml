@@ -8,4 +8,5 @@
     <string name="video_turn_phone">In base all’impostazione del telefono</string>
     <string name="video_turn_phone_desc">Ruota solo se la rotazione automatica di Android è attiva</string>
     <string name="video_turn_note_93">Video a schermo intero: i video verticali restano in verticale invece di chiudersi, e puoi scegliere come ruota lo schermo (Impostazioni).</string>
+    <string name="blank_page_note_94">Tornando nell\'app dopo un po\', una pagina rimasta vuota, di un solo colore, ora viene ridisegnata da sola.</string>
 </resources>
