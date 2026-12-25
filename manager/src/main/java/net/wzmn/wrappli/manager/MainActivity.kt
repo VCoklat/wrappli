@@ -2086,24 +2086,16 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                 if (fresh.extraHosts != e.extraHosts) e.extraHosts = fresh.extraHosts
                 if (fresh.siteHosts != e.siteHosts) e.siteHosts = fresh.siteHosts
                 // Android opens some address differently from the user's choice here: only Android
-                // can change that, so say so first, with the way there.
+                // can change that, so the addresses begin with it, and the way there.
                 val shown = listOfNotNull(android.net.Uri.parse(e.startUrl).host) + fresh.filterHosts
                 val differs = choices >= 0 && installed && states != null && shown.any { LinkChoices.mismatch(ctx, fresh, states, it) != null }
-                if (differs) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(stringResource(R.string.links_mismatch), color = MaterialTheme.colorScheme.onErrorContainer)
-                            Button(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.links_open_android)) }
-                        }
-                    }
-                }
                 val choice = if (installed && states != null) LinkChoiceUi(
                     wants = { h -> choices >= 0 && LinkChoices.wants(ctx, fresh, h) },
                     mismatch = { h -> if (choices >= 0) LinkChoices.mismatch(ctx, fresh, states, h) else null },
                     set = { h, v -> LinkChoices.set(ctx, r.packageName, h, v); choices++ },
                 ) else null
                 OtherSitesRow(e, gate, changed)
-                OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, fresh.registeredPatterns, choice) {}
+                OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, fresh.registeredPatterns, choice, toAndroid = if (differs) ({ c.openLinkSettings(r.packageName) }) else null) {}
                 if (installed) {
                     if (!differs) OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_turn_on_off_android)) }
                     val unbuilt = !dirty && fresh.hostsUnbuilt
@@ -2852,13 +2844,21 @@ private class LinkChoiceUi(
 @Composable
 private fun OpeningLinks(
     s: AppSettingsState, host: String?, states: Map<String, LinkApproval.State>?,
-    patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, choice: LinkChoiceUi? = null, onChange: () -> Unit,
+    patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, choice: LinkChoiceUi? = null,
+    /** Not null: Android opens some address otherwise than chosen here; leads to its page. */
+    toAndroid: (() -> Unit)? = null, onChange: () -> Unit,
 ) {
     SectionLabel(stringResource(R.string.main_addresses_title))
     Text(
         stringResource(R.string.main_addresses_help),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (toAndroid != null) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.links_mismatch), color = MaterialTheme.colorScheme.onErrorContainer)
+            Button(modifier = Modifier.fillMaxWidth(), onClick = toAndroid) { Text(stringResource(R.string.links_open_android)) }
+        }
+    }
     for (h in listOfNotNull(host)) AddressRow(h, null, states, choice)
     for (h in s.siteHosts.filter { it !in s.userHosts }) AddressRow(h, stringResource(R.string.hosts_from_site), states, choice)
     for (h in s.extraHosts.filter { it !in s.userHosts && it !in s.siteHosts }) AddressRow(h, stringResource(R.string.hosts_found), states, choice)
