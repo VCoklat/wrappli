@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -938,7 +939,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     // ---- editing an existing app ----
 
-    fun startEdit(r: AppRecord) {
+    fun startEdit(row: AppRecord) {
+        // As it is now: the home screen's rows are drawn again only a while after an update ("Update all").
+        val r = AppStore.get(ctx, row.packageName) ?: row
         val e = EditState(r, AppStore.icon(ctx, r.packageName))
         e.siteIcon = AppStore.siteIcon(ctx, r.packageName)
         edit = e
@@ -1486,8 +1489,28 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     /** Whether [r]'s app (as installed) takes [key] (with [value]) from Wrappli without a new APK. */
-    fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean =
-        !isInstalled(r.packageName) || (!AppStore.isBehind(ctx, r) && SettingVersions.supported(r.notesSeen, key, value))
+    fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean {
+        installs // read, so an open settings screen asks again once an install is over
+        return !isInstalled(r.packageName) || (!AppStore.isBehind(ctx, r) && SettingVersions.supported(r.notesSeen, key, value))
+    }
+
+    /** Counts the installs that are over, well or not. */
+    private var installs by mutableIntStateOf(0)
+
+    /**
+     * Apps being built again with nothing of theirs changed, as recorded before. The record is written before the
+     * app is built: when Android's question is refused, or the install fails, it goes back to what is on the phone
+     * (else an app just updated kept saying "Needs an update of the app", 2026-12-25).
+     */
+    private val before = mutableMapOf<String, AppRecord>()
+
+    private fun rebuildFailed(pkg: String?) {
+        val was = before.remove(pkg ?: return) ?: return
+        val now = AppStore.get(ctx, pkg) ?: return
+        val back = now.copy(versionCode = was.versionCode, templateVersion = was.templateVersion, notesSeen = was.notesSeen, builtHosts = was.builtHosts)
+        AppStore.save(ctx, back)
+        edit?.takeIf { it.record.packageName == pkg && !it.isNewCopy }?.record = back
+    }
 
     /** Tells the app its settings changed; it fetches them from [ShellLinkProvider]. */
     private fun sendSettings(pkg: String) {
@@ -1689,6 +1712,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             SelfUpdate.failed(if (e.status == PackageInstaller.STATUS_FAILURE_ABORTED) null else failureReason(e))
             askNext(); return
         }
+        if (e is InstallEvent.Success) {
+            e.packageName?.let { pkg ->
+                before -= pkg
+                edit?.takeIf { it.record.packageName == pkg && !it.isNewCopy }?.let { ed -> AppStore.get(ctx, pkg)?.let { ed.record = it } }
+            }
+        } else if (e is InstallEvent.Failure) rebuildFailed(e.packageName)
+        if (e !is InstallEvent.NeedsConfirmation) installs++
         when (e) {
             is InstallEvent.NeedsConfirmation -> {
                 asksEveryTime = true
@@ -1816,6 +1846,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             builtHosts = record0.filterHosts,
             versionCode = if (record0.versionCode <= installed) installed.toInt() + 1 else record0.versionCode,
         )
+        AppStore.get(ctx, record.packageName)?.let { was ->
+            val same = was.copy(versionCode = record.versionCode, updatedAt = record.updatedAt, templateVersion = record.templateVersion, notesSeen = record.notesSeen, builtHosts = record.builtHosts) == record
+            if (same && installed > 0) before[record.packageName] = was else before -= record.packageName
+        }
         lastError = null
         busy = true
         installing = record.packageName
@@ -1845,6 +1879,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     }
                 }
             } catch (e: Exception) {
+                rebuildFailed(record.packageName)
+                installs++
                 ended(record.packageName)
                 message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
                 messageAbout = record.packageName
