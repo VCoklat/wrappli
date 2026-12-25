@@ -85,8 +85,11 @@ class AdHiderTest {
         assertEquals("the page cannot see the way to the app", "\"undefined\"", js("typeof wrappliAds"))
         js("document.body.insertAdjacentHTML('beforeend','<div><p id=h class=ad-box>x</p><p id=i class=text>x</p></div>')")
         await("\"e,g,i\"", shown)
-        // The beginning, the page's names, and nothing new to tell after that but one id and the other.
-        assertEquals(told.toString(), 3, told.size)
-        run.runOnMainSync { web.destroy() }
+        // Each name is told once: after the page's own only the two new ids.
+        SystemClock.sleep(600)
+        run.runOnMainSync {
+            assertEquals(told.toString(), listOf("", ".big\u0001.ad-box\u0001#a\u0001#side-ad\u0001#c\u0001#d\u0001^hprom\u0001.gone\u0001#e\u0001.local-ad\u0001#f\u0001.text\u0001#g", "#h\u0001#i"), told)
+            web.destroy()
+        }
     }
 }
