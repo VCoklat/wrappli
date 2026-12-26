@@ -59,6 +59,7 @@ object AppFactory {
             linkHost = android.net.Uri.parse(record.startUrl).host!!,
             linkSchemes = record.linkSchemes,
             extraHosts = record.filterHosts,
+            fileTypes = record.fileHandlers.flatMap { h -> h.androidTypes { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) } },
             cleartext = record.plainHttp != PlainHttp.OFF,
             assets = record.localFile?.let { AppStore.html(context, record.packageName) }?.let { mapOf("site/index.html" to it) }.orEmpty(),
             icon = icon,
@@ -110,10 +111,12 @@ object AppFactory {
         "darkenSites" to record.darkenSites,
         "backgroundPlay" to record.backgroundPlay,
         "pictureInPicture" to record.pictureInPicture,
+        "videoTurn" to record.videoTurn,
         "fullScreen" to record.fullScreen,
         "safeBrowsing" to record.safeBrowsing,
         "keepNavigationBar" to record.keepNavigationBar,
-        "videoOrientation" to record.videoOrientation,
+        // Apps built before note 99 know it by this name.
+        "videoOrientation" to VideoTurn.toOld(record.videoTurn),
         "saver" to record.saver,
         "offlineMode" to record.offlineMode,
         "siteTweaks" to record.siteTweaks,
@@ -136,9 +139,12 @@ object AppFactory {
         "tvLinks" to record.tvLinks,
         "clearOnOpen" to record.clearOnOpen,
         "otherSitesBrowser" to record.otherSitesBrowser,
+        "otherSubdomains" to record.otherSubdomains,
+        "linkExceptions" to net.wzmn.wrappli.webmanifest.LinkException.toJson(record.linkExceptions),
         "incognito" to record.incognito,
         "passkeys" to record.passkeys,
         "passwords" to record.passwords,
+        "passwordsAuto" to record.passwordsAuto,
         "offlineCopy" to record.offlineCopy,
         "offlineOnly" to record.offlineOnly,
         "cameraSpace" to record.cameraSpace,
@@ -162,6 +168,7 @@ object AppFactory {
         // Addresses opened as the app's own (the user's, and the site's once each host confirms it).
         "userHosts" to record.userHosts,
         "siteHosts" to record.siteHosts,
+        "fileHandlers" to net.wzmn.wrappli.webmanifest.FileHandler.toJson(record.fileHandlers),
         // Only patterns this build registered the scheme of, on hosts it opens.
         "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(record.registeredPatterns),
     )

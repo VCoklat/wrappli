@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -54,10 +55,10 @@ interface AppSettingsState {
     var darkenSites: Boolean
     var backgroundPlay: Boolean
     var pictureInPicture: Boolean
+    var videoTurn: String
     var fullScreen: Boolean
     var safeBrowsing: Boolean
     var keepNavigationBar: Boolean
-    var videoOrientation: String
     var saver: Boolean
     var offlineMode: Boolean
     var siteTweaks: Boolean
@@ -79,9 +80,12 @@ interface AppSettingsState {
     var tvLinks: Boolean
     var clearOnOpen: Boolean
     var otherSitesBrowser: Boolean
+    var otherSubdomains: Boolean
+    var linkExceptions: List<net.wzmn.wrappli.webmanifest.LinkException>
     var incognito: Boolean
     var passkeys: Boolean
     var passwords: Boolean
+    var passwordsAuto: Boolean
     var offlineCopy: Boolean
     var offlineOnly: Boolean
     var cameraSpace: String
@@ -103,6 +107,9 @@ interface AppSettingsState {
     var userHosts: List<String>
     /** Addresses the site names in its manifest ([AppRecord.siteHosts]). */
     var siteHosts: List<String>
+    /** Kinds of files the site opens ([AppRecord.siteFiles]), and those chosen ([AppRecord.openFiles]). */
+    var siteFiles: List<net.wzmn.wrappli.webmanifest.FileHandler>
+    var openFiles: List<String>
 }
 
 /** "Icons from the site": the pictures found, while they are looked for. */
@@ -121,6 +128,8 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var extraHosts by mutableStateOf<List<String>>(emptyList())
     override var userHosts by mutableStateOf<List<String>>(emptyList())
     override var siteHosts by mutableStateOf<List<String>>(emptyList())
+    override var siteFiles by mutableStateOf<List<net.wzmn.wrappli.webmanifest.FileHandler>>(emptyList())
+    override var openFiles by mutableStateOf<List<String>>(emptyList())
     var fetching by mutableStateOf(true)
     /** How far the reading got: 1 the page, 2 its name and colors, 3 its icon (the reading screen's steps). */
     var stage by mutableStateOf(0)
@@ -175,10 +184,10 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var darkenSites by mutableStateOf(false)
     override var backgroundPlay by mutableStateOf(false)
     override var pictureInPicture by mutableStateOf(false)
+    override var videoTurn by mutableStateOf(VideoTurn.VIDEO)
     override var fullScreen by mutableStateOf(false)
     override var safeBrowsing by mutableStateOf(false)
     override var keepNavigationBar by mutableStateOf(false)
-    override var videoOrientation by mutableStateOf("")
     override var saver by mutableStateOf(true)
     override var offlineMode by mutableStateOf(false)
     override var siteTweaks by mutableStateOf(true)
@@ -200,9 +209,12 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var tvLinks by mutableStateOf(true)
     override var clearOnOpen by mutableStateOf(false)
     override var otherSitesBrowser by mutableStateOf(false)
+    override var otherSubdomains by mutableStateOf(false)
+    override var linkExceptions by mutableStateOf<List<net.wzmn.wrappli.webmanifest.LinkException>>(emptyList())
     override var incognito by mutableStateOf(false)
     override var passkeys by mutableStateOf(false)
     override var passwords by mutableStateOf(false)
+    override var passwordsAuto by mutableStateOf(false)
     override var offlineCopy by mutableStateOf(false)
     override var offlineOnly by mutableStateOf(false)
     override var cameraSpace by mutableStateOf(CameraSpace.OFF)
@@ -250,10 +262,10 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var darkenSites by mutableStateOf(record.darkenSites)
     override var backgroundPlay by mutableStateOf(record.backgroundPlay)
     override var pictureInPicture by mutableStateOf(record.pictureInPicture)
+    override var videoTurn by mutableStateOf(record.videoTurn)
     override var fullScreen by mutableStateOf(record.fullScreen)
     override var safeBrowsing by mutableStateOf(record.safeBrowsing)
     override var keepNavigationBar by mutableStateOf(record.keepNavigationBar)
-    override var videoOrientation by mutableStateOf(record.videoOrientation)
     override var saver by mutableStateOf(record.saver)
     override var offlineMode by mutableStateOf(record.offlineMode)
     override var siteTweaks by mutableStateOf(record.siteTweaks)
@@ -275,9 +287,12 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var tvLinks by mutableStateOf(record.tvLinks)
     override var clearOnOpen by mutableStateOf(record.clearOnOpen)
     override var otherSitesBrowser by mutableStateOf(record.otherSitesBrowser)
+    override var otherSubdomains by mutableStateOf(record.otherSubdomains)
+    override var linkExceptions by mutableStateOf(record.linkExceptions)
     override var incognito by mutableStateOf(record.incognito)
     override var passkeys by mutableStateOf(record.passkeys)
     override var passwords by mutableStateOf(record.passwords)
+    override var passwordsAuto by mutableStateOf(record.passwordsAuto)
     override var offlineCopy by mutableStateOf(record.offlineCopy)
     override var offlineOnly by mutableStateOf(record.offlineOnly)
     override var cameraSpace by mutableStateOf(record.cameraSpace)
@@ -289,6 +304,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var extraHosts by mutableStateOf(record.extraHosts)
     override var userHosts by mutableStateOf(record.userHosts)
     override var siteHosts by mutableStateOf(record.siteHosts)
+    override var siteFiles by mutableStateOf(record.siteFiles)
+    override var openFiles by mutableStateOf(record.openFiles)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
     // and kept only once changed here ([touched]).
     override var headerShown by mutableStateOf(record.headerShown ?: (record.menuStyle == MenuStyle.HEADER))
@@ -709,6 +726,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 site.realStart?.let(net.wzmn.wrappli.webmanifest.StartUrls::clean)?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
                 d.linkHandlers = m.linkHandlers
                 d.siteHosts = m.scopeHosts
+                d.siteFiles = m.fileHandlers.orEmpty()
+                d.openFiles = emptyList()
                 // The site's other addresses (t.me…), checked while the user looks at the form.
                 val siteHost = Uri.parse(d.startUrl).host
                 if (siteHost != null && !site.redirectedAway) launch {
@@ -844,15 +863,17 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             extraHosts = d.extraHosts,
             userHosts = d.userHosts,
             siteHosts = d.siteHosts,
+            siteFiles = d.siteFiles,
+            openFiles = d.openFiles,
             plainHttp = d.plainHttp,
             theme = d.theme,
             darkenSites = d.darkenSites,
             backgroundPlay = d.backgroundPlay,
             pictureInPicture = d.pictureInPicture,
+            videoTurn = d.videoTurn,
             fullScreen = d.fullScreen,
             safeBrowsing = d.safeBrowsing,
             keepNavigationBar = d.keepNavigationBar,
-            videoOrientation = d.videoOrientation,
             saver = d.saver,
             offlineMode = d.offlineMode,
             siteTweaks = d.siteTweaks,
@@ -874,9 +895,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             tvLinks = d.tvLinks,
             clearOnOpen = d.clearOnOpen,
             otherSitesBrowser = d.otherSitesBrowser,
+            otherSubdomains = d.otherSubdomains,
+            linkExceptions = d.linkExceptions,
             incognito = d.incognito,
             passkeys = d.passkeys,
             passwords = d.passwords,
+            passwordsAuto = d.passwordsAuto,
             offlineCopy = d.offlineCopy,
             offlineOnly = d.offlineOnly,
             cameraSpace = d.cameraSpace,
@@ -947,7 +971,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     // ---- editing an existing app ----
 
-    fun startEdit(r: AppRecord) {
+    fun startEdit(row: AppRecord) {
+        // As it is now: the home screen's rows are drawn again only a while after an update ("Update all").
+        val r = AppStore.get(ctx, row.packageName) ?: row
         val e = EditState(r, AppStore.icon(ctx, r.packageName))
         e.siteIcon = AppStore.siteIcon(ctx, r.packageName)
         edit = e
@@ -1170,7 +1196,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         // New kinds of links from the site; the user's own stay as they are.
         val have = e.linkHandlers.map { it.scheme }.toSet()
         e.linkHandlers = (e.linkHandlers + m.linkHandlers.filter { it.scheme !in have }).take(LinkHandler.MAX)
-        if (m.hasManifest) e.siteHosts = m.scopeHosts
+        if (m.hasManifest) { e.siteHosts = m.scopeHosts; m.fileHandlers?.let { e.siteFiles = it } }
         val own = e.record.overrides - e.reset
         if (Field.LABEL !in own) { e.label = m.label; e.reset += Field.LABEL }
         if (Field.COLOR !in own) { e.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty(); e.reset += Field.COLOR }
@@ -1287,10 +1313,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = e.darkenSites,
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
+            videoTurn = e.videoTurn,
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
-            videoOrientation = e.videoOrientation,
             saver = e.saver,
             offlineMode = e.offlineMode,
             siteTweaks = e.siteTweaks,
@@ -1312,9 +1338,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             tvLinks = e.tvLinks,
             clearOnOpen = e.clearOnOpen,
             otherSitesBrowser = e.otherSitesBrowser,
+            otherSubdomains = e.otherSubdomains,
+            linkExceptions = e.linkExceptions,
             incognito = e.incognito,
             passkeys = e.passkeys,
             passwords = e.passwords,
+            passwordsAuto = e.passwordsAuto,
             offlineCopy = e.offlineCopy,
             offlineOnly = e.offlineOnly,
             cameraSpace = e.cameraSpace,
@@ -1332,6 +1361,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             userHosts = e.userHosts,
             // Another site: the old one's addresses are not its own.
             siteHosts = if (start.host.equals(oldStart.host, true)) e.siteHosts else emptyList(),
+            siteFiles = if (start.host.equals(oldStart.host, true)) e.siteFiles else emptyList(),
+            openFiles = if (start.host.equals(oldStart.host, true)) e.openFiles else emptyList(),
             versionCode = r.versionCode + 1,
             overrides = overrides,
             site = e.site,
@@ -1375,7 +1406,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val r = e.record
         if (e.isNewCopy || installedVersionCode(r.packageName) == 0L) return true
         if (r.templateVersion != AppFactory.templateVersion(ctx) || AppStore.isBehind(ctx, r)) return true
-        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.filterHosts != r.filterHosts) return true
+        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers || record.fileHandlers != r.fileHandlers || record.filterHosts != r.filterHosts) return true
         if (!Uri.parse(record.startUrl).host.equals(Uri.parse(r.startUrl).host, ignoreCase = true)) return true
         if (record.iconMaskable != r.iconMaskable || record.iconBackground != r.iconBackground || record.iconShape != r.iconShape ||
             record.iconScale != r.iconScale || record.iconCutout != r.iconCutout || record.iconTint != r.iconTint ||
@@ -1406,10 +1437,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = e.darkenSites,
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
+            videoTurn = e.videoTurn,
             fullScreen = e.fullScreen,
             safeBrowsing = e.safeBrowsing,
             keepNavigationBar = e.keepNavigationBar,
-            videoOrientation = e.videoOrientation,
             saver = e.saver,
             offlineMode = e.offlineMode,
             siteTweaks = e.siteTweaks,
@@ -1431,9 +1462,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             tvLinks = e.tvLinks,
             clearOnOpen = e.clearOnOpen,
             otherSitesBrowser = e.otherSitesBrowser,
+            otherSubdomains = e.otherSubdomains,
+            linkExceptions = e.linkExceptions,
             incognito = e.incognito,
             passkeys = e.passkeys,
             passwords = e.passwords,
+            passwordsAuto = e.passwordsAuto,
             offlineCopy = e.offlineCopy,
             offlineOnly = e.offlineOnly,
             cameraSpace = e.cameraSpace,
@@ -1503,8 +1537,28 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     /** Whether [r]'s app (as installed) takes [key] (with [value]) from Wrappli without a new APK. */
-    fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean =
-        !isInstalled(r.packageName) || (!AppStore.isBehind(ctx, r) && SettingVersions.supported(r.notesSeen, key, value))
+    fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean {
+        installs // read, so an open settings screen asks again once an install is over
+        return !isInstalled(r.packageName) || (!AppStore.isBehind(ctx, r) && SettingVersions.supported(r.notesSeen, key, value))
+    }
+
+    /** Counts the installs that are over, well or not. */
+    private var installs by mutableIntStateOf(0)
+
+    /**
+     * Apps being built again with nothing of theirs changed, as recorded before. The record is written before the
+     * app is built: when Android's question is refused, or the install fails, it goes back to what is on the phone
+     * (else an app just updated kept saying "Needs an update of the app", 2026-12-25).
+     */
+    private val before = mutableMapOf<String, AppRecord>()
+
+    private fun rebuildFailed(pkg: String?) {
+        val was = before.remove(pkg ?: return) ?: return
+        val now = AppStore.get(ctx, pkg) ?: return
+        val back = now.copy(versionCode = was.versionCode, templateVersion = was.templateVersion, notesSeen = was.notesSeen, builtHosts = was.builtHosts)
+        AppStore.save(ctx, back)
+        edit?.takeIf { it.record.packageName == pkg && !it.isNewCopy }?.record = back
+    }
 
     /** Tells the app its settings changed; it fetches them from [ShellLinkProvider]. */
     private fun sendSettings(pkg: String) {
@@ -1706,6 +1760,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             SelfUpdate.failed(if (e.status == PackageInstaller.STATUS_FAILURE_ABORTED) null else failureReason(e))
             askNext(); return
         }
+        if (e is InstallEvent.Success) {
+            e.packageName?.let { pkg ->
+                before -= pkg
+                edit?.takeIf { it.record.packageName == pkg && !it.isNewCopy }?.let { ed -> AppStore.get(ctx, pkg)?.let { ed.record = it } }
+            }
+        } else if (e is InstallEvent.Failure) rebuildFailed(e.packageName)
+        if (e !is InstallEvent.NeedsConfirmation) installs++
         when (e) {
             is InstallEvent.NeedsConfirmation -> {
                 asksEveryTime = true
@@ -1833,6 +1894,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             builtHosts = record0.filterHosts,
             versionCode = if (record0.versionCode <= installed) installed.toInt() + 1 else record0.versionCode,
         )
+        AppStore.get(ctx, record.packageName)?.let { was ->
+            val same = was.copy(versionCode = record.versionCode, updatedAt = record.updatedAt, templateVersion = record.templateVersion, notesSeen = record.notesSeen, builtHosts = record.builtHosts) == record
+            if (same && installed > 0) before[record.packageName] = was else before -= record.packageName
+        }
         lastError = null
         busy = true
         installing = record.packageName
@@ -1862,6 +1927,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     }
                 }
             } catch (e: Exception) {
+                rebuildFailed(record.packageName)
+                installs++
                 ended(record.packageName)
                 message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
                 messageAbout = record.packageName

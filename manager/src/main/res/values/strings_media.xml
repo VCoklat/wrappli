@@ -2,10 +2,6 @@
 <resources>
     <string name="media_note_60">The card of what is playing now shows the cover, and a progress bar you can drag.</string>
     <string name="media_note_62">Leaving the app while watching a video: it goes on in a small window, also without full screen, and only the video is in it.</string>
-    <string name="main_video_orientation">Full-screen video orientation</string>
-    <string name="main_video_orientation_auto">By the video (upright videos stay portrait)</string>
-    <string name="main_video_orientation_landscape">Always landscape</string>
-    <string name="main_video_orientation_system">As the phone is held</string>
     <string name="media_note_71">Full-screen video turns by its shape (Shorts stay upright), has a rotate button, and its orientation can be chosen in Media.</string>
     <string name="main_saver">Data and battery saver</string>
     <string name="main_saver_desc">YouTube in the format the phone\'s chip plays (VP9 or AV1, else H.264), 360p (up to 480p) on mobile data and slow lines, pictures on demand on mobile data, pages without their own fonts on slow lines, lazy loading, idle pages rest in the background</string>
@@ -28,4 +24,6 @@
     <string name="media_note_73">Offline mode, instant start, site tweaks, hidden frames, frame limit, font and heavy script blocking: in Media.</string>
     <string name="media_note_74">Less data: offline mode no longer downloads files again that have not changed, and YouTube plays VP9 or AV1 (smaller files) on phones whose chip decodes them.</string>
     <string name="media_note_95">The app notices a slow line (about 1.6 Mbit/s or less, also behind Wi-Fi or a VPN): text then shows at once in the phone\'s own font, and videos start small.</string>
+    <string name="video_turn_landscape">Always landscape</string>
+    <string name="video_turn_landscape_desc">Tall videos too</string>
 </resources>

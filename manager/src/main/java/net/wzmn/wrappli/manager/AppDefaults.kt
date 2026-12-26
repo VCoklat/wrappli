@@ -41,12 +41,13 @@ object AppDefaults {
         "darkenSites" to listOf("darkenSites"),
         "backgroundPlay" to listOf("backgroundPlay"),
         "pictureInPicture" to listOf("pictureInPicture"),
+        "videoTurn" to listOf("videoTurn"),
         "blockedPermissions" to listOf("blockedPermissions"),
         "clearOnOpen" to listOf("clearOnOpen"),
-        "otherSitesBrowser" to listOf("otherSitesBrowser"),
+        "otherSitesBrowser" to listOf("otherSitesBrowser", "otherSubdomains"),
         "incognito" to listOf("incognito"),
         "passkeys" to listOf("passkeys"),
-        "passwords" to listOf("passwords"),
+        "passwords" to listOf("passwords", "passwordsAuto"),
         "blockAds" to listOf("blockAds"),
         "safeBrowsing" to listOf("safeBrowsing"),
         "appLock" to listOf("appLock", "appLockAfter"),
@@ -54,7 +55,6 @@ object AppDefaults {
         "offline" to listOf("offlineCopy", "offlineOnly"),
         // This fork's own settings, one line each.
         "saver" to listOf("saver"),
-        "videoOrientation" to listOf("videoOrientation"),
         "offlineMode" to listOf("offlineMode"),
         "instantStart" to listOf("instantStart"),
         "siteTweaks" to listOf("siteTweaks"),
@@ -153,11 +153,11 @@ object AppDefaults {
     /** The starting values of a new app ([Draft], or any form of the same settings). */
     fun fill(ctx: Context, s: AppSettingsState) {
         val r = current(ctx).record
-        s.theme = r.theme; s.darkenSites = r.darkenSites; s.backgroundPlay = r.backgroundPlay; s.pictureInPicture = r.pictureInPicture
+        s.theme = r.theme; s.darkenSites = r.darkenSites; s.backgroundPlay = r.backgroundPlay; s.pictureInPicture = r.pictureInPicture; s.videoTurn = r.videoTurn
         s.fullScreen = r.fullScreen; s.safeBrowsing = r.safeBrowsing; s.keepNavigationBar = r.keepNavigationBar
         s.readerAlways = r.readerAlways; s.readerLinks = r.readerLinks; s.tvLinks = r.tvLinks; s.clearOnOpen = r.clearOnOpen
-        s.otherSitesBrowser = r.otherSitesBrowser; s.incognito = r.incognito; s.passkeys = r.passkeys; s.passwords = r.passwords
-        s.saver = r.saver; s.videoOrientation = r.videoOrientation; s.offlineMode = r.offlineMode; s.instantStart = r.instantStart
+        s.otherSitesBrowser = r.otherSitesBrowser; s.otherSubdomains = r.otherSubdomains; s.incognito = r.incognito; s.passkeys = r.passkeys; s.passwords = r.passwords; s.passwordsAuto = r.passwordsAuto
+        s.saver = r.saver; s.offlineMode = r.offlineMode; s.instantStart = r.instantStart
         s.siteTweaks = r.siteTweaks; s.pauseHiddenFrames = r.pauseHiddenFrames; s.fpsLimit = r.fpsLimit
         s.blockFonts = r.blockFonts; s.blockHeavyScripts = r.blockHeavyScripts
         s.autoRefresh = r.autoRefresh; s.autoRefreshEvery = r.autoRefreshEvery; s.autoRefreshBackground = r.autoRefreshBackground
@@ -185,11 +185,11 @@ object AppDefaults {
 
 /** [this] record with the settings of [s] (a form of them: a new app's, an app's, the defaults'). */
 internal fun AppRecord.withSettings(s: AppSettingsState): AppRecord = copy(
-    theme = s.theme, darkenSites = s.darkenSites, backgroundPlay = s.backgroundPlay, pictureInPicture = s.pictureInPicture,
+    theme = s.theme, darkenSites = s.darkenSites, backgroundPlay = s.backgroundPlay, pictureInPicture = s.pictureInPicture, videoTurn = s.videoTurn,
     fullScreen = s.fullScreen, safeBrowsing = s.safeBrowsing, keepNavigationBar = s.keepNavigationBar,
     readerAlways = s.readerAlways, readerLinks = s.readerLinks, tvLinks = s.tvLinks, clearOnOpen = s.clearOnOpen,
-    otherSitesBrowser = s.otherSitesBrowser, incognito = s.incognito, passkeys = s.passkeys, passwords = s.passwords,
-    saver = s.saver, videoOrientation = s.videoOrientation, offlineMode = s.offlineMode, instantStart = s.instantStart,
+    otherSitesBrowser = s.otherSitesBrowser, otherSubdomains = s.otherSubdomains, incognito = s.incognito, passkeys = s.passkeys, passwords = s.passwords, passwordsAuto = s.passwordsAuto,
+    saver = s.saver, offlineMode = s.offlineMode, instantStart = s.instantStart,
     siteTweaks = s.siteTweaks, pauseHiddenFrames = s.pauseHiddenFrames, fpsLimit = s.fpsLimit,
     blockFonts = s.blockFonts, blockHeavyScripts = s.blockHeavyScripts,
     autoRefresh = s.autoRefresh, autoRefreshEvery = s.autoRefreshEvery, autoRefreshBackground = s.autoRefreshBackground,

@@ -2,10 +2,6 @@
 <resources>
     <string name="media_note_60">Kartu pemutaran menampilkan sampul dan bilah progres yang dapat digeser.</string>
     <string name="media_note_62">Saat Anda keluar dari aplikasi ketika menonton video, video tetap berjalan di jendela kecil, juga tanpa layar penuh, dan hanya video yang tampil di dalamnya.</string>
-    <string name="main_video_orientation">Orientasi video layar penuh</string>
-    <string name="main_video_orientation_auto">Sesuai video (video tegak tetap potret)</string>
-    <string name="main_video_orientation_landscape">Selalu lanskap</string>
-    <string name="main_video_orientation_system">Ikuti posisi HP</string>
     <string name="media_note_71">Video layar penuh berputar sesuai bentuknya (Shorts tetap tegak), ada tombol putar, dan orientasinya bisa dipilih di Media.</string>
     <string name="main_saver">Hemat data dan baterai</string>
     <string name="main_saver_desc">YouTube memakai format yang diputar chip HP (VP9 atau AV1, selain itu H.264), 360p (maks. 480p) di data seluler dan jaringan lambat, gambar saat diminta di data seluler, halaman tanpa font bawaannya di jaringan lambat, lazy loading, halaman diam diistirahatkan di latar belakang</string>
@@ -28,4 +24,6 @@
     <string name="media_note_73">Mode offline, buka instan, tweak situs, frame tersembunyi, batas frame rate, blokir font dan skrip berat: di Media.</string>
     <string name="media_note_74">Lebih hemat data: mode offline tidak lagi mengunduh ulang file yang tidak berubah, dan YouTube memakai VP9 atau AV1 (file lebih kecil) di HP yang chip-nya mendukung.</string>
     <string name="media_note_95">Aplikasi mengenali jaringan lambat (sekitar 1,6 Mbps atau kurang, juga di balik Wi-Fi atau VPN): tulisan langsung tampil dengan font HP, dan video mulai dari ukuran kecil.</string>
+    <string name="video_turn_landscape">Selalu lanskap</string>
+    <string name="video_turn_landscape_desc">Video tinggi juga</string>
 </resources>

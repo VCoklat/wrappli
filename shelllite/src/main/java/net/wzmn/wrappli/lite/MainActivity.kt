@@ -469,8 +469,9 @@ class MainActivity : Activity() {
     }
 
     private fun turnForVideo() {
-        when (config.videoOrientation) {
-            "system" -> return
+        when (config.videoTurn) {
+            "phone" -> return
+            "tilt" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
             "landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else -> web.evaluateJavascript(
                 "(function(){var v=document.querySelectorAll('video');for(var i=0;i<v.length;i++)" +

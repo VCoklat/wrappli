@@ -55,8 +55,8 @@ object ShareLink {
         "label", "startUrl", "scope", "display", "themeColor",
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-        "backgroundPlay", "pictureInPicture", "fullScreen", "safeBrowsing", "keepNavigationBar",
-        "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "otherSitesBrowser", "incognito", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "screen2",
+        "backgroundPlay", "pictureInPicture", "videoTurn", "fullScreen", "safeBrowsing", "keepNavigationBar",
+        "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "screen2",
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
     )
@@ -163,11 +163,11 @@ object ShareLink {
         d.userAgentMode = r.userAgentMode; d.userAgentCustom = r.userAgentCustom.orEmpty()
         d.blockedPermissions = r.blockedPermissions
         d.theme = r.theme; d.darkenSites = r.darkenSites
-        d.backgroundPlay = r.backgroundPlay; d.pictureInPicture = r.pictureInPicture
-        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.videoOrientation = r.videoOrientation; d.saver = r.saver; d.offlineMode = r.offlineMode; d.siteTweaks = r.siteTweaks; d.instantStart = r.instantStart; d.blockFonts = r.blockFonts; d.blockHeavyScripts = r.blockHeavyScripts; d.fpsLimit = r.fpsLimit; d.pauseHiddenFrames = r.pauseHiddenFrames
+        d.backgroundPlay = r.backgroundPlay; d.pictureInPicture = r.pictureInPicture; d.videoTurn = r.videoTurn
+        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.saver = r.saver; d.offlineMode = r.offlineMode; d.siteTweaks = r.siteTweaks; d.instantStart = r.instantStart; d.blockFonts = r.blockFonts; d.blockHeavyScripts = r.blockHeavyScripts; d.fpsLimit = r.fpsLimit; d.pauseHiddenFrames = r.pauseHiddenFrames
         d.readerAlways = r.readerAlways; d.readerLinks = r.readerLinks; d.tvLinks = r.tvLinks
         d.clearOnOpen = r.clearOnOpen
-        d.otherSitesBrowser = r.otherSitesBrowser; d.incognito = r.incognito
+        d.otherSitesBrowser = r.otherSitesBrowser; d.otherSubdomains = r.otherSubdomains; d.linkExceptions = r.linkExceptions; d.incognito = r.incognito
         d.autoRefresh = r.autoRefresh; d.autoRefreshEvery = r.autoRefreshEvery; d.autoRefreshBackground = r.autoRefreshBackground; d.autoRefreshHidden = r.autoRefreshHidden; d.headerTap = r.headerTap; d.headerPull = r.headerPull; d.menuHidden = r.menuHidden
         d.cameraSpace = r.cameraSpace; d.cameraSpaceTall = r.cameraSpaceTall
         r.headerShown?.let { d.headerShown = it }

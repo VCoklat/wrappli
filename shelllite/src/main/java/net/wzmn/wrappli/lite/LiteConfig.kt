@@ -22,7 +22,8 @@ class LiteConfig(json: Map<*, *>) {
     val plainHttp = PlainHttp.fromJson(json)
     val fullScreen = json["fullScreen"] == true
     val keepNavigationBar = json["keepNavigationBar"] == true
-    val videoOrientation = json["videoOrientation"] as? String ?: ""
+    /** How a full-screen video turns the screen: "video" by its shape, "landscape", "tilt" with the phone, "phone" by its setting. */
+    val videoTurn = json["videoTurn"] as? String ?: "video"
     val blockAds = json["blockAds"] != false
     val pullRefresh = json["pullAction"] != "none"
     val otherSitesBrowser = json["otherSitesBrowser"] == true

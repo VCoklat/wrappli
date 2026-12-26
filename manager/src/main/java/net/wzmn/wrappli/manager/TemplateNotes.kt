@@ -110,6 +110,14 @@ object TemplateNotes {
         Note(93, R.string.media_note_74),
         Note(94, R.string.ab_note_94),
         Note(95, R.string.media_note_95),
+        // From here on upstream's notes stand 6 higher than upstream numbers them: this fork had its own 90 to 95 before.
+        Note(96, R.string.passwords_note_90),
+        Note(97, R.string.passwords_note_91),
+        Note(98, R.string.passwords_note_92),
+        Note(99, R.string.video_turn_note_93),
+        Note(100, R.string.blank_page_note_94),
+        Note(101, R.string.links_note_95),
+        Note(102, R.string.files_note_96),
     )
 
     val latest: Int get() = all.maxOf { it.number }
