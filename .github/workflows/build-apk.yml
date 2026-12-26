@@ -137,6 +137,7 @@ jobs:
   # the release, not before it: it depends on the lists' servers.
   ad-blocking:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
