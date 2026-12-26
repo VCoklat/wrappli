@@ -37,11 +37,11 @@ class ApkEngineTest {
     private fun build(name: String = "out.apk"): File =
         File(tmp, name).also { ApkEngine.build(template, spec, key, it) }
 
-    /** The Android 5 template: installable there, so it carries the old (v1) signature too. */
+    /** The Android 5 template: installable there, so it carries the old (v1) signature too. It opens no files: a site that does is built all the same. */
     @Test fun legacyTemplateIsSignedForAndroid5() {
         val legacy = File(System.getProperty("wrappli.legacyTemplateApk") ?: error("wrappli.legacyTemplateApk not set"))
         val apk = File(tmp, "legacy.apk")
-        ApkEngine.build(legacy, ShellSpec(pkg, "X", 1, config, "example.com", minSdk = ApkEngine.LEGACY_MIN_SDK), key, apk)
+        ApkEngine.build(legacy, ShellSpec(pkg, "X", 1, config, "example.com", fileTypes = listOf("image/*"), minSdk = ApkEngine.LEGACY_MIN_SDK), key, apk)
         val result = ApkVerifier.Builder(apk).build().verify()
         assertTrue("does not verify: ${result.errors}", result.isVerified)
         assertTrue("no v1 signature", result.isVerifiedUsingV1Scheme)

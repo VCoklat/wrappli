@@ -1735,6 +1735,7 @@ private fun SettingsGroup(
                         VideoTurn.LANDSCAPE -> R.string.video_turn_landscape_desc
                         else -> R.string.video_turn_video_desc
                     }) }) { s.videoTurn = it; changed("videoTurn") }
+            }
             Gated(g, "saver", stringResource(R.string.main_saver)) {
                 SwitchRow(stringResource(R.string.main_saver), stringResource(R.string.main_saver_desc), s.saver) { s.saver = it; changed("saver") }
             }

@@ -193,9 +193,9 @@ object ApkEngine {
         // Places left over take the site's own host: Android's "Open by default" lists every host.
         val extra = spec.extraHosts.map { it.lowercase() }.distinct().take(HOST_SLOTS)
         hostSlots.forEachIndexed { i, attr -> attr.setValueAsString(extra.getOrElse(i) { spec.linkHost.lowercase() }) }
-        // Places left over keep a type no file has.
-        check(fileSlots.size == FILE_SLOTS) { "template has ${fileSlots.size} file places, expected $FILE_SLOTS" }
-        spec.fileTypes.map { it.lowercase() }.distinct().take(FILE_SLOTS).forEachIndexed { i, type -> fileSlots[i].setValueAsString(type) }
+        // Places left over keep a type no file has. The Android 5 template opens no files, so it has no places for them.
+        if (spec.minSdk >= MIN_SDK) check(fileSlots.size == FILE_SLOTS) { "template has ${fileSlots.size} file places, expected $FILE_SLOTS" }
+        spec.fileTypes.map { it.lowercase() }.distinct().take(fileSlots.size).forEachIndexed { i, type -> fileSlots[i].setValueAsString(type) }
         if (spec.cleartext) {
             val attr = manifest.applicationElement.searchAttributeByResourceId(USES_CLEARTEXT_TRAFFIC)
                 ?: error("template has no usesCleartextTraffic")
