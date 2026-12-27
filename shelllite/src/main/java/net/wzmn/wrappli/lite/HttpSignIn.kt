@@ -3,6 +3,7 @@ package net.wzmn.wrappli.lite
 import android.app.Activity
 import android.app.AlertDialog
 import android.net.Uri
+import android.os.SystemClock
 import android.text.InputType
 import android.webkit.HttpAuthHandler
 import android.webkit.WebView
@@ -18,6 +19,8 @@ import android.widget.ScrollView
 class HttpSignIn(private val activity: Activity) {
     private class Asking(val dialog: AlertDialog, val handlers: MutableList<HttpAuthHandler>)
     private val open = HashMap<String, Asking>()
+    /** When a name and password were last given, by site: asked again soon after, they were wrong. */
+    private val given = HashMap<String, Long>()
 
     /**
      * @param hosts the page shown and the one being opened. A part of the page from another site gets no question (as in
@@ -38,8 +41,8 @@ class HttpSignIn(private val activity: Activity) {
         val message = buildString {
             append(host)
             if (page?.scheme == "http" && page.host.equals(host, ignoreCase = true)) append("\n\n").append(activity.getString(R.string.auth_plain))
-            // Not the first try: what was typed before was refused.
-            if (!handler.useHttpAuthUsernamePassword()) append("\n\n").append(activity.getString(R.string.auth_wrong))
+            // Not the first try: what was typed before was refused (old WebViews do not say so themselves).
+            if (!handler.useHttpAuthUsernamePassword() || given[key]?.let { SystemClock.elapsedRealtime() - it < AGAIN_MS } == true) append("\n\n").append(activity.getString(R.string.auth_wrong))
         }
         fun field(hint: Int, type: Int) = EditText(activity).apply { setHint(hint); inputType = InputType.TYPE_CLASS_TEXT or type; setSingleLine() }
         val user = field(R.string.auth_user, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
@@ -58,6 +61,7 @@ class HttpSignIn(private val activity: Activity) {
             .setPositiveButton(R.string.auth_sign_in) { _, _ ->
                 answered = true
                 open.remove(key)
+                given[key] = SystemClock.elapsedRealtime()
                 handlers.forEach { it.proceed(user.text.toString(), password.text.toString()) }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -72,4 +76,6 @@ class HttpSignIn(private val activity: Activity) {
 
     /** The screen closes: so do its questions. */
     fun close() = open.values.toList().forEach { it.dialog.dismiss() }
+
+    private companion object { const val AGAIN_MS = 30_000L }
 }

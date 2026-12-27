@@ -98,12 +98,14 @@ object AppLock {
         if (!on || !secure) { unlocked = true; uncoverAll(); return }
         if (unlocked) { uncover(a); return }
         cover(a)
+        if (refused) { refused = false; return }
         prompt(a)
     }
 
     private fun prompt(a: Activity) {
         if (prompt != null || a.isFinishing) return
         val name = config(a)?.name ?: a.title?.toString().orEmpty()
+        if (Build.VERSION.SDK_INT < 29) { askScreenLock(a, name); return }
         val b = BiometricPrompt.Builder(a).setTitle(a.getString(R.string.lock_prompt_title, name))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
@@ -127,6 +129,40 @@ object AppLock {
             })
         } catch (_: Exception) {
             prompt = null
+        }
+    }
+
+    /** The screen lock was left without unlocking: the cover stays with its button, and is not asked about again by itself. */
+    private var refused = false
+
+    /** Android 9's own prompt takes no PIN (and has no such call): its screen-lock screen instead, by fingerprint or PIN. */
+    private fun askScreenLock(a: Activity, name: String) {
+        @Suppress("DEPRECATION")
+        val ask = a.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(a.getString(R.string.lock_prompt_title, name), null) ?: return
+        prompt = Any()
+        @Suppress("DEPRECATION")
+        runCatching {
+            val f = ScreenLock().apply { arguments = android.os.Bundle().apply { putParcelable("ask", ask) } }
+            a.fragmentManager.beginTransaction().add(f, "screen-lock").commitAllowingStateLoss()
+        }.onFailure { prompt = null }
+    }
+
+    /** Takes the answer of Android's screen-lock screen, whichever screen of the app asked. */
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    class ScreenLock : android.app.Fragment() {
+        override fun onCreate(state: android.os.Bundle?) {
+            super.onCreate(state)
+            if (state == null) arguments?.getParcelable<android.content.Intent>("ask")?.let { startActivityForResult(it, 1) }
+        }
+
+        override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+            prompt = null
+            if (resultCode == Activity.RESULT_OK) {
+                unlocked = true
+                unlockedAt = SystemClock.elapsedRealtime()
+                uncoverAll()
+            } else refused = true
+            fragmentManager?.beginTransaction()?.remove(this)?.commitAllowingStateLoss()
         }
     }
 

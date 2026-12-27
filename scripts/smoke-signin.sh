@@ -9,7 +9,12 @@ keys=$(mktemp -d)
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=gomuks" -addext "subjectAltName=IP:10.0.2.2" -keyout "$keys/k.pem" -out "$keys/c.pem" 2>/dev/null
 python3 scripts/signin-server.py $([ "$kind" = plain ] || echo "$keys/c.pem" "$keys/k.pem") > $out/server.txt 2>&1 &
 server=$!
-trap 'kill $server 2>/dev/null || true' EXIT
+# The screenshots also go into the run's log, as base64: readable where the artifact cannot be fetched.
+finish() {
+  kill $server 2>/dev/null
+  for f in $out/*.png; do [ -f "$f" ] && echo "SHOT ${f#$out/} $(base64 -w0 "$f")"; done
+}
+trap finish EXIT
 
 fail() {
   echo "FAILED: $1"
@@ -58,6 +63,7 @@ open_app
 if [ "$kind" != plain ]; then tap "Trust this certificate until it expires"; fi
 type_in tester wrong
 await "Wrong user name or password."
+adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png $out/refused.png >/dev/null
 type_in tester right
 sleep 5
 crashed && fail "the app crashed"
