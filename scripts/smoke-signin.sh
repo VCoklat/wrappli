@@ -69,9 +69,16 @@ sleep 5
 crashed && fail "the app crashed"
 grep -q "result?201" $out/server.txt || fail "not signed in"
 if [ "$kind" != plain ]; then
+  await "Allow"
+  # The app stays "started" under Android's question, so the app lock does not take it for left.
+  adb shell dumpsys activity $pkg | grep -m1 "mStopped="
+  adb shell dumpsys activity $pkg | grep -q "mStopped=true" && fail "the app counts as left while Android asks"
   tap "Allow"
   sleep 5
-  adb shell cat /sdcard/Download/smoke-file.txt | grep -q "from the page" || fail "the download is not in Download/"
+  # Two downloads started before the answer: both are kept.
+  for f in smoke-file smoke-second; do
+    adb shell cat /sdcard/Download/$f.txt | grep -q "from the page" || fail "$f is not in Download/"
+  done
   crashed && fail "the app crashed"
 fi
 # Closed and opened again: the certificate is not asked about again.

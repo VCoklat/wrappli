@@ -375,7 +375,7 @@ open class MainActivity : Activity(), PageFeatures {
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
-            signIn = { v, h, host, realm, page -> httpSignIn.ask(v, h, host, realm, listOf(page)) },
+            signIn = { v, h, host, realm, pages -> httpSignIn.ask(v, h, host, realm, pages) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
             adPage = { u, from, tapped -> AdBlocker.refusesPage(this, u, from ?: pageHost ?: config.startUrl.host) { tapped } },

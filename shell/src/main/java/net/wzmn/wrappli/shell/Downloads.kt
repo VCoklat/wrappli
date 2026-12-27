@@ -43,15 +43,16 @@ import kotlin.concurrent.thread
 class Downloads(private val activity: Activity) {
     private val main = Handler(Looper.getMainLooper())
 
-    /** Android 9: a download that waits for the permission to save files. */
-    private var waiting: ((Boolean) -> Unit)? = null
+    /** Android 9: the downloads that wait for the permission to save files. One question for all of them. */
+    private val waiting = ArrayList<(Boolean) -> Unit>()
 
     /** Forwarded by the activity: the answer to that question. */
     fun onAndroidResult(requestCode: Int) {
         if (requestCode != REQUEST_STORAGE) return
-        val then = waiting ?: return
-        waiting = null
-        then(mayWrite())
+        val all = waiting.toList()
+        waiting.clear()
+        val ok = mayWrite()
+        all.forEach { it(ok) }
     }
 
     private fun mayWrite() = Build.VERSION.SDK_INT >= 29 ||
@@ -60,11 +61,12 @@ class Downloads(private val activity: Activity) {
     fun start(web: WebView, url: String, userAgent: String?, contentDisposition: String?, mimeType: String?) {
         val guessed = URLUtil.guessFileName(url, contentDisposition, mimeType)
         if (!mayWrite()) {
-            waiting = { ok ->
+            waiting += { ok ->
                 if (ok) start(web, url, userAgent, contentDisposition, mimeType)
                 else toast(activity.getString(R.string.download_failed, guessed))
             }
-            activity.requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), REQUEST_STORAGE)
+            // Asked a second time while the question is open, Android would answer "no" at once.
+            if (waiting.size == 1) activity.requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), REQUEST_STORAGE)
             return
         }
         when {
