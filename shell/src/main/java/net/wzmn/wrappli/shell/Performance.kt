@@ -99,17 +99,31 @@ object Performance {
 (function(){
   if (window.__wrappliFps) return; window.__wrappliFps = true;
   var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
+  var caf = window.cancelAnimationFrame && window.cancelAnimationFrame.bind(window);
   if (!raf) return;
-  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = {}, waiting = false, timer = 0;
+  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = {}, waiting = false, timer = 0, rafId = 0;
+  function cancelPending(){
+    if (timer) { clearTimeout(timer); timer = 0; }
+    if (rafId && caf) caf(rafId);
+    rafId = 0;
+    waiting = false;
+  }
   function schedule(){
     if (document.hidden || waiting || !queue.length) return;
-    waiting = true; raf(run);
+    waiting = true;
+    rafId = raf(run);
+  }
+  function onTimer(){
+    timer = 0;
+    if (document.hidden || !waiting) { waiting = false; return; }
+    rafId = raf(run);
   }
   function run(t){
-    if (document.hidden) { waiting = false; return; }
+    rafId = 0;
+    if (document.hidden || !waiting) { waiting = false; return; }
     var gap = t - last;
     if (gap < interval - 2) {
-      timer = setTimeout(function(){ timer = 0; if (document.hidden) { waiting = false; return; } raf(run); }, Math.max(1, Math.floor(interval - gap - 8)));
+      timer = setTimeout(onTimer, Math.max(1, Math.floor(interval - gap - 8)));
       return;
     }
     last = t; waiting = false;
@@ -121,12 +135,8 @@ object Performance {
     }
   }
   document.addEventListener('visibilitychange', function(){
-    if (document.hidden) {
-      if (timer) { clearTimeout(timer); timer = 0; }
-      waiting = false;
-    } else {
-      schedule();
-    }
+    if (document.hidden) cancelPending();
+    else schedule();
   });
   window.requestAnimationFrame = function(f){
     var e = { id: ++next, f: f, off: false }; all[e.id] = e; queue.push(e);

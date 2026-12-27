@@ -92,6 +92,7 @@ object AdBlock {
 
     /** Bump when [AdRulesBuilder] output gains capabilities (e.g. `$important` trailer) so all-304 still rebuilds once. */
     private const val BUILDER_VERSION = 2
+    private const val KEY_NEEDS_REBUILD = "needsRebuild"
 
     private enum class FetchStatus { CHANGED, UNCHANGED }
 
@@ -260,6 +261,7 @@ object AdBlock {
                     }
                 }
             }
+            p.edit().putBoolean(KEY_NEEDS_REBUILD, true).commit()
             check(tmp.renameTo(cached)) { ctx.getString(R.string.core_ab_cannot_save) }
         } catch (e: Throwable) {
             tmp.delete()
@@ -305,6 +307,7 @@ object AdBlock {
     private fun canSkipRebuild(ctx: Context, automatic: Boolean, results: Map<String, Result<FetchStatus>>): Boolean {
         val p = prefs(ctx)
         if (results.isEmpty() || results.values.any { it.getOrNull() != FetchStatus.UNCHANGED }) return false
+        if (p.getBoolean(KEY_NEEDS_REBUILD, false)) return false
         if (p.getInt("rulesBuilderVersion", 0) != BUILDER_VERSION) return false
         if (p.getBoolean("stale", false)) return false
         if (p.getBoolean("automaticBuilt", false) != automatic) return false
@@ -378,6 +381,7 @@ object AdBlock {
             .putInt("domains", unique)
             .putInt("rules", rules.size)
             .putBoolean("stale", false)
+            .putBoolean(KEY_NEEDS_REBUILD, failed.isNotEmpty())
             .apply()
         if (failed.isNotEmpty()) throw Partial(ctx.getString(R.string.core_ab_partial, failed.distinct().joinToString()))
     }
