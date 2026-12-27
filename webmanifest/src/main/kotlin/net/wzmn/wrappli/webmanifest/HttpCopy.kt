@@ -14,6 +14,10 @@ import java.util.TimeZone
 class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private val vary: Map<String, String> = emptyMap()) {
     private val h = headers.mapKeys { it.key.lowercase() }
     private val cacheControl = h["cache-control"].orEmpty().lowercase().split(',').map { it.trim() }
+    // Each date is read once, when first needed: a kept copy is asked about on every request.
+    private val date by lazy(LazyThreadSafetyMode.PUBLICATION) { time(h["date"]) }
+    private val expires by lazy(LazyThreadSafetyMode.PUBLICATION) { time(h["expires"]) }
+    private val modified by lazy(LazyThreadSafetyMode.PUBLICATION) { time(h["last-modified"]) }
 
     private fun has(name: String) = cacheControl.any { it == name || it.startsWith("$name=") }
 
@@ -27,17 +31,17 @@ class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private
     private fun lifetimeMs(page: Boolean): Long {
         if (has("no-store") || has("no-cache")) return 0
         seconds("max-age")?.let { return it * 1000 }
-        val date = time(h["date"]) ?: storedAt
-        h["expires"]?.let { return ((time(it) ?: return 0) - date).coerceAtLeast(0) }
+        val date = date ?: storedAt
+        if (h["expires"] != null) return ((expires ?: return 0) - date).coerceAtLeast(0)
         if (page) return 0
         // No word from the site: a tenth of the file's age when it came, as browsers guess; a day at most.
-        val modified = time(h["last-modified"]) ?: return 0
+        val modified = modified ?: return 0
         return ((date - modified) / 10).coerceIn(0, DAY_MS)
     }
 
     private fun ageMs(now: Long): Long {
         // The answer may have waited in a cache on the way (Age), or been made some time before it came (Date).
-        val made = time(h["date"])?.let { storedAt - it } ?: 0
+        val made = date?.let { storedAt - it } ?: 0
         return maxOf((h["age"]?.trim()?.toLongOrNull() ?: 0) * 1000, made, 0) + (now - storedAt)
     }
 
@@ -69,7 +73,7 @@ class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private
         if (!matches(request)) return emptyMap()
         val out = LinkedHashMap<String, String>()
         h["etag"]?.takeIf { it.isNotBlank() }?.let { out["If-None-Match"] = it }
-        h["last-modified"]?.takeIf { time(it) != null }?.let { out["If-Modified-Since"] = it }
+        h["last-modified"]?.takeIf { modified != null }?.let { out["If-Modified-Since"] = it }
         return out
     }
 

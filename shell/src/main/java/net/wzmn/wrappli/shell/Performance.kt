@@ -27,6 +27,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -209,6 +210,14 @@ object OfflineStore {
     /** Keep at least 200 MB free on the device before writing new copies. */
     private const val MIN_FREE_BYTES = 200L * 1024 * 1024
     private const val MAX_CACHE_ENTRIES = 1024
+    private val CHARSET = Regex("charset=([^;]+)", RegexOption.IGNORE_CASE)
+    private const val HEX = "0123456789abcdef"
+
+    /** A buffer read back without being copied. */
+    private class Buffer : ByteArrayOutputStream(16 * 1024) {
+        val bytes: ByteArray get() = buf
+        fun stream() = ByteArrayInputStream(buf, 0, count)
+    }
 
     private sealed class CacheEntry {
         class Hit(val copy: Copy) : CacheEntry()
@@ -247,7 +256,16 @@ object OfflineStore {
     private fun hasSpace(needed: Long): Boolean =
         runCatching { dir.usableSpace >= MIN_FREE_BYTES + needed.coerceAtLeast(0L) }.getOrDefault(false)
 
-    private fun key(url: String) = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
+    private fun key(url: String): String {
+        val digest = MessageDigest.getInstance("SHA-1").digest(url.toByteArray())
+        val out = CharArray(digest.size * 2)
+        for (i in digest.indices) {
+            val b = digest[i].toInt() and 0xff
+            out[i * 2] = HEX[b ushr 4]
+            out[i * 2 + 1] = HEX[b and 15]
+        }
+        return String(out)
+    }
 
     /** What is kept of one address: `<key>.body` and what the site said about it, `<key>.json`. */
     private class Copy(val name: String, val meta: JSONObject, val body: File) {
@@ -260,8 +278,11 @@ object OfflineStore {
         /** Copies from before this kept no date: never "still good", but asked for by their mark. */
         val http = HttpCopy(map("http").ifEmpty { map("headers") }, meta.optLong("time"), map("vary"))
 
-        fun response() = WebResourceResponse(meta.optString("mime", "application/octet-stream"), meta.optString("enc").ifEmpty { null },
-            200, "OK", map("headers"), body.inputStream())
+        /** Null when the file is gone meanwhile (cleared): the network is asked then, instead of a crash. */
+        fun response(): WebResourceResponse? = runCatching {
+            WebResourceResponse(meta.optString("mime", "application/octet-stream"), meta.optString("enc").ifEmpty { null },
+                200, "OK", map("headers"), body.inputStream())
+        }.getOrNull()
 
         /** The site said it has not changed: good again from now on, as long as it says. */
         fun stillGood(answer: Map<String, String>) {
@@ -273,8 +294,7 @@ object OfflineStore {
         }
     }
 
-    private fun kept(url: String): Copy? {
-        val k = key(url)
+    private fun kept(k: String): Copy? {
         when (val entry = cache.get(k)) {
             is CacheEntry.Hit -> if (entry.copy.body.exists()) return entry.copy else cache.remove(k)
             is CacheEntry.Miss -> return null
@@ -290,10 +310,10 @@ object OfflineStore {
     }
 
     /** Whole or not at all: the same file may be read for another request meanwhile. */
-    private fun replace(name: String, bytes: ByteArray) {
+    private fun replace(name: String, bytes: ByteArray, length: Int = bytes.size) {
         val tmp = File.createTempFile(name, ".tmp", dir)
         try {
-            tmp.writeBytes(bytes)
+            FileOutputStream(tmp).use { it.write(bytes, 0, length) }
             if (!tmp.renameTo(File(dir, name))) tmp.delete()
         } catch (e: Exception) {
             tmp.delete()
@@ -329,7 +349,8 @@ object OfflineStore {
         if (!url.startsWith("http")) return null
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) }) return null
-        val copy = kept(url)
+        val k = key(url)
+        val copy = kept(k)
         val now = System.currentTimeMillis()
         // Sent on to another address: the site may send it elsewhere now (signed in or out), so it is asked.
         val good = copy != null && copy.from == url && copy.http.fresh(now, request.isForMainFrame, reloading, headers)
@@ -341,7 +362,7 @@ object OfflineStore {
                 val reqCopy = HashMap(headers)
                 bgExecutor.execute {
                     try {
-                        fetchAndKeep(url, reqCopy, copy, isMainFrame = false, background = true)
+                        fetchAndKeep(k, url, reqCopy, copy, isMainFrame = false, background = true)
                     } catch (_: Exception) {
                     } finally {
                         revalidating.remove(url)
@@ -351,7 +372,7 @@ object OfflineStore {
             return copy.response()
         }
         // The network is there but the site does not answer: its copy, as without a connection.
-        return try { fetchAndKeep(url, headers, copy, request.isForMainFrame) } catch (_: Exception) { copy?.response() }
+        return try { fetchAndKeep(k, url, headers, copy, request.isForMainFrame) } catch (_: Exception) { copy?.response() }
     }
 
     private val KEEP_HEADERS = setOf(
@@ -365,6 +386,7 @@ object OfflineStore {
     private val HTTP_HEADERS = setOf("cache-control", "date", "expires", "age", "etag", "last-modified", "vary")
 
     private fun fetchAndKeep(
+        k: String,
         url: String,
         reqHeaders: Map<String, String>,
         copy: Copy?,
@@ -418,7 +440,7 @@ object OfflineStore {
         }
         val type = c.contentType ?: "application/octet-stream"
         val mime = type.substringBefore(';').trim()
-        val enc = Regex("charset=([^;]+)", RegexOption.IGNORE_CASE).find(type)?.groupValues?.get(1)?.trim()
+        val enc = CHARSET.find(type)?.groupValues?.get(1)?.trim()
         val headers = answer(KEEP_HEADERS)
         if (code != 200) {
             if (background) { c.disconnect(); return null }
@@ -428,15 +450,23 @@ object OfflineStore {
         }
         if (mime.startsWith("video/") || mime.startsWith("audio/") || mime == "text/event-stream") {
             if (background) { c.disconnect(); return null }
-            return WebResourceResponse(mime, enc, 200, "OK", headers, c.inputStream)
+            val conn = c
+            val stream = object : FilterInputStream(conn.inputStream) {
+                override fun close() = try { super.close() } finally { conn.disconnect() }
+            }
+            return WebResourceResponse(mime, enc, 200, "OK", headers, stream)
         }
         val expectedLength = c.contentLengthLong
         val http = answer(HTTP_HEADERS)
-        val k = key(url)
         val finalFrom = u.toString()
         val input = c.inputStream
+        fun streaming(prefix: ByteArray, length: Int) = StreamingCacheInputStream(
+            prefix, length, input, c, k, url, finalFrom, mime, enc, expectedLength, headers, http, reqHeaders,
+        )
+        // No older copy to fall back to: nothing to wait for, the page gets the bytes as they come.
+        if (copy == null && !background) return WebResourceResponse(mime, enc, 200, "OK", headers, streaming(ByteArray(0), 0))
         val buf = ByteArray(16 * 1024)
-        val initial = ByteArrayOutputStream()
+        val initial = Buffer()
         var eof = false
         try {
             while (initial.size() <= STREAM_THRESHOLD) {
@@ -449,38 +479,34 @@ object OfflineStore {
             c.disconnect()
             throw e
         }
-        val prefix = initial.toByteArray()
+        val length = initial.size()
         if (eof) {
             runCatching { input.close() }
             c.disconnect()
-            val complete = expectedLength < 0L || prefix.size.toLong() == expectedLength
-            if (complete && hasSpace(prefix.size.toLong())) runCatching {
-                replace("$k.body", prefix)
-                commitMeta(k, buildMeta(url, finalFrom, mime, enc, prefix.size.toLong(), headers, http, reqHeaders))
+            val complete = expectedLength < 0L || length.toLong() == expectedLength
+            if (complete && hasSpace(length.toLong())) runCatching {
+                replace("$k.body", initial.bytes, length)
+                commitMeta(k, buildMeta(url, finalFrom, mime, enc, length.toLong(), headers, http, reqHeaders))
             }
-            return if (background) null else WebResourceResponse(mime, enc, 200, "OK", headers, ByteArrayInputStream(prefix))
+            return if (background) null else WebResourceResponse(mime, enc, 200, "OK", headers, initial.stream())
         }
         // Large response (> 4 MB): stream to disk incrementally so RAM stays bounded.
+        val stream = streaming(initial.bytes, length)
         if (background) {
-            val stream = StreamingCacheInputStream(
-                prefix, input, c, k, url, finalFrom, mime, enc, expectedLength, headers, http, reqHeaders,
-            )
             stream.use { s -> while (s.read(buf) >= 0) Unit }
             return null
         }
-        val stream = StreamingCacheInputStream(
-            prefix, input, c, k, url, finalFrom, mime, enc, expectedLength, headers, http, reqHeaders,
-        )
         return WebResourceResponse(mime, enc, 200, "OK", headers, stream)
     }
 
     /**
-     * Streams a large (> 4 MB) response to WebView while teeing bytes into a `.tmp` file.
+     * Streams a response to WebView while teeing bytes into a `.tmp` file (large ones, and any with no older copy).
      * Disk errors or low device space abort caching silently without interrupting the page.
      * The `.tmp` file is atomically committed only when EOF is reached with matching length.
      */
     private class StreamingCacheInputStream(
         private var prefix: ByteArray?,
+        private val prefixLength: Int,
         private val upstream: InputStream,
         private val conn: HttpURLConnection,
         private val k: String,
@@ -505,15 +531,15 @@ object OfflineStore {
         init {
             val initial = prefix!!
             val canSave = (expectedLength < 0L || expectedLength <= MAX_FILE) &&
-                hasSpace(if (expectedLength > 0L) expectedLength else initial.size.toLong())
+                hasSpace(if (expectedLength > 0L) expectedLength else prefixLength.toLong())
             if (canSave) {
                 runCatching {
                     val f = File.createTempFile("$k.body.", ".tmp", dir)
                     val out = BufferedOutputStream(FileOutputStream(f), 32 * 1024)
-                    out.write(initial)
+                    out.write(initial, 0, prefixLength)
                     tmpFile = f
                     tmpOut = out
-                    written = initial.size.toLong()
+                    written = prefixLength.toLong()
                     lastSpaceCheck = written
                 }.onFailure { abortTmp() }
             }
@@ -552,12 +578,12 @@ object OfflineStore {
             if (len == 0) return 0
             val p = prefix
             if (p != null) {
-                val avail = p.size - prefixPos
+                val avail = prefixLength - prefixPos
                 if (avail > 0) {
                     val take = minOf(len, avail)
                     System.arraycopy(p, prefixPos, b, off, take)
                     prefixPos += take
-                    if (prefixPos >= p.size) prefix = null
+                    if (prefixPos >= prefixLength) prefix = null
                     return take
                 }
                 prefix = null
@@ -581,6 +607,8 @@ object OfflineStore {
                     if (!spaceOk) abortTmp()
                     else runCatching { out.write(b, off, n) }.onFailure { abortTmp() }
                 }
+                // All that was announced is here: kept, whether or not the reader asks once more.
+                if (expectedLength >= 0L && written >= expectedLength) commitIfComplete()
             }
             return n
         }
