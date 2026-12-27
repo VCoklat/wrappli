@@ -23,9 +23,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Unit tests (shared code)
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :webmanifest:test
       - name: Unit tests (Android 9+)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 testDebugUnitTest
       - name: Unit tests (Android 5.1+)
@@ -37,8 +40,14 @@ jobs:
           name: test-report
           path: "**/build/reports/tests/"
 
+  # Both APKs at the same time, one machine each.
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { minSdk: 28, apk: wrappli-android9 }
+          - { minSdk: 22, apk: wrappli-android5.1 }
     outputs:
       signing_note: ${{ steps.sign.outputs.note }}
       release_tag: ${{ steps.sign.outputs.tag }}
@@ -49,6 +58,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - uses: android-actions/setup-android@v3
         with:
@@ -57,9 +67,11 @@ jobs:
       # Release builds (R8: smaller and faster, with the baseline profile), signed with the key in the
       # repository's secrets KEYSTORE_B64 and KEYSTORE_PASSWORD (alias wrappli); without them, with a
       # one-off key, so the previous install has to be removed first.
-      - name: Build Android 9+ and Android 5.1+
+      - name: Build ${{ matrix.apk }}
         id: sign
         env:
+          MIN_SDK: ${{ matrix.minSdk }}
+          APK: ${{ matrix.apk }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
@@ -96,27 +108,16 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Building versionName=$version_name versionCode=$version_code (tag=$tag)"
 
-          # 1. Android 9+ (minSdk 28)
+          # v1+v2+v3 signed for minSdk 22.
           WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon \
-            -Pwrappli.minSdk=28 -Pwrappli.versionCode="$version_code" -Pwrappli.versionName="$version_name" \
+            -Pwrappli.minSdk="$MIN_SDK" -Pwrappli.versionCode="$version_code" -Pwrappli.versionName="$version_name" \
             :manager:assembleRelease
-          cp manager/build/outputs/apk/release/manager-release.apk wrappli-android9.apk
-
-          # 2. Android 5.1+ (minSdk 22, v1+v2+v3 signed)
-          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon \
-            -Pwrappli.minSdk=22 -Pwrappli.versionCode="$version_code" -Pwrappli.versionName="$version_name" \
-            :manager:assembleRelease
-          cp manager/build/outputs/apk/release/manager-release.apk wrappli-android5.1.apk
+          cp manager/build/outputs/apk/release/manager-release.apk "$APK.apk"
 
       - uses: actions/upload-artifact@v5
         with:
-          name: wrappli-android9
-          path: wrappli-android9.apk
-
-      - uses: actions/upload-artifact@v5
-        with:
-          name: wrappli-android5.1
-          path: wrappli-android5.1.apk
+          name: ${{ matrix.apk }}
+          path: ${{ matrix.apk }}.apk
 
   # Android 5+ API safety: nothing newer than Android 5 (:shelllite, API 21) or Android 5.1 (:manager, API 22)
   # used unguarded (also after an upstream merge).
@@ -128,6 +129,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
@@ -145,6 +147,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
@@ -187,6 +190,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"

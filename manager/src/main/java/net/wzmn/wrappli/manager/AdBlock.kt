@@ -248,7 +248,10 @@ object AdBlock {
         val tmp = File.createTempFile("$k.", ".gz.tmp", folder)
         try {
             c.inputStream.use { input ->
-                java.util.zip.GZIPOutputStream(tmp.outputStream().buffered(32 * 1024)).use { gz ->
+                // Fast over small: a copy read once for each build.
+                object : java.util.zip.GZIPOutputStream(tmp.outputStream().buffered(32 * 1024)) {
+                    init { def.setLevel(java.util.zip.Deflater.BEST_SPEED) }
+                }.use { gz ->
                     val buf = ByteArray(16 * 1024)
                     var total = 0L
                     while (true) {
@@ -286,7 +289,9 @@ object AdBlock {
     private fun downloadAll(ctx: Context, targets: List<Pair<String, String>>): Map<String, Result<FetchStatus>> {
         val unique = targets.distinctBy { it.second }
         if (unique.isEmpty()) return emptyMap()
-        rawDir(ctx).listFiles()?.forEach { if (it.name.endsWith(".tmp")) it.delete() }
+        // Also the copies of lists that are no longer among the chosen ones.
+        val kept = unique.mapTo(HashSet()) { rawFile(ctx, it.second).name }
+        rawDir(ctx).listFiles()?.forEach { if (it.name !in kept) it.delete() }
         val doneCount = java.util.concurrent.atomic.AtomicInteger(0)
         val total = unique.size
         val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(4, total))
