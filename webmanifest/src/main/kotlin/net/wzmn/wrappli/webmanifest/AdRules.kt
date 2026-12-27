@@ -178,16 +178,7 @@ class AdRules private constructor(
     private fun foundAt(tableOffset: Int, q: Request): Boolean {
         // Rules for a whole host or a path on it, then those with a word of the address, then the few with neither.
         for (h in q.hosts) listAt(tableOffset, h) { c -> if (applies(c, q.page, q.third, q, q.hostEnd)) return true }
-        val u = q.url
-        var start = -1
-        for (i in 0..u.length) {
-            val word = i < u.length && isWord(u[i])
-            if (word && start < 0) start = i
-            if (!word && start >= 0) {
-                if (i - start >= 3) listAt(tableOffset, wordHash(u, start, i)) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
-                start = -1
-            }
-        }
+        for (h in q.words) listAt(tableOffset, h) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
         listAt(tableOffset, EVERY) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
         return false
     }
@@ -263,6 +254,25 @@ class AdRules private constructor(
         val url: String, val hostAt: Int, val hostEnd: Int, val hosts: LongArray, val page: LongArray?, val third: Boolean, val kinds: Int,
     ) {
         private class CachedPage(val raw: String, val hashes: LongArray, val site: String)
+
+        /** The hashes of the address's words, worked out once for all the tables a request is looked up in. */
+        val words: LongArray by lazy(LazyThreadSafetyMode.NONE) {
+            var out = LongArray(16)
+            var n = 0
+            var start = -1
+            for (i in 0..url.length) {
+                val word = i < url.length && isWord(url[i])
+                if (word && start < 0) start = i
+                if (!word && start >= 0) {
+                    if (i - start >= 3) {
+                        if (n == out.size) out = out.copyOf(n * 2)
+                        out[n++] = wordHash(url, start, i)
+                    }
+                    start = -1
+                }
+            }
+            out.copyOf(n)
+        }
 
         companion object {
             // Lock-free: nearly all concurrent subresource requests of a page share one host.

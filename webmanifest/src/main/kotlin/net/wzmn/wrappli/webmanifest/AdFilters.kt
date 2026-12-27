@@ -336,12 +336,14 @@ class AdFilters private constructor(
 
         /** The part of a host that one owner controls: "a.b.example.co.il" → "example.co.il". */
         fun registrable(host: String): String {
-            val labels = host.lowercase().trimEnd('.').split('.')
-            if (labels.size <= 2) return labels.joinToString(".")
-            val tld = labels.last()
-            val second = labels[labels.size - 2]
-            val three = tld.length == 2 && second in SECOND_LEVEL
-            return labels.takeLast(if (three) 3 else 2).joinToString(".")
+            // By the last dots, without making a list: this runs for every request.
+            val h = host.lowercase().trimEnd('.')
+            val last = h.lastIndexOf('.')
+            if (last < 0) return h
+            val before = h.lastIndexOf('.', last - 1)
+            if (before < 0) return h
+            val three = h.length - last - 1 == 2 && h.substring(before + 1, last) in SECOND_LEVEL
+            return h.substring((if (three) h.lastIndexOf('.', before - 1) else before) + 1)
         }
 
         private val SECOND_LEVEL = setOf("co", "com", "org", "net", "gov", "ac", "edu", "muni", "idf", "k12", "ltd", "plc", "or", "ne", "go", "gob", "nic", "mil")

@@ -72,7 +72,7 @@ object Performance {
         "embed.tawk.to", "static.zdassets.com", "widget.intercom.io", "client.crisp.chat", "cdn.livechatinc.com",
         "apis.google.com", "maps.googleapis.com", "maps.gstatic.com", "www.instagram.com/embed", "s.pinimg.com",
     )
-    private val FONT_HOSTS = listOf("fonts.gstatic.com", "fonts.googleapis.com", "use.typekit.net", "p.typekit.net", "fonts.bunny.net", "use.fontawesome.com")
+    private val FONT_HOSTS = setOf("fonts.gstatic.com", "fonts.googleapis.com", "use.typekit.net", "p.typekit.net", "fonts.bunny.net", "use.fontawesome.com")
     private val FONT_EXT = Regex("\\.(woff2?|ttf|otf|eot)$", RegexOption.IGNORE_CASE)
     /** Icon fonts draw buttons; without them pages show empty boxes. */
     private val ICON_FONT = Regex("icon|awesome|material|symbol|glyph|fa-", RegexOption.IGNORE_CASE)
@@ -85,10 +85,13 @@ object Performance {
         val host = url.host?.lowercase() ?: return null
         val path = url.path ?: ""
         if (blockFonts && !ICON_FONT.containsMatchIn(url.toString()) &&
-            (FONT_EXT.containsMatchIn(path) || (FONT_HOSTS.any { host == it } && !path.contains("icon", true)))) return empty()
-        if (blockHeavy && (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))) {
+            (FONT_EXT.containsMatchIn(path) || (host in FONT_HOSTS && !path.contains("icon", true)))) return empty()
+        if (blockHeavy) {
+            // The short list first: whose page it is only matters for a file that is on it.
             val hp = host + path
-            if (HEAVY.any { h -> if (h.contains('/')) hp.startsWith(h) else host == h || host.endsWith(".$h") }) return empty()
+            if (HEAVY.any { h -> if (h.contains('/')) hp.startsWith(h) else host == h || host.endsWith(".$h") } &&
+                (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))
+            ) return empty()
         }
         return null
     }
@@ -628,6 +631,8 @@ object OfflineStore {
 class InstantStart(private val activity: Activity, private val enabled: Boolean) {
     private val file = File(activity.filesDir, "last-screen.jpg")
     private var cover: ImageView? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val timeout = Runnable { hide() }
 
     fun show(root: ViewGroup) {
         if (!enabled || !file.exists()) return
@@ -638,13 +643,14 @@ class InstantStart(private val activity: Activity, private val enabled: Boolean)
             isClickable = false
         }
         root.addView(cover, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        Handler(Looper.getMainLooper()).postDelayed({ hide() }, 8000)
+        handler.postDelayed(timeout, 8000)
     }
 
     /** The page has drawn: the picture fades out. */
     fun hide() {
         val c = cover ?: return
         cover = null
+        handler.removeCallbacks(timeout)
         c.animate().alpha(0f).setDuration(150).withEndAction { (c.parent as? ViewGroup)?.removeView(c) }.start()
     }
 

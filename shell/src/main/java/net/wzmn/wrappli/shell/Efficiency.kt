@@ -69,8 +69,9 @@ object Efficiency {
     fun intercept(request: android.webkit.WebResourceRequest, pageHost: String?): android.webkit.WebResourceResponse? {
         if (request.isForMainFrame) return null
         val host = request.url.host?.lowercase() ?: return null
-        if (pageHost != null && AdFilters.registrable(pageHost.lowercase()) == AdFilters.registrable(host)) return null
+        // Nearly every file is no tracker: that is seen first, and whose page it is only for the rest.
         if (!isTracker(host)) return null
+        if (pageHost != null && AdFilters.registrable(pageHost.lowercase()) == AdFilters.registrable(host)) return null
         return android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
     }
 

@@ -44,6 +44,8 @@ object AdBlock {
     @Volatile private var managerOff = false
     @Volatile private var loadedVersion = 0L
     @Volatile private var loading = false
+    /** The last [hideScript], for these lists and this host: asked for twice on every page. */
+    @Volatile private var hidden: Triple<ManagerLists, String, String?>? = null
 
     private val HOSTS = setOf(
         "doubleclick.net", "googleadservices.com", "googlesyndication.com", "googletagservices.com",
@@ -180,9 +182,12 @@ object AdBlock {
         if (blockFonts && !ICON_FONT.containsMatchIn(url.toString()) &&
             (FONT_EXT.containsMatchIn(path) || (host in FONT_HOSTS && !path.contains("icon", true)))
         ) return true
-        if (blockHeavy && (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))) {
+        if (blockHeavy) {
+            // The short list first: whose page it is only matters for a file that is on it.
             val hp = host + path
-            if (HEAVY_EMBEDS.any { h -> if ('/' in h) hp.startsWith(h) else host == h || host.endsWith(".$h") }) return true
+            if (HEAVY_EMBEDS.any { h -> if ('/' in h) hp.startsWith(h) else host == h || host.endsWith(".$h") } &&
+                (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))
+            ) return true
         }
         return false
     }
@@ -190,8 +195,14 @@ object AdBlock {
     /** Cosmetic hiding CSS from mapped [AdRules], injected via ES5 `<style>` (works on old WebViews). */
     fun hideScript(host: String?): String? {
         if (managerOff || host.isNullOrEmpty()) return null
-        val rules = managerLists?.rules ?: return null
+        val lists = managerLists ?: return null
+        val rules = lists.rules ?: return null
         val h = host.lowercase()
+        hidden?.let { if (it.first === lists && it.second == h) return it.third }
+        return buildHideScript(rules, h).also { hidden = Triple(lists, h, it) }
+    }
+
+    private fun buildHideScript(rules: AdRules, h: String): String? {
         val own = AdFilters.registrable(h) in OWN_NAMES
         val hiding = rules.site(h).begin(own = own)
         if (hiding.isEmpty) return null
@@ -256,20 +267,52 @@ object AdBlock {
     + '.ytp-ad-overlay-container,.ytp-ad-message-container{display:none!important}';
   var st = document.createElement('style'); st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
-  var muted = false, wasMuted = false;
-  setInterval(function(){
-    var p = document.querySelector('.html5-video-player, #movie_player');
-    var v = document.querySelector('video');
-    if (!v) return;
-    if (p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'))) {
+  // Nothing runs on a timer until an ad plays: the player's class tells when.
+  var muted = false, wasMuted = false, retry = 0, player = null, playerWatch = null, finder = null, pending = 0;
+  function find(){ return document.getElementById('movie_player') || document.querySelector('.html5-video-player'); }
+  function tick(){
+    var p = player && document.contains(player) ? player : find();
+    var v = (p && p.querySelector('video')) || document.querySelector('video');
+    if (v && p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'))) {
       if (!muted) { muted = true; wasMuted = v.muted; v.muted = true; }
       if (isFinite(v.duration) && v.duration > 0) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
       var skip = document.querySelectorAll('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button');
       for (var i = 0; i < skip.length; i++) { try { skip[i].click(); } catch(e){} }
-    } else if (muted) {
-      muted = false; v.muted = wasMuted;
+      if (!retry) retry = setInterval(tick, 700);
+    } else {
+      if (retry) { clearInterval(retry); retry = 0; }
+      if (muted && v) { muted = false; v.muted = wasMuted; }
     }
-  }, 700);
+  }
+  function attach(){
+    pending = 0;
+    var p = find();
+    if (p !== player) {
+      if (playerWatch) { playerWatch.disconnect(); playerWatch = null; }
+      player = p;
+      if (p) {
+        playerWatch = new MutationObserver(tick);
+        playerWatch.observe(p, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+    if (p && finder) { finder.disconnect(); finder = null; }
+    if (!p && !finder) {
+      finder = new MutationObserver(later);
+      finder.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    tick();
+  }
+  function later(){ if (!pending) pending = setTimeout(attach, 200); }
+  if (window.MutationObserver) {
+    document.addEventListener('yt-navigate-finish', later);
+    document.addEventListener('state-navigateend', later);
+    var media = function(e){ if (e.target && e.target.tagName === 'VIDEO') attach(); };
+    document.addEventListener('loadstart', media, true);
+    document.addEventListener('play', media, true);
+    attach();
+  } else {
+    setInterval(tick, 700);
+  }
 })();
 """
 

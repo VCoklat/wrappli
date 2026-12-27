@@ -89,9 +89,26 @@ class DomainSet private constructor(private val hashes: LongBuffer) {
             return h
         }
 
-        private val HOST = Regex("^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$")
         private val ADDRESSES = setOf("0.0.0.0", "127.0.0.1", "::", "::1", "0", "::0", "255.255.255.255")
         private val NOT_BLOCKED = setOf("localhost", "localhost.localdomain", "local", "broadcasthost", "ip6-localhost", "ip6-loopback", "0.0.0.0")
+
+        private fun edge(c: Char) = c in 'a'..'z' || c in '0'..'9' || c == '_'
+
+        /** Two labels or more, of letters, digits, "_" and "-", none starting or ending with "-". No regex: lists are long. */
+        internal fun isHost(s: String): Boolean {
+            var dots = 0
+            var previous = '.'
+            for (c in s) {
+                if (c == '.') {
+                    if (!edge(previous)) return false
+                    dots++
+                } else if (c == '-') {
+                    if (previous == '.') return false
+                } else if (!edge(c)) return false
+                previous = c
+            }
+            return dots > 0 && edge(previous)
+        }
 
         /**
          * The domain one line of a list names, by the list's format ("domains", "hosts",
@@ -115,7 +132,7 @@ class DomainSet private constructor(private val hashes: LongBuffer) {
                 }
             }
             s = s.lowercase().trimEnd('.')
-            if (s in NOT_BLOCKED || !HOST.matches(s)) return null
+            if (s in NOT_BLOCKED || !isHost(s)) return null
             // An address, not a name.
             if (s.all { it.isDigit() || it == '.' }) return null
             return s
