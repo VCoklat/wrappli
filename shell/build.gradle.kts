@@ -38,8 +38,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // The Android 9 test build has Android 10-only calls left (local/tv-minsdk28-lint.txt).
-    lint { checkReleaseBuilds = false; abortOnError = false }
+    // -Pwrappli.checkApi=true (CI): fails on a call Android 9 does not have.
+    lint {
+        checkReleaseBuilds = false
+        if (findProperty("wrappli.checkApi") == "true") {
+            checkOnly += "NewApi"
+            error += "NewApi"
+            abortOnError = true
+        } else abortOnError = false
+    }
 
     dependenciesInfo {
         includeInApk = false

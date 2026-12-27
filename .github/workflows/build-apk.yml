@@ -135,6 +135,8 @@ jobs:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
       - name: Lint :shelllite (NewApi, minSdk 21)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :shelllite:lintRelease
+      - name: Lint :shell (NewApi, minSdk 28)
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 -Pwrappli.checkApi=true :shell:lintRelease
       - name: Lint :manager (NewApi, minSdk 22)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 -Pwrappli.checkApi=true :manager:lintRelease
 
@@ -179,6 +181,45 @@ jobs:
             smoke/
             demo-android5.apk
 
+  # An app made from the full template on Android 9, the oldest it runs on: a site with its own certificate and an HTTP sign-in.
+  android9-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Build the demo app
+        env:
+          WRAPPLI_DEMO_HOST: 10.0.2.2
+          WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"https://10.0.2.2:8443/","scope":"https://10.0.2.2:8443/"}'
+        run: |
+          WRAPPLI_DEMO_OUT="$PWD/demo-android9.apk" \
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk
+          test -s demo-android9.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on Android 9
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86_64
+          script: sh scripts/smoke-signin.sh demo-android9.apk
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android9-smoke
+          path: smoke-signin/
+
   # Ad blocking on an emulator: the real lists downloaded and worked through, ad boxes hidden in a real WebView. Beside
   # the release, not before it: it depends on the lists' servers.
   ad-blocking:
@@ -210,7 +251,7 @@ jobs:
           script: sh scripts/test-ads.sh
 
   release:
-    needs: [test, build, android5-lint, android5-smoke]
+    needs: [test, build, android5-lint, android5-smoke, android9-smoke]
     # a change to the tests alone needs no new release
     if: (github.ref == 'refs/heads/master' && !contains(github.event.head_commit.message, '[no release]')) || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
