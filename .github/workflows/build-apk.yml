@@ -68,6 +68,11 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ks/release.jks"
             echo "note=Signed with the repository key: installs over the previous release." >> "$GITHUB_OUTPUT"
           else
+            # A release signed with a one-off key could never be updated: none without the repository's key.
+            if [ "$GITHUB_REF" = "refs/heads/master" ] || [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error::KEYSTORE_B64 is empty: release stopped."
+              exit 1
+            fi
             STORE_PASSWORD=$(openssl rand -hex 24)
             echo "::add-mask::$STORE_PASSWORD"
             keytool -genkeypair -keystore "$RUNNER_TEMP/ks/release.jks" -alias wrappli -keyalg RSA -keysize 3072 \
