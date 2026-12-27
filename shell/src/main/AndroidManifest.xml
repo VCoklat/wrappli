@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <!-- Only for sites the user allows, one site at a time (SitePermissions); Android asks too. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Saving downloads on Android 9; later versions need no permission for it. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

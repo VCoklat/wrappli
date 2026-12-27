@@ -135,35 +135,17 @@ object AppLock {
     /** The screen lock was left without unlocking: the cover stays with its button, and is not asked about again by itself. */
     private var refused = false
 
-    /** Android 9's own prompt takes no PIN (and has no such call): its screen-lock screen instead, by fingerprint or PIN. */
     private fun askScreenLock(a: Activity, name: String) {
-        @Suppress("DEPRECATION")
-        val ask = a.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(a.getString(R.string.lock_prompt_title, name), null) ?: return
         prompt = Any()
-        @Suppress("DEPRECATION")
-        runCatching {
-            val f = ScreenLock().apply { arguments = android.os.Bundle().apply { putParcelable("ask", ask) } }
-            a.fragmentManager.beginTransaction().add(f, "screen-lock").commitAllowingStateLoss()
-        }.onFailure { prompt = null }
-    }
-
-    /** Takes the answer of Android's screen-lock screen, whichever screen of the app asked. */
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    class ScreenLock : android.app.Fragment() {
-        override fun onCreate(state: android.os.Bundle?) {
-            super.onCreate(state)
-            if (state == null) arguments?.getParcelable<android.content.Intent>("ask")?.let { startActivityForResult(it, 1) }
-        }
-
-        override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        val asked = ScreenLock.ask(a, a.getString(R.string.lock_prompt_title, name), null) { ok ->
             prompt = null
-            if (resultCode == Activity.RESULT_OK) {
+            if (ok) {
                 unlocked = true
                 unlockedAt = SystemClock.elapsedRealtime()
                 uncoverAll()
             } else refused = true
-            fragmentManager?.beginTransaction()?.remove(this)?.commitAllowingStateLoss()
         }
+        if (!asked) prompt = null
     }
 
     private fun cover(a: Activity) {

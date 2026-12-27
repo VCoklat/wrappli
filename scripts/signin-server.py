@@ -3,7 +3,7 @@ import base64, http.server, ssl, sys
 
 PAGE = b"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>start</title>
 <h1 id=h>waiting</h1><script>
-var x=new XMLHttpRequest();x.open('POST','auth');x.onload=function(){var s='signin '+x.status;document.title=s;document.getElementById('h').textContent=s;var y=new XMLHttpRequest();y.open('GET','result?'+x.status);y.send();};x.send();
+var x=new XMLHttpRequest();x.open('POST','auth');x.onload=function(){var s='signin '+x.status;document.title=s;document.getElementById('h').textContent=s;var y=new XMLHttpRequest();y.open('GET','result?'+x.status);y.send();if(x.status===201&&location.protocol==='https:'){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['from the page']));a.download='smoke-file.txt';document.body.appendChild(a);a.click();}};x.send();
 </script>"""
 GOOD = 'Basic ' + base64.b64encode(b'tester:right').decode()
 

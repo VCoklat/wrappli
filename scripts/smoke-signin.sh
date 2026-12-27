@@ -38,7 +38,7 @@ except Exception: sys.exit(1)
 if want.startswith('field:'):
     found = [n for n in nodes if n.get('class') == 'android.widget.EditText'][int(want[6:]):]
 else:
-    found = [n for n in nodes if want.lower() in n.get('text', '').lower().split('\n')]
+    found = [n for n in nodes if want.lower() == n.get('text', '').lower() or (len(want) > 20 and want.lower() in n.get('text', '').lower())]
     found.sort(key=lambda n: n.get('clickable') != 'true')
 if not found: sys.exit(1)
 a, b, c, d = map(int, re.findall(r'\d+', found[0].get('bounds')))
@@ -68,6 +68,12 @@ type_in tester right
 sleep 5
 crashed && fail "the app crashed"
 grep -q "result?201" $out/server.txt || fail "not signed in"
+if [ "$kind" != plain ]; then
+  tap "Allow"
+  sleep 5
+  adb shell cat /sdcard/Download/smoke-file.txt | grep -q "from the page" || fail "the download is not in Download/"
+  crashed && fail "the app crashed"
+fi
 # Closed and opened again: the certificate is not asked about again.
 adb shell am force-stop $pkg; open_app
 [ "$kind" = plain ] || await "Sign in"

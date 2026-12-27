@@ -639,9 +639,10 @@ open class MainActivity : Activity(), PageFeatures {
      * Room for the camera: down to just past the camera hole itself, not the whole height Android
      * gives the cut-out (the status bar's: the strip looked twice as tall as needed).
      */
-    private fun cameraRoom(v: android.view.View, c: android.view.DisplayCutout?): android.graphics.Insets? {
+    private fun cameraRoom(v: android.view.View, c: android.view.DisplayCutout?): android.graphics.Rect? {
         if (c == null) return null
-        if (config.cameraSpaceTall) return android.graphics.Insets.of(c.safeInsetLeft, c.safeInsetTop, c.safeInsetRight, c.safeInsetBottom)
+        // Android 9 does not tell on which side each cut-out is.
+        if (config.cameraSpaceTall || Build.VERSION.SDK_INT < 29) return android.graphics.Rect(c.safeInsetLeft, c.safeInsetTop, c.safeInsetRight, c.safeInsetBottom)
         val gap = (4 * resources.displayMetrics.density).toInt()
         val w = v.rootView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
         val h = v.rootView.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
@@ -651,10 +652,10 @@ open class MainActivity : Activity(), PageFeatures {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) c.cutoutPath?.let { path ->
             val b = android.graphics.RectF().also { path.computeBounds(it, true) }
             if (!b.isEmpty && b.top <= 0f + c.safeInsetTop && b.bottom < c.safeInsetTop && c.safeInsetTop > 0 && c.safeInsetLeft == 0 && c.safeInsetRight == 0) {
-                return android.graphics.Insets.of(0, minOf(c.safeInsetTop, b.bottom.toInt() + gap), 0, 0)
+                return android.graphics.Rect(0, minOf(c.safeInsetTop, b.bottom.toInt() + gap), 0, 0)
             }
         }
-        return android.graphics.Insets.of(
+        return android.graphics.Rect(
             side(c.boundingRectLeft, c.safeInsetLeft, c.boundingRectLeft.right),
             side(c.boundingRectTop, c.safeInsetTop, c.boundingRectTop.bottom),
             side(c.boundingRectRight, c.safeInsetRight, w - c.boundingRectRight.left),
@@ -671,7 +672,7 @@ open class MainActivity : Activity(), PageFeatures {
             // video does (keeping the camera's strip free left a bar the height of the status bar).
             var bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
             // Unless the user asked to keep the page clear of the camera (black strip there).
-            if (config.fullScreen && config.cameraSpace.isNotEmpty()) cameraRoom(v, insets.displayCutout)?.let { bars = android.graphics.Insets.max(bars, it) }
+            if (config.fullScreen && config.cameraSpace.isNotEmpty()) cameraRoom(v, insets.displayCutout)?.let { bars = android.graphics.Insets.max(bars, android.graphics.Insets.of(it)) }
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             return WindowInsets.CONSUMED
         }
@@ -925,6 +926,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         sitePermissions.onAndroidResult(requestCode)
+        downloads.onAndroidResult(requestCode)
     }
 
     @Deprecated("Activity result API is AndroidX; the shell has no AndroidX activity")
