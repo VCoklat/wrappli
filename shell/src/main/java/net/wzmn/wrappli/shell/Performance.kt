@@ -275,23 +275,27 @@ object OfflineStore {
         private fun map(field: String): Map<String, String> =
             meta.optJSONObject(field)?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty()
 
+        private val mime = meta.optString("mime", "application/octet-stream")
+        private val enc = meta.optString("enc").ifEmpty { null }
+        /** Read once: a kept copy may be handed out many times. */
+        private val headers by lazy { map("headers") }
+
         /** Where it came from in the end: another address when the site sent the request on. */
         val from: String = meta.optString("from").ifEmpty { meta.optString("url") }
 
         /** Copies from before this kept no date: never "still good", but asked for by their mark. */
-        val http = HttpCopy(map("http").ifEmpty { map("headers") }, meta.optLong("time"), map("vary"))
+        val http = HttpCopy(map("http").ifEmpty { headers }, meta.optLong("time"), map("vary"))
 
-        /** Null when the file is gone meanwhile (cleared): the network is asked then, instead of a crash. */
+        /** Null when the file is gone meanwhile (cleared): forgotten then, and the network is asked. */
         fun response(): WebResourceResponse? = runCatching {
-            WebResourceResponse(meta.optString("mime", "application/octet-stream"), meta.optString("enc").ifEmpty { null },
-                200, "OK", map("headers"), body.inputStream())
-        }.getOrNull()
+            WebResourceResponse(mime, enc, 200, "OK", headers, body.inputStream())
+        }.onFailure { cache.remove(name) }.getOrNull()
 
         /** The site said it has not changed: good again from now on, as long as it says. */
         fun stillGood(answer: Map<String, String>) {
             val updated = JSONObject(meta.toString())
                 .put("time", System.currentTimeMillis())
-                .put("http", JSONObject(HttpCopy.refreshed(map("http").ifEmpty { map("headers") }, answer) as Map<*, *>))
+                .put("http", JSONObject(HttpCopy.refreshed(map("http").ifEmpty { headers }, answer) as Map<*, *>))
             write(updated, name)
             cache.put(name, CacheEntry.Hit(Copy(name, updated, body)))
         }
@@ -353,26 +357,37 @@ object OfflineStore {
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) }) return null
         val k = key(url)
-        val copy = kept(k)
+        var copy = kept(k)
         val now = System.currentTimeMillis()
         // Sent on to another address: the site may send it elsewhere now (signed in or out), so it is asked.
         val good = copy != null && copy.from == url && copy.http.fresh(now, request.isForMainFrame, reloading, headers)
-        if (!online || good) return copy?.response()
+        if (!online) return copy?.response()
+        // A copy whose file is gone is dropped: asking "only if changed" about it could get no file back.
+        if (good) {
+            copy?.response()?.let { return it }
+            copy = null
+        }
         // Stale-while-revalidate for assets only (never main pages, never private/authenticated requests).
-        if (!request.isForMainFrame && copy != null && copy.from == url &&
-            copy.http.staleWhileRevalidate(now, request.isForMainFrame, reloading, headers)) {
-            if (revalidating.add(url)) {
-                val reqCopy = HashMap(headers)
-                bgExecutor.execute {
-                    try {
-                        fetchAndKeep(k, url, reqCopy, copy, isMainFrame = false, background = true)
-                    } catch (_: Exception) {
-                    } finally {
-                        revalidating.remove(url)
+        val stale = copy
+        if (!request.isForMainFrame && stale != null && stale.from == url &&
+            stale.http.staleWhileRevalidate(now, request.isForMainFrame, reloading, headers)) {
+            val response = stale.response()
+            if (response == null) {
+                copy = null
+            } else {
+                if (revalidating.add(url)) {
+                    val reqCopy = HashMap(headers)
+                    bgExecutor.execute {
+                        try {
+                            fetchAndKeep(k, url, reqCopy, stale, isMainFrame = false, background = true)
+                        } catch (_: Exception) {
+                        } finally {
+                            revalidating.remove(url)
+                        }
                     }
                 }
+                return response
             }
-            return copy.response()
         }
         // The network is there but the site does not answer: its copy, as without a connection.
         return try { fetchAndKeep(k, url, headers, copy, request.isForMainFrame) } catch (_: Exception) { copy?.response() }

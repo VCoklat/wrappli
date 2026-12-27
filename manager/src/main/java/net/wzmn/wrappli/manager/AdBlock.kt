@@ -289,9 +289,7 @@ object AdBlock {
     private fun downloadAll(ctx: Context, targets: List<Pair<String, String>>): Map<String, Result<FetchStatus>> {
         val unique = targets.distinctBy { it.second }
         if (unique.isEmpty()) return emptyMap()
-        // Also the copies of lists that are no longer among the chosen ones.
-        val kept = unique.mapTo(HashSet()) { rawFile(ctx, it.second).name }
-        rawDir(ctx).listFiles()?.forEach { if (it.name !in kept) it.delete() }
+        rawDir(ctx).listFiles()?.forEach { if (it.name.endsWith(".tmp")) it.delete() }
         val doneCount = java.util.concurrent.atomic.AtomicInteger(0)
         val total = unique.size
         val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(4, total))
@@ -307,6 +305,29 @@ object AdBlock {
         } finally {
             pool.shutdownNow()
         }
+    }
+
+    /**
+     * Of [names] (cached files and saved validators), those of no list in [keys] ([rawKey] of each list in use).
+     */
+    internal fun unused(names: Collection<String>, keys: Set<String>): List<String> = names.filter { name ->
+        val key = when {
+            name.startsWith("etag_") -> name.removePrefix("etag_")
+            name.startsWith("lastmod_") -> name.removePrefix("lastmod_")
+            name.endsWith(".gz") -> name.removeSuffix(".gz")
+            else -> return@filter false
+        }
+        key !in keys
+    }
+
+    /** Forgets the downloads of lists that are no longer used. */
+    private fun prune(ctx: Context, urls: List<String>) {
+        val keys = urls.mapTo(HashSet(), ::rawKey)
+        val folder = rawDir(ctx)
+        unused(folder.list()?.asList().orEmpty(), keys).forEach { File(folder, it).delete() }
+        val p = prefs(ctx)
+        val gone = unused(p.all.keys, keys)
+        if (gone.isNotEmpty()) p.edit().apply { gone.forEach(::remove) }.apply()
     }
 
     private fun canSkipRebuild(ctx: Context, automatic: Boolean, results: Map<String, Result<FetchStatus>>): Boolean {
@@ -370,11 +391,11 @@ object AdBlock {
             ctx.getString(R.string.core_ab_could_not_download, failed.joinToString())
         }
         prefs(ctx).edit().putBoolean("automaticBuilt", true).apply()
-        finish(ctx, tmpD, unique, rules, tmpF, failed)
+        finish(ctx, tmpD, unique, rules, tmpF, failed, sources.map { it.url })
     }
 
     /** Puts the finished files in place of the ones before. */
-    private fun finish(ctx: Context, hosts: File, unique: Int, rules: AdRulesBuilder, old: File, failed: List<String>) {
+    private fun finish(ctx: Context, hosts: File, unique: Int, rules: AdRulesBuilder, old: File, failed: List<String>, urls: List<String>) {
         val tmpR = File(dir(ctx), "rules.tmp")
         tmpR.outputStream().use { rules.write(it) }
         check(hosts.renameTo(domainsFile(ctx)) && tmpR.renameTo(rulesFile(ctx)) && old.renameTo(filtersFile(ctx))) { ctx.getString(R.string.core_ab_cannot_save) }
@@ -388,6 +409,8 @@ object AdBlock {
             .putBoolean("stale", false)
             .putBoolean(KEY_NEEDS_REBUILD, failed.isNotEmpty())
             .apply()
+        // Only once all of the new ones are here: until then the old downloads may be needed again.
+        if (failed.isEmpty()) prune(ctx, urls)
         if (failed.isNotEmpty()) throw Partial(ctx.getString(R.string.core_ab_partial, failed.distinct().joinToString()))
     }
 
@@ -453,7 +476,7 @@ object AdBlock {
         val tmpD = File(dir(ctx), "domains.tmp")
         val unique = tmpD.outputStream().use { domains.write(it) }
         p.edit().putBoolean("automaticBuilt", false).apply()
-        finish(ctx, tmpD, unique, rules, tmpF, failed)
+        finish(ctx, tmpD, unique, rules, tmpF, failed, targets.map { it.second })
     }
 
     private class Partial(message: String) : Exception(message)
