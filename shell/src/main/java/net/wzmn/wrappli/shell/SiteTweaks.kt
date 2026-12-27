@@ -46,12 +46,20 @@ object SiteTweaks {
   var ADS = __ADS__;
   function css(t){ var s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).appendChild(s); }
   function onReady(f){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
-  // Work in batches, one frame after the page changed: cheap on long feeds.
-  function watch(f){
-    var pending = false;
+  // One observer for all. Work in batches: at most four times a second, also while a feed keeps changing;
+  // only what must be there before a video starts (soon) goes one frame after the change.
+  var slow = [], quick = [], slowSet = false, quickSet = false, observed = false;
+  function run(l){ l.forEach(function(f){ try { f(); } catch(e){} }); }
+  function watch(f, soon){
+    (soon ? quick : slow).push(f);
     onReady(function(){
-      new MutationObserver(function(){ if (pending) return; pending = true; requestAnimationFrame(function(){ pending = false; f(); }); })
-        .observe(document.body || document.documentElement, { childList: true, subtree: true });
+      if (!observed) {
+        observed = true;
+        new MutationObserver(function(){
+          if (quick.length && !quickSet) { quickSet = true; requestAnimationFrame(function(){ quickSet = false; run(quick); }); }
+          if (slow.length && !slowSet) { slowSet = true; setTimeout(function(){ slowSet = false; run(slow); }, 250); }
+        }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+      }
       f();
     });
   }
@@ -68,7 +76,7 @@ object SiteTweaks {
       var v = e.target; if (!(v instanceof HTMLMediaElement)) return;
       if (Date.now() - touched > 1500 && !v.__wrappliOk) { v.pause(); } else v.__wrappliOk = true;
     }, true);
-    watch(function(){ document.querySelectorAll('video:not([data-wr])').forEach(function(v){ v.setAttribute('data-wr',''); v.preload = 'none'; v.autoplay = false; }); });
+    watch(function(){ document.querySelectorAll('video:not([data-wr])').forEach(function(v){ v.setAttribute('data-wr',''); v.preload = 'none'; v.autoplay = false; }); }, true);
   }
   // A post whose label says it is an ad, in the languages most used here.
   var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsorisé|Gesponsert|Реклама|Sponsorlu|Promoted|Iklan)$/i;

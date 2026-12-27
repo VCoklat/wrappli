@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Masuk</string>
+    <string name="auth_wrong">Nama pengguna atau sandi salah.</string>
+    <string name="auth_plain">Koneksi ini tidak terenkripsi: orang lain di jaringan bisa membaca yang Anda ketik.</string>
+</resources>

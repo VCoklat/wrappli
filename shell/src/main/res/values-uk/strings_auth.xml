@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Увійти</string>
+    <string name="auth_wrong">Неправильне ім’я користувача або пароль.</string>
+    <string name="auth_plain">Це з’єднання не зашифроване: інші в мережі можуть прочитати те, що ви вводите.</string>
+</resources>

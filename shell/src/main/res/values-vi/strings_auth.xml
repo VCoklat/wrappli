@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Đăng nhập</string>
+    <string name="auth_wrong">Sai tên người dùng hoặc mật khẩu.</string>
+    <string name="auth_plain">Kết nối này không được mã hóa: người khác trong mạng có thể đọc những gì bạn nhập.</string>
+</resources>

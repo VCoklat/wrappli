@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Anmelden</string>
+    <string name="auth_wrong">Falscher Benutzername oder falsches Passwort.</string>
+    <string name="auth_plain">Diese Verbindung ist nicht verschlüsselt: Andere im Netzwerk können lesen, was du eingibst.</string>
+</resources>

@@ -456,6 +456,8 @@ object OfflineStore {
             runCatching { copy.stillGood(answer(HTTP_HEADERS)) }
             return if (background) null else copy.response()
         }
+        // The site wants a name and password: only the engine's own request can ask for them ([HttpSignIn]).
+        if (code == 401 && c.getHeaderField("WWW-Authenticate") != null) { c.disconnect(); return null }
         val type = c.contentType ?: "application/octet-stream"
         val mime = type.substringBefore(';').trim()
         val enc = CHARSET.find(type)?.groupValues?.get(1)?.trim()

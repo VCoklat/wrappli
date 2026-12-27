@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Entrar</string>
+    <string name="auth_wrong">Nome de usuário ou senha incorretos.</string>
+    <string name="auth_plain">Esta conexão não é criptografada: outras pessoas na rede podem ler o que você digita.</string>
+</resources>

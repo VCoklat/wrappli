@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">साइन इन करें</string>
+    <string name="auth_wrong">उपयोगकर्ता नाम या पासवर्ड गलत है।</string>
+    <string name="auth_plain">यह कनेक्शन एन्क्रिप्ट नहीं है: नेटवर्क पर मौजूद दूसरे लोग आपका लिखा हुआ पढ़ सकते हैं।</string>
+</resources>

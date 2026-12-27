@@ -76,6 +76,8 @@ class MainActivity : Activity() {
     private lateinit var overlayText: TextView
     private lateinit var rotate: Button
 
+    private val httpSignIn = HttpSignIn(this)
+
     private var customView: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
     private var orientationBefore = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -416,6 +418,9 @@ class MainActivity : Activity() {
                 showProblem(R.string.offline_title, getString(R.string.offline_text))
             }
         }
+
+        override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String?, realm: String?) =
+            httpSignIn.ask(view, handler, host, realm, listOf(mainHost, Uri.parse(view.url ?: mainUrl).host))
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             handler.cancel()
@@ -802,6 +807,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        httpSignIn.close()
         networkCallback?.let {
             (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it)
         }

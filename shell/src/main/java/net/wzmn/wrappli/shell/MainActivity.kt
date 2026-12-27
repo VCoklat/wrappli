@@ -119,6 +119,7 @@ open class MainActivity : Activity(), PageFeatures {
     private val mediaWatch = MediaWatch({ at, inPage -> if (floats && (inPage || fullscreen.isOn)) floating?.show(at) }, { w, h -> fullscreen.onSize(w, h) }) { s -> onMedia(s) }
     private val downloads by lazy { Downloads(this) }
     private val sitePermissions by lazy { SitePermissions(this, config) }
+    private val httpSignIn = HttpSignIn(this)
     private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
     /** A plain-http address being tried as https; a failure there means the site has no https. */
     private var upgradedFrom: Uri? = null
@@ -374,6 +375,7 @@ open class MainActivity : Activity(), PageFeatures {
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
+            signIn = { v, h, host, realm, page -> httpSignIn.ask(v, h, host, realm, listOf(page)) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> noteKind(v); if (findOpen) find.onNavigated(v, url) },
             adPage = { u, from, tapped -> AdBlocker.refusesPage(this, u, from ?: pageHost ?: config.startUrl.host) { tapped } },
@@ -740,7 +742,7 @@ open class MainActivity : Activity(), PageFeatures {
             ?: ExtensionFrames.intercept(applicationContext, request, Identity.userAgent)
             ?: (if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null)
             // Our offline mode's own store; "Offline only" must never reach the network.
-            ?: (if (main && OfflineStore.on && !config.offlineOnly) OfflineStore.intercept(request, Efficiency.online(this)) else null)
+            ?: (if (main && OfflineStore.on && !config.offlineOnly) OfflineStore.intercept(request, Efficiency.onlineNow(this)) else null)
     }
 
     override fun pageShown(view: WebView) {
@@ -1189,6 +1191,9 @@ open class MainActivity : Activity(), PageFeatures {
 
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
             problems.onSslError(view, handler, error, pageHost, requestedHost)
+
+        override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String?, realm: String?) =
+            httpSignIn.ask(view, handler, host, realm, listOf(pageHost, requestedHost))
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
@@ -1822,6 +1827,7 @@ open class MainActivity : Activity(), PageFeatures {
     }
 
     override fun onDestroy() {
+        httpSignIn.close()
         Passwords.closed(this)
         AdBlocker.changed = null
         stopWatchingNetwork?.invoke(); stopWatchingNetwork = null

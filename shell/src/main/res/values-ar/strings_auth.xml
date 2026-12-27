@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">تسجيل الدخول</string>
+    <string name="auth_wrong">اسم المستخدم أو كلمة المرور غير صحيحة.</string>
+    <string name="auth_plain">هذا الاتصال غير مشفّر: يمكن للآخرين على الشبكة قراءة ما تكتبه.</string>
+</resources>

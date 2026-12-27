@@ -45,6 +45,8 @@ class PopupHost(
     private val httpOnly: (Uri) -> Unit = {},
     /** Certificate problems: the same question as the main page ([ConnectionProblems.onSslError]). */
     private val sslError: (WebView, android.webkit.SslErrorHandler, android.net.http.SslError, String?) -> Unit = { _, h, _, _ -> h.cancel() },
+    /** The site asks for a name and password through the browser: the same question as the main page ([HttpSignIn]). */
+    private val signIn: (WebView, android.webkit.HttpAuthHandler, String?, String?, String?) -> Unit = { _, h, _, _, _ -> h.cancel() },
     /** Pull to refresh is on in this app (the page menu's switch), as on the main page. */
     private val pullToRefresh: () -> Boolean = { true },
     /** The bar's ⋮: the page menu for the pop-up's page, under [anchor]. */
@@ -190,6 +192,9 @@ class PopupHost(
                     upgradeFailed(Uri.parse(error.url))
                 } else sslError(view, handler, error, requested?.host)
             }
+
+            override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String?, realm: String?) =
+                signIn(view, handler, host, realm, requested?.host)
 
             /** The https try of a plain-http address failed: close and say why, as the main page does. */
             fun upgradeFailed(url: Uri) {

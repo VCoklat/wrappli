@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Iniciar sesión</string>
+    <string name="auth_wrong">Nombre de usuario o contraseña incorrectos.</string>
+    <string name="auth_plain">Esta conexión no está cifrada: otras personas de la red pueden leer lo que escribes.</string>
+</resources>

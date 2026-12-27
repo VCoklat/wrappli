@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">כניסה</string>
+    <string name="auth_wrong">שם המשתמש או הסיסמה שגויים.</string>
+    <string name="auth_plain">החיבור הזה לא מוצפן: אחרים ברשת יכולים לקרוא את מה שמוקלד.</string>
+</resources>

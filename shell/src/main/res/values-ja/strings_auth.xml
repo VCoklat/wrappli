@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">ログイン</string>
+    <string name="auth_wrong">ユーザー名またはパスワードが違います。</string>
+    <string name="auth_plain">この接続は暗号化されていません。入力内容をネットワーク上の他の人に読まれる可能性があります。</string>
+</resources>

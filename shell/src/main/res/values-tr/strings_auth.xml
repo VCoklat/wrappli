@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Giriş yap</string>
+    <string name="auth_wrong">Kullanıcı adı veya parola yanlış.</string>
+    <string name="auth_plain">Bu bağlantı şifreli değil: ağdaki başkaları yazdıklarınızı okuyabilir.</string>
+</resources>

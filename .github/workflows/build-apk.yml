@@ -137,6 +137,9 @@ jobs:
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :shelllite:lintRelease
       - name: Lint :shell (NewApi, minSdk 28)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 -Pwrappli.checkApi=true :shell:lintRelease
+      - name: All of the shell's findings
+        if: failure()
+        run: cat shell/build/reports/lint-results-release.txt || true
       - name: Lint :manager (NewApi, minSdk 22)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 -Pwrappli.checkApi=true :manager:lintRelease
 
@@ -172,13 +175,17 @@ jobs:
           api-level: 21
           arch: x86_64
           sdcard-path-or-size: 100M  # for Download/ and screenshots
-          script: sh scripts/smoke-android5.sh demo-android5.apk
+          script: |
+            sh scripts/smoke-android5.sh demo-android5.apk
+            adb uninstall net.wzmn.wrappli.demo
+            sh scripts/smoke-signin.sh demo-android5.apk plain
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: android5-smoke
           path: |
             smoke/
+            smoke-signin/
             demo-android5.apk
 
   # An app made from the full template on Android 9, the oldest it runs on: a site with its own certificate and an HTTP sign-in.

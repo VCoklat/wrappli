@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">登入</string>
+    <string name="auth_wrong">使用者名稱或密碼錯誤。</string>
+    <string name="auth_plain">此連線未加密：網路上的其他人可以看到你輸入的內容。</string>
+</resources>

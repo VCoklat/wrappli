@@ -12,4 +12,9 @@
     <string name="download_saved">Saved %1$s</string>
     <string name="download_failed">The download failed</string>
     <string name="download_no_permission">The download needs permission to save files</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_wrong">Wrong user name or password.</string>
+    <string name="auth_plain">This connection is not encrypted: others on the network can read what you type.</string>
+    <string name="auth_user">User name</string>
+    <string name="auth_password">Password</string>
 </resources>

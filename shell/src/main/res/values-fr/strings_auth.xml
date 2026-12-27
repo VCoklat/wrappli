@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Se connecter</string>
+    <string name="auth_wrong">Nom d’utilisateur ou mot de passe incorrect.</string>
+    <string name="auth_plain">Cette connexion n’est pas chiffrée : d’autres personnes sur le réseau peuvent lire ce que vous saisissez.</string>
+</resources>

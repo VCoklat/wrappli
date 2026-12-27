@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">Inloggen</string>
+    <string name="auth_wrong">Onjuiste gebruikersnaam of wachtwoord.</string>
+    <string name="auth_plain">Deze verbinding is niet versleuteld: anderen op het netwerk kunnen lezen wat je typt.</string>
+</resources>

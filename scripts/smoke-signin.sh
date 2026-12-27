@@ -33,7 +33,7 @@ except Exception: sys.exit(1)
 if want.startswith('field:'):
     found = [n for n in nodes if n.get('class') == 'android.widget.EditText'][int(want[6:]):]
 else:
-    found = [n for n in nodes if n.get('text', '').lower() == want.lower()]
+    found = [n for n in nodes if want.lower() in n.get('text', '').lower().split('\n')]
     found.sort(key=lambda n: n.get('clickable') != 'true')
 if not found: sys.exit(1)
 a, b, c, d = map(int, re.findall(r'\d+', found[0].get('bounds')))

@@ -12,4 +12,9 @@
     <string name="download_saved">Tersimpan: %1$s</string>
     <string name="download_failed">Unduhan gagal</string>
     <string name="download_no_permission">Unduhan perlu izin menyimpan file</string>
+    <string name="auth_sign_in">Masuk</string>
+    <string name="auth_wrong">Nama pengguna atau sandi salah.</string>
+    <string name="auth_plain">Koneksi ini tidak terenkripsi: orang lain di jaringan bisa membaca yang Anda ketik.</string>
+    <string name="auth_user">Nama pengguna</string>
+    <string name="auth_password">Sandi</string>
 </resources>

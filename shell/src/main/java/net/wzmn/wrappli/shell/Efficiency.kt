@@ -98,6 +98,12 @@ object Efficiency {
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
+    /** Told by Android while [watch] runs: the connection works. Never the other way: "no connection" may be old after a sleep. */
+    @Volatile private var knownOnline = false
+
+    /** [online] for every request: Android is asked only while it has not said that the connection works. */
+    fun onlineNow(ctx: Context): Boolean = knownOnline || online(ctx)
+
     /** Scripts for [w]'s pages from their start; again when the network or battery saver changed. */
     fun install(w: WebView) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
@@ -141,12 +147,15 @@ object Efficiency {
         }
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { update() }
-            override fun onLost(network: Network) { update() }
-            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { update() }
+            override fun onLost(network: Network) { knownOnline = false; update() }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                knownOnline = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                update()
+            }
         }
         runCatching { cm.registerDefaultNetworkCallback(cb) }
         update()
-        return { runCatching { cm.unregisterNetworkCallback(cb) } }
+        return { knownOnline = false; runCatching { cm.unregisterNetworkCallback(cb) } }
     }
 
     /**

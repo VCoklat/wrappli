@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_sign_in">ورود</string>
+    <string name="auth_wrong">نام کاربری یا گذرواژه نادرست است.</string>
+    <string name="auth_plain">این اتصال رمزگذاری نشده است: دیگران در شبکه می‌توانند آنچه می‌نویسید را بخوانند.</string>
+</resources>

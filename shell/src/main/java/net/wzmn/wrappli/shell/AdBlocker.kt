@@ -115,7 +115,10 @@ internal object AdBlocker {
         Thread {
             val answer = runCatching { link.call("adblock") }.getOrNull()
             val version = answer?.getLong("version", 0) ?: 0L
-            // Only the version is wanted here: close what was handed over.
+            // Newer lists: read from this same answer. Else only the version is wanted.
+            if (answer != null && version != 0L && version != loadedVersion && filters != null)
+                runCatching { read(answer, config.startUrl.host) }.onFailure { Log.w(TAG, "ad blocking: cannot load the newer lists", it) }.getOrNull()?.let { filters = it }
+            // Closed twice does no harm.
             @Suppress("DEPRECATION")
             for (key in listOf("domains", "rules", "filters")) runCatching { answer?.getParcelable<ParcelFileDescriptor>(key)?.close() }
             Handler(Looper.getMainLooper()).post {
@@ -130,9 +133,7 @@ internal object AdBlocker {
                 } else if (version != 0L && filters == null) {
                     started = false
                     start(app, config, link, onChange)
-                } else if (version != 0L && version != loadedVersion) Thread {
-                    runCatching { load(link, config.startUrl.host) }.getOrNull()?.let { filters = it }
-                }.start()
+                }
             }
         }.start()
     }
@@ -141,7 +142,10 @@ internal object AdBlocker {
     private fun load(link: ManagerLink, appHost: String?): Lists? {
         val answer = link.call("adblock") ?: return null
         if (answer.getLong("version", 0) == 0L) return null
-        loadedVersion = answer.getLong("version", 0)
+        return read(answer, appHost)
+    }
+
+    private fun read(answer: android.os.Bundle, appHost: String?): Lists? {
         val t = System.currentTimeMillis()
         @Suppress("DEPRECATION")
         val domains = answer.getParcelable<ParcelFileDescriptor>("domains")?.let { fd ->
@@ -157,6 +161,8 @@ internal object AdBlocker {
             ParcelFileDescriptor.AutoCloseInputStream(fd).use { if (rules != null) null else AdFilters.parse(it.readBytes().toString(Charsets.UTF_8)) }
         }
         if (domains == null && rules == null && filters == null) return null
+        // Only now: lists that could not be read are tried again the next time.
+        loadedVersion = answer.getLong("version", 0)
         Log.i(TAG, "ad blocking: ${domains?.size ?: 0} domains, ${rules?.size ?: filters?.size ?: 0} rules, read in ${System.currentTimeMillis() - t} ms")
         return Lists(domains, rules, filters, appHost)
     }
