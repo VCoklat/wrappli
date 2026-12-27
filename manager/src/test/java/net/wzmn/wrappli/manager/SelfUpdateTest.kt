@@ -47,4 +47,19 @@ class SelfUpdateTest {
         assertFalse(SelfUpdate.isStore("org.fdroidish.app"))
         assertFalse(SelfUpdate.isStore(null))
     }
+
+    @Test
+    fun onlyTheFileForThisPhone() {
+        val both = listOf("wrappli-android5.1.apk", "wrappli-android9.apk")
+        assertTrue(SelfUpdate.apkFor(both, legacy = false) == "wrappli-android9.apk")
+        assertTrue(SelfUpdate.apkFor(both, legacy = true) == "wrappli-android5.1.apk")
+        assertTrue(SelfUpdate.apkFor(listOf("wrappli-android9.apk"), legacy = true) == null)
+        assertTrue(SelfUpdate.apkFor(listOf("wrappli-android5.1.apk"), legacy = false) == null)
+    }
+
+    @Test
+    fun preReleaseByItsName() {
+        assertTrue(SelfUpdate.isPreRelease("0.1.14-beta.1.42"))
+        assertFalse(SelfUpdate.isPreRelease("0.1.14.41"))
+    }
 }

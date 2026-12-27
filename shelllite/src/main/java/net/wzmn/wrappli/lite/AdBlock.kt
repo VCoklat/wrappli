@@ -29,6 +29,9 @@ object AdBlock {
 
         private fun own(host: String) = appSite != null && (host == appSite || host.endsWith(".$appSite"))
 
+        /** Both files are there: the manager's word is final, and the built-in list is not asked. */
+        val complete = domains != null && rules != null
+
         fun blocks(url: String, host: String, pageHost: String?, kinds: Int): Boolean {
             if (domains?.contains(host) == true && !(listed && own(host))) {
                 return rules == null || !rules.excepted(url, pageHost, kinds)
@@ -155,6 +158,8 @@ object AdBlock {
             if (url.startsWith("http") && lists.blocks(url, host, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) {
                 return true
             }
+            // What the lists let through (an exception, a site of their own) stays let through.
+            if (lists.complete) return false
         }
         if (ownHost) return false
         var at = host

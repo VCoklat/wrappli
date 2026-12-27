@@ -106,8 +106,14 @@ object SelfUpdate {
         return p.getBoolean("enabled", true)
     }
 
-    /** Pre-releases (test versions) are offered too (owner, 2026-12-19). Off unless chosen. */
-    fun preReleases(ctx: Context): Boolean = prefs(ctx).getBoolean("preReleases", false)
+    /** Pre-releases (test versions) are offered too (owner, 2026-12-19). Unless chosen: on for who already runs one. */
+    fun preReleases(ctx: Context): Boolean = prefs(ctx).getBoolean("preReleases", isPreRelease(installedVersion(ctx)))
+
+    fun isPreRelease(version: String) = '-' in version
+
+    /** The release's file for this phone, never the other one: null when the release has none for it. */
+    internal fun apkFor(names: List<String>, legacy: Boolean): String? =
+        names.firstOrNull { it.endsWith(".apk") && it.contains("android5", ignoreCase = true) == legacy }
 
     fun setPreReleases(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("preReleases", on).remove("latest").remove("told").apply()
@@ -177,22 +183,20 @@ object SelfUpdate {
 
     private fun ask(ctx: Context): Release? {
         fun get(url: String) = open(url).use { c -> c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) }
-        fun hasApk(o: JSONObject) = o.optJSONArray("assets")?.let { a -> (0 until a.length()).any { a.getJSONObject(it).getString("name").endsWith(".apk") } } == true
+        fun apkOf(o: JSONObject): JSONObject? {
+            val assets = o.optJSONArray("assets")?.let { a -> (0 until a.length()).map(a::getJSONObject) }.orEmpty()
+            val name = apkFor(assets.map { it.getString("name") }, AppFactory.isLegacyDevice) ?: return null
+            return assets.first { it.getString("name") == name }
+        }
         val json = if (preReleases(ctx)) {
             // The newest by its number, a pre-release or not.
             val all = org.json.JSONArray(get(ALL)).let { a -> (0 until a.length()).map(a::getJSONObject) }
-                .filter { !it.optBoolean("draft") && hasApk(it) }
+                .filter { !it.optBoolean("draft") && apkOf(it) != null }
             all.fold(null as JSONObject?) { best, o ->
                 if (best == null || newer(o.getString("tag_name").removePrefix("v"), best.getString("tag_name").removePrefix("v"))) o else best
             } ?: return null
         } else JSONObject(get(LATEST))
-        val apks = json.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
-            .filter { it.getString("name").endsWith(".apk") }
-        val apk = if (AppFactory.isLegacyDevice) {
-            apks.firstOrNull { it.getString("name").contains("android5", ignoreCase = true) } ?: apks.firstOrNull()
-        } else {
-            apks.firstOrNull { !it.getString("name").contains("android5", ignoreCase = true) } ?: apks.firstOrNull()
-        } ?: return null
+        val apk = apkOf(json) ?: return null
         val found = JSONObject()
             .put("version", json.getString("tag_name").removePrefix("v"))
             .put("notes", json.optString("body").replace("\r", "").trim().take(5000))
