@@ -82,7 +82,8 @@ class MainActivity : Activity() {
     private var customCallback: WebChromeClient.CustomViewCallback? = null
     private var orientationBefore = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private var waitingForStorage: (() -> Unit)? = null
+    /** The downloads that wait for the permission to save files. One question for all of them. */
+    private val waitingForStorage = ArrayList<() -> Unit>()
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private var lastTouch = 0L
@@ -94,8 +95,8 @@ class MainActivity : Activity() {
     private var webGone = false
     private var offlineSaved = false
 
-    @Volatile
-    private var blobToken: String? = null
+    /** Files being read by the page now; the page's answers come on another thread. */
+    private val blobTokens = java.util.Collections.synchronizedSet(HashSet<String>())
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -609,8 +610,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29 &&
             checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
         ) {
-            waitingForStorage = then
-            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), STORAGE)
+            waitingForStorage += then
+            // Asked a second time while the question is open, Android would answer "no" at once.
+            if (waitingForStorage.size == 1) requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), STORAGE)
         } else {
             then()
         }
@@ -618,11 +620,11 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         if (requestCode != STORAGE) return
-        val then = waitingForStorage
-        waitingForStorage = null
+        val all = waitingForStorage.toList()
+        waitingForStorage.clear()
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            then?.invoke()
-        } else {
+            all.forEach { it() }
+        } else if (all.isNotEmpty()) {
             toast(getString(R.string.download_no_permission))
         }
     }
@@ -657,7 +659,7 @@ class MainActivity : Activity() {
     /** A file the page made in memory can only be read by the page itself. */
     private fun readBlob(url: String, fallbackName: String) {
         val token = UUID.randomUUID().toString()
-        blobToken = token
+        blobTokens += token
         val address = JSONObject.quote(url)
         web.evaluateJavascript(
             "(function(u,t,n){var a=document.querySelector('a[download][href=\"'+u+'\"]');" +
@@ -673,15 +675,13 @@ class MainActivity : Activity() {
     private inner class Blobs {
         @JavascriptInterface
         fun save(token: String, name: String, dataUrl: String) {
-            if (token != blobToken) return
-            blobToken = null
+            if (!blobTokens.remove(token)) return
             runOnUiThread { saveData(fileName(name), dataUrl) }
         }
 
         @JavascriptInterface
         fun fail(token: String) {
-            if (token != blobToken) return
-            blobToken = null
+            if (!blobTokens.remove(token)) return
             runOnUiThread { toast(getString(R.string.download_failed)) }
         }
     }

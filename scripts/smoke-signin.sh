@@ -68,7 +68,8 @@ type_in tester right
 sleep 5
 crashed && fail "the app crashed"
 grep -q "result?201" $out/server.txt || fail "not signed in"
-if [ "$kind" != plain ]; then
+# Android 6 to 9 ask before files are saved; Android 5 does not.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 23 ]; then
   await "Allow"
   # The app stays "started" under Android's question, so the app lock does not take it for left.
   adb shell dumpsys activity $pkg | grep -m1 "mStopped="

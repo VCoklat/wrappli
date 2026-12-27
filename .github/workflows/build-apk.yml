@@ -179,6 +179,15 @@ jobs:
             sh scripts/smoke-android5.sh demo-android5.apk
             adb uninstall net.wzmn.wrappli.demo
             sh scripts/smoke-signin.sh demo-android5.apk plain
+      # Android 8.1 asks before the app saves files: two downloads started before the answer.
+      - name: Run on Android 8.1
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 27
+          target: google_apis
+          arch: x86
+          sdcard-path-or-size: 100M
+          script: sh scripts/smoke-signin.sh demo-android5.apk plain
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -210,6 +219,9 @@ jobs:
           WRAPPLI_DEMO_OUT="$PWD/demo-android9.apk" WRAPPLI_DEMO_OUT2="$PWD/demo-locked.apk" \
             ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk
           test -s demo-android9.apk
+          WRAPPLI_DEMO_CONFIG='{"name":"Demo","startUrl":"https://10.0.2.2:8443/","scope":"https://10.0.2.2:8443/","offlineMode":true}' WRAPPLI_DEMO_OUT="$PWD/demo-offline.apk" \
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk
+          test -s demo-offline.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -224,6 +236,7 @@ jobs:
           script: |
             sh scripts/smoke-signin.sh demo-android9.apk
             sh scripts/smoke-lock.sh demo-locked.apk
+            sh scripts/smoke-offline.sh demo-android9.apk demo-offline.apk
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -231,6 +244,7 @@ jobs:
           path: |
             smoke-signin/
             smoke-lock/
+            smoke-offline/
 
   # Ad blocking on an emulator: the real lists downloaded and worked through, ad boxes hidden in a real WebView. Beside
   # the release, not before it: it depends on the lists' servers.
