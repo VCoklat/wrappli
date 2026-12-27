@@ -64,9 +64,9 @@ import kotlin.concurrent.thread
  * it is signed with the same key.
  */
 object SelfUpdate {
-    private const val LATEST = "https://api.github.com/repos/arikw/wrappli/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/VCoklat/wrappli/releases/latest"
     /** Every release, pre-releases too (latest leaves them out), newest first. */
-    private const val ALL = "https://api.github.com/repos/arikw/wrappli/releases?per_page=15"
+    private const val ALL = "https://api.github.com/repos/VCoklat/wrappli/releases?per_page=15"
     private const val CHANNEL = "app-update"
     private const val NOTIFICATION = 2
     private const val JOB = 1
@@ -199,7 +199,7 @@ object SelfUpdate {
             .put("url", apk.getString("browser_download_url"))
             .put("sha256", apk.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 })
         val r = read(found)
-        check(r.url.startsWith("https://github.com/arikw/wrappli/")) { "unexpected address" }
+        check(r.url.startsWith("https://github.com/VCoklat/wrappli/")) { "unexpected address" }
         prefs(ctx).edit().putString("latest", found.toString()).apply()
         return r
     }

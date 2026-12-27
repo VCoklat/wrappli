@@ -41,6 +41,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       signing_note: ${{ steps.sign.outputs.note }}
+      release_tag: ${{ steps.sign.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
 
@@ -75,12 +76,31 @@ jobs:
           fi
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=wrappli\nkeyPassword=%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" > "$RUNNER_TEMP/ks/release.properties"
 
+          # Monotonic versionCode (same for both APKs) and SelfUpdate-compatible versionName/tag:
+          #   Beta   : v0.1.14-beta.1.40 (versionName 0.1.14-beta.1.40)
+          #   Stable : v0.1.14.41        (versionName 0.1.14.41 — dot, never hyphen)
+          base_version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' manager/build.gradle.kts | head -1)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+            version_name="${tag#v}"
+          else
+            version_name="$base_version.$GITHUB_RUN_NUMBER"
+            tag="v$version_name"
+          fi
+          version_code=$((10000 + GITHUB_RUN_NUMBER))
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=$version_name versionCode=$version_code (tag=$tag)"
+
           # 1. Android 9+ (minSdk 28)
-          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleRelease
+          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon \
+            -Pwrappli.minSdk=28 -Pwrappli.versionCode="$version_code" -Pwrappli.versionName="$version_name" \
+            :manager:assembleRelease
           cp manager/build/outputs/apk/release/manager-release.apk wrappli-android9.apk
 
           # 2. Android 5.1+ (minSdk 22, v1+v2+v3 signed)
-          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 :manager:assembleRelease
+          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon \
+            -Pwrappli.minSdk=22 -Pwrappli.versionCode="$version_code" -Pwrappli.versionName="$version_name" \
+            :manager:assembleRelease
           cp manager/build/outputs/apk/release/manager-release.apk wrappli-android5.1.apk
 
       - uses: actions/upload-artifact@v5
@@ -197,13 +217,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NOTE: ${{ needs.build.outputs.signing_note }}
+          TAG: ${{ needs.build.outputs.release_tag }}
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            tag="$GITHUB_REF_NAME"
-          else
-            version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' manager/build.gradle.kts | head -1)
-            tag="wrappli-v$version-$GITHUB_RUN_NUMBER"
-          fi
-          gh release create "$tag" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "$tag" --notes "$NOTE" \
-            || gh release upload "$tag" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --clobber
+          gh release create "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG" --notes "$NOTE" \
+            || gh release upload "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --clobber

@@ -23,6 +23,22 @@ class SelfUpdateTest {
         assertFalse(SelfUpdate.newer("0.1.11", "0.1.12-beta.1"))
     }
 
+    @Test fun ciBuildNumbersCompareCleanlyForBetaAndStable() {
+        // Beta CI builds: v0.1.14-beta.1.40
+        assertTrue(SelfUpdate.newer("0.1.14-beta.1.40", "0.1.14-beta.1"))
+        assertTrue(SelfUpdate.newer("0.1.14-beta.1.41", "0.1.14-beta.1.40"))
+        assertFalse(SelfUpdate.newer("0.1.14-beta.1.40", "0.1.14-beta.1.40"))
+        assertTrue(SelfUpdate.newer("0.1.14", "0.1.14-beta.1.40"))
+        // Stable CI builds: v0.1.14.41 (dot, not hyphen, so it is not read as a pre-release)
+        assertTrue(SelfUpdate.newer("0.1.14.41", "0.1.14"))
+        assertTrue(SelfUpdate.newer("0.1.14.41", "0.1.14-beta.1.40"))
+        assertTrue(SelfUpdate.newer("0.1.14.42", "0.1.14.41"))
+        assertFalse(SelfUpdate.newer("0.1.14.41", "0.1.14.41"))
+        assertTrue(SelfUpdate.newer("0.1.15-beta.1.43", "0.1.14.42"))
+        // Hyphenated stable suffix would be misread as pre-release (< 0.1.14)
+        assertFalse(SelfUpdate.newer("0.1.14-40", "0.1.14"))
+    }
+
     @Test fun storesTellAboutUpdatesThemselves() {
         assertTrue(SelfUpdate.isStore("dev.imranr.obtainium"))
         assertTrue(SelfUpdate.isStore("dev.imranr.obtainium.fdroid"))
