@@ -29,7 +29,7 @@ object WebIconRasterizer {
                 javaScriptEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
-                safeBrowsingEnabled = false
+                if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = false
             }
             val loaded = CompletableDeferred<Unit>()
             web.webViewClient = object : WebViewClient() {

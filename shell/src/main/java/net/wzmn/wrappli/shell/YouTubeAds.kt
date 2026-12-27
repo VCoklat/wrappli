@@ -23,7 +23,8 @@ object YouTubeAds {
     private val scripts = WeakHashMap<WebView, ScriptHandler>()
     private val ORIGINS = setOf("https://youtube.com", "https://*.youtube.com")
 
-    private fun isYouTube(host: String) = host == "youtube.com" || host.endsWith(".youtube.com")
+    private fun matchesHost(host: String, domain: String) = host == domain || host.endsWith(".$domain")
+    private fun isYouTube(host: String) = matchesHost(host, "youtube.com")
 
     /** Call from `shouldInterceptRequest`, like [AdBlocker.intercept]. */
     fun intercept(request: WebResourceRequest, on: Boolean): WebResourceResponse? {
@@ -31,8 +32,8 @@ object YouTubeAds {
         val host = request.url.host?.lowercase() ?: return null
         val path = request.url.path ?: ""
         val blocked = when {
-            host.endsWith("doubleclick.net") || host.endsWith("googleadservices.com") ||
-                host.endsWith("googlesyndication.com") || host == "imasdk.googleapis.com" -> true
+            matchesHost(host, "doubleclick.net") || matchesHost(host, "googleadservices.com") ||
+                matchesHost(host, "googlesyndication.com") || host == "imasdk.googleapis.com" -> true
             isYouTube(host) -> path.startsWith("/pagead/") || path.startsWith("/api/stats/ads") ||
                 path.startsWith("/ptracking") || path.contains("get_midroll_info") || path.startsWith("/youtubei/v1/log_event")
             else -> false
@@ -54,9 +55,12 @@ object YouTubeAds {
   function prune(o){
     if (!o || typeof o !== 'object') return o;
     try {
-      KEYS.forEach(function(k){ if (k in o) delete o[k]; });
+      if (Array.isArray(o)) {
+        if (o.length <= 50) for (var i = 0; i < o.length; i++) prune(o[i]);
+        return o;
+      }
+      for (var j = 0; j < KEYS.length; j++) if (KEYS[j] in o) delete o[KEYS[j]];
       if (o.playerResponse) prune(o.playerResponse);
-      if (Array.isArray(o)) o.forEach(prune);
     } catch(e){}
     return o;
   }
@@ -90,9 +94,10 @@ object YouTubeAds {
   // An ad that still plays: muted, run to its end, skipped.
   var SKIP = '.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-skip-button-container button,button[class*="skip-ad"]';
   var muted = false, wasMuted = false;
+  var playerObs = null, findObs = null, watchedPlayer = null, pending = false, attachTimer = 0;
   function tick(){
-    var p = document.querySelector('.html5-video-player, #movie_player');
-    var v = document.querySelector('video');
+    var p = (watchedPlayer && document.contains(watchedPlayer)) ? watchedPlayer : (document.getElementById('movie_player') || document.querySelector('.html5-video-player'));
+    var v = (p && p.querySelector('video')) || document.querySelector('video');
     var ad = p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'));
     if (ad && v) {
       if (!muted) { muted = true; wasMuted = v.muted; v.muted = true; }
@@ -103,13 +108,51 @@ object YouTubeAds {
       muted = false; v.muted = wasMuted; try { v.playbackRate = 1; } catch(e){}
     }
   }
+  function scheduleTick(){
+    if (pending) return; pending = true;
+    requestAnimationFrame(function(){ pending = false; tick(); });
+  }
+  function watchForPlayer(){
+    if (findObs || (watchedPlayer && document.contains(watchedPlayer))) return;
+    var root = document.body || document.documentElement;
+    if (!root) return;
+    findObs = new MutationObserver(function(){ scheduleAttach(); });
+    findObs.observe(root, { childList: true, subtree: true });
+  }
+  function attachPlayer(){
+    attachTimer = 0;
+    var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
+    if (p && p === watchedPlayer && document.contains(p)) {
+      if (findObs) { findObs.disconnect(); findObs = null; }
+      return;
+    }
+    if (playerObs) { playerObs.disconnect(); playerObs = null; }
+    watchedPlayer = p;
+    if (p) {
+      if (findObs) { findObs.disconnect(); findObs = null; }
+      playerObs = new MutationObserver(scheduleTick);
+      playerObs.observe(p, { attributes: true, attributeFilter: ['class'] });
+      scheduleTick();
+    } else {
+      watchForPlayer();
+    }
+  }
+  function scheduleAttach(){
+    if (attachTimer) return;
+    attachTimer = setTimeout(attachPlayer, 200);
+  }
   function start(){
     addStyle();
-    var pending = false;
-    new MutationObserver(function(){
-      if (pending) return; pending = true;
-      requestAnimationFrame(function(){ pending = false; tick(); });
-    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+    attachPlayer();
+    document.addEventListener('yt-navigate-finish', scheduleAttach);
+    document.addEventListener('yt-page-data-updated', scheduleAttach);
+    document.addEventListener('state-navigateend', scheduleAttach);
+    document.addEventListener('loadstart', function(e){
+      if (e.target && e.target.tagName === 'VIDEO') { attachPlayer(); scheduleTick(); }
+    }, true);
+    document.addEventListener('play', function(e){
+      if (e.target && e.target.tagName === 'VIDEO') { attachPlayer(); scheduleTick(); }
+    }, true);
     tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

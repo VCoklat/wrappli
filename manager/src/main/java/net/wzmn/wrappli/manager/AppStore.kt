@@ -514,7 +514,7 @@ object AppStore {
      */
     /** The app on the phone is older than its record, which is written before it is built: an update that did not get through. */
     fun isBehind(ctx: Context, r: AppRecord): Boolean =
-        runCatching { ctx.packageManager.getPackageInfo(r.packageName, 0).longVersionCode < r.versionCode }.getOrDefault(false)
+        runCatching { ApiCompat.versionCode(ctx.packageManager.getPackageInfo(r.packageName, 0)) < r.versionCode }.getOrDefault(false)
 
     @Synchronized fun importFiles(ctx: Context, files: Map<String, ByteArray>): List<AppRecord> {
         val records = files.filterKeys { it.endsWith(".json") }.mapNotNull { (name, data) ->

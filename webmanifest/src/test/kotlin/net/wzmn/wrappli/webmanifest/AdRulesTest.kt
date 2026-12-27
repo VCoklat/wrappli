@@ -235,4 +235,41 @@ class AdRulesTest {
         assertNull(AdRules.read(ByteBuffer.wrap(file(lists).copyOf(120))))
         assertNotNull(AdRules.read(ByteBuffer.wrap(file(""))))
     }
+
+    @Test fun importantOverridesExceptionsAndKeepsV1Header() {
+        val raw = file(
+            """
+            ||force.example^${'$'}important
+            @@||force.example^
+            @@||docskip.example^${'$'}document
+            ||popforce.example^${'$'}popup,important
+            @@||popforce.example^${'$'}popup
+            ||cancelled.example^${'$'}important
+            ||cancelled.example^${'$'}important,badfilter
+            ||normal.example^
+            """.trimIndent(),
+            known = { it == "force.example" },
+        )
+        // Header stays VERSION = 1 so older apps read the 10 v1 sections cleanly.
+        val buf = ByteBuffer.wrap(raw)
+        assertEquals(AdRules.MAGIC, buf.getInt(0))
+        assertEquals(AdRules.VERSION, buf.getInt(4))
+        assertEquals(AdRules.TRAILER_MAGIC, buf.getInt(raw.size - 4))
+        val r = AdRules.read(buf)!!
+        // $important overrides @@ network exception, even when host is already in DomainSet.
+        assertEquals(true, r.blocks("https://force.example/ad.js", "news.example"))
+        assertEquals(false, r.excepted("https://force.example/ad.js", "news.example"))
+        // @@$document still exempts the whole page.
+        assertEquals(false, r.blocks("https://force.example/ad.js", "docskip.example"))
+        assertEquals(true, r.excepted("https://force.example/ad.js", "docskip.example"))
+        // $popup,important overrides @@$popup.
+        assertEquals(true, r.blocksWindow("https://popforce.example/p", "news.example"))
+        assertEquals(false, r.exceptedWindow("https://popforce.example/p", "news.example"))
+        // badfilter still cancels $important rules.
+        assertEquals(false, r.blocks("https://cancelled.example/ad.js", "news.example"))
+        // Normal v1 file without trailer still parses cleanly.
+        val plainV1 = file("||normal.example^")
+        assertEquals(false, ByteBuffer.wrap(plainV1).getInt(plainV1.size - 4) == AdRules.TRAILER_MAGIC)
+        assertEquals(true, AdRules.read(ByteBuffer.wrap(plainV1))!!.blocks("https://normal.example/x", "news.example"))
+    }
 }

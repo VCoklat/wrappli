@@ -65,6 +65,7 @@ internal fun ExtensionStorePage(m: ExtensionsModel, store: Store, have: Set<Stri
                 // As Firefox for Android: to others the store only offers to install Firefox. The two browsers' version numbers run close.
                 else "Mozilla/5.0 (Android 16; Mobile; rv:$major.0) Gecko/$major.0 Firefox/$major.0"
             webViewClient = object : WebViewClient() {
+                @android.annotation.TargetApi(24)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     // The store's own "Add" button is a link to the package: added here.
                     if (request.isForMainFrame && request.url.host in store.hosts && request.url.path.orEmpty().endsWith(".xpi")) {
@@ -77,12 +78,29 @@ internal fun ExtensionStorePage(m: ExtensionsModel, store: Store, have: Set<Stri
                     if (request.hasGesture() && request.url.scheme == "https") runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
                     return true
                 }
+                @Deprecated("Pre-API 24 fallback")
+                override fun shouldOverrideUrlLoading(view: WebView, u: String): Boolean {
+                    val uri = android.net.Uri.parse(u)
+                    if (uri.host in store.hosts && uri.path.orEmpty().endsWith(".xpi")) {
+                        val page = view.url.orEmpty()
+                        m.offerUrl(if (ExtensionsModel.isStoreLink(page)) page else u, app?.packageName)
+                        return true
+                    }
+                    if (uri.scheme == "https" && uri.host in store.hosts) return false
+                    if (uri.scheme == "https") runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    return true
+                }
                 override fun onPageStarted(view: WebView, u: String, icon: Bitmap?) { loading = true; failed = null; url = u }
                 override fun onPageFinished(view: WebView, u: String) { loading = false }
                 // The store goes from page to page without loading a new one.
                 override fun doUpdateVisitedHistory(view: WebView, u: String, isReload: Boolean) { url = u }
+                @android.annotation.TargetApi(23)
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                     if (request.isForMainFrame) { loading = false; failed = error.description.toString() }
+                }
+                @Deprecated("Pre-API 23 fallback")
+                override fun onReceivedError(view: WebView, errorCode: Int, description: String?, failingUrl: String?) {
+                    loading = false; failed = description.orEmpty()
                 }
             }
             loadUrl(store.start)

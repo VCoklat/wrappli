@@ -47,7 +47,7 @@ object AdBlock {
     )
 
     private fun pageRuleLists(): List<String> {
-        val langs = android.os.LocaleList.getDefault().let { l -> (0 until l.size()).map { l[it].language } }
+        val langs = ApiCompat.systemLanguages()
         return (listOf(EASYLIST, APP_BANNERS) + langs.mapNotNull { REGIONAL[it] }).distinct()
     }
 
@@ -84,10 +84,16 @@ object AdBlock {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("adblock", Context.MODE_PRIVATE)
     private fun dir(ctx: Context) = File(ctx.filesDir, "adblock")
+    private fun rawDir(ctx: Context) = File(dir(ctx), "raw")
     fun domainsFile(ctx: Context) = File(dir(ctx), "domains.bin")
     fun rulesFile(ctx: Context) = File(dir(ctx), "rules.bin")
     fun filtersFile(ctx: Context) = File(dir(ctx), "filters.txt")
     private fun catalogFile(ctx: Context) = File(dir(ctx), "catalog.json")
+
+    /** Bump when [AdRulesBuilder] output gains capabilities (e.g. `$important` trailer) so all-304 still rebuilds once. */
+    private const val BUILDER_VERSION = 2
+
+    private enum class FetchStatus { CHANGED, UNCHANGED }
 
     fun load(ctx: Context) {
         val p = prefs(ctx)
@@ -110,7 +116,7 @@ object AdBlock {
     /** What the apps get: 0 = off (or nothing downloaded yet). */
     fun version(ctx: Context): Long {
         val p = prefs(ctx)
-        val any = domainsFile(ctx).isFile || filtersFile(ctx).isFile
+        val any = domainsFile(ctx).isFile || rulesFile(ctx).isFile || filtersFile(ctx).isFile
         return if (p.getBoolean("enabled", true) && any) p.getLong("updatedAt", 0) else 0
     }
 
@@ -128,8 +134,10 @@ object AdBlock {
             p.edit().putBoolean("enabled", true).putBoolean("own", false).putBoolean("begun", true).apply()
             for (r in AppStore.all(app)) if (r.blockAds != true) AppStore.save(app, r.copy(blockAds = true))
         }
-        // Or the lists are weeks old (a phone that is never on Wi-Fi).
-        if (waiting(app) || (isOn(app) && System.currentTimeMillis() - p.getLong("updatedAt", 0) > 4 * AdLists.WEEK_MS)) update(app)
+        // Or the lists are weeks old (a phone that is never on Wi-Fi), or the builder format upgraded.
+        val lastCheck = maxOf(p.getLong("checkedAt", 0), p.getLong("updatedAt", 0))
+        val needsUpgrade = version(app) != 0L && p.getInt("rulesBuilderVersion", 0) < BUILDER_VERSION
+        if (waiting(app) || (isOn(app) && (System.currentTimeMillis() - lastCheck > 4 * AdLists.WEEK_MS || needsUpgrade))) update(app)
         AdLists.schedule(app)
     }
 
@@ -201,46 +209,158 @@ object AdBlock {
         }.start()
     }
 
+    private fun rawKey(url: String): String =
+        java.security.MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    private fun rawFile(ctx: Context, url: String) = File(rawDir(ctx), "${rawKey(url)}.gz")
+
+    /**
+     * Fetches [url] into a compressed local cache using `ETag` / `Last-Modified` when a cached copy exists.
+     * Validators are saved only after the body finishes downloading and is atomically moved into place.
+     */
+    private fun fetchCached(ctx: Context, url: String): FetchStatus {
+        val p = prefs(ctx)
+        val k = rawKey(url)
+        val cached = rawFile(ctx, url)
+        val hasCached = cached.isFile && cached.length() > 0L
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 30_000
+        c.instanceFollowRedirects = true
+        if (hasCached) {
+            p.getString("etag_$k", null)?.let { c.setRequestProperty("If-None-Match", it) }
+            p.getString("lastmod_$k", null)?.let { c.setRequestProperty("If-Modified-Since", it) }
+        }
+        val code = c.responseCode
+        if (code == 304 && hasCached) {
+            c.disconnect()
+            return FetchStatus.UNCHANGED
+        }
+        if (code != 200) {
+            c.disconnect()
+            error(ctx.getString(R.string.core_ab_answered, URL(url).host, code))
+        }
+        val etag = c.getHeaderField("ETag")?.takeIf { it.isNotBlank() }
+        val lastMod = c.getHeaderField("Last-Modified")?.takeIf { it.isNotBlank() }
+        val expected = if (c.contentEncoding == null) c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L else -1L
+        val folder = rawDir(ctx).apply { mkdirs() }
+        val tmp = File.createTempFile("$k.", ".gz.tmp", folder)
+        try {
+            c.inputStream.use { input ->
+                java.util.zip.GZIPOutputStream(tmp.outputStream().buffered(32 * 1024)).use { gz ->
+                    val buf = ByteArray(16 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        if (n > 0) { gz.write(buf, 0, n); total += n }
+                    }
+                    if (expected >= 0L && total != expected) {
+                        error(ctx.getString(R.string.core_ab_answered, URL(url).host, code))
+                    }
+                }
+            }
+            check(tmp.renameTo(cached)) { ctx.getString(R.string.core_ab_cannot_save) }
+        } catch (e: Throwable) {
+            tmp.delete()
+            throw e
+        } finally {
+            c.disconnect()
+        }
+        p.edit().apply {
+            if (etag != null) putString("etag_$k", etag) else remove("etag_$k")
+            if (lastMod != null) putString("lastmod_$k", lastMod) else remove("lastmod_$k")
+        }.apply()
+        return FetchStatus.CHANGED
+    }
+
+    private inline fun readRawLines(ctx: Context, url: String, block: (Sequence<String>) -> Unit) {
+        java.util.zip.GZIPInputStream(rawFile(ctx, url).inputStream().buffered(32 * 1024))
+            .bufferedReader(Charsets.UTF_8)
+            .useLines(block)
+    }
+
+    /** Downloads all [targets] (name to url) in parallel (up to 4 workers), returning one Result per URL. */
+    private fun downloadAll(ctx: Context, targets: List<Pair<String, String>>): Map<String, Result<FetchStatus>> {
+        val unique = targets.distinctBy { it.second }
+        if (unique.isEmpty()) return emptyMap()
+        rawDir(ctx).listFiles()?.forEach { if (it.name.endsWith(".tmp")) it.delete() }
+        val doneCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val total = unique.size
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(4, total))
+        return try {
+            val futures = unique.map { (name, url) ->
+                url to pool.submit(java.util.concurrent.Callable {
+                    val idx = doneCount.incrementAndGet()
+                    busy(ctx.getString(R.string.core_ab_downloading, idx, total, name))
+                    runCatching { fetchCached(ctx, url) }
+                })
+            }
+            futures.associate { (url, f) -> url to runCatching { f.get() }.fold(onSuccess = { it }, onFailure = { Result.failure(it) }) }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun canSkipRebuild(ctx: Context, automatic: Boolean, results: Map<String, Result<FetchStatus>>): Boolean {
+        val p = prefs(ctx)
+        if (results.isEmpty() || results.values.any { it.getOrNull() != FetchStatus.UNCHANGED }) return false
+        if (p.getInt("rulesBuilderVersion", 0) != BUILDER_VERSION) return false
+        if (p.getBoolean("stale", false)) return false
+        if (p.getBoolean("automaticBuilt", false) != automatic) return false
+        return domainsFile(ctx).isFile && rulesFile(ctx).isFile && filtersFile(ctx).isFile
+    }
+
     /**
      * [AdLists]: the hosts first, so that rules for hosts that are refused anyway need not be kept. Line by line; the
      * lists are never whole in memory.
      */
     private fun buildAutomatic(ctx: Context) {
         dir(ctx).mkdirs()
-        val failed = ArrayList<String>()
-        val steps = AdLists.RULES.size + 1
-        fun step(n: Int, name: String) = busy(ctx.getString(R.string.core_ab_downloading, n, steps, name))
-        step(1, AdLists.HOSTS.name)
+        val sources = listOf(AdLists.HOSTS) + AdLists.RULES
+        val results = downloadAll(ctx, sources.map { it.name to it.url })
+        if (canSkipRebuild(ctx, automatic = true, results)) {
+            prefs(ctx).edit().putLong("checkedAt", System.currentTimeMillis()).apply()
+            return
+        }
+        val failed = sources.filter { results[it.url]?.isFailure == true }.map { it.name }
+        // What there is now is better than half of something newer.
+        if (failed.isNotEmpty() && rulesFile(ctx).isFile && prefs(ctx).getBoolean("automaticBuilt", false)) {
+            error(ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()))
+        }
+        busy(ctx.getString(R.string.core_ab_preparing))
         val hosts = DomainSet.Builder()
-        runCatching { get(ctx, AdLists.HOSTS.url).bufferedReader().useLines { lines -> lines.forEach { hosts.addLine(it, "wildcard") } } }
-            .onFailure { failed += AdLists.HOSTS.name }
+        if (results[AdLists.HOSTS.url]?.isSuccess == true && rawFile(ctx, AdLists.HOSTS.url).isFile) {
+            runCatching { readRawLines(ctx, AdLists.HOSTS.url) { lines -> lines.forEach { hosts.addLine(it, "wildcard") } } }
+        }
         val tmpD = File(dir(ctx), "domains.tmp")
         val unique = tmpD.outputStream().use { hosts.write(it) }
-        val known = DomainSet.read(java.nio.ByteBuffer.wrap(tmpD.readBytes()))
+        val known = if (unique > 0 && tmpD.length() > 0L) {
+            java.io.FileInputStream(tmpD).channel.use { ch ->
+                DomainSet.read(ch.map(java.nio.channels.FileChannel.MapMode.READ_ONLY, 0, ch.size()))
+            }
+        } else null
         val rules = AdRulesBuilder { known?.contains(it) == true }
         val tmpF = File(dir(ctx), "filters.tmp")
         tmpF.bufferedWriter().use { old ->
-            AdLists.RULES.forEachIndexed { i, list ->
-                step(i + 2, list.name)
-                runCatching {
-                    get(ctx, list.url).bufferedReader().useLines { lines ->
-                        lines.forEach { line ->
-                            rules.add(line)
-                            if (list.old) old.append(line).append('\n')
+            for (list in AdLists.RULES) {
+                if (results[list.url]?.isSuccess == true && rawFile(ctx, list.url).isFile) {
+                    runCatching {
+                        readRawLines(ctx, list.url) { lines ->
+                            lines.forEach { line ->
+                                rules.add(line)
+                                if (list.old) old.append(line).append('\n')
+                            }
                         }
                     }
-                }.onFailure { failed += list.name }
+                }
                 rules.endOfList()
             }
         }
-        busy(ctx.getString(R.string.core_ab_preparing))
-        // What there is now is better than half of something newer.
-        if (failed.isNotEmpty() && rulesFile(ctx).isFile && prefs(ctx).getBoolean("automaticBuilt", false)) {
-            tmpD.delete()
-            tmpF.delete()
-            error(ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()))
+        check(unique > 0 || rules.size > 0) {
+            tmpD.delete(); tmpF.delete()
+            ctx.getString(R.string.core_ab_could_not_download, failed.joinToString())
         }
-        check(unique > 0 || rules.size > 0) { ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) }
         prefs(ctx).edit().putBoolean("automaticBuilt", true).apply()
         finish(ctx, tmpD, unique, rules, tmpF, failed)
     }
@@ -250,7 +370,15 @@ object AdBlock {
         val tmpR = File(dir(ctx), "rules.tmp")
         tmpR.outputStream().use { rules.write(it) }
         check(hosts.renameTo(domainsFile(ctx)) && tmpR.renameTo(rulesFile(ctx)) && old.renameTo(filtersFile(ctx))) { ctx.getString(R.string.core_ab_cannot_save) }
-        prefs(ctx).edit().putLong("updatedAt", System.currentTimeMillis()).putInt("domains", unique).putInt("rules", rules.size).putBoolean("stale", false).apply()
+        val now = System.currentTimeMillis()
+        prefs(ctx).edit()
+            .putLong("updatedAt", now)
+            .putLong("checkedAt", now)
+            .putInt("rulesBuilderVersion", BUILDER_VERSION)
+            .putInt("domains", unique)
+            .putInt("rules", rules.size)
+            .putBoolean("stale", false)
+            .apply()
         if (failed.isNotEmpty()) throw Partial(ctx.getString(R.string.core_ab_partial, failed.distinct().joinToString()))
     }
 
@@ -269,39 +397,53 @@ object AdBlock {
             p.edit().putStringSet("chosen", it).apply()
         }
         val chosen = catalog.filter { it.name in chosenNames }
+        dir(ctx).mkdirs()
+        val files = chosen.flatMap { e -> e.files.map { e to it } }
+        val pageRules = pageRuleLists()
+        val targets = files.map { (e, file) -> e.name to file.second } + pageRules.map { "EasyList" to it }
+        val results = downloadAll(ctx, targets)
+        if (canSkipRebuild(ctx, automatic = false, results)) {
+            p.edit().putLong("checkedAt", System.currentTimeMillis()).apply()
+            return
+        }
+        val failed = ArrayList<String>()
+        for ((e, file) in files) if (results[file.second]?.isFailure == true) failed += e.name
+        for (url in pageRules) if (results[url]?.isFailure == true) failed += "EasyList"
+        busy(ctx.getString(R.string.core_ab_preparing))
         val domains = DomainSet.Builder()
         val rules = AdRulesBuilder()
-        dir(ctx).mkdirs()
         val tmpF = File(dir(ctx), "filters.tmp")
-        val filters = tmpF.bufferedWriter()
-        val failed = ArrayList<String>()
-        val files = chosen.flatMap { e -> e.files.map { e to it } }
-        files.forEachIndexed { i, (e, file) ->
-            busy(ctx.getString(R.string.core_ab_downloading, i + 1, files.size, e.name))
-            val (format, url) = file
-            runCatching {
-                get(ctx, url).bufferedReader().useLines { lines ->
-                    if (format == "abp") lines.forEach { line ->
-                        // Whole-domain rules go with the domains; the rest (paths, page rules) to the filters.
-                        if (!domains.addLine(line, "abp")) { rules.add(line); filters.append(line).append('\n') }
-                    } else lines.forEach { domains.addLine(it, format) }
+        tmpF.bufferedWriter().use { filters ->
+            for ((_, file) in files) {
+                val (format, url) = file
+                if (results[url]?.isSuccess == true && rawFile(ctx, url).isFile) {
+                    runCatching {
+                        readRawLines(ctx, url) { lines ->
+                            if (format == "abp") lines.forEach { line ->
+                                // Whole-domain rules go with the domains; the rest (paths, page rules) to the filters.
+                                if (!domains.addLine(line, "abp")) { rules.add(line); filters.append(line).append('\n') }
+                            } else lines.forEach { domains.addLine(it, format) }
+                        }
+                    }
                 }
-            }.onFailure { failed += e.name }
-            rules.endOfList()
+                rules.endOfList()
+            }
+            for (url in pageRules) {
+                if (results[url]?.isSuccess == true && rawFile(ctx, url).isFile) {
+                    runCatching {
+                        readRawLines(ctx, url) { lines -> lines.forEach { rules.add(it); filters.append(it).append('\n') } }
+                    }
+                }
+                rules.endOfList()
+            }
         }
-        val pageRules = pageRuleLists()
-        pageRules.forEachIndexed { i, url ->
-            busy(ctx.getString(R.string.core_ab_downloading_rules, i + 1, pageRules.size))
-            runCatching {
-                get(ctx, url).bufferedReader().useLines { lines -> lines.forEach { rules.add(it); filters.append(it).append('\n') } }
-            }.onFailure { failed += "EasyList" }
-            rules.endOfList()
+        check(domains.count > 0 || rules.size > 0) {
+            tmpF.delete()
+            if (failed.isNotEmpty()) ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) else ctx.getString(R.string.core_ab_no_list)
         }
-        filters.close()
-        busy(ctx.getString(R.string.core_ab_preparing))
-        check(domains.count > 0 || rules.size > 0) { if (failed.isNotEmpty()) ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) else ctx.getString(R.string.core_ab_no_list) }
         val tmpD = File(dir(ctx), "domains.tmp")
         val unique = tmpD.outputStream().use { domains.write(it) }
+        p.edit().putBoolean("automaticBuilt", false).apply()
         finish(ctx, tmpD, unique, rules, tmpF, failed)
     }
 

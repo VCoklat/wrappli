@@ -44,7 +44,7 @@ object LanguageSetting {
         val tag = prefs(base).getString(KEY, "").orEmpty()
         if (tag.isEmpty()) return base
         val config = Configuration(base.resources.configuration)
-        config.setLocales(LocaleList(Locale.forLanguageTag(tag)))
+        ApiCompat.setLocale(config, Locale.forLanguageTag(tag))
         return base.createConfigurationContext(config)
     }
 

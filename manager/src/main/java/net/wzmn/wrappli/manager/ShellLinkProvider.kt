@@ -236,7 +236,7 @@ class ShellLinkProvider : ContentProvider() {
             .putExtra(AppSettingsActivity.EXTRA_URL, url?.takeIf { it.startsWith("https://") && it.length < 8192 })
         val pi = PendingIntent.getActivity(
             ctx, record.packageName.hashCode() xor 0x5e77, intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
+            ApiCompat.pendingImmutableFlag() or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
         )
         return Bundle().apply { putParcelable("intent", pi) }
     }
@@ -252,7 +252,7 @@ class ShellLinkProvider : ContentProvider() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pi = PendingIntent.getActivity(
             ctx, record.packageName.hashCode(), intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
+            ApiCompat.pendingImmutableFlag() or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
         )
         return Bundle().apply { putParcelable("intent", pi) }
     }
@@ -325,7 +325,7 @@ class ShellLinkProvider : ContentProvider() {
             if (pm.getPackagesForUid(uid)?.contains(pkg) != true) return null
             val key = KeyRepository.existing(ctx) ?: return null
             val sha = MessageDigest.getInstance("SHA-256").digest(key.certificate.encoded)
-            if (!pm.hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)) return null
+            if (!ApiCompat.hasSigningCertSha256(pm, pkg, sha)) return null
         } finally {
             Binder.restoreCallingIdentity(token)
         }

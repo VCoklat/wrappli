@@ -2,7 +2,9 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 composeBom = "2026.11.01"
+composeBomLegacy = "2025.11.01"
 activityCompose = "1.13.0"
+activityComposeLegacy = "1.11.0"
 coroutines = "1.11.0"
 arsclib = "1.4.0"
 apksig = "9.5.3"
@@ -10,18 +12,23 @@ bouncycastle = "1.87"
 junit = "4.13.2"
 swiperefresh = "1.2.0"
 webkit = "1.18.0"
+webkitLegacy = "1.14.0"
 jsoup = "1.24.1"
 androidxTestRunner = "1.6.2"
 androidxTestJunit = "1.2.1"
+desugarJdkLibs = "2.1.5"
 
 [libraries]
+desugar-jdk-libs-nio = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugarJdkLibs" }
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestJunit" }
 profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version = "1.4.1" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+compose-bom-legacy = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBomLegacy" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+activity-compose-legacy = { group = "androidx.activity", name = "activity-compose", version.ref = "activityComposeLegacy" }
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 arsclib = { group = "io.github.reandroid", name = "ARSCLib", version.ref = "arsclib" }
 apksig = { group = "com.android.tools.build", name = "apksig", version.ref = "apksig" }
@@ -29,6 +36,7 @@ bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "b
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 swiperefresh = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefresh" }
 webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+webkit-legacy = { group = "androidx.webkit", name = "webkit", version.ref = "webkitLegacy" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 
 [plugins]

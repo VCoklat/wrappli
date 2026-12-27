@@ -147,7 +147,7 @@ object Backups {
 
     private fun signedWith(ctx: Context, pkg: String, key: SigningKey): Boolean {
         val sha = key.certificate.encoded.let { java.security.MessageDigest.getInstance("SHA-256").digest(it) }
-        return ctx.packageManager.hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)
+        return ApiCompat.hasSigningCertSha256(ctx.packageManager, pkg, sha)
     }
 
     private fun label(ctx: Context, pkg: String): String = try {

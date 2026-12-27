@@ -67,6 +67,7 @@ private const val BLOB_LIMIT = 64 * 1024 * 1024
 @Suppress("DEPRECATION")
 class MainActivity : Activity() {
     private lateinit var config: LiteConfig
+    private lateinit var link: LiteLink
     private lateinit var web: WebView
     private lateinit var pull: PullLayout
     private lateinit var progress: ProgressBar
@@ -83,11 +84,13 @@ class MainActivity : Activity() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private var lastTouch = 0L
-    private var mainUrl = ""
+    @Volatile private var mainUrl = ""
+    @Volatile private var mainHost: String? = null
     private var failedUrl: String? = null
     private var triedCache = false
     private var failed = false
     private var webGone = false
+    private var offlineSaved = false
 
     @Volatile
     private var blobToken: String? = null
@@ -95,6 +98,9 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         config = LiteConfig.load(this)
+        offlineSaved = getSharedPreferences("wrappli_lite", Context.MODE_PRIVATE).getBoolean("offline_saved", false)
+        link = LiteLink(applicationContext, config.managerPackage, config.managerCertSha256)
+        if (config.blockAds) AdBlock.start(link, config.startUrl.host)
         if (config.incognito && state == null) forget()
         colorBars()
         web = WebView(this)
@@ -211,14 +217,31 @@ class MainActivity : Activity() {
         chooseCache()
     }
 
+    private fun applyUserAgent() {
+        val own = WebSettings.getDefaultUserAgent(this)
+        web.settings.userAgentString = when {
+            config.userAgentMode == UserAgents.MODE_WEBVIEW -> own
+            config.userAgentMode == UserAgents.MODE_CUSTOM && config.userAgentCustom != null -> config.userAgentCustom
+            config.desktop -> UserAgents.desktopLike(own)
+            else -> UserAgents.chromeLike(own)
+        }
+    }
+
     // --- loading, offline and errors
 
     private fun online(): Boolean =
         (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetworkInfo?.isConnected == true
 
-    /** Without a network, what the cache holds is shown, however old. */
+    private fun metered(): Boolean =
+        (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
+
+    /** Without a network (or in Offline only once cached), what the cache holds is shown, however old. */
     private fun chooseCache() {
-        web.settings.cacheMode = if (online()) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
+        web.settings.cacheMode = when {
+            config.offlineOnly && offlineSaved -> WebSettings.LOAD_CACHE_ONLY
+            config.offlineCopy && !online() -> WebSettings.LOAD_CACHE_ELSE_NETWORK
+            else -> WebSettings.LOAD_DEFAULT
+        }
     }
 
     /** `http:` becomes `https:` unless this app may use plain http there. */
@@ -256,7 +279,7 @@ class MainActivity : Activity() {
             override fun onAvailable(network: Network) {
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
-                    web.settings.cacheMode = WebSettings.LOAD_DEFAULT
+                    chooseCache()
                     if (overlay.visibility == View.VISIBLE) retry()
                 }
             }
@@ -269,6 +292,23 @@ class MainActivity : Activity() {
     private fun isYouTube(url: String?): Boolean {
         val host = url?.let { Uri.parse(it).host } ?: return false
         return host == "youtube.com" || host.endsWith(".youtube.com")
+    }
+
+    private fun injectPageScripts(view: WebView, url: String) {
+        val host = Uri.parse(url).host
+        if (config.blockAds) {
+            if (isYouTube(url)) view.evaluateJavascript(AdBlock.YOUTUBE_SCRIPT, null)
+            AdBlock.hideScript(host)?.let { view.evaluateJavascript(it, null) }
+        }
+        if (config.siteTweaks) {
+            AdBlock.siteTweakScript(host, config.blockAds)?.let { view.evaluateJavascript(it, null) }
+        }
+        if (config.saver && metered()) {
+            view.evaluateJavascript(AdBlock.SAVER_SCRIPT, null)
+        }
+        if (config.darkenSites) {
+            view.evaluateJavascript(AdBlock.DARKEN_SCRIPT, null)
+        }
     }
 
     private inner class Pages : WebViewClient() {
@@ -323,26 +363,35 @@ class MainActivity : Activity() {
             if (!request.isForMainFrame && request.url.scheme == "http" && !PlainHttp.allows(config.plainHttp, host)) {
                 return AdBlock.empty()
             }
-            if (config.blockAds && AdBlock.blocks(request, config.isOwnHost(host))) return AdBlock.empty()
+            val pageHost = mainHost
+            if (config.blockAds && AdBlock.blocks(request, pageHost, config.isOwnHost(host))) return AdBlock.empty()
+            if (AdBlock.blocksExtra(request, pageHost, config.blockFonts, config.blockHeavyScripts)) return AdBlock.empty()
             return null
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             mainUrl = url
+            mainHost = Uri.parse(url).host
             failed = false
             // Another page than the one that just failed: it gets its own try.
             if (url != failedUrl) {
                 triedCache = false
                 chooseCache()
             }
-            if (config.blockAds && isYouTube(url)) view.evaluateJavascript(AdBlock.YOUTUBE_SCRIPT, null)
+            injectPageScripts(view, url)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (config.blockAds && isYouTube(url)) view.evaluateJavascript(AdBlock.YOUTUBE_SCRIPT, null)
+            injectPageScripts(view, url)
             pull.done()
             if (!failed && overlay.visibility != View.VISIBLE) {
-                val cached = view.settings.cacheMode == WebSettings.LOAD_CACHE_ELSE_NETWORK
+                if (config.offlineOnly && !offlineSaved && url.startsWith("http")) {
+                    offlineSaved = true
+                    getSharedPreferences("wrappli_lite", Context.MODE_PRIVATE).edit().putBoolean("offline_saved", true).apply()
+                    view.postDelayed({ if (!isDestroyed) chooseCache() }, 2500)
+                }
+                val cached = view.settings.cacheMode == WebSettings.LOAD_CACHE_ELSE_NETWORK ||
+                    view.settings.cacheMode == WebSettings.LOAD_CACHE_ONLY
                 Log.i(TAG, "loaded: ${view.title}" + if (cached) " (cache)" else "")
             }
         }
@@ -353,7 +402,7 @@ class MainActivity : Activity() {
             if (!failingUrl.startsWith("http")) return
             failedUrl = failingUrl
             failed = true
-            if (!triedCache) {
+            if (config.offlineCopy && !config.offlineOnly && !triedCache) {
                 triedCache = true
                 view.post {
                     view.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
@@ -701,6 +750,40 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!webGone) web.onResume()
+        refreshFromManager()
+    }
+
+    /** Pulls live config and adblock list updates from Wrappli Manager (no-op when standalone). */
+    private fun refreshFromManager() {
+        val current = config
+        if (current.managerPackage == null) return
+        if (current.blockAds) AdBlock.recheck(link, current.startUrl.host)
+        Thread({
+            val liveJson = runCatching { link.call("config")?.getString("config") }.getOrNull() ?: return@Thread
+            if (!LiteConfig.saveLive(applicationContext, liveJson)) return@Thread
+            val updated = runCatching { LiteConfig.load(applicationContext) }.getOrNull() ?: return@Thread
+            runOnUiThread {
+                if (isDestroyed || webGone) return@runOnUiThread
+                val prev = config
+                config = updated
+                pull.on = updated.pullRefresh
+                colorBars()
+                applyBars()
+                applyUserAgent()
+                if (updated.blockAds) AdBlock.start(link, updated.startUrl.host)
+                chooseCache()
+                val needsReload = prev.desktop != updated.desktop ||
+                    prev.userAgentMode != updated.userAgentMode ||
+                    prev.userAgentCustom != updated.userAgentCustom ||
+                    prev.blockAds != updated.blockAds ||
+                    prev.darkenSites != updated.darkenSites ||
+                    prev.siteTweaks != updated.siteTweaks ||
+                    prev.blockFonts != updated.blockFonts ||
+                    prev.blockHeavyScripts != updated.blockHeavyScripts ||
+                    prev.saver != updated.saver
+                if (needsReload) reload()
+            }
+        }, "wrappli-lite-config").apply { isDaemon = true; start() }
     }
 
     override fun onPause() {

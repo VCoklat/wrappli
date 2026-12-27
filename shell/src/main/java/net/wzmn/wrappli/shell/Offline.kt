@@ -72,7 +72,7 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
         if (url != null && url == failedUrl) { failedUrl = null; return }
         if (web !in webs || url == null || url.startsWith("about:")) return
         // A page loaded from the internet with the copy kept: the copy is up to date as of now.
-        if (config().offlineCopy && mode() == WebSettings.LOAD_DEFAULT) {
+        if ((config().offlineCopy || config().offlineMode) && mode() == WebSettings.LOAD_DEFAULT) {
             val now = System.currentTimeMillis()
             prefs.edit().putLong(KEY_UPDATED, now).apply { if (!prefs.contains(KEY_SINCE)) putLong(KEY_SINCE, now) }.apply()
         }
@@ -198,6 +198,7 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
             val ask = link.call("offline") ?: return
             val prefs = app.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
             if (ask.getBoolean("clear")) {
+                OfflineStore.clear(app)
                 val done = java.util.concurrent.CountDownLatch(1)
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                     runCatching { WebView(app).apply { clearCache(true); destroy() } }
@@ -223,12 +224,13 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
         }
 
         /**
-         * The saved pages themselves: the engine's cache entries, without its index (always there) and
-         * its other folders (compiled scripts, crash reports, a font table), which are not the copy.
+         * The saved pages themselves: the engine's cache entries (without its index and auxiliary
+         * folders) plus the files kept by [OfflineStore].
          */
         private fun copySize(app: Context): Long {
             val data = java.io.File(app.cacheDir, "WebView/Default/HTTP Cache/Cache_Data")
-            return data.listFiles()?.filter { it.name != "index" && it.name != "index-dir" }?.sumOf { sizeOf(it) } ?: 0L
+            val webCache = data.listFiles()?.filter { it.name != "index" && it.name != "index-dir" }?.sumOf { sizeOf(it) } ?: 0L
+            return webCache + OfflineStore.totalSize(app)
         }
 
         private fun sizeOf(f: java.io.File): Long =

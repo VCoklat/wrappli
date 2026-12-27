@@ -40,19 +40,20 @@ internal object AdLists {
     /** Newer lists once a week, on Wi-Fi and not on a low battery; the first ones as soon as there is any network. */
     fun schedule(ctx: Context) {
         val app = ctx.applicationContext
-        val jobs = app.getSystemService(JobScheduler::class.java) ?: return
+        val jobs = ApiCompat.service<JobScheduler>(app) ?: return
         val job = ComponentName(app, AdListsJob::class.java)
         if (!AdBlock.isOn(app)) {
             jobs.cancel(WEEKLY)
             jobs.cancel(FIRST)
             return
         }
-        if (jobs.getPendingJob(WEEKLY) == null) jobs.schedule(
+        if (!ApiCompat.hasPendingJob(jobs, WEEKLY)) jobs.schedule(
             JobInfo.Builder(WEEKLY, job).setPeriodic(WEEK_MS).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
-                .setRequiresBatteryNotLow(true).setPersisted(true).build(),
+                .apply { if (android.os.Build.VERSION.SDK_INT >= 26) setRequiresBatteryNotLow(true) }
+                .setPersisted(true).build(),
         )
         if (!AdBlock.waiting(app)) jobs.cancel(FIRST)
-        else if (jobs.getPendingJob(FIRST) == null) jobs.schedule(
+        else if (!ApiCompat.hasPendingJob(jobs, FIRST)) jobs.schedule(
             JobInfo.Builder(FIRST, job).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build(),
         )
     }

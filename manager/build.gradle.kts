@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val managerMinSdk = (findProperty("wrappli.minSdk") as String?)?.toInt() ?: 28
+
 android {
     namespace = "net.wzmn.wrappli.manager"
     compileSdk {
@@ -13,8 +15,8 @@ android {
 
     defaultConfig {
         applicationId = "net.wzmn.wrappli"
-        // 29 (Android 10). -Pwrappli.minSdk=28 only for a local test build on an Android 9 TV; never released.
-        minSdk = (findProperty("wrappli.minSdk") as String?)?.toInt() ?: 28
+        // 28 (Android 9) by default; -Pwrappli.minSdk=22 for the Android 5.1+ build.
+        minSdk = managerMinSdk
         targetSdk = 36
         versionCode = 53
         // Only for test builds: a newer number, so a launcher that keeps old icons draws them again.
@@ -45,6 +47,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = managerMinSdk < 26
     }
 
     buildFeatures { compose = true }
@@ -68,7 +71,18 @@ android {
     }
 
     // The Android 9 test build has Android 10-only calls left (local/tv-minsdk28-lint.txt).
-    lint { checkReleaseBuilds = false; abortOnError = false }
+    // Pass -Pwrappli.checkApi=true (used by CI) to enforce zero unguarded NewApi calls.
+    lint {
+        if (findProperty("wrappli.checkApi") == "true") {
+            checkOnly += "NewApi"
+            error += "NewApi"
+            abortOnError = true
+            checkReleaseBuilds = true
+        } else {
+            checkReleaseBuilds = false
+            abortOnError = false
+        }
+    }
 
     dependenciesInfo {
         includeInApk = false
@@ -89,7 +103,8 @@ fun releaseSigning(): com.android.build.api.dsl.ApkSigningConfig? {
         storePassword = p.getProperty("storePassword")
         keyAlias = p.getProperty("keyAlias")
         keyPassword = p.getProperty("keyPassword")
-        enableV1Signing = false
+        // Android 5.1 and 6 only verify APK Signature Scheme v1; Android 7+ uses v2/v3.
+        enableV1Signing = managerMinSdk < 24
         enableV2Signing = true
         enableV3Signing = true
     }
@@ -116,7 +131,7 @@ val copyShellTemplate = tasks.register<CopyShellTemplate>("copyShellTemplate") {
     assetName.set("template.apk")
 }
 
-// The small template behind "Save APK for Android 5".
+// The small template behind "Save APK for Android 5" (and native builds on Android 5.1-8).
 val copyLiteTemplate = tasks.register<CopyShellTemplate>("copyLiteTemplate") {
     dependsOn(":shelllite:assembleRelease")
     apkDir.set(project(":shelllite").layout.buildDirectory.dir("outputs/apk/release"))
@@ -131,12 +146,18 @@ androidComponents {
 }
 
 dependencies {
+    if (managerMinSdk < 26) coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
     implementation(project(":apkengine"))
     implementation(project(":webmanifest"))
-    implementation(platform(libs.compose.bom))
+    if (managerMinSdk < 24) {
+        implementation(platform(libs.compose.bom.legacy))
+        implementation(libs.activity.compose.legacy)
+    } else {
+        implementation(platform(libs.compose.bom))
+        implementation(libs.activity.compose)
+    }
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    implementation(libs.activity.compose)
     implementation(libs.profileinstaller)
     implementation(libs.coroutines.android)
     androidTestImplementation(libs.androidx.test.runner)

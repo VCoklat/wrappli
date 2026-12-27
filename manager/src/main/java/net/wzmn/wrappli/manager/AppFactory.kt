@@ -17,13 +17,18 @@ object AppFactory {
     /** :shelllite, for "Save APK for Android 5". */
     private const val LEGACY_TEMPLATE_ASSET = "template-legacy.apk"
 
+    /** Android 5.1-8.1 builds apps from `:shelllite` (`template-legacy.apk`), as `:shell` targets Android 9+. */
+    val isLegacyDevice: Boolean get() = android.os.Build.VERSION.SDK_INT < 28
+
+    private val defaultTemplateAsset: String get() = if (isLegacyDevice) LEGACY_TEMPLATE_ASSET else TEMPLATE_ASSET
+
     @Volatile private var version: String? = null
 
     /**
      * Identifies the embedded template: a hash of its bytes, so any change to the shell counts as
      * a new version without anyone bumping a number.
      */
-    fun templateVersion(context: Context): String = version ?: context.assets.open(TEMPLATE_ASSET).use { input ->
+    fun templateVersion(context: Context): String = version ?: context.assets.open(defaultTemplateAsset).use { input ->
         val md = MessageDigest.getInstance("SHA-256")
         val buf = ByteArray(64 * 1024)
         while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
@@ -35,7 +40,7 @@ object AppFactory {
     /** The icon an app without one of its own gets: the template's (as the launcher shows it). */
     fun placeholderIcon(context: Context): net.wzmn.wrappli.apkengine.LauncherIcon? = placeholder ?: try {
         val f = File(context.cacheDir, "template-icon.apk")
-        context.assets.open(TEMPLATE_ASSET).use { input -> f.outputStream().use { input.copyTo(it) } }
+        context.assets.open(defaultTemplateAsset).use { input -> f.outputStream().use { input.copyTo(it) } }
         try { ApkEngine.placeholderIcon(f) } finally { f.delete() }
     } catch (_: Exception) {
         null
@@ -44,10 +49,11 @@ object AppFactory {
     /** [android5]: from the small template, as a package of its own (`….a5`), to be saved as a file. */
     fun build(context: Context, record: AppRecord, iconPng: ByteArray?, android5: Boolean = false): File {
         val dir = File(context.cacheDir, "build").apply { mkdirs() }
+        val legacy = android5 || isLegacyDevice
         // One per app: several are built at the same time ("Update all").
         val name = if (android5) "${record.packageName}.a5" else record.packageName
         val template = File(dir, "$name.template")
-        context.assets.open(if (android5) LEGACY_TEMPLATE_ASSET else TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
+        context.assets.open(if (legacy) LEGACY_TEMPLATE_ASSET else TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
 
         val config = config(context, record)
         val icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale, record.iconCutout, record.iconTint, record.iconTintMode) }
@@ -64,8 +70,8 @@ object AppFactory {
             assets = record.localFile?.let { AppStore.html(context, record.packageName) }?.let { mapOf("site/index.html" to it) }.orEmpty(),
             icon = icon,
             // Android 12's opening screen; the small template has nothing for it.
-            splashIconBackground = if (android5) null else icon?.let { solidColor(it.backgroundPng) },
-            minSdk = if (android5) ApkEngine.LEGACY_MIN_SDK else ApkEngine.MIN_SDK,
+            splashIconBackground = if (legacy) null else icon?.let { solidColor(it.backgroundPng) },
+            minSdk = if (legacy) ApkEngine.LEGACY_MIN_SDK else ApkEngine.MIN_SDK,
         )
         val out = File(dir, "$name.apk")
         try { ApkEngine.build(template, spec, KeyRepository.getOrCreate(context), out) } finally { template.delete() }
@@ -182,9 +188,6 @@ object AppFactory {
 
 
     /** The certificate the manager itself is signed with, so the apps can check who they talk to. */
-    private fun ownCertSha256(context: Context): String {
-        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-        val signer = info.signingInfo!!.apkContentsSigners.first()
-        return MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).joinToString("") { "%02x".format(it) }
-    }
+    private fun ownCertSha256(context: Context): String =
+        ApiCompat.ownCertSha256Hex(context.packageManager, context.packageName)
 }

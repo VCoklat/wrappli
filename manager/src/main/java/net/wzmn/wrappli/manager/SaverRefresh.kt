@@ -41,9 +41,9 @@ object SaverRefresh {
 
     /** Turns the job on or off, as the apps' settings need. */
     fun schedule(ctx: Context) {
-        val jobs = ctx.getSystemService(JobScheduler::class.java) ?: return
+        val jobs = ApiCompat.service<JobScheduler>(ctx) ?: return
         if (wanted(ctx).isEmpty()) { jobs.cancel(JOB); return }
-        if (jobs.getPendingJob(JOB) != null) return
+        if (ApiCompat.hasPendingJob(jobs, JOB)) return
         jobs.schedule(
             JobInfo.Builder(JOB, ComponentName(ctx, SaverRefreshJob::class.java))
                 .setPeriodic(LEAST_SECONDS * 1000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build(),
@@ -52,7 +52,7 @@ object SaverRefresh {
 
     /** The apps whose time has come; none while the saver is off, or Wrappli may not run in the background. */
     internal fun due(ctx: Context): List<String> {
-        if (!ctx.getSystemService(PowerManager::class.java).isPowerSaveMode || !PushListenerService.mayRunInBackground(ctx)) return emptyList()
+        if (ApiCompat.service<PowerManager>(ctx)?.isPowerSaveMode != true || !PushListenerService.mayRunInBackground(ctx)) return emptyList()
         val now = System.currentTimeMillis()
         return wanted(ctx).filter { r ->
             val since = now - prefs(ctx).getLong(r.packageName, 0)
@@ -79,7 +79,7 @@ class SaverRefreshJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val due = runCatching { SaverRefresh.due(this) }.getOrDefault(emptyList())
         if (due.isEmpty()) return false
-        val started = runCatching { startForegroundService(Intent(this, SaverRefreshService::class.java)) }
+        val started = runCatching { ApiCompat.startForegroundServiceCompat(this, Intent(this, SaverRefreshService::class.java)) }
             .onFailure { Log.w("Wrappli", "refresh with the battery saver on: $it") }.isSuccess
         if (!started) return false
         // A moment for the service to be in the foreground: only then do the apps get the network.
@@ -104,12 +104,10 @@ class SaverRefreshService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.refresh_auto), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) },
-        )
-        val n = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_listening)
+        ApiCompat.ensureNotificationChannel(this, CHANNEL, getString(R.string.refresh_auto), androidx.core.app.NotificationManagerCompat.IMPORTANCE_MIN, showBadge = false)
+        val n = ApiCompat.notificationBuilder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_listening)
             .setContentTitle(getString(R.string.refresh_auto)).setShowWhen(false).build()
-        startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        ApiCompat.startForegroundSpecialUse(this, 2, n)
         return START_NOT_STICKY
     }
 

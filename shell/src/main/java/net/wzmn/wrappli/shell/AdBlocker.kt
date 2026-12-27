@@ -58,12 +58,23 @@ internal object AdBlocker {
         siteOn = config.blockAds ?: prefs(ctx.applicationContext).getBoolean(KEY_SITE_ON, true)
     }
 
+    /** Begins loading the lists early, before the WebView exists (no callback runs here). */
+    fun preload(ctx: Context, config: ShellConfig, link: ManagerLink) {
+        choose(ctx, config)
+        if (filters != null || started) return
+        launchLoad(config, link)
+    }
+
     /** Reads the list (once per run); [onReady] runs on the main thread when ad blocking is ready. */
     fun start(ctx: Context, config: ShellConfig, link: ManagerLink, onReady: () -> Unit) {
         choose(ctx, config)
         if (filters != null) { onReady(); return }
         waiting += onReady
         if (started) return
+        launchLoad(config, link)
+    }
+
+    private fun launchLoad(config: ShellConfig, link: ManagerLink) {
         started = true
         val gate = CountDownLatch(1)
         loadingUntil = SystemClock.uptimeMillis() + WAIT_MS

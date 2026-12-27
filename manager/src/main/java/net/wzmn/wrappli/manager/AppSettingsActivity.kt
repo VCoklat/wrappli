@@ -63,7 +63,7 @@ class AppSettingsActivity : ComponentActivity() {
         val url = intent.getStringExtra(EXTRA_URL)
         if (record.language.isNotEmpty()) {
             val conf = android.content.res.Configuration(super.getResources().configuration)
-            conf.setLocales(android.os.LocaleList(java.util.Locale.forLanguageTag(record.language)))
+            ApiCompat.setLocale(conf, java.util.Locale.forLanguageTag(record.language))
             appConfig = conf
             appResources = createConfigurationContext(conf).resources
         }

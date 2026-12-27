@@ -133,8 +133,10 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = {
-                                @Suppress("BatteryLife")
-                                ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                                    @Suppress("BatteryLife")
+                                    ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                                }
                             }) { Text(stringResource(R.string.scr_notif_allow)) }
                         }
                     }

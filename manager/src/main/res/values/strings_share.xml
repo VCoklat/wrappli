@@ -12,4 +12,5 @@
     <string name="share_add_scripts_desc">A script can read and change everything on this site, even while you\'re signed in. Turn this on only if you trust the person who sent the link.</string>
     <string name="a5_menu">Save APK for Android 5</string>
     <string name="a5_saved">Saved the Android 5 APK of %1$s. It has no app lock, passwords, passkeys or extensions.</string>
+    <string name="a5_lite_note">On Android 5.1–8.1, apps use the lightweight template. Features that require Android 9+ (app lock, push notifications, reader view, auto refresh, passwords, extensions, user scripts) are hidden here.</string>
 </resources>

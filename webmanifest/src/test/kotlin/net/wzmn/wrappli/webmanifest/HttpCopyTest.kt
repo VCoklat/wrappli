@@ -107,4 +107,24 @@ class HttpCopyTest {
         assertNull(HttpCopy.time(null))
         assertEquals(0L, HttpCopy.time("Thu, 01 Jan 1970 00:00:00 GMT"))
     }
+
+    @Test fun staleWhileRevalidateForAssetsOnly() {
+        val h = mapOf("Cache-Control" to "public, max-age=60, stale-while-revalidate=300")
+        val copy = HttpCopy(h, at)
+        // Still fresh -> not SWR yet (fresh() handles it).
+        assertTrue(copy.fresh(at + 30_000, page = false, reload = false, request = none))
+        assertFalse(copy.staleWhileRevalidate(at + 30_000, page = false, reload = false, request = none))
+        // Past max-age, within SWR window -> allowed for subresource, never for main page or reload.
+        assertTrue(copy.staleWhileRevalidate(at + 120_000, page = false, reload = false, request = none))
+        assertFalse(copy.staleWhileRevalidate(at + 120_000, page = true, reload = false, request = none))
+        assertFalse(copy.staleWhileRevalidate(at + 120_000, page = false, reload = true, request = none))
+        // Past SWR window -> expired.
+        assertFalse(copy.staleWhileRevalidate(at + 361_000, page = false, reload = false, request = none))
+        // Private / Vary: Cookie / Authorization -> never SWR.
+        assertFalse(HttpCopy(mapOf("Cache-Control" to "private, max-age=60, stale-while-revalidate=300"), at)
+            .staleWhileRevalidate(at + 120_000, page = false, reload = false, request = none))
+        assertFalse(HttpCopy(h + ("Vary" to "Cookie"), at)
+            .staleWhileRevalidate(at + 120_000, page = false, reload = false, request = none))
+        assertFalse(copy.staleWhileRevalidate(at + 120_000, page = false, reload = false, request = mapOf("Authorization" to "Bearer x")))
+    }
 }

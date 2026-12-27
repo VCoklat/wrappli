@@ -127,7 +127,7 @@ object OtherAppLinks {
         val pm = ctx.packageManager
         fun query(url: String) = pm.queryIntentActivities(
             android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addCategory(android.content.Intent.CATEGORY_BROWSABLE),
-            android.content.pm.PackageManager.MATCH_ALL,
+            if (android.os.Build.VERSION.SDK_INT >= 23) android.content.pm.PackageManager.MATCH_ALL else 0,
         ).map { it.activityInfo.applicationInfo }
         val browsers = query("https://any-site.wrappli.invalid/")
         val others = if (host == null) emptyList() else query("https://$host/")

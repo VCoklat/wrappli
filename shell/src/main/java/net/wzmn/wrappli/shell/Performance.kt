@@ -1,10 +1,12 @@
 package net.wzmn.wrappli.shell
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
@@ -17,14 +19,22 @@ import android.widget.ImageView
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import net.wzmn.wrappli.webmanifest.AdFilters
 import net.wzmn.wrappli.webmanifest.HttpCopy
 import org.json.JSONObject
+import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Collections
 import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /**
  * The app's performance settings (in Wrappli: Media):
@@ -66,8 +76,6 @@ object Performance {
     /** Icon fonts draw buttons; without them pages show empty boxes. */
     private val ICON_FONT = Regex("icon|awesome|material|symbol|glyph|fa-", RegexOption.IGNORE_CASE)
 
-    private fun registrable(host: String) = host.split('.').takeLast(2).joinToString(".")
-
     fun intercept(request: WebResourceRequest, pageHost: String?): WebResourceResponse? {
         // A slow line spends seconds on a font, and until then its text is not seen.
         val blockFonts = blockFonts || Efficiency.on && SlowLine.slow
@@ -77,7 +85,7 @@ object Performance {
         val path = url.path ?: ""
         if (blockFonts && !ICON_FONT.containsMatchIn(url.toString()) &&
             (FONT_EXT.containsMatchIn(path) || (FONT_HOSTS.any { host == it } && !path.contains("icon", true)))) return empty()
-        if (blockHeavy && (pageHost == null || registrable(pageHost.lowercase()) != registrable(host))) {
+        if (blockHeavy && (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))) {
             val hp = host + path
             if (HEAVY.any { h -> if (h.contains('/')) hp.startsWith(h) else host == h || host.endsWith(".$h") }) return empty()
         }
@@ -92,10 +100,18 @@ object Performance {
   if (window.__wrappliFps) return; window.__wrappliFps = true;
   var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
   if (!raf) return;
-  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = {}, waiting = false;
+  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = {}, waiting = false, timer = 0;
+  function schedule(){
+    if (document.hidden || waiting || !queue.length) return;
+    waiting = true; raf(run);
+  }
   function run(t){
+    if (document.hidden) { waiting = false; return; }
     var gap = t - last;
-    if (gap < interval - 2) { setTimeout(function(){ raf(run); }, Math.max(0, interval - gap - 4)); return; }
+    if (gap < interval - 2) {
+      timer = setTimeout(function(){ timer = 0; if (document.hidden) { waiting = false; return; } raf(run); }, Math.max(1, Math.floor(interval - gap - 8)));
+      return;
+    }
     last = t; waiting = false;
     var q = queue; queue = [];
     for (var i = 0; i < q.length; i++) {
@@ -104,9 +120,17 @@ object Performance {
       try { e.f(t); } catch (x) { setTimeout(function(){ throw x; }); }
     }
   }
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) {
+      if (timer) { clearTimeout(timer); timer = 0; }
+      waiting = false;
+    } else {
+      schedule();
+    }
+  });
   window.requestAnimationFrame = function(f){
     var e = { id: ++next, f: f, off: false }; all[e.id] = e; queue.push(e);
-    if (!waiting) { waiting = true; raf(run); }
+    schedule();
     return e.id;
   };
   window.cancelAnimationFrame = function(id){ var e = all[id]; if (e) { e.off = true; delete all[id]; } };
@@ -134,12 +158,23 @@ object Performance {
     });
   }, { rootMargin: '300px' });
   function watch(n){
-    if (n.nodeType !== 1) return;
+    if (!n || n.nodeType !== 1 || !n.isConnected) return;
     if (n.tagName === 'IFRAME') io.observe(n);
     if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(function(f){ io.observe(f); });
   }
-  new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(watch); }); })
-    .observe(document.documentElement, { childList: true, subtree: true });
+  var pending = [], flushTimer = 0;
+  function flush(){
+    flushTimer = 0;
+    var batch = pending; pending = [];
+    for (var i = 0; i < batch.length; i++) watch(batch[i]);
+  }
+  new MutationObserver(function(ms){
+    for (var i = 0; i < ms.length; i++) {
+      var added = ms[i].addedNodes;
+      for (var j = 0; j < added.length; j++) if (added[j].nodeType === 1) pending.push(added[j]);
+    }
+    if (pending.length && !flushTimer) flushTimer = setTimeout(flush, 150);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();
 """
 }
@@ -157,12 +192,50 @@ object OfflineStore {
     /** The page is being loaded again at the user's word: its files are asked about, also those still good. */
     @Volatile var reloading = false
     private lateinit var dir: File
-    private const val MAX = 80L * 1024 * 1024
+    /** Files up to 4 MB buffer in memory first so broken transfers fall back cleanly to any older copy. */
+    private const val STREAM_THRESHOLD = 4 * 1024 * 1024
+    /** Single-file cap (no per-app total cap so large offline apps like Office work completely). */
+    private const val MAX_FILE = 256L * 1024 * 1024
+    /** Keep at least 200 MB free on the device before writing new copies. */
+    private const val MIN_FREE_BYTES = 200L * 1024 * 1024
+    private const val MAX_CACHE_ENTRIES = 1024
+
+    private sealed class CacheEntry {
+        class Hit(val copy: Copy) : CacheEntry()
+        object Miss : CacheEntry()
+    }
+
+    private val cache = LruCache<String, CacheEntry>(MAX_CACHE_ENTRIES)
+    private val revalidating = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val bgExecutor = Executors.newFixedThreadPool(2) { r ->
+        Thread(r, "wrappli-offline").apply { isDaemon = true }
+    }
+
+    private fun storeDir(ctx: Context) = File(ctx.filesDir, "offline")
 
     fun init(activity: Activity, enabled: Boolean) {
         on = enabled
-        dir = File(activity.filesDir, "offline").apply { mkdirs() }
+        val d = storeDir(activity).apply { mkdirs() }
+        dir = d
+        cache.evictAll()
+        bgExecutor.execute {
+            runCatching { d.listFiles()?.forEach { if (it.name.endsWith(".tmp")) it.delete() } }
+        }
     }
+
+    /** Total bytes kept on disk by [OfflineStore] for this app. */
+    fun totalSize(ctx: Context): Long =
+        storeDir(ctx).listFiles()?.sumOf { if (it.isFile && !it.name.endsWith(".tmp")) it.length() else 0L } ?: 0L
+
+    /** Deletes all files kept by [OfflineStore] and clears its in-memory index. */
+    fun clear(ctx: Context) {
+        cache.evictAll()
+        revalidating.clear()
+        storeDir(ctx).listFiles()?.forEach { it.delete() }
+    }
+
+    private fun hasSpace(needed: Long): Boolean =
+        runCatching { dir.usableSpace >= MIN_FREE_BYTES + needed.coerceAtLeast(0L) }.getOrDefault(false)
 
     private fun key(url: String) = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
 
@@ -181,25 +254,64 @@ object OfflineStore {
             200, "OK", map("headers"), body.inputStream())
 
         /** The site said it has not changed: good again from now on, as long as it says. */
-        fun stillGood(answer: Map<String, String>) = write(
-            meta.put("time", System.currentTimeMillis()).put("http", JSONObject(HttpCopy.refreshed(map("http").ifEmpty { map("headers") }, answer) as Map<*, *>)), name)
+        fun stillGood(answer: Map<String, String>) {
+            val updated = JSONObject(meta.toString())
+                .put("time", System.currentTimeMillis())
+                .put("http", JSONObject(HttpCopy.refreshed(map("http").ifEmpty { map("headers") }, answer) as Map<*, *>))
+            write(updated, name)
+            cache.put(name, CacheEntry.Hit(Copy(name, updated, body)))
+        }
     }
 
-    private fun kept(url: String): Copy? = runCatching {
+    private fun kept(url: String): Copy? {
         val k = key(url)
-        val meta = JSONObject(File(dir, "$k.json").takeIf { it.exists() }?.readText() ?: return null)
-        val body = File(dir, "$k.body")
-        if (!body.exists() || (meta.has("size") && meta.getLong("size") != body.length())) null else Copy(k, meta, body)
-    }.getOrNull()
+        when (val entry = cache.get(k)) {
+            is CacheEntry.Hit -> if (entry.copy.body.exists()) return entry.copy else cache.remove(k)
+            is CacheEntry.Miss -> return null
+            null -> Unit
+        }
+        val copy = runCatching {
+            val meta = JSONObject(File(dir, "$k.json").takeIf { it.exists() }?.readText() ?: return@runCatching null)
+            val body = File(dir, "$k.body")
+            if (!body.exists() || (meta.has("size") && meta.getLong("size") != body.length())) null else Copy(k, meta, body)
+        }.getOrNull()
+        cache.put(k, if (copy != null) CacheEntry.Hit(copy) else CacheEntry.Miss)
+        return copy
+    }
 
     /** Whole or not at all: the same file may be read for another request meanwhile. */
     private fun replace(name: String, bytes: ByteArray) {
         val tmp = File.createTempFile(name, ".tmp", dir)
-        tmp.writeBytes(bytes)
-        if (!tmp.renameTo(File(dir, name))) tmp.delete()
+        try {
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(File(dir, name))) tmp.delete()
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
     }
 
     private fun write(meta: JSONObject, name: String) = replace("$name.json", meta.toString().toByteArray())
+
+    private fun buildMeta(
+        url: String, from: String, mime: String, enc: String?, size: Long,
+        headers: Map<String, String>, http: Map<String, String>, reqHeaders: Map<String, String>,
+    ): JSONObject = JSONObject()
+        .put("url", url)
+        .put("from", from)
+        .put("mime", mime)
+        .put("enc", enc ?: "")
+        .put("size", size)
+        .put("time", System.currentTimeMillis())
+        .put("headers", JSONObject(headers as Map<*, *>))
+        .put("http", JSONObject(http as Map<*, *>))
+        .put("vary", JSONObject(HttpCopy.varyOf(http["vary"], reqHeaders) as Map<*, *>))
+
+    private fun commitMeta(k: String, meta: JSONObject) {
+        write(meta, k)
+        val body = File(dir, "$k.body")
+        if (body.exists()) cache.put(k, CacheEntry.Hit(Copy(k, meta, body)))
+    }
 
     fun intercept(request: WebResourceRequest, online: Boolean): WebResourceResponse? {
         if (!on || request.method != "GET") return null
@@ -208,19 +320,47 @@ object OfflineStore {
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) }) return null
         val copy = kept(url)
+        val now = System.currentTimeMillis()
         // Sent on to another address: the site may send it elsewhere now (signed in or out), so it is asked.
-        val good = copy != null && copy.from == url && copy.http.fresh(System.currentTimeMillis(), request.isForMainFrame, reloading, headers)
+        val good = copy != null && copy.from == url && copy.http.fresh(now, request.isForMainFrame, reloading, headers)
         if (!online || good) return copy?.response()
+        // Stale-while-revalidate for assets only (never main pages, never private/authenticated requests).
+        if (!request.isForMainFrame && copy != null && copy.from == url &&
+            copy.http.staleWhileRevalidate(now, request.isForMainFrame, reloading, headers)) {
+            if (revalidating.add(url)) {
+                val reqCopy = HashMap(headers)
+                bgExecutor.execute {
+                    try {
+                        fetchAndKeep(url, reqCopy, copy, isMainFrame = false, background = true)
+                    } catch (_: Exception) {
+                    } finally {
+                        revalidating.remove(url)
+                    }
+                }
+            }
+            return copy.response()
+        }
         // The network is there but the site does not answer: its copy, as without a connection.
-        return try { fetchAndKeep(url, headers, copy) } catch (_: Exception) { copy?.response() }
+        return try { fetchAndKeep(url, headers, copy, request.isForMainFrame) } catch (_: Exception) { copy?.response() }
     }
 
-    private val KEEP_HEADERS = setOf("access-control-allow-origin", "access-control-allow-credentials", "content-security-policy",
-        "cross-origin-opener-policy", "cross-origin-embedder-policy", "cross-origin-resource-policy", "cache-control", "last-modified", "etag")
+    private val KEEP_HEADERS = setOf(
+        "access-control-allow-origin", "access-control-allow-credentials",
+        "access-control-allow-headers", "access-control-allow-methods", "access-control-expose-headers",
+        "content-disposition", "content-security-policy",
+        "cross-origin-opener-policy", "cross-origin-embedder-policy", "cross-origin-resource-policy",
+        "cache-control", "last-modified", "etag",
+    )
     /** What [HttpCopy] decides by. */
     private val HTTP_HEADERS = setOf("cache-control", "date", "expires", "age", "etag", "last-modified", "vary")
 
-    private fun fetchAndKeep(url: String, reqHeaders: Map<String, String>, copy: Copy?): WebResourceResponse? {
+    private fun fetchAndKeep(
+        url: String,
+        reqHeaders: Map<String, String>,
+        copy: Copy?,
+        isMainFrame: Boolean,
+        background: Boolean = false,
+    ): WebResourceResponse? {
         var u = URL(url); var hops = 0
         var c: HttpURLConnection
         val cookies = CookieManager.getInstance()
@@ -233,11 +373,27 @@ object OfflineStore {
                 if (u.toString() == copy?.from) conditions.forEach { (k, v) -> setRequestProperty(k, v) }
                 cookies.getCookie(u.toString())?.let { setRequestProperty("Cookie", it) }
             }
-            c.headerFields["Set-Cookie"]?.forEach { cookies.setCookie(u.toString(), it) }
-            // Redirects: followed here; the page sees the final answer (its address stays the asked one).
-            if (c.responseCode in 300..399 && c.responseCode != 304 && hops++ < 6) {
-                val loc = c.getHeaderField("Location") ?: break
-                u = URL(u, loc); c.disconnect(); continue
+            c.headerFields.forEach { (k, v) -> if (k != null && k.equals("Set-Cookie", true)) v.forEach { cookies.setCookie(u.toString(), it) } }
+            val rc = c.responseCode
+            if (rc in 300..399 && rc != 304) {
+                val loc = c.getHeaderField("Location")
+                // Main-frame redirects: hand control back to WebView so the URL updates and
+                // shouldOverrideUrlLoading (OAuth callbacks, app handoffs) runs, without a second HTTP request.
+                if (isMainFrame && !background && !loc.isNullOrBlank()) {
+                    val target = runCatching { URL(u, loc) }.getOrNull()
+                    if (target != null && (target.protocol.equals("http", true) || target.protocol.equals("https", true))) {
+                        cookies.flush()
+                        c.disconnect()
+                        val resolved = target.toString()
+                        val jsUrl = JSONObject.quote(resolved).replace("</", "<\\/")
+                        val htmlUrl = resolved.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+                        val html = "<!doctype html><meta charset=utf-8><script>location.replace($jsUrl);</script><noscript><meta http-equiv=\"refresh\" content=\"0;url=$htmlUrl\"></noscript>"
+                        return WebResourceResponse("text/html", "utf-8", 200, "OK", mapOf("cache-control" to "no-store"), ByteArrayInputStream(html.toByteArray(Charsets.UTF_8)))
+                    }
+                }
+                if (hops++ < 6 && !loc.isNullOrBlank()) {
+                    u = URL(u, loc); c.disconnect(); continue
+                }
             }
             break
         }
@@ -246,30 +402,187 @@ object OfflineStore {
             c.headerFields.forEach { (k, v) -> if (k != null && k.lowercase() in names && v.isNotEmpty()) put(k.lowercase(), v.joinToString(", ")) }
         }
         if (code == 304 && copy != null && conditions.isNotEmpty()) {
+            c.disconnect()
             runCatching { copy.stillGood(answer(HTTP_HEADERS)) }
-            return copy.response()
+            return if (background) null else copy.response()
         }
         val type = c.contentType ?: "application/octet-stream"
         val mime = type.substringBefore(';').trim()
         val enc = Regex("charset=([^;]+)", RegexOption.IGNORE_CASE).find(type)?.groupValues?.get(1)?.trim()
         val headers = answer(KEEP_HEADERS)
         if (code != 200) {
+            if (background) { c.disconnect(); return null }
             val body = (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() } ?: ByteArray(0)
+            c.disconnect()
             return WebResourceResponse(mime, enc, code, c.responseMessage?.ifBlank { null } ?: "Status", headers, ByteArrayInputStream(body))
         }
         if (mime.startsWith("video/") || mime.startsWith("audio/") || mime == "text/event-stream") {
+            if (background) { c.disconnect(); return null }
             return WebResourceResponse(mime, enc, 200, "OK", headers, c.inputStream)
         }
-        val body = c.inputStream.use { it.readBytes() }
+        val expectedLength = c.contentLengthLong
+        val http = answer(HTTP_HEADERS)
         val k = key(url)
-        if (body.size < MAX) runCatching {
-            val http = answer(HTTP_HEADERS)
-            replace("$k.body", body)
-            write(JSONObject().put("url", url).put("from", u.toString()).put("mime", mime).put("enc", enc ?: "").put("size", body.size).put("time", System.currentTimeMillis())
-                .put("headers", JSONObject(headers as Map<*, *>)).put("http", JSONObject(http as Map<*, *>))
-                .put("vary", JSONObject(HttpCopy.varyOf(http["vary"], reqHeaders) as Map<*, *>)), k)
+        val finalFrom = u.toString()
+        val input = c.inputStream
+        val buf = ByteArray(16 * 1024)
+        val initial = ByteArrayOutputStream()
+        var eof = false
+        try {
+            while (initial.size() <= STREAM_THRESHOLD) {
+                val n = input.read(buf)
+                if (n < 0) { eof = true; break }
+                if (n > 0) initial.write(buf, 0, n)
+            }
+        } catch (e: Exception) {
+            runCatching { input.close() }
+            c.disconnect()
+            throw e
         }
-        return WebResourceResponse(mime, enc, 200, "OK", headers, ByteArrayInputStream(body))
+        val prefix = initial.toByteArray()
+        if (eof) {
+            runCatching { input.close() }
+            c.disconnect()
+            val complete = expectedLength < 0L || prefix.size.toLong() == expectedLength
+            if (complete && hasSpace(prefix.size.toLong())) runCatching {
+                replace("$k.body", prefix)
+                commitMeta(k, buildMeta(url, finalFrom, mime, enc, prefix.size.toLong(), headers, http, reqHeaders))
+            }
+            return if (background) null else WebResourceResponse(mime, enc, 200, "OK", headers, ByteArrayInputStream(prefix))
+        }
+        // Large response (> 4 MB): stream to disk incrementally so RAM stays bounded.
+        if (background) {
+            val stream = StreamingCacheInputStream(
+                prefix, input, c, k, url, finalFrom, mime, enc, expectedLength, headers, http, reqHeaders,
+            )
+            stream.use { s -> while (s.read(buf) >= 0) Unit }
+            return null
+        }
+        val stream = StreamingCacheInputStream(
+            prefix, input, c, k, url, finalFrom, mime, enc, expectedLength, headers, http, reqHeaders,
+        )
+        return WebResourceResponse(mime, enc, 200, "OK", headers, stream)
+    }
+
+    /**
+     * Streams a large (> 4 MB) response to WebView while teeing bytes into a `.tmp` file.
+     * Disk errors or low device space abort caching silently without interrupting the page.
+     * The `.tmp` file is atomically committed only when EOF is reached with matching length.
+     */
+    private class StreamingCacheInputStream(
+        private var prefix: ByteArray?,
+        private val upstream: InputStream,
+        private val conn: HttpURLConnection,
+        private val k: String,
+        private val url: String,
+        private val finalFrom: String,
+        private val mime: String,
+        private val enc: String?,
+        private val expectedLength: Long,
+        private val headers: Map<String, String>,
+        private val http: Map<String, String>,
+        private val reqHeaders: Map<String, String>,
+    ) : InputStream() {
+        private var prefixPos = 0
+        private var tmpFile: File? = null
+        private var tmpOut: BufferedOutputStream? = null
+        private var written = 0L
+        private var lastSpaceCheck = 0L
+        private var eofReached = false
+        private var closed = false
+        private val one = ByteArray(1)
+
+        init {
+            val initial = prefix!!
+            val canSave = (expectedLength < 0L || expectedLength <= MAX_FILE) &&
+                hasSpace(if (expectedLength > 0L) expectedLength else initial.size.toLong())
+            if (canSave) {
+                runCatching {
+                    val f = File.createTempFile("$k.body.", ".tmp", dir)
+                    val out = BufferedOutputStream(FileOutputStream(f), 32 * 1024)
+                    out.write(initial)
+                    tmpFile = f
+                    tmpOut = out
+                    written = initial.size.toLong()
+                    lastSpaceCheck = written
+                }.onFailure { abortTmp() }
+            }
+        }
+
+        private fun abortTmp() {
+            runCatching { tmpOut?.close() }
+            tmpOut = null
+            runCatching { tmpFile?.delete() }
+            tmpFile = null
+        }
+
+        private fun commitIfComplete() {
+            val out = tmpOut ?: return
+            val f = tmpFile ?: return
+            tmpOut = null
+            tmpFile = null
+            runCatching {
+                out.flush()
+                out.close()
+                val ok = written <= MAX_FILE && (expectedLength < 0L || written == expectedLength)
+                if (ok && f.renameTo(File(dir, "$k.body"))) {
+                    commitMeta(k, buildMeta(url, finalFrom, mime, enc, written, headers, http, reqHeaders))
+                } else {
+                    f.delete()
+                }
+            }.onFailure { f.delete() }
+        }
+
+        override fun read(): Int {
+            val n = read(one, 0, 1)
+            return if (n <= 0) -1 else one[0].toInt() and 0xff
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            val p = prefix
+            if (p != null) {
+                val avail = p.size - prefixPos
+                if (avail > 0) {
+                    val take = minOf(len, avail)
+                    System.arraycopy(p, prefixPos, b, off, take)
+                    prefixPos += take
+                    if (prefixPos >= p.size) prefix = null
+                    return take
+                }
+                prefix = null
+            }
+            val n = try {
+                upstream.read(b, off, len)
+            } catch (e: Exception) {
+                abortTmp()
+                throw e
+            }
+            if (n < 0) {
+                eofReached = true
+                commitIfComplete()
+                return -1
+            }
+            if (n > 0) {
+                written += n
+                val out = tmpOut
+                if (out != null) {
+                    val spaceOk = written <= MAX_FILE && (written - lastSpaceCheck < 1024 * 1024 || hasSpace(0L).also { lastSpaceCheck = written })
+                    if (!spaceOk) abortTmp()
+                    else runCatching { out.write(b, off, n) }.onFailure { abortTmp() }
+                }
+            }
+            return n
+        }
+
+        override fun close() {
+            if (closed) return
+            closed = true
+            prefix = null
+            if (!eofReached) abortTmp()
+            runCatching { upstream.close() }
+            runCatching { conn.disconnect() }
+        }
     }
 }
 
@@ -280,7 +593,8 @@ class InstantStart(private val activity: Activity, private val enabled: Boolean)
 
     fun show(root: ViewGroup) {
         if (!enabled || !file.exists()) return
-        val bmp = runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() ?: return
+        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+        val bmp = runCatching { BitmapFactory.decodeFile(file.path, opts) }.getOrNull() ?: return
         cover = ImageView(activity).apply {
             setImageBitmap(bmp); scaleType = ImageView.ScaleType.FIT_XY
             isClickable = false
@@ -300,21 +614,35 @@ class InstantStart(private val activity: Activity, private val enabled: Boolean)
     fun keep(web: View) {
         if (!enabled) { file.delete(); return }
         if (web.width == 0 || web.height == 0) return
-        val bmp = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.ARGB_8888)
+        val w = (web.width / 2).coerceAtLeast(1)
+        val h = (web.height / 2).coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
         val loc = IntArray(2); web.getLocationInWindow(loc)
         val rect = android.graphics.Rect(loc[0], loc[1], loc[0] + web.width, loc[1] + web.height)
-        runCatching {
+        val ok = runCatching {
             PixelCopy.request(activity.window, rect, bmp, { result ->
-                if (result != PixelCopy.SUCCESS) return@request
-                Thread {
-                    runCatching {
-                        val small = Bitmap.createScaledBitmap(bmp, bmp.width / 2, bmp.height / 2, true)
+                if (result != PixelCopy.SUCCESS) {
+                    bmp.recycle()
+                    return@request
+                }
+                saveExecutor.execute {
+                    try {
                         val tmp = File(file.path + ".tmp")
-                        tmp.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 70, it) }
-                        tmp.renameTo(file)
+                        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+                        if (!tmp.renameTo(file)) tmp.delete()
+                    } catch (_: Exception) {
+                    } finally {
+                        bmp.recycle()
                     }
-                }.start()
+                }
             }, Handler(Looper.getMainLooper()))
+        }.isSuccess
+        if (!ok) bmp.recycle()
+    }
+
+    companion object {
+        private val saveExecutor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "wrappli-instant").apply { isDaemon = true }
         }
     }
 }

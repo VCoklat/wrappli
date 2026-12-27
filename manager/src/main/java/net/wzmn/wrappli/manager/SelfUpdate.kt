@@ -118,7 +118,7 @@ object SelfUpdate {
         prefs(ctx).edit().putBoolean("enabled", on).apply()
         schedule(ctx)
         if (on) check(ctx)
-        else ctx.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        else ApiCompat.service<NotificationManager>(ctx)?.cancel(NOTIFICATION)
     }
 
     fun isStore(installer: String?) = installer != null && STORES.any { installer == it || installer.startsWith(it.trimEnd('.') + ".") }
@@ -131,10 +131,10 @@ object SelfUpdate {
     /** Wrappli started, was updated, or the phone restarted: the daily check as the user set it. */
     fun schedule(ctx: Context) {
         val app = ctx.applicationContext
-        val jobs = app.getSystemService(JobScheduler::class.java)
+        val jobs = ApiCompat.service<JobScheduler>(app) ?: return
         if (!enabled(app)) { jobs.cancel(JOB); return }
         makeChannel(app)
-        if (jobs.getPendingJob(JOB) != null) return
+        if (ApiCompat.hasPendingJob(jobs, JOB)) return
         jobs.schedule(
             JobInfo.Builder(JOB, ComponentName(app, SelfUpdateJob::class.java))
                 .setPeriodic(DAY_MS).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build(),
@@ -146,7 +146,7 @@ object SelfUpdate {
         cleanUp(ctx)
         val found = prefs(ctx).getString("latest", null)?.let { runCatching { read(JSONObject(it)) }.getOrNull() }
             ?.takeIf { newer(it.version, installedVersion(ctx)) }
-        if (found == null) ctx.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        if (found == null) ApiCompat.service<NotificationManager>(ctx)?.cancel(NOTIFICATION)
         if (!_state.value.busy) _state.value = State(available = found, checked = _state.value.checked, error = _state.value.error)
     }
 
@@ -186,8 +186,13 @@ object SelfUpdate {
                 if (best == null || newer(o.getString("tag_name").removePrefix("v"), best.getString("tag_name").removePrefix("v"))) o else best
             } ?: return null
         } else JSONObject(get(LATEST))
-        val apk = json.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
-            .firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
+        val apks = json.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
+            .filter { it.getString("name").endsWith(".apk") }
+        val apk = if (AppFactory.isLegacyDevice) {
+            apks.firstOrNull { it.getString("name").contains("android5", ignoreCase = true) } ?: apks.firstOrNull()
+        } else {
+            apks.firstOrNull { !it.getString("name").contains("android5", ignoreCase = true) } ?: apks.firstOrNull()
+        } ?: return null
         val found = JSONObject()
             .put("version", json.getString("tag_name").removePrefix("v"))
             .put("notes", json.optString("body").replace("\r", "").trim().take(5000))
@@ -213,7 +218,7 @@ object SelfUpdate {
             val error = runCatching {
                 if (!file.exists() || !sameFile(r, file)) download(r, file) { _state.value = State(available = r, percent = it) }
                 val got = app.packageManager.getPackageArchiveInfo(file.path, 0)
-                check(got != null && got.packageName == app.packageName && got.longVersionCode > app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode) {
+                check(got != null && got.packageName == app.packageName && ApiCompat.versionCode(got) > ApiCompat.versionCode(app.packageManager.getPackageInfo(app.packageName, 0))) {
                     strings(app).getString(R.string.upd_bad_file)
                 }
                 Installer.install(app, file, app.packageName)
@@ -241,9 +246,9 @@ object SelfUpdate {
 
     /** Downloaded versions that are no longer newer than the one installed. */
     private fun cleanUp(ctx: Context) {
-        val mine = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode }.getOrNull() ?: return
+        val mine = runCatching { ApiCompat.versionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)) }.getOrNull() ?: return
         ctx.cacheDir.listFiles { f -> f.name.startsWith("wrappli-") && f.name.endsWith(".apk") }?.forEach { f ->
-            val v = runCatching { ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.longVersionCode }.getOrNull()
+            val v = runCatching { ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.let(ApiCompat::versionCode) }.getOrNull()
             if (v == null || v <= mine) f.delete()
         }
     }
@@ -276,7 +281,7 @@ object SelfUpdate {
 
     private class Connection(val c: HttpURLConnection) : AutoCloseable {
         val inputStream get() = c.inputStream
-        val contentLengthLong get() = c.contentLengthLong
+        val contentLengthLong get() = ApiCompat.contentLengthLong(c)
         override fun close() = c.disconnect()
     }
 
@@ -312,18 +317,19 @@ object SelfUpdate {
     /** Wrappli's own language also outside its screens (Android 12 and before). */
     private fun strings(ctx: Context) = LanguageSetting.wrap(ctx)
 
-    private fun makeChannel(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
-        .createNotificationChannel(NotificationChannel(CHANNEL, strings(ctx).getString(R.string.upd_channel), NotificationManager.IMPORTANCE_DEFAULT))
+    private fun makeChannel(ctx: Context) = ApiCompat.ensureNotificationChannel(
+        ctx, CHANNEL, strings(ctx).getString(R.string.upd_channel), androidx.core.app.NotificationManagerCompat.IMPORTANCE_DEFAULT,
+    )
 
     private fun tell(ctx: Context, r: Release) {
         makeChannel(ctx)
         val s = strings(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_UPDATES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+            ctx, 0, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_UPDATES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), ApiCompat.pendingImmutableFlag(),
         )
-        ctx.getSystemService(NotificationManager::class.java).notify(
+        ApiCompat.service<NotificationManager>(ctx)?.notify(
             NOTIFICATION,
-            Notification.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_update)
+            ApiCompat.notificationBuilder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_update)
                 .setContentTitle(s.getString(R.string.upd_available, r.version))
                 .setContentText(s.getString(R.string.upd_notif_text))
                 .setContentIntent(open).setAutoCancel(true).build(),
@@ -332,14 +338,22 @@ object SelfUpdate {
 
     /** Android shows notifications of this channel. */
     fun mayNotify(ctx: Context): Boolean {
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        return nm.areNotificationsEnabled() && nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        if (!androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = ApiCompat.service<NotificationManager>(ctx) ?: return false
+            if (nm.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
     }
 
     fun openNotificationSettings(ctx: Context) {
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        val i = Intent(if (nm.areNotificationsEnabled()) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+        val i = if (Build.VERSION.SDK_INT >= 26) {
+            val enabled = androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+            Intent(if (enabled) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))
+        }
         runCatching { ctx.startActivity(i) }
     }
 }

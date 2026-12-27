@@ -35,7 +35,7 @@ class AppsWidget : AppWidgetProvider() {
         setEmptyView(R.id.widget_grid, R.id.widget_empty)
         // Each icon fills in which app to open; a tap goes through [OpenAppActivity].
         val template = Intent(ctx, OpenAppActivity::class.java)
-        setPendingIntentTemplate(R.id.widget_grid, PendingIntent.getActivity(ctx, 0, template, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
+        setPendingIntentTemplate(R.id.widget_grid, PendingIntent.getActivity(ctx, 0, template, PendingIntent.FLAG_UPDATE_CURRENT or ApiCompat.pendingMutableFlag()))
     }
 
     companion object {

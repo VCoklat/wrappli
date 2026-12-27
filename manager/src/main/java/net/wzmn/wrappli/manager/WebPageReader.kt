@@ -67,13 +67,18 @@ class WebPageReader private constructor(private val web: WebView) {
                 domStorageEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
-                safeBrowsingEnabled = false
+                if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = false
                 userAgentString = userAgent
             }
             web.webViewClient = object : WebViewClient() {
                 // https only: anything else would leave the site (or be http).
+                @android.annotation.TargetApi(24)
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) =
                     !request.url.scheme.equals("https", true)
+
+                @Deprecated("Pre-API 24 fallback")
+                override fun shouldOverrideUrlLoading(view: WebView, u: String) =
+                    !android.net.Uri.parse(u).scheme.equals("https", true)
             }
             // Laid out, so the page runs as a visible one would (a check may wait for that).
             web.layout(0, 0, 1080, 1920)

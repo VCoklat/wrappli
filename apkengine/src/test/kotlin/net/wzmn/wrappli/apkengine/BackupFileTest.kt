@@ -55,4 +55,17 @@ class BackupFileTest {
         assertFalse(BackupFile.validName(".hidden"))
         assertFalse(BackupFile.validName("a..json"))
     }
+
+    @Test
+    fun pbkdf2FallbackMatchesJca() {
+        val salt = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+        for (pw in listOf("correct horse", "", "p@ssw0rd-indonesiá-🔑", "a".repeat(100))) {
+            for (dkLen in listOf(32, 48)) {
+                val spec = javax.crypto.spec.PBEKeySpec(pw.toCharArray(), salt, 250, dkLen * 8)
+                val expected = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+                val actual = BackupFile.pbkdf2HmacSha256(pw.toByteArray(Charsets.UTF_8), salt, 250, dkLen)
+                assertArrayEquals("mismatch for len=$dkLen", expected, actual)
+            }
+        }
+    }
 }

@@ -15,6 +15,7 @@ import android.webkit.WebView
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import net.wzmn.wrappli.webmanifest.AdFilters
 import java.util.WeakHashMap
 
 /**
@@ -45,7 +46,7 @@ object Efficiency {
     fun imagesOff(ctx: Context) = on && metered(ctx) && !imagesWanted
 
     /** Third-party trackers, analytics and chat widgets: slow to load, run on every page, cost battery. */
-    private val TRACKERS = listOf(
+    private val TRACKERS = hashSetOf(
         "google-analytics.com", "googletagmanager.com", "analytics.google.com", "hotjar.com", "hotjar.io", "clarity.ms",
         "segment.io", "segment.com", "mixpanel.com", "amplitude.com", "fullstory.com", "newrelic.com", "nr-data.net",
         "intercom.io", "intercomcdn.com", "crisp.chat", "tawk.to", "zopim.com", "zdassets.com", "livechatinc.com",
@@ -54,14 +55,22 @@ object Efficiency {
         "bat.bing.com", "ads-twitter.com", "static.ads-twitter.com", "analytics.tiktok.com", "snap.licdn.com", "sentry.io", "sentry-cdn.com",
     )
 
-    private fun registrable(host: String) = host.split('.').takeLast(2).joinToString(".")
+    private fun isTracker(host: String): Boolean {
+        var at = 0
+        while (true) {
+            if (host.substring(at) in TRACKERS) return true
+            val dot = host.indexOf('.', at)
+            if (dot < 0 || dot >= host.length - 1) return false
+            at = dot + 1
+        }
+    }
 
     /** Call from `shouldInterceptRequest`: a tracker of another site is refused. */
     fun intercept(request: android.webkit.WebResourceRequest, pageHost: String?): android.webkit.WebResourceResponse? {
         if (request.isForMainFrame) return null
         val host = request.url.host?.lowercase() ?: return null
-        if (pageHost != null && registrable(pageHost.lowercase()) == registrable(host)) return null
-        if (TRACKERS.none { host == it || host.endsWith(".$it") }) return null
+        if (pageHost != null && AdFilters.registrable(pageHost.lowercase()) == AdFilters.registrable(host)) return null
+        if (!isTracker(host)) return null
         return android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
     }
 

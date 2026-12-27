@@ -15,8 +15,8 @@ android {
         // Placeholder package. The on-device engine rewrites every manifest value that starts
         // with it, so it must not be a prefix of the namespace above.
         applicationId = "net.wzmn.wrappli.template"
-        // 29 (Android 10). -Pwrappli.minSdk=28 only for a local test build on an Android 9 TV; never released.
-        minSdk = (findProperty("wrappli.minSdk") as String?)?.toInt() ?: 28
+        // 28 (Android 9) minimum for the full template; Android 5.1-8 uses :shelllite (template-legacy.apk).
+        minSdk = ((findProperty("wrappli.minSdk") as String?)?.toInt() ?: 28).coerceAtLeast(28)
         targetSdk = 36
         versionCode = 1
         versionName = "1"

@@ -35,15 +35,33 @@ class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private
         return ((date - modified) / 10).coerceIn(0, DAY_MS)
     }
 
+    private fun ageMs(now: Long): Long {
+        // The answer may have waited in a cache on the way (Age), or been made some time before it came (Date).
+        val made = time(h["date"])?.let { storedAt - it } ?: 0
+        return maxOf((h["age"]?.trim()?.toLongOrNull() ?: 0) * 1000, made, 0) + (now - storedAt)
+    }
+
     /** The copy can be shown without asking the site. [reload]: the user asked for the page again. */
     fun fresh(now: Long, page: Boolean, reload: Boolean, request: Map<String, String>): Boolean {
         if (reload && !immutable) return false
         if (now < storedAt || !matches(request) || variesByUser()) return false
         if (request.any { (k, v) -> asksAnew(k.lowercase(), v.lowercase()) }) return false
-        // The answer may have waited in a cache on the way (Age), or been made some time before it came (Date).
-        val made = time(h["date"])?.let { storedAt - it } ?: 0
-        val age = maxOf((h["age"]?.trim()?.toLongOrNull() ?: 0) * 1000, made, 0) + (now - storedAt)
-        return age < lifetimeMs(page)
+        return ageMs(now) < lifetimeMs(page)
+    }
+
+    /**
+     * Subresource (never a main page) whose server explicitly allowed `stale-while-revalidate`: may
+     * be served immediately while refreshed in the background.
+     */
+    fun staleWhileRevalidate(now: Long, page: Boolean, reload: Boolean, request: Map<String, String>): Boolean {
+        if (page || reload || now < storedAt || has("no-store") || has("no-cache") || has("private")) return false
+        val swr = seconds("stale-while-revalidate")?.takeIf { it > 0 } ?: return false
+        if (!matches(request) || variesByUser()) return false
+        if (request.any { (k, v) -> asksAnew(k.lowercase(), v.lowercase()) }) return false
+        val life = lifetimeMs(false)
+        if (life <= 0) return false
+        val age = ageMs(now)
+        return age >= life && age < life + swr * 1000
     }
 
     /** Request headers that ask for the file only if it changed (answer 304 otherwise); empty when the copy cannot be asked about. */

@@ -632,7 +632,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     val name = cr.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                         if (c.moveToFirst()) c.getString(0) else null
                     } ?: uri.lastPathSegment ?: "page.html"
-                    val bytes = cr.openInputStream(uri)!!.use { it.readNBytes(LocalFiles.MAX_BYTES + 1) }
+                    val bytes = cr.openInputStream(uri)!!.use { ApiCompat.readAtMost(it, LocalFiles.MAX_BYTES + 1) }
                     name to bytes
                 }.getOrNull()
             }
@@ -817,7 +817,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val mine = runCatching { KeyRepository.existing(ctx)?.certificate?.encoded }.getOrNull()
             ?.let { java.security.MessageDigest.getInstance("SHA-256").digest(it) }
         fun othersApp(p: String) = isInstalled(p) && mine != null &&
-            runCatching { !ctx.packageManager.hasSigningCertificate(p, mine, android.content.pm.PackageManager.CERT_INPUT_SHA256) }.getOrDefault(false)
+            runCatching { !ApiCompat.hasSigningCertSha256(ctx.packageManager, p, mine) }.getOrDefault(false)
         val pkg = (1..99).map { if (it == 1) base else "$base.c$it" }
             .firstOrNull { (it !in taken || !isInstalled(it)) && !othersApp(it) } ?: base
         android.util.Log.i("Wrappli", "new app $pkg (base $base: in list ${base in taken}, installed ${isInstalled(base)}, another key's ${othersApp(base)}, own key ${mine != null})")
@@ -1622,9 +1622,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun open(pkg: String, view: android.view.View? = null, from: androidx.compose.ui.geometry.Rect? = null) {
         if (pkg in unopenedApps) unopened(pkg, false)
         if (newApp == pkg) newApp = null
-        val options = (if (view != null && from != null) android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt()) else android.app.ActivityOptions.makeBasic())
-            // Android's opening screen with the app's icon, as from the home screen (opened by another app it is a plain color).
-            .apply { if (android.os.Build.VERSION.SDK_INT >= 33) setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON) }.toBundle()
+        val options = when {
+            view != null && from != null -> android.app.ActivityOptions.makeScaleUpAnimation(view, from.left.toInt(), from.top.toInt(), from.width.toInt(), from.height.toInt())
+                .apply { if (android.os.Build.VERSION.SDK_INT >= 33) setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON) }.toBundle()
+            android.os.Build.VERSION.SDK_INT >= 23 -> android.app.ActivityOptions.makeBasic()
+                // Android's opening screen with the app's icon, as from the home screen (opened by another app it is a plain color).
+                .apply { if (android.os.Build.VERSION.SDK_INT >= 33) setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON) }.toBundle()
+            else -> null
+        }
         // The app itself makes it grow from the middle (Android lets no other app choose how it opens).
         ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("net.wzmn.wrappli.extra.FROM_WRAPPLI", true), options) }
             ?: run { message = ctx.getString(R.string.core_cannot_open, pkg) }
@@ -1649,7 +1654,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 runCatching {
                     val name = ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                         ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: r.localFile
-                    name to ctx.contentResolver.openInputStream(uri)!!.use { it.readNBytes(LocalFiles.MAX_BYTES + 1) }
+                    name to ctx.contentResolver.openInputStream(uri)!!.use { ApiCompat.readAtMost(it, LocalFiles.MAX_BYTES + 1) }
                 }.getOrNull()
             }
             val (name, bytes) = read ?: run { message = ctx.getString(R.string.file_unreadable); return@launch }
@@ -1680,7 +1685,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
      */
     fun updateFromApp(pkg: String): Boolean {
         val r = AppStore.get(ctx, pkg) ?: run { lastError = ctx.getString(R.string.core_app_not_in_wrappli); return false }
-        if (!ctx.packageManager.canRequestPackageInstalls()) { ensureInstallPermission(); return false }
+        if (!ApiCompat.canRequestPackageInstalls(ctx)) { ensureInstallPermission(); return false }
         val p = AppStore.pending(ctx).firstOrNull { it.packageName == pkg }
         if (p != null) applyPending(PendingRow(p, r, null)) else reinstall(r)
         return true
@@ -1941,7 +1946,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     private fun installedVersionCode(pkg: String): Long = try {
-        ctx.packageManager.getPackageInfo(pkg, 0).longVersionCode
+        ApiCompat.versionCode(ctx.packageManager.getPackageInfo(pkg, 0))
     } catch (_: PackageManager.NameNotFoundException) {
         0
     }
@@ -2041,6 +2046,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** "Continue" in the window that explains, before Android's own screen (which says nothing of why). */
     fun openInstallSettings() {
+        if (android.os.Build.VERSION.SDK_INT < 26) {
+            val a = installAsk ?: return
+            installAsk = null
+            a.then()
+            return
+        }
         installAsk?.sent = true
         ctx.startActivity(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
@@ -2051,21 +2062,23 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** Back on screen: with the permission given, what was asked goes on by itself. */
     fun installPermissionBack() {
         val a = installAsk ?: return
-        if (a.sent && ctx.packageManager.canRequestPackageInstalls()) { installAsk = null; a.then() }
+        if (a.sent && ApiCompat.canRequestPackageInstalls(ctx)) { installAsk = null; a.then() }
     }
 
     fun cancelInstallAsk() { installAsk = null }
 
     /** [then]: explain first, and go on once given (see [InstallAsk]); null: straight to Android's screen. */
     private fun ensureInstallPermission(then: (() -> Unit)? = null): Boolean {
-        if (ctx.packageManager.canRequestPackageInstalls()) return true
+        if (ApiCompat.canRequestPackageInstalls(ctx)) return true
         if (then != null) { installAsk = InstallAsk(then); return false }
         message = ctx.getString(R.string.core_allow_install)
         lastError = message
-        ctx.startActivity(
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            ctx.startActivity(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
         return false
     }
 }

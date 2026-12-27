@@ -49,21 +49,23 @@ class PushListenerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!MozillaPush.enabled(this) || MozillaPush.registrations(this).isEmpty()) { stopSelf(); return START_NOT_STICKY }
-        val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.core_listen_title), NotificationManager.IMPORTANCE_MIN).apply {
-                description = getString(R.string.core_listen_channel_desc)
-                // A notification that is always there would keep a dot on Wrappli's icon for good.
-                setShowBadge(false)
-            })
-            // The first channel showed that dot, and a channel's badge cannot be changed once made.
-            nm.deleteNotificationChannel(OLD_CHANNEL)
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val nm = ApiCompat.service<NotificationManager>(this)
+            if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.core_listen_title), NotificationManager.IMPORTANCE_MIN).apply {
+                    description = getString(R.string.core_listen_channel_desc)
+                    // A notification that is always there would keep a dot on Wrappli's icon for good.
+                    setShowBadge(false)
+                })
+                // The first channel showed that dot, and a channel's badge cannot be changed once made.
+                nm.deleteNotificationChannel(OLD_CHANNEL)
+            }
         }
         val count = MozillaPush.registrations(this).map { it.app }.distinct().size
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_NOTIFICATIONS), PendingIntent.FLAG_IMMUTABLE,
+            this, 0, Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_NOTIFICATIONS), ApiCompat.pendingImmutableFlag(),
         )
-        val n = Notification.Builder(this, CHANNEL)
+        val n = ApiCompat.notificationBuilder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_listening)
             .setContentTitle(getString(R.string.core_listen_title))
             .setContentText(resources.getQuantityString(R.plurals.core_listen_for_apps, count, count))
@@ -71,7 +73,7 @@ class PushListenerService : Service() {
             .setOngoing(true)
             .setShowWhen(false)
             .build()
-        startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        ApiCompat.startForegroundSpecialUse(this, 1, n)
         MozillaPush.start(this)
         return START_STICKY
     }
@@ -87,7 +89,7 @@ class PushListenerService : Service() {
 
         fun start(ctx: Context) {
             if (!MozillaPush.enabled(ctx) || MozillaPush.registrations(ctx).isEmpty()) return
-            runCatching { ctx.startForegroundService(Intent(ctx, PushListenerService::class.java)) }
+            runCatching { ApiCompat.startForegroundServiceCompat(ctx, Intent(ctx, PushListenerService::class.java)) }
                 .onFailure { Log.w("Wrappli", "push listener: cannot start: $it") }
         }
 
@@ -101,15 +103,17 @@ class PushListenerService : Service() {
             if (pkg == null || !PackageNames.isApp(pkg)) return false
             val key = KeyRepository.existing(ctx) ?: return false
             val sha = MessageDigest.getInstance("SHA-256").digest(key.certificate.encoded)
-            return ctx.packageManager.hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)
+            return ApiCompat.hasSigningCertSha256(ctx.packageManager, pkg, sha)
         }
 
         fun isInstalled(ctx: Context, pkg: String) =
             runCatching { ctx.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 
         /** Android lets Wrappli run in the background (or it would end the connection). */
-        fun mayRunInBackground(ctx: Context) =
-            ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
+        fun mayRunInBackground(ctx: Context): Boolean =
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                ApiCompat.service<PowerManager>(ctx)?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+            } else true
     }
 }
 
@@ -252,7 +256,7 @@ class PushSetupActivity : ComponentActivity() {
 
     @Suppress("BatteryLife")
     private fun askBattery() {
-        if (PushListenerService.mayRunInBackground(this)) { done(); return }
+        if (android.os.Build.VERSION.SDK_INT < 23 || PushListenerService.mayRunInBackground(this)) { done(); return }
         battery.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
     }
 

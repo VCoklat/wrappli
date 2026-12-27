@@ -32,7 +32,9 @@ object Installer {
             setAppPackageName(packageName)
             // As an app store does: launchers that add new apps to the home screen ("Add app
             // icons to Home screen") do it only for installs the user asked for.
-            setInstallReason(PackageManager.INSTALL_REASON_USER)
+            if (Build.VERSION.SDK_INT >= 26) {
+                setInstallReason(PackageManager.INSTALL_REASON_USER)
+            }
             setSize(apk.length())
             // Lets updates of apps we installed go through without a prompt, where the system allows it.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -49,7 +51,7 @@ object Installer {
             // Mutable: the system adds the status extras. Safe because the intent is explicit.
             val pending = PendingIntent.getBroadcast(
                 context, sessionId, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                PendingIntent.FLAG_UPDATE_CURRENT or ApiCompat.pendingMutableFlag(),
             )
             session.commit(pending.intentSender)
         }
@@ -61,7 +63,7 @@ object Installer {
             .putExtra(EXTRA_UNINSTALL, true)
         val pending = PendingIntent.getBroadcast(
             context, packageName.hashCode(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or ApiCompat.pendingMutableFlag(),
         )
         context.packageManager.packageInstaller.uninstall(packageName, pending.intentSender)
     }

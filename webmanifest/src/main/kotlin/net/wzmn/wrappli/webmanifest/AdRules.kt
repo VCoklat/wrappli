@@ -11,7 +11,11 @@ import java.nio.ByteBuffer
  * Hosts, words and names are 64-bit hashes in sorted tables, so a request looks only at the rules that name its host or
  * have a word of its address, and a page only at the hiding rules for the names it has ([Site]).
  */
-class AdRules private constructor(private val b: ByteBuffer) {
+class AdRules private constructor(
+    private val b: ByteBuffer,
+    private val importantBlock: Int = 0,
+    private val importantWindow: Int = 0,
+) {
     /** Rules taken from the lists. */
     val size: Int get() = b.getInt(8)
 
@@ -20,25 +24,33 @@ class AdRules private constructor(private val b: ByteBuffer) {
     /** Whether a request for [url], made by a page on [pageHost], should be refused. [kinds]: what it may be for ([kindsOf]). */
     fun blocks(url: String, pageHost: String?, kinds: Int = ANY): Boolean {
         val q = Request.of(url, pageHost, kinds) ?: return false
-        return !exempt(q.page, PAGE_DOCUMENT) && found(BLOCK, q) && !found(ALLOW, q)
+        if (exempt(q.page, PAGE_DOCUMENT)) return false
+        if (importantBlock != 0 && foundAt(importantBlock, q)) return true
+        return found(BLOCK, q) && !found(ALLOW, q)
     }
 
-    /** An exception rule (`@@`) lets [url] through on [pageHost], whatever blocks it. */
+    /** An exception rule (`@@`) lets [url] through on [pageHost], whatever blocks it (except `$important`). */
     fun excepted(url: String, pageHost: String?, kinds: Int = ANY): Boolean {
         val q = Request.of(url, pageHost, kinds) ?: return false
-        return exempt(q.page, PAGE_DOCUMENT) || found(ALLOW, q)
+        if (exempt(q.page, PAGE_DOCUMENT)) return true
+        if (importantBlock != 0 && foundAt(importantBlock, q)) return false
+        return found(ALLOW, q)
     }
 
     /** Whether [url] is an ad when a page on [pageHost] opens it as a window, or leaves for it (`$popup`). */
     fun blocksWindow(url: String, pageHost: String?): Boolean {
         val q = Request.of(url, pageHost, ANY) ?: return false
-        return !exempt(q.page, PAGE_DOCUMENT) && found(WINDOW, q) && !found(WINDOW_ALLOW, q)
+        if (exempt(q.page, PAGE_DOCUMENT)) return false
+        if (importantWindow != 0 && foundAt(importantWindow, q)) return true
+        return found(WINDOW, q) && !found(WINDOW_ALLOW, q)
     }
 
-    /** An exception rule lets the window [url] open, whatever blocks it. */
+    /** An exception rule lets the window [url] open, whatever blocks it (except `$important`). */
     fun exceptedWindow(url: String, pageHost: String?): Boolean {
         val q = Request.of(url, pageHost, ANY) ?: return false
-        return exempt(q.page, PAGE_DOCUMENT) || found(WINDOW_ALLOW, q)
+        if (exempt(q.page, PAGE_DOCUMENT)) return true
+        if (importantWindow != 0 && foundAt(importantWindow, q)) return false
+        return found(WINDOW_ALLOW, q)
     }
 
     /**
@@ -125,13 +137,16 @@ class AdRules private constructor(private val b: ByteBuffer) {
         return String(bytes, Charsets.UTF_8)
     }
 
-    /** Runs [each] at every record kept under [hash] in the table [table]; it must read the whole record. */
-    private inline fun list(table: Int, hash: Long, each: (Cursor) -> Unit) {
-        val at = find(section(table), hash)
+    private inline fun listAt(tableOffset: Int, hash: Long, each: (Cursor) -> Unit) {
+        val at = find(tableOffset, hash)
         if (at == 0) return
         val c = Cursor(at)
         repeat(b.getInt(c.skip(4))) { each(c) }
     }
+
+    /** Runs [each] at every record kept under [hash] in the table [table]; it must read the whole record. */
+    private inline fun list(table: Int, hash: Long, each: (Cursor) -> Unit) =
+        listAt(section(table), hash, each)
 
     private fun find(table: Int, hash: Long): Int {
         val n = b.getInt(table)
@@ -158,20 +173,22 @@ class AdRules private constructor(private val b: ByteBuffer) {
         return false
     }
 
-    private fun found(table: Int, q: Request): Boolean {
+    private fun found(table: Int, q: Request): Boolean = foundAt(section(table), q)
+
+    private fun foundAt(tableOffset: Int, q: Request): Boolean {
         // Rules for a whole host or a path on it, then those with a word of the address, then the few with neither.
-        for (h in q.hosts) list(table, h) { c -> if (applies(c, q.page, q.third, q, q.hostEnd)) return true }
+        for (h in q.hosts) listAt(tableOffset, h) { c -> if (applies(c, q.page, q.third, q, q.hostEnd)) return true }
         val u = q.url
         var start = -1
         for (i in 0..u.length) {
             val word = i < u.length && isWord(u[i])
             if (word && start < 0) start = i
             if (!word && start >= 0) {
-                if (i - start >= 3) list(table, wordHash(u, start, i)) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
+                if (i - start >= 3) listAt(tableOffset, wordHash(u, start, i)) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
                 start = -1
             }
         }
-        list(table, EVERY) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
+        listAt(tableOffset, EVERY) { c -> if (applies(c, q.page, q.third, q, 0)) return true }
         return false
     }
 
@@ -245,10 +262,11 @@ class AdRules private constructor(private val b: ByteBuffer) {
     private class Request(
         val url: String, val hostAt: Int, val hostEnd: Int, val hosts: LongArray, val page: LongArray?, val third: Boolean, val kinds: Int,
     ) {
+        private class CachedPage(val raw: String, val hashes: LongArray, val site: String)
+
         companion object {
-            private var lastPage: String? = null
-            private var lastHashes = LongArray(0)
-            private var lastSite = ""
+            // Lock-free: nearly all concurrent subresource requests of a page share one host.
+            @Volatile private var last: CachedPage? = null
 
             fun of(address: String, pageHost: String?, kinds: Int): Request? {
                 val url = address.lowercase()
@@ -265,17 +283,12 @@ class AdRules private constructor(private val b: ByteBuffer) {
                 if (end == at) return null
                 val host = url.substring(at, end)
                 if (pageHost == null) return Request(url, at, end, suffixHashes(host), null, false, kinds)
-                // Nearly all requests of a page come from the same host.
-                val (hashes, site) = synchronized(this) {
-                    if (pageHost != lastPage) {
-                        val page = pageHost.lowercase()
-                        lastHashes = pageHashes(page)
-                        lastSite = AdFilters.registrable(page)
-                        lastPage = pageHost
-                    }
-                    lastHashes to lastSite
+                val cached = last
+                val p = if (cached != null && cached.raw == pageHost) cached else {
+                    val page = pageHost.lowercase()
+                    CachedPage(pageHost, pageHashes(page), AdFilters.registrable(page)).also { last = it }
                 }
-                return Request(url, at, end, suffixHashes(host), hashes, AdFilters.registrable(host) != site, kinds)
+                return Request(url, at, end, suffixHashes(host), p.hashes, AdFilters.registrable(host) != p.site, kinds)
             }
         }
     }
@@ -286,6 +299,9 @@ class AdRules private constructor(private val b: ByteBuffer) {
         internal const val MAGIC = 0x57524152 // "WRAR"
         internal const val VERSION = 1
         internal const val HEADER = 12
+        /** Optional tail marker for `$important` tables (ignored by older v1 readers). */
+        internal const val TRAILER_MAGIC = 0x5752494D // "WRIM"
+        internal const val TRAILER_BYTES = 12
 
         // The tables.
         internal const val BLOCK = 0
@@ -340,9 +356,21 @@ class AdRules private constructor(private val b: ByteBuffer) {
         /** Reads what [AdRulesBuilder.write] made (a mapped file, or bytes); null when it is something else. */
         fun read(buffer: ByteBuffer): AdRules? {
             val b = buffer.slice()
-            if (b.capacity() < HEADER + 4 * SECTIONS || b.getInt(0) != MAGIC || b.getInt(4) != VERSION) return null
-            for (i in 0 until SECTIONS) if (b.getInt(HEADER + 4 * i) !in HEADER + 4 * SECTIONS..b.capacity() - 4) return null
-            return AdRules(b)
+            val minOffset = HEADER + 4 * SECTIONS
+            if (b.capacity() < minOffset || b.getInt(0) != MAGIC || b.getInt(4) != VERSION) return null
+            for (i in 0 until SECTIONS) if (b.getInt(HEADER + 4 * i) !in minOffset..b.capacity() - 4) return null
+            var impBlock = 0
+            var impWindow = 0
+            if (b.capacity() >= minOffset + TRAILER_BYTES && b.getInt(b.capacity() - 4) == TRAILER_MAGIC) {
+                val maxTail = b.capacity() - TRAILER_BYTES - 4
+                val bOff = b.getInt(b.capacity() - TRAILER_BYTES)
+                val wOff = b.getInt(b.capacity() - TRAILER_BYTES + 4)
+                if ((bOff == 0 || bOff in minOffset..maxTail) && (wOff == 0 || wOff in minOffset..maxTail)) {
+                    impBlock = bOff
+                    impWindow = wOff
+                }
+            }
+            return AdRules(b, impBlock, impWindow)
         }
 
         internal fun isWord(c: Char) = c in 'a'..'z' || c in '0'..'9' || c == '%'

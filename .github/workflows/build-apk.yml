@@ -1,5 +1,7 @@
-# Builds a release APK (minSdk 28 / Android 9) on every push and on demand. On master and on tags
-# (v*), once the tests pass, the APK is also published as a GitHub Release.
+# Builds two release APKs on every push and on demand:
+#   - wrappli-android9.apk   (minSdk 28 / Android 9+, full :shell + latest Compose)
+#   - wrappli-android5.1.apk (minSdk 22 / Android 5.1+, API 22+ compat + enhanced :shelllite)
+# On master and on tags (v*), once the tests pass, both APKs are published as a GitHub Release.
 name: Build APK
 
 on:
@@ -24,8 +26,10 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
-      - name: Unit tests
+      - name: Unit tests (Android 9+)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 testDebugUnitTest
+      - name: Unit tests (Android 5.1+)
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 :manager:testDebugUnitTest
       - name: Test report
         if: failure()
         uses: actions/upload-artifact@v5
@@ -49,10 +53,10 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
 
-      # Release build (R8: smaller and faster, with the baseline profile), signed with the key in the
+      # Release builds (R8: smaller and faster, with the baseline profile), signed with the key in the
       # repository's secrets KEYSTORE_B64 and KEYSTORE_PASSWORD (alias wrappli); without them, with a
       # one-off key, so the previous install has to be removed first.
-      - name: Build
+      - name: Build Android 9+ and Android 5.1+
         id: sign
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -70,15 +74,27 @@ jobs:
             echo "note=Signed with a one-off key: in Wrappli, Backup first, then uninstall Wrappli, install this, Restore and Update all." >> "$GITHUB_OUTPUT"
           fi
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=wrappli\nkeyPassword=%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" > "$RUNNER_TEMP/ks/release.properties"
+
+          # 1. Android 9+ (minSdk 28)
           WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleRelease
           cp manager/build/outputs/apk/release/manager-release.apk wrappli-android9.apk
+
+          # 2. Android 5.1+ (minSdk 22, v1+v2+v3 signed)
+          WRAPPLI_KEYSTORE="$RUNNER_TEMP/ks/release.properties" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 :manager:assembleRelease
+          cp manager/build/outputs/apk/release/manager-release.apk wrappli-android5.1.apk
 
       - uses: actions/upload-artifact@v5
         with:
           name: wrappli-android9
           path: wrappli-android9.apk
 
-  # The Android 5 template: nothing newer than Android 5 used unguarded (also after an upstream merge).
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wrappli-android5.1
+          path: wrappli-android5.1.apk
+
+  # Android 5+ API safety: nothing newer than Android 5 (:shelllite, API 21) or Android 5.1 (:manager, API 22)
+  # used unguarded (also after an upstream merge).
   android5-lint:
     runs-on: ubuntu-24.04
     steps:
@@ -90,8 +106,10 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
-      - name: Lint (NewApi)
+      - name: Lint :shelllite (NewApi, minSdk 21)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :shelllite:lintRelease
+      - name: Lint :manager (NewApi, minSdk 22)
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 -Pwrappli.checkApi=true :manager:lintRelease
 
   # An app made from that template, installed and opened on an Android 5.0 emulator.
   android5-smoke:
@@ -172,6 +190,9 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: wrappli-android9
+      - uses: actions/download-artifact@v5
+        with:
+          name: wrappli-android5.1
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -181,8 +202,8 @@ jobs:
             tag="$GITHUB_REF_NAME"
           else
             version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' manager/build.gradle.kts | head -1)
-            tag="android9-v$version-$GITHUB_RUN_NUMBER"
+            tag="wrappli-v$version-$GITHUB_RUN_NUMBER"
           fi
-          gh release create "$tag" wrappli-android9.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "$tag" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$tag" --notes "$NOTE" \
-            || gh release upload "$tag" wrappli-android9.apk --repo "$GITHUB_REPOSITORY" --clobber
+            || gh release upload "$tag" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --clobber

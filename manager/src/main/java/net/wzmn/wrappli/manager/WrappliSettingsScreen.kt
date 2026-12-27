@@ -60,7 +60,8 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
             onDone = { pw ->
                 askBackupPassword = false
                 backupPassword = pw
-                saveTo.launch("wrappli-backup-${java.time.LocalDate.now()}.wrappli")
+                val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                saveTo.launch("wrappli-backup-$today.wrappli")
             },
         )
     }
@@ -84,6 +85,7 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
         })
         val tag = LanguageSetting.current(ctx)
         fun more(vararg ids: Int) = ids.map { ctx.getString(it) }
+        val legacy = AppFactory.isLegacyDevice
         // Groups apart by a line; each entry with words from its own screen, so the search finds what is inside.
         val groups = listOf(
             listOf(
@@ -91,10 +93,10 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
                 Item(UiIcons.Language, stringResource(R.string.lang_title), if (tag.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(tag)) { languageDialog = true },
             ),
             listOfNotNull(
-                Item(UiIcons.Bell, stringResource(R.string.main_notifications), more = more(R.string.scr_notif_listen, R.string.core_listen_title)) { c.showNotifications = true },
+                if (!legacy) Item(UiIcons.Bell, stringResource(R.string.main_notifications), more = more(R.string.scr_notif_listen, R.string.core_listen_title)) { c.showNotifications = true } else null,
                 Item(UiIcons.Shield, plain(stringResource(R.string.main_menu_ad_blocking)), more = more(R.string.scr_adblock_lists, R.string.scr_adblock_choose_title, R.string.scr_adblock_update_now)) { c.showAdBlock = true },
-                Item(UiIcons.Extension, stringResource(R.string.ext_title), stringResource(R.string.ext_experimental), more = more(R.string.ext_find, R.string.ext_chrome_store, R.string.ext_firefox_store)) { c.extensions.home(); c.showExtensions = true },
-                Item(UiIcons.Link, stringResource(R.string.oal_title), more = more(R.string.oal_mode_ask)) { c.showOtherApps = true },
+                if (!legacy) Item(UiIcons.Extension, stringResource(R.string.ext_title), stringResource(R.string.ext_experimental), more = more(R.string.ext_find, R.string.ext_chrome_store, R.string.ext_firefox_store)) { c.extensions.home(); c.showExtensions = true } else null,
+                if (!legacy) Item(UiIcons.Link, stringResource(R.string.oal_title), more = more(R.string.oal_mode_ask)) { c.showOtherApps = true } else null,
                 if (c.apps.size > 1) Item(UiIcons.DragHandle, stringResource(R.string.main_reorder_apps)) { c.arrangeApps = true; onBack() } else null,
                 Item(UiIcons.Tune, stringResource(R.string.def_title), stringResource(R.string.def_summary),
                     more = more(R.string.screen_menu, R.string.bars_title, R.string.refresh_auto, R.string.main_block_ads)) { c.showDefaults = true },

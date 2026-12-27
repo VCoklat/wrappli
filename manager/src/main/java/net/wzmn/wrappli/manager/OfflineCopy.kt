@@ -40,7 +40,7 @@ object OfflineCopy {
     data class Info(val size: Long, val since: Long, val updated: Long)
 
     val infos = mutableStateMapOf<String, Info>()
-    private val toClear = ConcurrentHashMap.newKeySet<String>()
+    private val toClear = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
     fun ask(ctx: Context, pkg: String, clearFirst: Boolean = false) {
         if (clearFirst) toClear += pkg

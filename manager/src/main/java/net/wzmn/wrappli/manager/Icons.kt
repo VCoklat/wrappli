@@ -281,6 +281,24 @@ object Icons {
     private fun tinted(b: Bitmap, color: Int, mode: String): Bitmap {
         if (mode == IconTintMode.NOT_LIGHTEST || mode == IconTintMode.NOT_DARKEST) return tintedButExtreme(b, color, mode == IconTintMode.NOT_LIGHTEST)
         IconTintMode.kept(mode)?.let { return tintedBut(b, color, it) }
+        if (android.os.Build.VERSION.SDK_INT < 29) {
+            if (mode == IconTintMode.COLOR) return tintedColorBlend(b, color)
+            val pd = when (mode) {
+                IconTintMode.MULTIPLY -> android.graphics.PorterDuff.Mode.MULTIPLY
+                IconTintMode.SCREEN -> android.graphics.PorterDuff.Mode.SCREEN
+                IconTintMode.OVERLAY -> android.graphics.PorterDuff.Mode.OVERLAY
+                else -> null
+            }
+            val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            if (pd == null) {
+                canvas.drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN) })
+                return out
+            }
+            canvas.drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(color, pd) })
+            canvas.drawBitmap(b, 0f, 0f, Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) })
+            return out
+        }
         val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val blend = when (mode) {
@@ -299,6 +317,40 @@ object Icons {
         canvas.drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.BlendModeColorFilter(color, blend) })
         canvas.drawBitmap(b, 0f, 0f, Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) })
         return out
+    }
+
+    /** W3C Color blend mode (`SetLum(Cs, Lum(Cb))`) for API 22-28 where `BlendMode.COLOR` is absent. */
+    private fun tintedColorBlend(b: Bitmap, color: Int): Bitmap {
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
+        val sr = ((color shr 16) and 0xff) / 255f
+        val sg = ((color shr 8) and 0xff) / 255f
+        val sb = (color and 0xff) / 255f
+        val sLum = 0.30f * sr + 0.59f * sg + 0.11f * sb
+        for (i in px.indices) {
+            val p = px[i]
+            val a = p and 0xff000000.toInt()
+            if (a == 0) continue
+            val dLum = 0.30f * (((p shr 16) and 0xff) / 255f) + 0.59f * (((p shr 8) and 0xff) / 255f) + 0.11f * ((p and 0xff) / 255f)
+            val d = dLum - sLum
+            var r = sr + d; var g = sg + d; var bl = sb + d
+            val mn = minOf(r, g, bl); val mx = maxOf(r, g, bl)
+            if (mn < 0f && dLum > mn) {
+                r = dLum + (r - dLum) * dLum / (dLum - mn)
+                g = dLum + (g - dLum) * dLum / (dLum - mn)
+                bl = dLum + (bl - dLum) * dLum / (dLum - mn)
+            }
+            if (mx > 1f && mx > dLum) {
+                r = dLum + (r - dLum) * (1f - dLum) / (mx - dLum)
+                g = dLum + (g - dLum) * (1f - dLum) / (mx - dLum)
+                bl = dLum + (bl - dLum) * (1f - dLum) / (mx - dLum)
+            }
+            val ri = (r * 255f + 0.5f).toInt().coerceIn(0, 255)
+            val gi = (g * 255f + 0.5f).toInt().coerceIn(0, 255)
+            val bi = (bl * 255f + 0.5f).toInt().coerceIn(0, 255)
+            px[i] = a or (ri shl 16) or (gi shl 8) or bi
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
     /**
@@ -355,7 +407,7 @@ object Icons {
         val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
         val counts = HashMap<Int, Int>()
         var total = 0
-        for (p in px) if ((p ushr 24) >= 128) { counts.merge(p and 0xffffff, 1, Int::plus); total++ }
+        for (p in px) if ((p ushr 24) >= 128) { val k = p and 0xffffff; counts[k] = (counts[k] ?: 0) + 1; total++ }
         val least = maxOf(2, total / 1000)
         return counts.entries.filter { it.value >= least }.sortedByDescending { it.value }.take(max).map { it.key or 0xff000000.toInt() }
     }

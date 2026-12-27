@@ -172,6 +172,7 @@ open class MainActivity : Activity(), PageFeatures {
         getSystemService(android.content.pm.ShortcutManager::class.java)
             ?.removeDynamicShortcuts(listOf(ACTION_COPY, ACTION_SHARE, ACTION_BROWSER))
         link = ManagerLink(applicationContext, config)
+        AdBlocker.preload(this, config, link)
         otherApps = OtherApps(this, link)
         files = FileLaunch(this, config)
         // Before the first page: the user scripts added in Wrappli (fetched only when they changed).

@@ -16,6 +16,9 @@ import java.io.OutputStream
  */
 class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
     private val tables = Array(AdRules.SECTIONS) { Table() }
+    /** `$important` rules appended at the file's tail so older v1 readers keep working unchanged. */
+    private val importantBlock = Table()
+    private val importantWindow = Table()
     private val common = LinkedHashSet<String>()
     private val neverCommon = HashSet<String>()
     /** Rules taken back by a list (`badfilter`), as hashes of their lines. */
@@ -110,6 +113,7 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
         val notOn = LinkedHashSet<String>()
         var page = 0
         var window = false
+        var important = false
         // What the rule is for (with "~": all but that), and whether it is for anything the app never sees.
         var kinds = 0
         var not = 0
@@ -117,7 +121,8 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
         for (o in options) {
             val name = o.substringBefore('=')
             when {
-                o.isEmpty() || o == "match-case" || o == "important" -> Unit
+                o.isEmpty() || o == "match-case" -> Unit
+                o == "important" -> important = true
                 o in THIRD_PARTY -> third = true
                 o in FIRST_PARTY -> third = false
                 name == "domain" || name == "from" -> for (d in o.substringAfter('=').split('|')) {
@@ -153,7 +158,7 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
         if (whole != null) {
             val (host, rest) = whole
             val pattern = rest.takeUnless { it.isEmpty() || it == "^" || it == "^|" }
-            if (!exception && !window && pattern == null && on.isEmpty() && notOn.isEmpty() && third != false && known(host)) return
+            if (!exception && !important && !window && pattern == null && on.isEmpty() && notOn.isEmpty() && third != false && known(host)) return
             key = hash(host)
             rule = ruleRecord(pattern, AdRules.FROM_START, kinds, third, on, notOn)
         } else {
@@ -165,8 +170,14 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
             rule = ruleRecord(pattern, if (label) AdRules.AT_LABEL else 0, kinds, third, on, notOn)
         }
         if (rule == null) return
-        if (request) tables[if (exception) AdRules.ALLOW else AdRules.BLOCK].add(key, rule, taken)
-        if (window) tables[if (exception) AdRules.WINDOW_ALLOW else AdRules.WINDOW].add(key, rule, taken)
+        if (request) {
+            tables[if (exception) AdRules.ALLOW else AdRules.BLOCK].add(key, rule, taken)
+            if (!exception && important) importantBlock.add(key, rule, taken)
+        }
+        if (window) {
+            tables[if (exception) AdRules.WINDOW_ALLOW else AdRules.WINDOW].add(key, rule, taken)
+            if (!exception && important) importantWindow.add(key, rule, taken)
+        }
         size++
     }
 
@@ -269,12 +280,34 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
             at += t.length
         }
         for (t in tables) t.write(d)
+        importantBlock.prepare(takenBack)
+        importantWindow.prepare(takenBack)
+        if (!importantBlock.isEmpty || !importantWindow.isEmpty) {
+            val bOff = if (importantBlock.isEmpty) 0 else {
+                val start = d.size()
+                importantBlock.write(d)
+                start + importantBlock.indexAt
+            }
+            val wOff = if (importantWindow.isEmpty) 0 else {
+                val start = d.size()
+                importantWindow.write(d)
+                start + importantWindow.indexAt
+            }
+            d.writeInt(bOff)
+            d.writeInt(wOff)
+            d.writeInt(AdRules.TRAILER_MAGIC)
+        }
         d.flush()
+    }
+
+    /** Exposes the backing array directly so writing large tables does not allocate a duplicate copy. */
+    private class RawBuffer : ByteArrayOutputStream() {
+        val raw: ByteArray get() = buf
     }
 
     /** Records one after another, each with the hash it is found under: far smaller in memory than an object for each. */
     private class Table {
-        private val bytes = ByteArrayOutputStream()
+        private val bytes = RawBuffer()
         private var hashes = LongArray(256)
         private var lines = LongArray(256)
         private var ends = IntArray(256)
@@ -290,6 +323,7 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
             private set
         var length = 0
             private set
+        val isEmpty: Boolean get() = keys.isEmpty()
 
         fun add(hash: Long, record: ByteArray, line: Long = 0) {
             if (n == ends.size) {
@@ -323,7 +357,7 @@ class AdRulesBuilder(private val known: (String) -> Boolean = { false }) {
 
         /** [d] has written the file from its beginning, so its size is the place in it. */
         fun write(d: DataOutputStream) {
-            val all = bytes.toByteArray()
+            val all = bytes.raw
             val places = IntArray(keys.size)
             var i = 0
             for (k in keys.indices) {

@@ -128,7 +128,7 @@ object SiteFetcher {
                 page = { withContext(Dispatchers.IO) { runCatching { get(context, url, ua, MAX_HTML, page = true) }.getOrNull() } },
                 file = { u, max, manifest -> withContext(Dispatchers.IO) { runCatching { get(context, u, ua, max, manifest = manifest)?.second }.getOrNull() } },
             )
-            runCatching { readSite(context, url, source) }.getOrNull()?.takeIf { !it.away && !it.blocked }?.meta?.icons?.forEach { refs.putIfAbsent(it.url, it) }
+            runCatching { readSite(context, url, source) }.getOrNull()?.takeIf { !it.away && !it.blocked }?.meta?.icons?.forEach { if (it.url !in refs) refs[it.url] = it }
         }
         val ua = net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(engine)
         return kotlinx.coroutines.coroutineScope {

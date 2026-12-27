@@ -196,14 +196,25 @@ object MozillaPush {
         thread = Thread({ loop(app) }, "wrappli-push").apply { isDaemon = true; start() }
         // A new network (Wi-Fi to mobile, the VPN back): connect again at once rather than wait
         // for the dead connection to time out.
-        val cm = app.getSystemService(ConnectivityManager::class.java)
+        val cm = ApiCompat.service<ConnectivityManager>(app)
         networkCallback = object : ConnectivityManager.NetworkCallback() {
             private var current: Network? = null
             override fun onAvailable(network: Network) {
                 if (current != null && current != network) reconnectNow()
                 current = network
             }
-        }.also { runCatching { cm.registerDefaultNetworkCallback(it) } }
+        }.also { cb ->
+            if (cm != null) runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    cm.registerDefaultNetworkCallback(cb)
+                } else {
+                    val req = android.net.NetworkRequest.Builder()
+                        .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .build()
+                    cm.registerNetworkCallback(req, cb)
+                }
+            }
+        }
     }
 
     @Synchronized fun stop(ctx: Context? = null) {
@@ -211,7 +222,7 @@ object MozillaPush {
         socket?.let { ws -> io.execute { ws.close() } }
         synchronized(wake) { wake.notifyAll() }
         thread = null
-        networkCallback?.let { cb -> ctx?.applicationContext?.getSystemService(ConnectivityManager::class.java)?.let { runCatching { it.unregisterNetworkCallback(cb) } } }
+        networkCallback?.let { cb -> ctx?.applicationContext?.let { ApiCompat.service<ConnectivityManager>(it) }?.let { runCatching { it.unregisterNetworkCallback(cb) } } }
         networkCallback = null
         connectionFlow.value = Connection.OFF
     }

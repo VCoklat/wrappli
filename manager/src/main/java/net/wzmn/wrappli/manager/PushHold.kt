@@ -35,7 +35,7 @@ object PushHold {
     /** Binds to [app], then calls [deliver] (once, on the main thread). [release] lets go, and then [ended]. */
     fun hold(ctx: Context, app: String, token: String, ended: () -> Unit = {}, deliver: () -> Unit) {
         // Before the hop to the main thread: the phone may fall asleep in between. Android drops it by itself in the end.
-        val awake = ctx.getSystemService(PowerManager::class.java)
+        val awake = ApiCompat.service<PowerManager>(ctx)!!
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wrappli:push")
             .apply { setReferenceCounted(false); acquire(MAX_MS + 5_000) }
         main.post {

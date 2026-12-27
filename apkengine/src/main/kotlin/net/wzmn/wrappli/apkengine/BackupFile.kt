@@ -105,10 +105,41 @@ object BackupFile {
     private fun derive(password: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
         val spec = PBEKeySpec(password, salt, iterations, 256)
         try {
-            val raw = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            val raw = try {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            } catch (_: java.security.NoSuchAlgorithmException) {
+                // Android 5-7 lacks PBKDF2WithHmacSHA256 in its default provider; HmacSHA256 exists since API 1.
+                pbkdf2HmacSha256(String(password).toByteArray(Charsets.UTF_8), salt, iterations, 32)
+            }
             return SecretKeySpec(raw, "AES")
         } finally {
             spec.clearPassword()
         }
+    }
+
+    /** RFC 2898 PBKDF2-HMAC-SHA256 using JCA HmacSHA256 (identical to SecretKeyFactory PBKDF2WithHmacSHA256). */
+    internal fun pbkdf2HmacSha256(password: ByteArray, salt: ByteArray, iterations: Int, dkLen: Int): ByteArray {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(password, "HmacSHA256"))
+        val hLen = mac.macLength
+        val blocks = (dkLen + hLen - 1) / hLen
+        val out = ByteArray(blocks * hLen)
+        val intBuf = ByteArray(4)
+        for (block in 1..blocks) {
+            intBuf[0] = (block ushr 24).toByte()
+            intBuf[1] = (block ushr 16).toByte()
+            intBuf[2] = (block ushr 8).toByte()
+            intBuf[3] = block.toByte()
+            mac.update(salt)
+            mac.update(intBuf)
+            var u = mac.doFinal()
+            val t = u.copyOf()
+            for (i in 2..iterations) {
+                u = mac.doFinal(u)
+                for (j in t.indices) t[j] = (t[j].toInt() xor u[j].toInt()).toByte()
+            }
+            System.arraycopy(t, 0, out, (block - 1) * hLen, hLen)
+        }
+        return if (out.size == dkLen) out else out.copyOf(dkLen)
     }
 }

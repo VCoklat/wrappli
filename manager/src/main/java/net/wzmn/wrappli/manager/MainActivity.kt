@@ -693,7 +693,7 @@ internal fun screenDepth(s: Screen): Int = when (s) {
  * animator scale set to off): then everything is simply shown in its final state.
  */
 internal object Motion {
-    fun on(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+    fun on(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled() else true
 }
 
 /** The opening screen's icon lands on the empty screen's picture: where that is, and whether it has landed. */
@@ -1114,7 +1114,7 @@ private fun AppMenu(c: ManagerController, row: AppRow, outdated: Boolean, expand
                         if (!tv && r.localFile == null) DropdownMenuItem(text = { Text(stringResource(R.string.share_menu)) }, leadingIcon = { Icon(UiIcons.Share, null) },
                             onClick = { close(); sharing = true })
                         // A file for an older phone: this one installs its own apps.
-                        if (!tv) DropdownMenuItem(text = { Text(stringResource(R.string.a5_menu)) }, leadingIcon = { Icon(UiIcons.Download, null) },
+                        if (!tv && !AppFactory.isLegacyDevice) DropdownMenuItem(text = { Text(stringResource(R.string.a5_menu)) }, leadingIcon = { Icon(UiIcons.Download, null) },
                             enabled = !c.busy, onClick = { close(); saveAndroid5.launch("${r.label.replace(Regex("""[/\\:*?"<>|]"""), "_")}-android5.apk") })
                         if (c.homeScreenSupported) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.main_add_to_home_screen)) }, leadingIcon = { Icon(UiIcons.Home, null) },
@@ -1307,11 +1307,13 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (more) {
-                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
+                val pages = listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)
+                    .filter { !AppFactory.isLegacyDevice || it !in LEGACY_HIDDEN_PAGES }
+                for (p in pages) {
                     NavRow(p.title, summary(p, d)) { draftPage = p }
                 }
             }
-            if (d.scriptAddresses.isNotEmpty()) {
+            if (d.scriptAddresses.isNotEmpty() && !AppFactory.isLegacyDevice) {
                 ScriptsCheck(d.addScripts, stringResource(R.string.share_add_scripts), stringResource(R.string.share_add_scripts_desc), d.scriptAddresses) { c.setSharedScripts(d, it) }
                 if (d.scriptsLoading) Text(stringResource(R.string.upd_checking), style = MaterialTheme.typography.bodySmall)
                 if (d.scripts.isNotEmpty()) Text(d.scripts.joinToString(" · ") { "✓ " + it.meta.name }, style = MaterialTheme.typography.bodyMedium)
@@ -1337,6 +1339,11 @@ internal enum class SettingsPage(@StringRes val titleRes: Int) {
 
     val title: String @Composable get() = stringResource(titleRes)
 }
+
+/** Settings pages backed by Android 9+ `:shell` only, hidden when running natively on Android 5.1-8.1 (`:shelllite`). */
+private val LEGACY_HIDDEN_PAGES = setOf(
+    SettingsPage.NOTIFICATIONS, SettingsPage.PASSWORDS, SettingsPage.OPEN_FILES, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS,
+)
 
 /** A setting found by the search on an app's settings: its name, the line under it, and its page. */
 private class Findable(@StringRes val name: Int, @StringRes val more: Int?, val page: SettingsPage)
@@ -1558,10 +1565,11 @@ private fun <T> RadioRows(title: String, items: List<T>, selected: T, label: @Co
  */
 @Composable
 private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
+    val legacy = AppFactory.isLegacyDevice
     val combos = g.supported(SettingVersions.SCREEN_COMBOS, null)
     val menu = menuOf(s)
     val bars = barsOf(s)
-    RadioRows(stringResource(R.string.screen_menu), MenuKind.entries, menu, { menuLabel(it) },
+    if (!legacy) RadioRows(stringResource(R.string.screen_menu), MenuKind.entries, menu, { menuLabel(it) },
         detail = { stringResource(when (it) {
             MenuKind.HEADER -> R.string.main_screen_header_detail
             MenuKind.BUTTON -> R.string.main_screen_button_detail
@@ -1598,10 +1606,10 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
         }) },
         ok = { when (it) {
             BarsKind.SHOWN -> true
-            BarsKind.STATUS -> g.supported("keepNavigationBar", null) && (menu == MenuKind.BUTTON || combos)
-            BarsKind.NONE -> g.supported("fullScreen", null) && (menu == MenuKind.BUTTON || combos)
+            BarsKind.STATUS -> legacy || (g.supported("keepNavigationBar", null) && (menu == MenuKind.BUTTON || combos))
+            BarsKind.NONE -> legacy || (g.supported("fullScreen", null) && (menu == MenuKind.BUTTON || combos))
         } },
-        under = { if (it != BarsKind.SHOWN) Gated(g, "cameraSpace", stringResource(R.string.main_camera_space)) { CameraSpaceRow(s, changed) } },
+        under = { if (!legacy && it != BarsKind.SHOWN) Gated(g, "cameraSpace", stringResource(R.string.main_camera_space)) { CameraSpaceRow(s, changed) } },
     ) { k ->
         val full = k != BarsKind.SHOWN
         if (s.fullScreen != full) { s.fullScreen = full; changed("fullScreen") }
@@ -1610,7 +1618,7 @@ private fun ScreenAndMenu(s: AppSettingsState, g: Gate, changed: (String) -> Uni
             if (s.keepNavigationBar != keep) { s.keepNavigationBar = keep; changed("keepNavigationBar") }
         }
     }
-    if (!combos) NeedsUpdateRow(stringResource(R.string.bars_title), g.onUpdate)
+    if (!legacy && !combos) NeedsUpdateRow(stringResource(R.string.bars_title), g.onUpdate)
 }
 
 @Composable
@@ -1625,23 +1633,31 @@ private fun contents(vararg parts: String) = parts.joinToString(" · ")
 
 /** What each group's line in the list says. */
 @Composable
-private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
-    SettingsPage.DETAILS -> stringResource(R.string.main_summary_details)
-    SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
-    SettingsPage.OPEN_FILES -> filesSummary(s)
-    // What is inside: a few things that stand for the page, not all of it.
-    SettingsPage.BEHAVIOR -> contents(stringResource(if (Tv.isTv(LocalContext.current)) R.string.tv_links else R.string.main_pull_gesture), stringResource(R.string.reader_view), stringResource(R.string.refresh_auto))
-    SettingsPage.SCREEN -> contents(menuLabel(menuOf(s)), stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s)))
-    SettingsPage.LOOK -> contents(stringResource(R.string.main_app_color), stringResource(R.string.main_theme), stringResource(R.string.lang_title))
-    SettingsPage.MEDIA -> contents(stringResource(R.string.main_bg_play), stringResource(R.string.main_floating_video), stringResource(R.string.video_turn))
-    SettingsPage.PRIVACY -> contents(stringResource(R.string.main_site_permissions), stringResource(R.string.main_ads), stringResource(R.string.lock_section))
-    SettingsPage.PASSWORDS -> contents(
-        stringResource(R.string.passwords_switch) + ": " + stringResource(if (s.passwords) R.string.def_on else R.string.def_off),
-        stringResource(R.string.passkeys_title) + ": " + stringResource(if (s.passkeys) R.string.def_on else R.string.def_off),
-    )
-    SettingsPage.NOTIFICATIONS -> stringResource(if ("notifications" in s.blockedPermissions) R.string.main_summary_notif_off else R.string.main_summary_notif_on)
-    SettingsPage.ADVANCED -> stringResource(R.string.main_summary_advanced)
-    else -> ""
+private fun summary(page: SettingsPage, s: AppSettingsState): String {
+    val legacy = AppFactory.isLegacyDevice
+    return when (page) {
+        SettingsPage.DETAILS -> stringResource(R.string.main_summary_details)
+        SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
+        SettingsPage.OPEN_FILES -> filesSummary(s)
+        // What is inside: a few things that stand for the page, not all of it.
+        SettingsPage.BEHAVIOR -> if (legacy) stringResource(R.string.main_pull_gesture)
+            else contents(stringResource(if (Tv.isTv(LocalContext.current)) R.string.tv_links else R.string.main_pull_gesture), stringResource(R.string.reader_view), stringResource(R.string.refresh_auto))
+        SettingsPage.SCREEN -> if (legacy) stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s))
+            else contents(menuLabel(menuOf(s)), stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s)))
+        SettingsPage.LOOK -> if (legacy) contents(stringResource(R.string.main_app_color), stringResource(R.string.main_darken_sites))
+            else contents(stringResource(R.string.main_app_color), stringResource(R.string.main_theme), stringResource(R.string.lang_title))
+        SettingsPage.MEDIA -> if (legacy) contents(stringResource(R.string.video_turn), stringResource(R.string.main_saver), stringResource(R.string.perf_tweaks))
+            else contents(stringResource(R.string.main_bg_play), stringResource(R.string.main_floating_video), stringResource(R.string.video_turn))
+        SettingsPage.PRIVACY -> if (legacy) contents(stringResource(R.string.main_ads), stringResource(R.string.incognito_title), stringResource(R.string.main_connections))
+            else contents(stringResource(R.string.main_site_permissions), stringResource(R.string.main_ads), stringResource(R.string.lock_section))
+        SettingsPage.PASSWORDS -> contents(
+            stringResource(R.string.passwords_switch) + ": " + stringResource(if (s.passwords) R.string.def_on else R.string.def_off),
+            stringResource(R.string.passkeys_title) + ": " + stringResource(if (s.passkeys) R.string.def_on else R.string.def_off),
+        )
+        SettingsPage.NOTIFICATIONS -> stringResource(if ("notifications" in s.blockedPermissions) R.string.main_summary_notif_off else R.string.main_summary_notif_on)
+        SettingsPage.ADVANCED -> stringResource(R.string.main_summary_advanced)
+        else -> ""
+    }
 }
 
 /**
@@ -1657,10 +1673,11 @@ private fun SettingsGroup(
     /** The default settings for apps: no http choice (each app's own, part of the app itself). */
     defaults: Boolean = false,
 ) {
+    val legacy = AppFactory.isLegacyDevice
     when (page) {
         SettingsPage.SCREEN -> Gated(g, "headerShown", stringResource(R.string.page_screen)) { ScreenAndMenu(s, g, changed) }
         SettingsPage.BEHAVIOR -> {
-            if (Tv.isTv(LocalContext.current)) Gated(g, "tvLinks", stringResource(R.string.tv_links)) {
+            if (!legacy && Tv.isTv(LocalContext.current)) Gated(g, "tvLinks", stringResource(R.string.tv_links)) {
                 SwitchRow(stringResource(R.string.tv_links), stringResource(if (s.tvLinks) R.string.tv_links_on else R.string.tv_links_off), s.tvLinks) { s.tvLinks = it; changed("tvLinks") }
             }
             // No finger to pull with on a TV.
@@ -1668,8 +1685,12 @@ private fun SettingsGroup(
                 Column(Modifier.fillMaxWidth()) {
                     // A neutral name, and the choices always in view: named after one action, a
                     // switch that is off looked like a feature the user did not want.
-                    SwitchRow(stringResource(R.string.main_pull_gesture), if (s.pullOn) stringResource(R.string.main_pull_on, pullLabel(s.pullAction).lowercase()) else stringResource(R.string.main_pull_off), s.pullOn) { s.pullOn = it; changed("pullOn") }
-                    run {
+                    SwitchRow(stringResource(R.string.main_pull_gesture), if (s.pullOn) stringResource(R.string.main_pull_on, pullLabel(if (legacy) PullAction.REFRESH else s.pullAction).lowercase()) else stringResource(R.string.main_pull_off), s.pullOn) {
+                        s.pullOn = it
+                        if (legacy && it) s.pullAction = PullAction.REFRESH
+                        changed("pullOn")
+                    }
+                    if (!legacy) run {
                         Text(stringResource(R.string.main_what_pulling_does), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         var missing = false
                         Column(Modifier.selectableGroup().padding(start = 8.dp)) {
@@ -1694,25 +1715,29 @@ private fun SettingsGroup(
                     }
                 }
             }
-            Gated(g, "readerAlways", stringResource(R.string.reader_always)) {
-                SwitchRow(stringResource(R.string.reader_always), stringResource(R.string.reader_always_desc), s.readerAlways) { s.readerAlways = it; changed("readerAlways") }
+            if (!legacy) {
+                Gated(g, "readerAlways", stringResource(R.string.reader_always)) {
+                    SwitchRow(stringResource(R.string.reader_always), stringResource(R.string.reader_always_desc), s.readerAlways) { s.readerAlways = it; changed("readerAlways") }
+                }
+                // Every page already opens in it: nothing left to choose.
+                if (!s.readerAlways) Gated(g, "readerLinks", stringResource(R.string.reader_links)) {
+                    SwitchRow(stringResource(R.string.reader_links), stringResource(R.string.reader_links_desc), s.readerLinks) { s.readerLinks = it; changed("readerLinks") }
+                }
+                Gated(g, "autoRefresh", stringResource(R.string.refresh_auto)) { AutoRefreshRows(s, g, changed) }
             }
-            // Every page already opens in it: nothing left to choose.
-            if (!s.readerAlways) Gated(g, "readerLinks", stringResource(R.string.reader_links)) {
-                SwitchRow(stringResource(R.string.reader_links), stringResource(R.string.reader_links_desc), s.readerLinks) { s.readerLinks = it; changed("readerLinks") }
-            }
-            Gated(g, "autoRefresh", stringResource(R.string.refresh_auto)) { AutoRefreshRows(s, g, changed) }
         }
         SettingsPage.LOOK -> {
             color?.invoke()
-            Gated(g, "theme", stringResource(R.string.main_theme)) { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
-            Gated(g, "language", stringResource(R.string.lang_title)) {
-                var open by remember { mutableStateOf(false) }
-                if (open) LanguageDialog(s.language, onChoose = { s.language = it; changed("language") }) { open = false }
-                Column(Modifier.fillMaxWidth().wideRow().clickable { open = true }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp)) {
-                    Text(stringResource(R.string.lang_title), style = MaterialTheme.typography.bodyLarge)
-                    Text(if (s.language.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(s.language),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!legacy) {
+                Gated(g, "theme", stringResource(R.string.main_theme)) { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
+                Gated(g, "language", stringResource(R.string.lang_title)) {
+                    var open by remember { mutableStateOf(false) }
+                    if (open) LanguageDialog(s.language, onChoose = { s.language = it; changed("language") }) { open = false }
+                    Column(Modifier.fillMaxWidth().wideRow().clickable { open = true }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp)) {
+                        Text(stringResource(R.string.lang_title), style = MaterialTheme.typography.bodyLarge)
+                        Text(if (s.language.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(s.language),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             Gated(g, "darkenSites", stringResource(R.string.main_darken_sites)) {
@@ -1720,11 +1745,13 @@ private fun SettingsGroup(
             }
         }
         SettingsPage.MEDIA -> {
-            Gated(g, "backgroundPlay", stringResource(R.string.main_bg_play)) {
-                SwitchRow(stringResource(R.string.main_bg_play), stringResource(R.string.main_bg_play_desc), s.backgroundPlay) { s.backgroundPlay = it; changed("backgroundPlay") }
-            }
-            Gated(g, "pictureInPicture", stringResource(R.string.main_floating_video)) {
-                SwitchRow(stringResource(R.string.main_floating_video), stringResource(R.string.main_floating_video_desc), s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
+            if (!legacy) {
+                Gated(g, "backgroundPlay", stringResource(R.string.main_bg_play)) {
+                    SwitchRow(stringResource(R.string.main_bg_play), stringResource(R.string.main_bg_play_desc), s.backgroundPlay) { s.backgroundPlay = it; changed("backgroundPlay") }
+                }
+                Gated(g, "pictureInPicture", stringResource(R.string.main_floating_video)) {
+                    SwitchRow(stringResource(R.string.main_floating_video), stringResource(R.string.main_floating_video_desc), s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
+                }
             }
             // A television does not turn.
             if (!Tv.isTv(LocalContext.current)) Gated(g, "videoTurn", stringResource(R.string.video_turn)) {
@@ -1739,19 +1766,39 @@ private fun SettingsGroup(
             Gated(g, "saver", stringResource(R.string.main_saver)) {
                 SwitchRow(stringResource(R.string.main_saver), stringResource(R.string.main_saver_desc), s.saver) { s.saver = it; changed("saver") }
             }
-            Gated(g, "offlineMode", stringResource(R.string.perf_offline)) {
-                SwitchRow(stringResource(R.string.perf_offline), stringResource(R.string.perf_offline_desc), s.offlineMode) { s.offlineMode = it; changed("offlineMode") }
-            }
-            Gated(g, "instantStart", stringResource(R.string.perf_instant)) {
-                SwitchRow(stringResource(R.string.perf_instant), stringResource(R.string.perf_instant_desc), s.instantStart) { s.instantStart = it; changed("instantStart") }
+            if (!legacy) {
+                Gated(g, "offlineMode", stringResource(R.string.perf_offline)) {
+                    val onOffline: (Boolean) -> Unit = { s.offlineMode = it; changed("offlineMode") }
+                    // An installed app: tapping the row shows total offline storage (WebView + OfflineStore) and Clear.
+                    if (appId == null) SwitchRow(stringResource(R.string.perf_offline), stringResource(R.string.perf_offline_desc), s.offlineMode, onOffline)
+                    else {
+                        var info by remember { mutableStateOf(false) }
+                        Row(
+                            Modifier.fillMaxWidth().wideRow().clickable { info = true }.padding(horizontal = ROW_INSET).padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                                Text(stringResource(R.string.perf_offline), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.perf_offline_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            SplitSwitch(s.offlineMode, onOffline)
+                        }
+                        if (info) OfflineCopyDialog(appId) { info = false }
+                    }
+                }
+                Gated(g, "instantStart", stringResource(R.string.perf_instant)) {
+                    SwitchRow(stringResource(R.string.perf_instant), stringResource(R.string.perf_instant_desc), s.instantStart) { s.instantStart = it; changed("instantStart") }
+                }
             }
             Gated(g, "siteTweaks", stringResource(R.string.perf_tweaks)) {
                 SwitchRow(stringResource(R.string.perf_tweaks), stringResource(R.string.perf_tweaks_desc), s.siteTweaks) { s.siteTweaks = it; changed("siteTweaks") }
             }
-            Gated(g, "pauseHiddenFrames", stringResource(R.string.perf_frames)) {
-                SwitchRow(stringResource(R.string.perf_frames), stringResource(R.string.perf_frames_desc), s.pauseHiddenFrames) { s.pauseHiddenFrames = it; changed("pauseHiddenFrames") }
+            if (!legacy) {
+                Gated(g, "pauseHiddenFrames", stringResource(R.string.perf_frames)) {
+                    SwitchRow(stringResource(R.string.perf_frames), stringResource(R.string.perf_frames_desc), s.pauseHiddenFrames) { s.pauseHiddenFrames = it; changed("pauseHiddenFrames") }
+                }
+                Gated(g, "fpsLimit", stringResource(R.string.perf_fps)) { FpsRow(s, changed) }
             }
-            Gated(g, "fpsLimit", stringResource(R.string.perf_fps)) { FpsRow(s, changed) }
             Gated(g, "blockFonts", stringResource(R.string.perf_fonts)) {
                 SwitchRow(stringResource(R.string.perf_fonts), stringResource(R.string.perf_fonts_desc), s.blockFonts) { s.blockFonts = it; changed("blockFonts") }
             }
@@ -1785,18 +1832,20 @@ private fun SettingsGroup(
             }
         }
         SettingsPage.PRIVACY -> {
-            SectionLabel(stringResource(R.string.main_site_permissions))
-            Gated(g, "blockedPermissions", stringResource(R.string.main_site_permissions)) {
-                Column {
-                    Text(
-                        stringResource(if (forNewApp) R.string.main_site_permissions_help else R.string.main_site_permissions_help_list),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    for ((kind, label) in PRIVACY_KINDS) {
-                        val mayAsk = kind !in s.blockedPermissions
-                        SwitchRow(stringResource(label), stringResource(if (mayAsk) R.string.main_perm_ask else R.string.main_perm_blocked), mayAsk) { on ->
-                            s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
-                            changed("blockedPermissions")
+            if (!legacy) {
+                SectionLabel(stringResource(R.string.main_site_permissions))
+                Gated(g, "blockedPermissions", stringResource(R.string.main_site_permissions)) {
+                    Column {
+                        Text(
+                            stringResource(if (forNewApp) R.string.main_site_permissions_help else R.string.main_site_permissions_help_list),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        for ((kind, label) in PRIVACY_KINDS) {
+                            val mayAsk = kind !in s.blockedPermissions
+                            SwitchRow(stringResource(label), stringResource(if (mayAsk) R.string.main_perm_ask else R.string.main_perm_blocked), mayAsk) { on ->
+                                s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
+                                changed("blockedPermissions")
+                            }
                         }
                     }
                 }
@@ -1805,35 +1854,37 @@ private fun SettingsGroup(
             Gated(g, "blockAds", stringResource(R.string.main_block_ads)) {
                 BlockAdsRow(s.blockAds) { s.blockAds = it; changed("blockAds") }
             }
-            SectionLabel(stringResource(R.string.main_dangerous_sites))
-            Gated(g, "safeBrowsing", stringResource(R.string.main_safe_browsing)) {
-                SwitchRow(
-                    stringResource(R.string.main_safe_browsing),
-                    stringResource(R.string.main_safe_browsing_desc),
-                    s.safeBrowsing,
-                ) { s.safeBrowsing = it; changed("safeBrowsing") }
-            }
-            SectionLabel(stringResource(R.string.lock_section))
-            Gated(g, "appLock", stringResource(R.string.lock_switch)) {
-                val ctx = LocalContext.current
-                val secure = remember { ctx.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true }
-                // Weakening the lock of an app whose lock is on (saved) needs the phone's own
-                // unlock first, once per visit of this screen (ConfirmIdentity).
-                var confirmed by remember { mutableStateOf(false) }
-                val askTitle = stringResource(R.string.lock_confirm_title)
-                val askText = stringResource(R.string.lock_confirm_desc)
-                fun weakenLock(weaker: Boolean, apply: () -> Unit) {
-                    val locked = (s as? EditState)?.record?.appLock == true
-                    val activity = ctx as? android.app.Activity
-                    if (!weaker || !locked || confirmed || activity == null) { apply(); return }
-                    ConfirmIdentity.ask(activity, askTitle, askText) { confirmed = true; apply() }
+            if (!legacy) {
+                SectionLabel(stringResource(R.string.main_dangerous_sites))
+                Gated(g, "safeBrowsing", stringResource(R.string.main_safe_browsing)) {
+                    SwitchRow(
+                        stringResource(R.string.main_safe_browsing),
+                        stringResource(R.string.main_safe_browsing_desc),
+                        s.safeBrowsing,
+                    ) { s.safeBrowsing = it; changed("safeBrowsing") }
                 }
-                SwitchRow(
-                    stringResource(R.string.lock_switch),
-                    stringResource(if (secure) R.string.lock_switch_desc else R.string.lock_no_screen_lock),
-                    s.appLock,
-                ) { on -> weakenLock(!on) { s.appLock = on; changed("appLock") } }
-                if (s.appLock) AppLockAfterChoice(s.appLockAfter) { v -> weakenLock(v > s.appLockAfter) { s.appLockAfter = v; changed("appLockAfter") } }
+                SectionLabel(stringResource(R.string.lock_section))
+                Gated(g, "appLock", stringResource(R.string.lock_switch)) {
+                    val ctx = LocalContext.current
+                    val secure = remember { ApiCompat.isDeviceSecure(ApiCompat.service<android.app.KeyguardManager>(ctx)) }
+                    // Weakening the lock of an app whose lock is on (saved) needs the phone's own
+                    // unlock first, once per visit of this screen (ConfirmIdentity).
+                    var confirmed by remember { mutableStateOf(false) }
+                    val askTitle = stringResource(R.string.lock_confirm_title)
+                    val askText = stringResource(R.string.lock_confirm_desc)
+                    fun weakenLock(weaker: Boolean, apply: () -> Unit) {
+                        val locked = (s as? EditState)?.record?.appLock == true
+                        val activity = ctx as? android.app.Activity
+                        if (!weaker || !locked || confirmed || activity == null) { apply(); return }
+                        ConfirmIdentity.ask(activity, askTitle, askText) { confirmed = true; apply() }
+                    }
+                    SwitchRow(
+                        stringResource(R.string.lock_switch),
+                        stringResource(if (secure) R.string.lock_switch_desc else R.string.lock_no_screen_lock),
+                        s.appLock,
+                    ) { on -> weakenLock(!on) { s.appLock = on; changed("appLock") } }
+                    if (s.appLock) AppLockAfterChoice(s.appLockAfter) { v -> weakenLock(v > s.appLockAfter) { s.appLockAfter = v; changed("appLockAfter") } }
+                }
             }
             SectionLabel(stringResource(R.string.incognito_title))
             Gated(g, "incognito", stringResource(R.string.incognito_title)) {
@@ -1853,7 +1904,7 @@ private fun SettingsGroup(
                     if (!it && s.offlineOnly) { s.offlineOnly = false; changed("offlineOnly") }
                 }
                 // An installed app: the name opens what is saved (size, dates, delete), the switch turns it on and off.
-                if (appId == null) SwitchRow(stringResource(R.string.offline_copy), stringResource(R.string.offline_copy_desc), s.offlineCopy, onCopy)
+                if (appId == null || legacy) SwitchRow(stringResource(R.string.offline_copy), stringResource(R.string.offline_copy_desc), s.offlineCopy, onCopy)
                 else {
                     var info by remember { mutableStateOf(false) }
                     Row(
@@ -2248,11 +2299,22 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                             }
                         }
                     }
+                    if (AppFactory.isLegacyDevice) {
+                        Card(Modifier.fillMaxWidth()) {
+                            Text(
+                                stringResource(R.string.a5_lite_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
                     // A copy not made yet has no scripts of its own.
                     val pages = listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.OPEN_FILES, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)
                         // Only for a site that opens files.
                         .filter { it != SettingsPage.OPEN_FILES || e.siteFiles.isNotEmpty() }
                         .filter { live || (it != SettingsPage.USER_SCRIPTS && it != SettingsPage.EXTENSIONS) }
+                        .filter { !AppFactory.isLegacyDevice || it !in LEGACY_HIDDEN_PAGES }
                     OutlinedTextField(
                         value = search, onValueChange = { search = it }, singleLine = true,
                         placeholder = { Text(stringResource(R.string.search_settings)) },
@@ -2309,14 +2371,14 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                     appId = if (e.isNewCopy) null else r.packageName,
                     onPlainHttp = if (live) ({ v -> if (v != e.plainHttp) newHttp = v }) else null,
                 )
-                if (installed && p == SettingsPage.NOTIFICATIONS && "notifications" !in e.blockedPermissions) {
+                if (installed && !AppFactory.isLegacyDevice && p == SettingsPage.NOTIFICATIONS && "notifications" !in e.blockedPermissions) {
                     NotificationsStatus(r, gate)
                 }
-                if (installed && p == SettingsPage.PASSWORDS && gate.supported("passwords", null)) {
+                if (installed && !AppFactory.isLegacyDevice && p == SettingsPage.PASSWORDS && gate.supported("passwords", null)) {
                     val ctx = LocalContext.current
                     NavRow(stringResource(R.string.secrets_manage), stringResource(R.string.secrets_manage_desc)) { openSecrets(ctx, r.packageName) }
                 }
-                if (installed && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
+                if (installed && !AppFactory.isLegacyDevice && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
                     Gated(gate, SettingVersions.SITE_DATA, stringResource(if (p == SettingsPage.LOOK) R.string.main_text_and_zoom else R.string.main_per_site_and_certs)) {
                         AppDataSection(p, r.packageName)
                     }
@@ -2337,8 +2399,8 @@ private fun AppIdRow(id: String) {
             Text(id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TextButton(onClick = {
-            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.main_app_id), id))
+            val clipboard = ApiCompat.service<android.content.ClipboardManager>(context)
+            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.main_app_id), id))
             // Android 13 and later show their own note when something is copied.
             if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, context.getString(R.string.main_copied), android.widget.Toast.LENGTH_SHORT).show()
         }) { Text(stringResource(R.string.main_copy)) }
@@ -3219,8 +3281,7 @@ private fun RefreshInterval(s: AppSettingsState, background: Boolean, changed: (
         if (v > MAX_REFRESH) { save((MAX_REFRESH / u).toString(), u); return }
         if (v in 10..MAX_REFRESH && v.toInt() != s.autoRefreshEvery) { s.autoRefreshEvery = v.toInt(); changed("autoRefreshEvery") }
     }
-    val locale = LocalContext.current.resources.configuration.locales[0]
-    val times = remember(locale) { android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.SHORT) }
+    val locale = ApiCompat.primaryLocale(LocalContext.current.resources.configuration)
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET).padding(top = 12.dp)) {
         Text(stringResource(R.string.refresh_every_label), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 8.dp))
@@ -3243,8 +3304,7 @@ private fun RefreshInterval(s: AppSettingsState, background: Boolean, changed: (
         if (tooShort) Text(stringResource(R.string.refresh_too_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             for ((v, u) in listOf(30 to 1, 5 to 60, 1 to 3600)) {
-                val m = android.icu.util.Measure(v, when (u) { 1 -> android.icu.util.MeasureUnit.SECOND; 60 -> android.icu.util.MeasureUnit.MINUTE; else -> android.icu.util.MeasureUnit.HOUR })
-                SuggestionChip(onClick = { save(v.toString(), u) }, label = { Text(times.format(m)) })
+                SuggestionChip(onClick = { save(v.toString(), u) }, label = { Text(ApiCompat.formatDurationUnitShort(locale, v, u)) })
             }
         }
         if (background && s.autoRefreshEvery < 15 * 60)
@@ -3259,8 +3319,10 @@ private fun SaverRefreshRow(s: AppSettingsState, changed: (String) -> Unit) {
     var allowed by remember { mutableStateOf(PushListenerService.mayRunInBackground(ctx)) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { allowed = PushListenerService.mayRunInBackground(ctx); onPauseOrDispose { } }
     @Suppress("BatteryLife")
-    fun ask() = runCatching {
-        ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
+    fun ask() {
+        if (android.os.Build.VERSION.SDK_INT >= 23) runCatching {
+            ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
+        }
     }
     SwitchRow(stringResource(R.string.refresh_saver), stringResource(R.string.refresh_saver_desc), s.autoRefreshSaver) {
         s.autoRefreshSaver = it
@@ -3695,7 +3757,9 @@ internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
     }
     when (page) {
         SettingsPage.MAIN -> SettingsFrame(stringResource(R.string.def_title), onBack, note = stringResource(R.string.def_note), menu = menu, bottom = bar) {
-            for (p in DEFAULT_PAGES) NavRow(p.title, if (p == SettingsPage.EXTENSIONS) stringResource(R.string.def_ext_summary, defaults.extensions.size) else summary(p, e)) { page = p }
+            for (p in DEFAULT_PAGES.filter { !AppFactory.isLegacyDevice || it !in LEGACY_HIDDEN_PAGES }) {
+                NavRow(p.title, if (p == SettingsPage.EXTENSIONS) stringResource(R.string.def_ext_summary, defaults.extensions.size) else summary(p, e)) { page = p }
+            }
         }
         SettingsPage.EXTENSIONS -> SettingsFrame(SettingsPage.EXTENSIONS.title, { page = SettingsPage.MAIN }, note = stringResource(R.string.def_ext_note), bottom = bar) {
             val list = remember { ExtensionStore.list(ctx) }
@@ -3770,14 +3834,8 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "readerAlways" -> onOff(s.readerAlways)
         "readerLinks" -> onOff(s.readerLinks)
         "autoRefresh" -> if (!s.autoRefresh) onOff(false) else {
-            val locale = LocalContext.current.resources.configuration.locales[0]
-            val v = s.autoRefreshEvery
-            val m = when {
-                v % 3600 == 0 -> android.icu.util.Measure(v / 3600, android.icu.util.MeasureUnit.HOUR)
-                v % 60 == 0 -> android.icu.util.Measure(v / 60, android.icu.util.MeasureUnit.MINUTE)
-                else -> android.icu.util.Measure(v, android.icu.util.MeasureUnit.SECOND)
-            }
-            android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.SHORT).format(m)
+            val locale = ApiCompat.primaryLocale(LocalContext.current.resources.configuration)
+            ApiCompat.formatDurationShort(locale, s.autoRefreshEvery)
         }
         "autoRefreshSaver" -> onOff(s.autoRefreshSaver)
         "theme" -> themeLabel(s.theme)
