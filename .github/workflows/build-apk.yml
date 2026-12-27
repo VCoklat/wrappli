@@ -228,6 +228,9 @@ jobs:
           NOTE: ${{ needs.build.outputs.signing_note }}
           TAG: ${{ needs.build.outputs.release_tag }}
         run: |
-          gh release create "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          # A tag with "-" (v0.1.14-beta.1.45) is a test version: not the repository's "latest" release.
+          PRE=""
+          case "$TAG" in *-*) PRE="--prerelease";; esac
+          gh release create "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" $PRE \
             --title "$TAG" --notes "$NOTE" \
             || gh release upload "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --clobber
