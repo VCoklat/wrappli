@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings of MainActivity.kt (screens of the manager). -->
 <resources>
-    <string name="main_app_name">Wrappli</string>
+    <string name="main_app_name">VH Wrappli</string>
     <string name="main_more_options">More options</string>
     <string name="main_back">Back</string>
     <string name="main_cancel">Cancel</string>

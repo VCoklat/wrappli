@@ -21,7 +21,7 @@ android {
         versionCode = 53
         // Only for test builds: a newer number, so a launcher that keeps old icons draws them again.
         (findProperty("wrappli.versionCode") as String?)?.let { versionCode = it.toInt() }
-        versionName = "0.1.14-beta.1"
+        versionName = "0.1.14"
         (findProperty("wrappli.versionName") as String?)?.let { versionName = it }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

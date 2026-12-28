@@ -148,7 +148,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.cover_brand); imageTintList = android.content.res.ColorStateList.valueOf(c) },
             android.widget.LinearLayout.LayoutParams((20 * density).toInt(), (23 * density).toInt()))
         addView(TextView(context).apply {
-            text = "Wrappli"
+            text = "VH Wrappli"
             setTextColor(c)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             letterSpacing = 0.02f
