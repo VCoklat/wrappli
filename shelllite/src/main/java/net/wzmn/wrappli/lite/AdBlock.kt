@@ -297,11 +297,26 @@ object AdBlock {
 (function(){
   if (window.__wrappliYtAds) return; window.__wrappliYtAds = true;
   var KEYS = ['adPlacements','playerAds','adSlots','adBreakHeartbeatParams'];
+  function strip(o){
+    if (!o || typeof o !== 'object') return;
+    for (var i = 0; i < KEYS.length; i++) if (KEYS[i] in o) delete o[KEYS[i]];
+  }
+  // Where YouTube puts the player's answer: by itself, in playerResponse, in a list of those (get_watch), and in what
+  // m.youtube.com fetches ahead for the next video (resolve_url). In Shorts an ad is an entry of the list.
   function prune(o){
     if (!o || typeof o !== 'object') return o;
     try {
-      for (var i = 0; i < KEYS.length; i++) if (KEYS[i] in o) delete o[KEYS[i]];
-      if (o.playerResponse) prune(o.playerResponse);
+      if (Array.isArray(o)) {
+        if (o.length <= 50) for (var i = 0; i < o.length; i++) if (o[i] && typeof o[i] === 'object') { strip(o[i]); strip(o[i].playerResponse); }
+        return o;
+      }
+      strip(o); strip(o.playerResponse);
+      var w = o.endpoint && o.endpoint.watchEndpoint, ahead = w && w.unserializedPrefetchData;
+      if (ahead) strip(ahead.playerResponse);
+      if (Array.isArray(o.entries)) for (var j = o.entries.length - 1; j >= 0; j--) {
+        var c = o.entries[j] && o.entries[j].command, r = c && c.reelWatchEndpoint;
+        if (r && r.adClientParams && r.adClientParams.isAd) o.entries.splice(j, 1);
+      }
     } catch(e){}
     return o;
   }
@@ -326,7 +341,8 @@ object AdBlock {
     var v = (p && p.querySelector('video')) || document.querySelector('video');
     if (v && p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'))) {
       if (!muted) { muted = true; wasMuted = v.muted; v.muted = true; }
-      if (isFinite(v.duration) && v.duration > 0) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
+      // (once: sent there again and again it never ends; and never the video itself)
+      if (isFinite(v.duration) && v.duration > 0 && v.duration < 600 && !v.seeking && v.currentTime < v.duration - 0.5) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
       var skip = document.querySelectorAll('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button');
       for (var i = 0; i < skip.length; i++) { try { skip[i].click(); } catch(e){} }
       if (!retry) retry = setInterval(tick, 700);

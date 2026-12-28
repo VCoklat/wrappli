@@ -17,9 +17,6 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.webkit.ScriptHandler
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
 
 /**
  * Over the page from the moment the app opens until the site has drawn something (its first text or
@@ -33,9 +30,6 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     private var asking = false
     private var finishedAt = 0L
     private var leaving = false
-    private var listenerAdded = false
-    private var observerInstalled = false
-    private var fcpScript: ScriptHandler? = null
 
     private val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     private var emblem: Emblem? = null
@@ -67,33 +61,6 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             alpha = 0f
             translationY = size / 2 + (36 - if (withIcon) ROOM_DP else 0f) * density
         }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply { marginStart = (32 * density).toInt(); marginEnd = marginStart })
-        installObserver()
-    }
-
-    private fun installObserver() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
-            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-        ) return
-        runCatching {
-            WebViewCompat.addWebMessageListener(web, FCP_BRIDGE, setOf("*")) { _, message, _, isMainFrame, _ ->
-                if (isMainFrame && message.data == "fcp") post { leave() }
-            }
-            listenerAdded = true
-            fcpScript = WebViewCompat.addDocumentStartJavaScript(web, FCP_SCRIPT, setOf("*"))
-            observerInstalled = true
-        }.onFailure {
-            removeObserver()
-        }
-    }
-
-    private fun removeObserver() {
-        runCatching { fcpScript?.remove() }
-        fcpScript = null
-        observerInstalled = false
-        if (listenerAdded) {
-            listenerAdded = false
-            runCatching { WebViewCompat.removeWebMessageListener(web, FCP_BRIDGE) }
-        }
     }
 
     /**
@@ -183,39 +150,33 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         return true
     }
 
-    /** The page has loaded all it asked for: check FCP once immediately, and leave soon after if it draws nothing. */
-    fun onPageFinished() {
-        if (finishedAt == 0L) finishedAt = SystemClock.uptimeMillis()
-        if (!leaving && !asking) checkFcpOnce()
-    }
-
-    private fun checkFcpOnce() {
-        asking = true
-        web.evaluateJavascript("performance.getEntriesByName('first-contentful-paint').length>0&&/^http/.test(location.protocol)") {
-            asking = false
-            if (it == "true") leave()
-        }
-    }
+    /** The page has loaded all it asked for: one that draws no text or picture (a canvas, a file) is shown soon after. */
+    fun onPageFinished() { if (finishedAt == 0L) finishedAt = SystemClock.uptimeMillis() }
 
     private val look = object : Runnable {
         override fun run() {
             if (leaving) return
             val now = SystemClock.uptimeMillis()
             if (over() || now - shownAt > LONGEST_MS || (finishedAt != 0L && now - finishedAt > AFTER_FINISH_MS)) { leave(); return }
-            if (!observerInstalled && !asking) checkFcpOnce()
+            if (!asking) {
+                asking = true
+                web.evaluateJavascript("performance.getEntriesByName('first-contentful-paint').length>0&&/^http/.test(location.protocol)") {
+                    asking = false
+                    if (it == "true") leave()
+                }
+            }
             postDelayed(this, LOOK_MS)
         }
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); post(look) }
-    override fun onDetachedFromWindow() { removeCallbacks(look); removeObserver(); leaving = true; super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { removeCallbacks(look); leaving = true; super.onDetachedFromWindow() }
 
     /** Fades into the page, the icon growing a little on its way out. */
     private fun leave() {
         if (leaving) return
         leaving = true
         removeCallbacks(look)
-        removeObserver()
         isClickable = false
         getChildAt(0).animate().scaleX(1.25f).scaleY(1.25f).setDuration(LEAVE_MS)
         animate().alpha(0f).setDuration(LEAVE_MS).withEndAction { visibility = GONE; post { (parent as? android.view.ViewGroup)?.removeView(this) } }
@@ -364,31 +325,11 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         const val ROOM_DP = 16f
         /** Between the icon and the ring. */
         const val GAP_DP = 10f
-        const val LOOK_MS = 250L
+        const val LOOK_MS = 80L
         const val LEAVE_MS = 260L
         const val AFTER_FINISH_MS = 2_500L
         /** A page that never comes nor fails: its own state, with the loading line, says more by then. */
         const val LONGEST_MS = 30_000L
-        const val FCP_BRIDGE = "__wrappliCover"
-        const val FCP_SCRIPT = """
-(function(){
-  if (window.top !== window || !/^http/.test(location.protocol)) return;
-  function done(){ try { __wrappliCover.postMessage('fcp'); } catch(e){} }
-  try {
-    if (performance.getEntriesByName && performance.getEntriesByName('first-contentful-paint').length > 0) { done(); return; }
-    if (window.PerformanceObserver) {
-      var po = new PerformanceObserver(function(list){
-        var es = list.getEntries();
-        for (var i = 0; i < es.length; i++) {
-          if (es[i].name === 'first-contentful-paint') { po.disconnect(); done(); return; }
-        }
-      });
-      try { po.observe({ type: 'paint', buffered: true }); }
-      catch (e1) { po.observe({ entryTypes: ['paint'] }); }
-    }
-  } catch(e){}
-})();
-"""
     }
 }
 

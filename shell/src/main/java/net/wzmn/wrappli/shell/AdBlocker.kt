@@ -244,6 +244,9 @@ internal object AdBlocker {
         SiteTweaks.install(w, siteOn)
     }
 
+    /** Call from `onPageStarted`. */
+    fun pageStarted(w: WebView, host: String?) = YouTubeAds.late(w, siteOn, host)
+
     /** A page on [host] tells what it has ([AdHider]): answered with what of it to hide, once the lists are there. */
     private fun ask(host: String?, told: String, reply: JavaScriptReplyProxy) {
         if (!siteOn || host.isNullOrEmpty()) return

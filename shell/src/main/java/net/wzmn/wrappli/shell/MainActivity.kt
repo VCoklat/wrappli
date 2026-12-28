@@ -1211,6 +1211,7 @@ open class MainActivity : Activity(), PageFeatures {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
+            AdBlocker.pageStarted(view, pageHost)
             if (view === web) loginWatch.onPageStarted()
             if (view === web) mediaWatch.onPageStarted(media)
             if (view === web && config.saver) SlowLine.measure(this@MainActivity) { Efficiency.install(web) }

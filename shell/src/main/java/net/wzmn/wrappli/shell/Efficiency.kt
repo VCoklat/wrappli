@@ -135,7 +135,16 @@ object Efficiency {
         (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
 
     /** Mobile data, a line that turned out slow, or a phone whose memory a page was too much for: small videos. */
-    fun light(ctx: Context): Boolean = metered(ctx) || SlowLine.slow || RendererGone.tight
+    fun light(ctx: Context): Boolean = metered(ctx) || SlowLine.slow || RendererGone.tight || littleMemory(ctx)
+
+    private var little: Boolean? = null
+
+    /** A phone sold with 3 GB or less (a Redmi 9C has 2): 480p from the start leaves too little for the page. */
+    private fun littleMemory(ctx: Context): Boolean = little ?: run {
+        val m = android.app.ActivityManager.MemoryInfo()
+        (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(m)
+        (m.totalMem < 3_200_000_000L && !TvRemote.isTv(ctx)).also { little = it }
+    }
 
     fun powerSave(ctx: Context): Boolean =
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode

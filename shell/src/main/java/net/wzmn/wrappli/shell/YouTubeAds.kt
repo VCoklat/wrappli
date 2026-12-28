@@ -21,7 +21,7 @@ import java.util.WeakHashMap
  */
 object YouTubeAds {
     private val scripts = WeakHashMap<WebView, ScriptHandler>()
-    private val ORIGINS = setOf("https://youtube.com", "https://*.youtube.com")
+    private val ORIGINS = setOf("https://youtube.com", "https://*.youtube.com", "https://*.youtube-nocookie.com")
 
     private fun matchesHost(host: String, domain: String) = host == domain || host.endsWith(".$domain")
     private fun isYouTube(host: String) = matchesHost(host, "youtube.com")
@@ -52,28 +52,67 @@ object YouTubeAds {
         runCatching { scripts[w] = WebViewCompat.addDocumentStartJavaScript(w, SCRIPT, ORIGINS) }
     }
 
+    /** Where the engine is too old to run a script before the page's own (Chrome 82 and older): as early as it can. */
+    fun late(w: WebView, on: Boolean, host: String?) {
+        if (!on || host == null || !isYouTube(host.lowercase()) || WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        w.evaluateJavascript(SCRIPT, null)
+    }
+
     private val SCRIPT = """
 (function(){
   if (window.__wrappliYtAds) return; window.__wrappliYtAds = true;
   var KEYS = ['adPlacements','playerAds','adSlots','adBreakHeartbeatParams'];
+  function strip(o){
+    if (!o || typeof o !== 'object') return;
+    for (var i = 0; i < KEYS.length; i++) if (KEYS[i] in o) delete o[KEYS[i]];
+  }
+  // Where YouTube puts the player's answer: by itself, in playerResponse, in a list of those (get_watch), and in what
+  // m.youtube.com fetches ahead for the next video (resolve_url). In Shorts an ad is an entry of the list.
   function prune(o){
     if (!o || typeof o !== 'object') return o;
     try {
       if (Array.isArray(o)) {
-        if (o.length <= 50) for (var i = 0; i < o.length; i++) prune(o[i]);
+        if (o.length <= 50) for (var i = 0; i < o.length; i++) if (o[i] && typeof o[i] === 'object') { strip(o[i]); strip(o[i].playerResponse); }
         return o;
       }
-      for (var j = 0; j < KEYS.length; j++) if (KEYS[j] in o) delete o[KEYS[j]];
-      if (o.playerResponse) prune(o.playerResponse);
+      strip(o); strip(o.playerResponse);
+      var w = o.endpoint && o.endpoint.watchEndpoint, ahead = w && w.unserializedPrefetchData;
+      if (ahead) strip(ahead.playerResponse);
+      if (Array.isArray(o.entries)) for (var j = o.entries.length - 1; j >= 0; j--) {
+        var c = o.entries[j] && o.entries[j].command, r = c && c.reelWatchEndpoint;
+        if (r && r.adClientParams && r.adClientParams.isAd) o.entries.splice(j, 1);
+      }
     } catch(e){}
     return o;
   }
-  // The player's answer, however it arrives: inline (ytInitialPlayerResponse), JSON.parse or fetch.
-  var _parse = JSON.parse;
-  JSON.parse = function(){ return prune(_parse.apply(this, arguments)); };
-  var _json = Response.prototype.json;
-  Response.prototype.json = function(){ return _json.apply(this, arguments).then(prune); };
-  var held;
+  // The player's answer, however it arrives: inline (ytInitialPlayerResponse), JSON.parse, fetch or XMLHttpRequest;
+  // also through the functions of an empty frame, which the page makes to get at ones that nobody touched.
+  function guard(win){
+    try {
+      if (!win || !win.JSON || win.JSON.__wr) return;
+      Object.defineProperty(win.JSON, '__wr', { value: true });
+      var parse = win.JSON.parse;
+      win.JSON.parse = new Proxy(parse, { apply: function(f, me, a){ return prune(Reflect.apply(f, me, a)); } });
+      if (win.Response) {
+        var json = win.Response.prototype.json;
+        win.Response.prototype.json = new Proxy(json, { apply: function(f, me, a){ return Reflect.apply(f, me, a).then(prune); } });
+      }
+      var x = win.XMLHttpRequest && Object.getOwnPropertyDescriptor(win.XMLHttpRequest.prototype, 'response');
+      if (x && x.get) Object.defineProperty(win.XMLHttpRequest.prototype, 'response', {
+        configurable: true, enumerable: x.enumerable,
+        get: function(){ var r = x.get.call(this); return this.responseType === 'json' ? prune(r) : r; }
+      });
+    } catch(e){}
+  }
+  guard(window);
+  try {
+    var frame = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      configurable: true, enumerable: frame.enumerable,
+      get: function(){ var w = frame.get.call(this); try { if (w && w.location.href === 'about:blank') guard(w); } catch(e){} return w; }
+    });
+  } catch(e){}
+  var held = prune(window.ytInitialPlayerResponse);
   try {
     Object.defineProperty(window, 'ytInitialPlayerResponse', {
       configurable: true, get: function(){ return held; }, set: function(v){ held = prune(v); }
@@ -97,19 +136,23 @@ object YouTubeAds {
 
   // An ad that still plays: muted, run to its end, skipped.
   var SKIP = '.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-skip-button-container button,button[class*="skip-ad"]';
-  var muted = false, wasMuted = false;
+  var muted = false, wasMuted = false, again = 0;
   var playerObs = null, findObs = null, watchedPlayer = null, pending = false, attachTimer = 0;
   function tick(){
     var p = (watchedPlayer && document.contains(watchedPlayer)) ? watchedPlayer : (document.getElementById('movie_player') || document.querySelector('.html5-video-player'));
     var v = (p && p.querySelector('video')) || document.querySelector('video');
     var ad = p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'));
     if (ad && v) {
+      // How long the ad is becomes known only after it began, and one ad follows another: looked at until it is over.
+      if (!again) again = setInterval(tick, 250);
       if (!muted) { muted = true; wasMuted = v.muted; v.muted = true; }
-      if (isFinite(v.duration) && v.duration > 0) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
+      // (never the video itself: one that long is no ad)
+      if (isFinite(v.duration) && v.duration > 0 && v.duration < 600 && !v.seeking && v.currentTime < v.duration - 0.5) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
       try { v.playbackRate = 16; } catch(e){}
       document.querySelectorAll(SKIP).forEach(function(b){ try { b.click(); } catch(e){} });
-    } else if (muted && v) {
-      muted = false; v.muted = wasMuted; try { v.playbackRate = 1; } catch(e){}
+    } else {
+      if (again) { clearInterval(again); again = 0; }
+      if (muted && v) { muted = false; v.muted = wasMuted; try { v.playbackRate = 1; } catch(e){} }
     }
   }
   function scheduleTick(){
