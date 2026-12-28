@@ -93,6 +93,9 @@ class ErrorScreen(
         else -> Kind.HTTP_4XX
     }
 
+    /** The engine's process stopped twice on this page ([RendererGone]): it is loaded only at the user's word. */
+    fun onStopped(url: Uri, load: () -> Unit) = show(Kind.OTHER, url, "PAGE_PROCESS_STOPPED", load)
+
     /** WebViewClient.onReceivedError for the main frame. */
     fun onLoadError(url: Uri, description: String?) {
         val d = description.orEmpty()
@@ -141,7 +144,7 @@ class ErrorScreen(
         activity.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
     }.getOrDefault(true)
 
-    private fun show(kind: Kind, url: Uri, detail: String) {
+    private fun show(kind: Kind, url: Uri, detail: String, load: () -> Unit = retry) {
         hide()
         val dark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val bg = if (dark) Color.rgb(18, 18, 18) else Color.WHITE
@@ -201,7 +204,7 @@ class ErrorScreen(
             addView(text(activity.getString(kind.text, host), 15.5f, fg), wrap().apply { topMargin = dp(10) })
             addView(pill(url.toString(), 12.5f, mono = false).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }, wrap().apply { topMargin = dp(14); bottomMargin = dp(18) })
             if (kind == Kind.NOT_SAVED) addView(button(R.string.err_load_online, true) { again(loadOnline) }, full())
-            else addView(button(R.string.err_retry, true) { again(retry) }, full())
+            else addView(button(R.string.err_retry, true) { again(load) }, full())
             val onePage = kind == Kind.HTTP_404 || kind == Kind.HTTP_DENIED || kind == Kind.HTTP_4XX
             if ((onePage || kind == Kind.NOT_SAVED) && !isStart(url)) addView(button(R.string.err_start, false) { again(home) }, full())
             // The engine's code, small and quiet at the bottom: for whoever reports the problem.

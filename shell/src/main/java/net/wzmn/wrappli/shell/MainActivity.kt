@@ -437,7 +437,9 @@ open class MainActivity : Activity(), PageFeatures {
         // The icon's "Settings" shortcut: the same settings screen as the menu's (Wrappli's own form if that is not available).
         if (savedInstanceState == null && intent?.action == SiteActions.ACTION_MANAGE_SELF) updates.openSettings(::openManager)
         if (savedInstanceState == null && intent?.action == Extensions.ACTION_SETTINGS) intent.getStringExtra(Extensions.EXTRA_EXTENSION)?.let { Extensions.openSettings(this, it) }
-        if (AfterUpdate.restore(web, intent, again = savedInstanceState != null)) {
+        if (savedInstanceState != null && RendererGone.takeTrouble()) {
+            errors.onStopped(config.startUrl) { if (!KeptPage.restore(web, savedInstanceState)) web.loadUrl(config.startUrl.toString()) }
+        } else if (AfterUpdate.restore(web, intent, again = savedInstanceState != null)) {
             // The page from before the update, with its history, and the windows that were over it.
             if (savedInstanceState == null) for ((i, u) in AfterUpdate.windows()) startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u).putExtra(AfterUpdate.EXTRA_INDEX, i))
         } else if (savedInstanceState == null && files.takes(intent)) {
@@ -1271,8 +1273,10 @@ open class MainActivity : Activity(), PageFeatures {
         }
 
         override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
-            if (!RendererGone.survive()) return false
-            view.post { if (!isFinishing && !isDestroyed) recreate() }
+            RendererGone.survive()
+            // Out of sight the page would only take the memory again that Android just needed: on the return, then.
+            pageGone = true
+            view.post { if (started) makeAgain() }
             return true
         }
 
@@ -1641,12 +1645,22 @@ open class MainActivity : Activity(), PageFeatures {
     private var started = false
     /** Stopped at least once: the next start is a return. */
     private var left = false
+    /** The engine's process stopped: this screen's page is dead, and the screen has to be made again. */
+    private var pageGone = false
+
+    private fun makeAgain() {
+        if (!pageGone || isFinishing || isDestroyed) return
+        pageGone = false
+        recreate()
+    }
+
     /** YouTube was dropped to tiny while playing in the background. */
     private var bgTiny = false
 
     override fun onStart() {
         super.onStart()
         started = true
+        if (pageGone) web.post { makeAgain() }
         if (left) blankPage?.onStart()
         if (cardPlay) playFromCard(false)
         // The phone's screen is on again with the floating window open: it starts again but does not resume.

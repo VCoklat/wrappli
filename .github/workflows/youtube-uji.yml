@@ -1,0 +1,62 @@
+# YouTube on emulators with 2 GB of memory: this version beside an earlier one. Only when asked for, or when the test itself changes.
+name: youtube-uji
+
+on:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "The commit to compare with"
+        default: "21e0a47"
+  push:
+    branches: [master]
+    paths: ["scripts/smoke-youtube.sh", ".github/workflows/youtube-uji.yml", "shell/src/main/java/net/wzmn/wrappli/shell/RendererGone.kt"]
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 34]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: Build
+        env:
+          WRAPPLI_DEMO_HOST: m.youtube.com
+          WRAPPLI_DEMO_CONFIG: '{"name":"YT","startUrl":"https://m.youtube.com/","scope":"https://m.youtube.com/","blockAds":true}'
+        run: |
+          pip install -q pillow --break-system-packages
+          build() { (cd "$1" && WRAPPLI_DEMO_OUT="$2" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk >/tmp/b.txt 2>&1 || { tail -40 /tmp/b.txt; exit 1; }); test -s "$2"; }
+          build . "$PWD/now.apk"
+          git worktree add -q ../before "${{ inputs.before || '21e0a47' }}"; build ../before "$PWD/before.apk"
+          git worktree add -q ../older af340e9; build ../older "$PWD/older.apk"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 2048M
+          heap-size: 256M
+          script: |
+            sh scripts/smoke-youtube.sh older.apk older
+            sh scripts/smoke-youtube.sh before.apk before
+            sh scripts/smoke-youtube.sh now.apk now strict

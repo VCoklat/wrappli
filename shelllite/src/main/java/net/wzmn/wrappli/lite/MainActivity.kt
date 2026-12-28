@@ -63,6 +63,10 @@ private const val PICK_FILES = 1
 private const val STORAGE = 2
 private const val BLOB_LIMIT = 64 * 1024 * 1024
 
+/** When the engine's process stopped last, and whether that was soon after the time before. */
+private var stoppedAt = 0L
+private var stoppedAgain = false
+
 /** One site in one WebView, for Android 5 and newer. */
 @Suppress("DEPRECATION")
 class MainActivity : Activity() {
@@ -110,6 +114,12 @@ class MainActivity : Activity() {
         buildViews()
         setUpWeb()
         watchNetwork()
+        // The page was too much for the phone twice in a short time: it is loaded again only at the user's word.
+        if (state != null && stoppedAgain) {
+            stoppedAgain = false
+            showProblem(R.string.error_title, config.startUrl.host.orEmpty())
+            return
+        }
         val asked = addressFrom(intent)
         if (asked != null && state == null) {
             load(asked)
@@ -446,6 +456,9 @@ class MainActivity : Activity() {
             (view.parent as? ViewGroup)?.removeView(view)
             view.destroy()
             webGone = true
+            val now = SystemClock.elapsedRealtime()
+            stoppedAgain = stoppedAt != 0L && now - stoppedAt < 30_000L
+            stoppedAt = now
             recreate()
             return true
         }

@@ -134,8 +134,8 @@ object Efficiency {
     fun metered(ctx: Context): Boolean =
         (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
 
-    /** Mobile data, or a line that turned out slow: small videos. */
-    fun light(ctx: Context): Boolean = metered(ctx) || SlowLine.slow
+    /** Mobile data, a line that turned out slow, or a phone whose memory a page was too much for: small videos. */
+    fun light(ctx: Context): Boolean = metered(ctx) || SlowLine.slow || RendererGone.tight
 
     fun powerSave(ctx: Context): Boolean =
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
