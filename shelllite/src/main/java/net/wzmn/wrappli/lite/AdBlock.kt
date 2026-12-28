@@ -334,7 +334,7 @@ object AdBlock {
   var st = document.createElement('style'); st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
   // Nothing runs on a timer until an ad plays: the player's class tells when.
-  var muted = false, wasMuted = false, retry = 0, player = null, playerWatch = null, finder = null, pending = 0;
+  var muted = false, wasMuted = false, ended = '', retry = 0, player = null, playerWatch = null, finder = null, pending = 0;
   function find(){ return document.getElementById('movie_player') || document.querySelector('.html5-video-player'); }
   function tick(){
     var p = player && document.contains(player) ? player : find();
@@ -342,11 +342,12 @@ object AdBlock {
     if (v && p && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'))) {
       if (!muted) { muted = true; wasMuted = v.muted; v.muted = true; }
       // (once: sent there again and again it never ends; and never the video itself)
-      if (isFinite(v.duration) && v.duration > 0 && v.duration < 600 && !v.seeking && v.currentTime < v.duration - 0.5) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
+      if (isFinite(v.duration) && v.duration > 0 && v.duration < 600 && v.currentSrc + v.duration !== ended) { ended = v.currentSrc + v.duration; try { v.currentTime = v.duration - 0.05; } catch(e){} }
       var skip = document.querySelectorAll('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button');
       for (var i = 0; i < skip.length; i++) { try { skip[i].click(); } catch(e){} }
       if (!retry) retry = setInterval(tick, 700);
     } else {
+      ended = '';
       if (retry) { clearInterval(retry); retry = 0; }
       if (muted && v) { muted = false; v.muted = wasMuted; }
     }

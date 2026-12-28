@@ -136,7 +136,7 @@ object YouTubeAds {
 
   // An ad that still plays: muted, run to its end, skipped.
   var SKIP = '.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-skip-button-container button,button[class*="skip-ad"]';
-  var muted = false, wasMuted = false, again = 0;
+  var muted = false, wasMuted = false, again = 0, ended = '';
   var playerObs = null, findObs = null, watchedPlayer = null, pending = false, attachTimer = 0;
   function tick(){
     var p = (watchedPlayer && document.contains(watchedPlayer)) ? watchedPlayer : (document.getElementById('movie_player') || document.querySelector('.html5-video-player'));
@@ -146,11 +146,12 @@ object YouTubeAds {
       // How long the ad is becomes known only after it began, and one ad follows another: looked at until it is over.
       if (!again) again = setInterval(tick, 250);
       if (!muted) { muted = true; wasMuted = v.muted; v.muted = true; }
-      // (never the video itself: one that long is no ad)
-      if (isFinite(v.duration) && v.duration > 0 && v.duration < 600 && !v.seeking && v.currentTime < v.duration - 0.5) { try { v.currentTime = v.duration - 0.05; } catch(e){} }
+      // (once for each ad: sent there again and again it never ends. Never the video itself: one that long is no ad)
+      if (isFinite(v.duration) && v.duration > 0 && v.duration < 600 && v.currentSrc + v.duration !== ended) { ended = v.currentSrc + v.duration; try { v.currentTime = v.duration - 0.05; } catch(e){} }
       try { v.playbackRate = 16; } catch(e){}
       document.querySelectorAll(SKIP).forEach(function(b){ try { b.click(); } catch(e){} });
     } else {
+      ended = '';
       if (again) { clearInterval(again); again = 0; }
       if (muted && v) { muted = false; v.muted = wasMuted; try { v.playbackRate = 1; } catch(e){} }
     }
