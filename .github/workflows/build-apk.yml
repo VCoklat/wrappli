@@ -167,7 +167,7 @@ jobs:
           WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8000/","plainHttp":"all"}'
         run: |
           WRAPPLI_DEMO_LEGACY=1 WRAPPLI_DEMO_OUT="$PWD/demo-android5.apk" \
-            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk --tests net.wzmn.wrappli.apkengine.ApkEngineTest.legacyTemplateIsSignedForAndroid5
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk --tests net.wzmn.wrappli.apkengine.ApkEngineTest.legacyTemplateIsSignedForAndroid5
           test -s demo-android5.apk
       - name: Enable KVM
         run: |
@@ -211,7 +211,7 @@ jobs:
           WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8000/","plainHttp":"all"}'
         run: |
           WRAPPLI_DEMO_LEGACY=1 WRAPPLI_DEMO_OUT="$PWD/demo-android5.apk" \
-            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk --tests net.wzmn.wrappli.apkengine.ApkEngineTest.legacyTemplateIsSignedForAndroid5
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk --tests net.wzmn.wrappli.apkengine.ApkEngineTest.legacyTemplateIsSignedForAndroid5
           test -s demo-android5.apk
       - name: Enable KVM
         run: |
@@ -254,7 +254,7 @@ jobs:
           WRAPPLI_DEMO_CONFIG2: '{"name":"Demo 2","startUrl":"https://example.com/","scope":"https://example.com/","appLock":true}'
         run: |
           WRAPPLI_DEMO_OUT="$PWD/demo-android9.apk" WRAPPLI_DEMO_OUT2="$PWD/demo-locked.apk" \
-            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --tests net.wzmn.wrappli.apkengine.DemoApk
+            ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk
           test -s demo-android9.apk
           WRAPPLI_DEMO_CONFIG='{"name":"Demo","startUrl":"https://10.0.2.2:8443/","scope":"https://10.0.2.2:8443/","offlineMode":true}' WRAPPLI_DEMO_OUT="$PWD/demo-offline.apk" \
             ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk
