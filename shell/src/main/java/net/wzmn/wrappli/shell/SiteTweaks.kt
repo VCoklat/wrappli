@@ -110,12 +110,24 @@ object SiteTweaks {
     if (/[?&](t|start)=/.test(location.search)) return;
     try { var t = +localStorage.getItem(key(v)); if (t > 10 && t < v.duration - 10) v.currentTime = t; } catch(x){}
   }, true);
-  var last = 0;
+  var last = 0, active = null;
+  function save(v){
+    if (!v || !ok(v)) return;
+    try { if (v.currentTime > v.duration - 10) localStorage.removeItem(key(v)); else localStorage.setItem(key(v), String(Math.floor(v.currentTime))); } catch(x){}
+  }
   document.addEventListener('timeupdate', function(e){
     var v = e.target; if (!(v instanceof HTMLVideoElement) || !ok(v)) return;
+    active = v;
+    if (document.hidden) return;
     var now = Date.now(); if (now - last < 5000) return; last = now;
-    try { if (v.currentTime > v.duration - 10) localStorage.removeItem(key(v)); else localStorage.setItem(key(v), String(Math.floor(v.currentTime))); } catch(x){}
+    save(v);
   }, true);
+  document.addEventListener('pause', function(e){
+    var v = e.target; if (v instanceof HTMLVideoElement && ok(v)) { active = v; save(v); }
+  }, true);
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && active) save(active);
+  });
 })();
 """
 

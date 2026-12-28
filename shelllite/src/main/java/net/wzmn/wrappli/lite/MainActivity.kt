@@ -306,8 +306,11 @@ class MainActivity : Activity() {
         if (config.siteTweaks) {
             AdBlock.siteTweakScript(host, config.blockAds)?.let { view.evaluateJavascript(it, null) }
         }
-        if (config.saver && metered()) {
-            view.evaluateJavascript(AdBlock.SAVER_SCRIPT, null)
+        if (config.saver) {
+            val isMetered = metered()
+            if (isYouTube(url)) view.evaluateJavascript(AdBlock.youTubeSaverScript(this, isMetered), null)
+            else view.evaluateJavascript(AdBlock.CAP_480_SCRIPT, null)
+            view.evaluateJavascript(AdBlock.saverScript(isMetered), null)
         }
         if (config.darkenSites) {
             view.evaluateJavascript(AdBlock.DARKEN_SCRIPT, null)

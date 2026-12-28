@@ -1,5 +1,9 @@
 package net.wzmn.wrappli.lite
 
+import android.content.Context
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.webkit.WebResourceRequest
@@ -296,13 +300,18 @@ object AdBlock {
       }
     }
     if (p && finder) { finder.disconnect(); finder = null; }
-    if (!p && !finder) {
-      finder = new MutationObserver(later);
-      finder.observe(document.documentElement, { childList: true, subtree: true });
+    if (!p) {
+      var path = location.pathname;
+      var wants = path.indexOf('/watch') === 0 || path.indexOf('/shorts') === 0 || path.indexOf('/live') === 0 || path.indexOf('/embed') === 0;
+      if (!wants && finder) { finder.disconnect(); finder = null; }
+      else if (wants && !finder) {
+        finder = new MutationObserver(later);
+        finder.observe(document.documentElement, { childList: true, subtree: true });
+      }
     }
     tick();
   }
-  function later(){ if (!pending) pending = setTimeout(attach, 200); }
+  function later(){ if (!pending) pending = setTimeout(attach, 500); }
   if (window.MutationObserver) {
     document.addEventListener('yt-navigate-finish', later);
     document.addEventListener('state-navigateend', later);
@@ -316,35 +325,169 @@ object AdBlock {
 })();
 """
 
-    /** Lightweight ES5 data/battery saver: lazy images + no autoplay video on metered networks. */
-    const val SAVER_SCRIPT = """
+    @Volatile private var cachedChipFormats: Set<String>? = null
+
+    /** Video formats decoded in hardware on this device, cached per Android build. */
+    private fun chipFormats(ctx: Context): Set<String> {
+        cachedChipFormats?.let { return it }
+        val prefs = ctx.getSharedPreferences("wrappli_lite", Context.MODE_PRIVATE)
+        prefs.getString("chipFormats", null)?.split('\n')?.takeIf { it[0] == Build.FINGERPRINT }?.let {
+            return it.drop(1).toSet().also { found -> cachedChipFormats = found }
+        }
+        val found = runCatching {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder && onChip(it) }
+                .flatMap { it.supportedTypes.asList() }.map { it.lowercase() }.filter { it.startsWith("video/") }.toSet()
+        }.getOrNull() ?: return emptySet()
+        prefs.edit().putString("chipFormats", (listOf(Build.FINGERPRINT) + found).joinToString("\n")).apply()
+        cachedChipFormats = found
+        return found
+    }
+
+    private fun onChip(codec: MediaCodecInfo): Boolean {
+        if (Build.VERSION.SDK_INT >= 29) return codec.isHardwareAccelerated
+        val n = codec.name
+        return (n.startsWith("OMX.") || n.startsWith("c2.")) && !n.startsWith("OMX.google.") && !n.startsWith("c2.android.") && !n.contains(".sw.")
+    }
+
+    /** ES5 YouTube codec guard (hardware VP9/AV1 only), no HDR/60fps, 480p cap, and Ambient Mode hidden on all networks. */
+    fun youTubeSaverScript(ctx: Context, metered: Boolean): String {
+        val chip = chipFormats(ctx)
+        val vp9 = "video/x-vnd.on2.vp9" in chip
+        val av1 = "video/av01" in chip
+        return """
 (function(){
-  if (window.__wrappliLiteSaver) return; window.__wrappliLiteSaver = true;
-  function mark(){
-    var imgs = document.querySelectorAll('img:not([loading])');
-    for (var i = 0; i < imgs.length; i++) { imgs[i].setAttribute('loading', 'lazy'); imgs[i].setAttribute('decoding', 'async'); }
-    var vids = document.querySelectorAll('video:not([data-wr-s])');
-    for (var j = 0; j < vids.length; j++) { vids[j].setAttribute('data-wr-s', '1'); vids[j].preload = 'none'; vids[j].autoplay = false; }
+  if (window.__wrappliYtCodec) return; window.__wrappliYtCodec = true;
+  var METERED = $metered, MAX = 480;
+  var VP9 = $vp9, AV1 = $av1;
+  var ambCss = '#cinematics,#cinematics-container,ytd-watch-cinematics-renderer,.ytp-ambient-light,.html5-video-player .ytp-ambient-light,ytm-cinematic-watch-renderer,#ambient-light,cinematic-watch-effect{display:none!important;visibility:hidden!important}';
+  if (!document.querySelector('style[data-wrappli-yt-eff]')) {
+    var st = document.createElement('style'); st.setAttribute('data-wrappli-yt-eff',''); st.textContent = ambCss;
+    (document.head || document.documentElement).appendChild(st);
   }
-  mark();
-  if (window.MutationObserver) {
-    var pending = false;
-    new MutationObserver(function(){
-      if (pending) return; pending = true;
-      setTimeout(function(){ pending = false; mark(); }, 250);
-    }).observe(document.documentElement, { childList: true, subtree: true });
+  try {
+    var now = Date.now(), q = 360;
+    if (!METERED) {
+      var raw = localStorage.getItem('yt-player-quality');
+      var old = raw && JSON.parse(JSON.parse(raw).data || '{}');
+      var cur = old && +old.quality;
+      q = (cur > 0 && cur <= MAX) ? cur : MAX;
+    }
+    localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 2592000000, creation: now }));
+  } catch(e){}
+  var setFor = '';
+  document.addEventListener('loadeddata', function(e){
+    if (!(e.target && e.target.tagName === 'VIDEO')) return;
+    var id = (location.search.match(/[?&]v=([^&]+)/) || location.pathname.match(/shorts\/([^/?]+)/) || [])[1] || location.href;
+    if (id === setFor) return; setFor = id;
+    var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
+    try {
+      if (METERED) {
+        if (p && p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large');
+        if (p && p.setPlaybackQuality) p.setPlaybackQuality('medium');
+      } else if (p && p.setPlaybackQualityRange) {
+        p.setPlaybackQualityRange('tiny', 'large');
+      }
+    } catch(e2){}
+  }, true);
+  function bad(t){
+    if (typeof t !== 'string') return false;
+    if (!VP9 && /vp0?9/i.test(t)) return true;
+    if (!AV1 && /av01|av1/i.test(t)) return true;
+    if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
+    var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
+    var h = /height=(\d+)/.exec(t); if (h && +h[1] > MAX) return true;
+    return false;
+  }
+  var MS = window.MediaSource;
+  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported; MS.isTypeSupported = function(t){ return bad(t) ? false : o.call(MS, t); }; }
+  if (window.HTMLMediaElement && HTMLMediaElement.prototype.canPlayType) {
+    var cp = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function(t){ return bad(t) ? '' : cp.call(this, t); };
+  }
+  var mc = navigator.mediaCapabilities;
+  if (mc && mc.decodingInfo) {
+    var d = mc.decodingInfo;
+    mc.decodingInfo = function(c){
+      var v = c && c.video;
+      if (v && (bad(v.contentType) || v.framerate > 30 || v.height > MAX))
+        return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+      return d.call(mc, c);
+    };
+  }
+})();
+""".trimIndent()
+    }
+
+    /** ES5 480p streaming cap for non-YouTube sites on all networks when saver is enabled. */
+    const val CAP_480_SCRIPT = """
+(function(){
+  if (window.__wrappliCap || /(^|\.)youtube\.com$/.test(location.hostname)) return; window.__wrappliCap = true;
+  function big(t){ var h = /height=(\d+)/.exec(t || ''); return h && +h[1] > 480; }
+  var MS = window.MediaSource;
+  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported; MS.isTypeSupported = function(t){ return big(t) ? false : o.call(MS, t); }; }
+  var mc = navigator.mediaCapabilities;
+  if (mc && mc.decodingInfo) {
+    var d = mc.decodingInfo;
+    mc.decodingInfo = function(c){ return (c && c.video && c.video.height > 480) ? Promise.resolve({ supported: false, smooth: false, powerEfficient: false }) : d.call(mc, c); };
   }
 })();
 """
 
-    /** ES5 CSS dark mode for light sites when `darkenSites` is enabled (preserves images/video). */
+    /** Lightweight ES5 data/battery saver: lazy images on all networks, no autoplay video on metered networks. */
+    fun saverScript(metered: Boolean) = """
+(function(){
+  if (window.__wrappliLiteSaver) return; window.__wrappliLiteSaver = true;
+  var METERED = $metered;
+  var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1, INPUT:1 };
+  function mark(root){
+    var imgs = root.querySelectorAll('img:not([loading]),img:not([decoding])');
+    for (var i = 0; i < imgs.length; i++) {
+      if (!imgs[i].hasAttribute('loading')) imgs[i].setAttribute('loading', 'lazy');
+      if (!imgs[i].hasAttribute('decoding')) imgs[i].setAttribute('decoding', 'async');
+    }
+    if (METERED) {
+      var vids = root.querySelectorAll('video:not([data-wr-s])');
+      for (var j = 0; j < vids.length; j++) { vids[j].setAttribute('data-wr-s', '1'); vids[j].preload = 'none'; vids[j].autoplay = false; }
+    }
+  }
+  mark(document);
+  if (window.MutationObserver) {
+    var pending = false;
+    new MutationObserver(function(ms){
+      if (pending) return;
+      var hit = false;
+      for (var i = 0; i < ms.length && !hit; i++) {
+        var added = ms[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var n = added[j];
+          if (n && n.nodeType === 1 && !SKIP[n.tagName]) { hit = true; break; }
+        }
+      }
+      if (!hit) return;
+      pending = true;
+      setTimeout(function(){ pending = false; mark(document); }, 250);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
+""".trimIndent()
+
+    /** ES5 CSS dark mode for light sites when `darkenSites` is enabled (disabled during fullscreen video to save GPU). */
     const val DARKEN_SCRIPT = """
 (function(){
-  if (document.getElementById('__wr_dark')) return;
-  var s = document.createElement('style'); s.id = '__wr_dark';
-  s.textContent = 'html{filter:invert(90%) hue-rotate(180deg)!important;background:#111!important}'
-    + 'img,video,picture,canvas,svg,iframe{filter:invert(100%) hue-rotate(180deg)!important}';
-  (document.head || document.documentElement).appendChild(s);
+  var s = document.getElementById('__wr_dark');
+  if (!s) {
+    s = document.createElement('style'); s.id = '__wr_dark';
+    s.textContent = 'html{filter:invert(90%) hue-rotate(180deg)!important;background:#111!important}'
+      + 'img,video,picture,canvas,svg,iframe{filter:invert(100%) hue-rotate(180deg)!important}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+  if (!window.__wrappliDarkWatch) {
+    window.__wrappliDarkWatch = true;
+    var sync = function(){ s.disabled = !!(document.fullscreenElement || document.webkitFullscreenElement); };
+    document.addEventListener('fullscreenchange', sync, true);
+    document.addEventListener('webkitfullscreenchange', sync, true);
+    sync();
+  }
 })();
 """
 

@@ -112,7 +112,12 @@ object YouTubeAds {
     if (pending) return; pending = true;
     requestAnimationFrame(function(){ pending = false; tick(); });
   }
+  function wantsPlayer(){
+    var p = location.pathname;
+    return p.indexOf('/watch') === 0 || p.indexOf('/shorts') === 0 || p.indexOf('/live') === 0 || p.indexOf('/embed') === 0;
+  }
   function watchForPlayer(){
+    if (!wantsPlayer()) { if (findObs) { findObs.disconnect(); findObs = null; } return; }
     if (findObs || (watchedPlayer && document.contains(watchedPlayer))) return;
     var root = document.body || document.documentElement;
     if (!root) return;
@@ -139,7 +144,7 @@ object YouTubeAds {
   }
   function scheduleAttach(){
     if (attachTimer) return;
-    attachTimer = setTimeout(attachPlayer, 200);
+    attachTimer = setTimeout(attachPlayer, 500);
   }
   function start(){
     addStyle();

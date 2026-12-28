@@ -23,14 +23,16 @@ import java.util.WeakHashMap
  *
  * - YouTube plays VP9 or AV1 (smaller files than H.264) where this phone decodes them on a chip of
  *   its own, and H.264 elsewhere: decoding on the CPU costs more battery than the smaller file
- *   saves. No 60 fps and no HDR.
- * - On mobile data (a metered network) and on a slow line ([SlowLine]) videos start at 360p and offer
- *   nothing above 480p.
+ *   saves. No 60 fps, no HDR, no Ambient Mode, and at most 480p on all networks.
+ * - On mobile data (a metered network) and on a slow line ([SlowLine]) videos start at 360p.
  * - In Android's battery saver, pages run without animations and transitions.
  * - Without a connection, pages and their files come from the cache (whatever the site said
  *   about their age); with it back, from the network again.
  */
 object Efficiency {
+    private data class Installed(val on: Boolean, val light: Boolean, val powerSave: Boolean)
+
+    private val installed = WeakHashMap<WebView, Installed>()
     private val ytScripts = WeakHashMap<WebView, ScriptHandler>()
     private val saverScripts = WeakHashMap<WebView, ScriptHandler>()
     private val saver2 = WeakHashMap<WebView, ScriptHandler>()
@@ -108,15 +110,21 @@ object Efficiency {
     fun install(w: WebView) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val ctx = w.context
-        ytScripts.remove(w)?.remove()
-        saverScripts.remove(w)?.remove()
-        if (on) runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(light(ctx), chipFormats(ctx)), YT) }
-        // Other sites' streaming video too (those that ask the browser by size).
-        if (on && light(ctx)) runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
-        saver2.remove(w)?.remove()
-        if (powerSave(ctx)) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
-        lazyScripts.remove(w)?.remove()
-        if (on) runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
+        val state = Installed(on = on, light = light(ctx), powerSave = powerSave(ctx))
+        if (installed[w] != state) {
+            ytScripts.remove(w)?.remove()
+            saverScripts.remove(w)?.remove()
+            if (state.on) {
+                runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(state.light, chipFormats(ctx)), YT) }
+                // Other sites' streaming video too (those that ask the browser by size).
+                runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
+            }
+            saver2.remove(w)?.remove()
+            if (state.powerSave) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
+            lazyScripts.remove(w)?.remove()
+            if (state.on) runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
+            installed[w] = state
+        }
         w.settings.loadsImagesAutomatically = !imagesOff(ctx)
         applyCacheMode(w, online(ctx))
     }
@@ -183,24 +191,60 @@ object Efficiency {
     private fun youTube(metered: Boolean, chip: Set<String>) = """
 (function(){
   if (window.__wrappliYtCodec) return; window.__wrappliYtCodec = true;
-  var METERED = $metered, MAX = METERED ? 480 : 0;
+  var METERED = $metered, MAX = 480;
   // What this phone's chip decodes; the CPU never does.
   var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip};
-  // On mobile data or a slow line: each video starts at 360p; 480p is the most that can be chosen.
-  if (METERED) {
-    try {
-      var now = Date.now();
-      localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: 360, previousQuality: 360 }), expiration: now + 2592000000, creation: now }));
-    } catch(e){}
-    var setFor = '';
-    document.addEventListener('loadeddata', function(e){
-      if (!(e.target instanceof HTMLVideoElement)) return;
-      var id = (location.search.match(/[?&]v=([^&]+)/) || location.pathname.match(/shorts\/([^/?]+)/) || [])[1] || location.href;
-      if (id === setFor) return; setFor = id;
-      var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
-      try { if (p && p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large'); if (p && p.setPlaybackQuality) p.setPlaybackQuality('medium'); } catch(e2){}
-    }, true);
+  // Hide YouTube Ambient Mode glow (extra blur compositing on every frame) on all networks.
+  var ambCss = '#cinematics,#cinematics-container,ytd-watch-cinematics-renderer,.ytp-ambient-light,.html5-video-player .ytp-ambient-light,ytm-cinematic-watch-renderer,#ambient-light,cinematic-watch-effect{display:none!important;visibility:hidden!important}';
+  function hideAmbient(){
+    if (document.querySelector('style[data-wrappli-yt-eff]')) return;
+    var root = document.head || document.documentElement; if (!root) return;
+    var st = document.createElement('style'); st.setAttribute('data-wrappli-yt-eff',''); st.textContent = ambCss;
+    root.appendChild(st);
   }
+  hideAmbient();
+  if (!document.querySelector('style[data-wrappli-yt-eff]')) document.addEventListener('DOMContentLoaded', hideAmbient, { once: true });
+  // Cap preferred quality at 480p on all networks (360p start on mobile data or a slow line).
+  try {
+    var now = Date.now(), q = 360;
+    if (!METERED) {
+      var raw = localStorage.getItem('yt-player-quality');
+      var old = raw && JSON.parse(JSON.parse(raw).data || '{}');
+      var cur = old && +old.quality;
+      q = (cur > 0 && cur <= MAX) ? cur : MAX;
+    }
+    localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 2592000000, creation: now }));
+  } catch(e){}
+  var setFor = '';
+  function applyQuality(forceBg){
+    var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
+    if (!p) return;
+    try {
+      if (forceBg || (document.hidden && window.__wrappliBgTiny)) {
+        if (p.setPlaybackQualityRange) p.setPlaybackQualityRange('tiny', 'tiny');
+        if (p.setPlaybackQuality) p.setPlaybackQuality('tiny');
+        return;
+      }
+      if (METERED) {
+        if (p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large');
+        if (p.setPlaybackQuality) p.setPlaybackQuality('medium');
+      } else if (p.setPlaybackQualityRange) {
+        p.setPlaybackQualityRange('tiny', 'large');
+      }
+    } catch(e2){}
+  }
+  function onVideo(e){
+    if (!(e.target instanceof HTMLVideoElement)) return;
+    var bg = document.hidden && window.__wrappliBgTiny;
+    var id = (location.search.match(/[?&]v=([^&]+)/) || location.pathname.match(/shorts\/([^/?]+)/) || [])[1] || location.href;
+    if (!bg && id === setFor) return;
+    setFor = id;
+    applyQuality(bg);
+  }
+  document.addEventListener('loadeddata', onVideo, true);
+  document.addEventListener('play', onVideo, true);
+  document.addEventListener('yt-navigate-finish', function(){ if (document.hidden && window.__wrappliBgTiny) applyQuality(true); });
+  document.addEventListener('state-navigateend', function(){ if (document.hidden && window.__wrappliBgTiny) applyQuality(true); });
   function bad(t){
     if (typeof t !== 'string') return false;
     if (!VP9 && /vp0?9/i.test(t)) return true;
@@ -243,10 +287,20 @@ object Efficiency {
     private val LAZY = """
 (function(){
   if (window.__wrappliLazy) return; window.__wrappliLazy = true;
+  var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, POLYLINE:1, POLYGON:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1, INPUT:1, TEXTAREA:1, OPTION:1 };
+  function setImg(e){
+    if (!e.hasAttribute('loading')) e.setAttribute('loading', 'lazy');
+    if (e.tagName === 'IMG' && !e.hasAttribute('decoding')) e.setAttribute('decoding', 'async');
+  }
   function mark(n){
-    if (n.nodeType !== 1) return;
-    if ((n.tagName === 'IMG' || n.tagName === 'IFRAME') && !n.hasAttribute('loading')) n.setAttribute('loading', 'lazy');
-    if (n.querySelectorAll) n.querySelectorAll('img:not([loading]),iframe:not([loading])').forEach(function(e){ e.setAttribute('loading', 'lazy'); });
+    if (!n || n.nodeType !== 1) return;
+    var tag = n.tagName;
+    if (SKIP[tag]) return;
+    if (tag === 'IMG' || tag === 'IFRAME') { setImg(n); return; }
+    if (n.childElementCount > 0 && n.querySelectorAll) {
+      var list = n.querySelectorAll('img:not([loading]),img:not([decoding]),iframe:not([loading])');
+      for (var k = 0; k < list.length; k++) setImg(list[k]);
+    }
   }
   new MutationObserver(function(ms){ for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) mark(ms[i].addedNodes[j]); })
     .observe(document.documentElement, { childList: true, subtree: true });

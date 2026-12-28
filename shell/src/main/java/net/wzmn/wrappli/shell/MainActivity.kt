@@ -1631,6 +1631,8 @@ open class MainActivity : Activity(), PageFeatures {
     private var started = false
     /** Stopped at least once: the next start is a return. */
     private var left = false
+    /** YouTube was dropped to tiny while playing in the background. */
+    private var bgTiny = false
 
     override fun onStart() {
         super.onStart()
@@ -1640,7 +1642,14 @@ open class MainActivity : Activity(), PageFeatures {
         // The phone's screen is on again with the floating window open: it starts again but does not resume.
         if (isInPictureInPictureMode) web.onResume()
         web.resumeTimers()
-        if (config.saver && isYouTube()) web.evaluateJavascript(YT_QUALITY.replace("Q", if (Efficiency.light(this)) "'medium','large'" else "'auto','highres'"), null)
+        if (bgTiny) {
+            bgTiny = false
+            if (config.saver && isYouTube()) {
+                web.evaluateJavascript("window.__wrappliBgTiny=false;" + YT_QUALITY.replace("Q", if (Efficiency.light(this)) "'medium','large'" else "'tiny','large'"), null)
+            } else {
+                web.evaluateJavascript("window.__wrappliBgTiny=false;", null)
+            }
+        }
     }
 
     override fun onPause() {
@@ -1678,7 +1687,10 @@ open class MainActivity : Activity(), PageFeatures {
             // Background play, but nothing is playing: the page rests (no timers, no drawing) until the app is back.
             if (config.saver && media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); web.pauseTimers() }
             // YouTube heard in the background: the picture at its lowest, as good as sound only.
-            else if (config.saver && media?.playing == true && !isInPictureInPictureMode && isYouTube()) web.evaluateJavascript(YT_QUALITY.replace("Q", "'tiny','tiny'"), null)
+            else if (config.saver && media?.playing == true && !isInPictureInPictureMode && isYouTube()) {
+                bgTiny = true
+                web.evaluateJavascript("window.__wrappliBgTiny=true;(function(){var p=document.getElementById('movie_player')||document.querySelector('.html5-video-player');try{if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('tiny','tiny');if(p&&p.setPlaybackQuality)p.setPlaybackQuality('tiny');}catch(e){}})()", null)
+            }
         }
         super.onStop()
     }

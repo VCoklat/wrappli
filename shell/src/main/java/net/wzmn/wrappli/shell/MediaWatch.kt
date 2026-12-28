@@ -378,20 +378,31 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                     }
                     s(host, {left: vv.offsetLeft + 'px', top: vv.offsetTop + 'px', width: W + 'px', height: H + 'px'});
                     s(c, {display: 'block', position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
-                    var k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
-                    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+                    var dpr = Math.min(2, window.devicePixelRatio || 1);
+                    var maxDim = Math.min(1280, Math.max(1, Math.round(Math.max(w, h) * dpr)));
+                    var k = Math.min(1, maxDim / Math.max(v.videoWidth, v.videoHeight));
+                    c.width = Math.max(1, Math.round(v.videoWidth * k)); c.height = Math.max(1, Math.round(v.videoHeight * k));
                     draw(); say([x / W, y / H, w / W, h / H]);
                   }
-                  var on = true, last = 0;
+                  var on = true, last = 0, timer = 0, rvf = 0, rafId = 0;
                   function draw(){ last = performance.now(); if (v.readyState >= 2) try { g.drawImage(v, 0, 0, c.width, c.height); } catch (e) {} }
-                  function next(){ if (!on) return; draw(); v.requestVideoFrameCallback(next); }
-                  function tick(){ if (!on) return; if (performance.now() - last > 200) draw(); requestAnimationFrame(tick); }
+                  function next(){ if (!on) return; draw(); rvf = v.requestVideoFrameCallback(next); }
+                  function check(){ if (!on) return; if (!v.paused && performance.now() - last > 200) draw(); timer = setTimeout(check, 250); }
+                  function tick(){ if (!on) return; if (!v.paused && performance.now() - last > 200) draw(); rafId = requestAnimationFrame(tick); }
                   host.attachShadow({mode: 'closed'}).appendChild(c);
                   document.documentElement.appendChild(host);
                   if (host.showPopover) { host.setAttribute('popover', 'manual'); try { host.showPopover(); } catch (e) {} }
                   fit.wrappliOwn = true; v.addEventListener('resize', fit); vv.addEventListener('resize', fit);
-                  M.floating = {el: v, stop: function(){ on = false; v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove(); }};
-                  fit(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next); tick();
+                  M.floating = {el: v, stop: function(){
+                    on = false;
+                    if (timer) clearTimeout(timer);
+                    if (rvf && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(rvf);
+                    if (rafId && window.cancelAnimationFrame) cancelAnimationFrame(rafId);
+                    v.removeEventListener('resize', fit); vv.removeEventListener('resize', fit); host.remove();
+                  }};
+                  fit();
+                  if (v.requestVideoFrameCallback) { rvf = v.requestVideoFrameCallback(next); timer = setTimeout(check, 250); }
+                  else { tick(); }
                 };
                 M.unfloat = function(){ if (M.floating) { M.floating.stop(); M.floating = null; } };
                 M.control = function(a){

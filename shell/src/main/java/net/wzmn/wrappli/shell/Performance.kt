@@ -171,21 +171,37 @@ object Performance {
       }
     });
   }, { rootMargin: '300px' });
+  var SKIP = { SVG:1, PATH:1, G:1, SCRIPT:1, STYLE:1, LINK:1, META:1, IMG:1, VIDEO:1, AUDIO:1, CANVAS:1, BR:1, HR:1, INPUT:1, BUTTON:1 };
+  var observed = typeof WeakSet === 'function' ? new WeakSet() : null;
+  function observeFrame(f){
+    if (observed) { if (observed.has(f)) return; observed.add(f); }
+    io.observe(f);
+  }
   function watch(n){
     if (!n || n.nodeType !== 1 || !n.isConnected) return;
-    if (n.tagName === 'IFRAME') io.observe(n);
-    if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(function(f){ io.observe(f); });
+    if (n.tagName === 'IFRAME') { observeFrame(n); return; }
+    if (n.childElementCount > 0 && n.querySelectorAll) {
+      var list = n.querySelectorAll('iframe');
+      for (var k = 0; k < list.length; k++) observeFrame(list[k]);
+    }
   }
-  var pending = [], flushTimer = 0;
+  var pending = [], seen = typeof Set === 'function' ? new Set() : null, flushTimer = 0;
   function flush(){
     flushTimer = 0;
     var batch = pending; pending = [];
+    if (seen) seen.clear();
     for (var i = 0; i < batch.length; i++) watch(batch[i]);
   }
   new MutationObserver(function(ms){
     for (var i = 0; i < ms.length; i++) {
       var added = ms[i].addedNodes;
-      for (var j = 0; j < added.length; j++) if (added[j].nodeType === 1) pending.push(added[j]);
+      for (var j = 0; j < added.length; j++) {
+        var n = added[j];
+        if (!n || n.nodeType !== 1 || SKIP[n.tagName]) continue;
+        if (n.tagName !== 'IFRAME' && n.childElementCount === 0) continue;
+        if (seen) { if (seen.has(n)) continue; seen.add(n); }
+        pending.push(n);
+      }
     }
     if (pending.length && !flushTimer) flushTimer = setTimeout(flush, 150);
   }).observe(document.documentElement, { childList: true, subtree: true });
