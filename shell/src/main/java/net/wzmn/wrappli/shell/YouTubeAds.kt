@@ -27,14 +27,18 @@ object YouTubeAds {
     private fun isYouTube(host: String) = matchesHost(host, "youtube.com")
 
     /** Call from `shouldInterceptRequest`, like [AdBlocker.intercept]. */
-    fun intercept(request: WebResourceRequest, on: Boolean): WebResourceResponse? {
+    fun intercept(
+        request: WebResourceRequest,
+        on: Boolean,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+    ): WebResourceResponse? {
         if (!on || request.isForMainFrame) return null
-        val host = request.url.host?.lowercase() ?: return null
-        val path = request.url.path ?: ""
+        val h = host ?: return null
         val blocked = when {
-            matchesHost(host, "doubleclick.net") || matchesHost(host, "googleadservices.com") ||
-                matchesHost(host, "googlesyndication.com") || host == "imasdk.googleapis.com" -> true
-            isYouTube(host) -> path.startsWith("/pagead/") || path.startsWith("/api/stats/ads") ||
+            matchesHost(h, "doubleclick.net") || matchesHost(h, "googleadservices.com") ||
+                matchesHost(h, "googlesyndication.com") || h == "imasdk.googleapis.com" -> true
+            isYouTube(h) -> path.startsWith("/pagead/") || path.startsWith("/api/stats/ads") ||
                 path.startsWith("/ptracking") || path.contains("get_midroll_info") || path.startsWith("/youtubei/v1/log_event")
             else -> false
         }

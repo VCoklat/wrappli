@@ -195,15 +195,22 @@ internal object AdBlocker {
     }
 
     /** Call from `shouldInterceptRequest`: a refusal for an ad, else null. */
-    fun intercept(request: WebResourceRequest, pageHost: String?): WebResourceResponse? {
-        YouTubeAds.intercept(request, siteOn)?.let { return it }
-        if (siteOn) Efficiency.intercept(request, pageHost)?.let { return it }
+    fun intercept(
+        request: WebResourceRequest,
+        pageHost: String?,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+        scheme: String? = request.url.scheme?.lowercase(),
+        urlString: (() -> String)? = null,
+    ): WebResourceResponse? {
+        YouTubeAds.intercept(request, siteOn, host = host, path = path)?.let { return it }
+        if (siteOn) Efficiency.intercept(request, pageHost, host = host, path = path)?.let { return it }
         if (!siteOn || request.isForMainFrame) return null
-        val url = request.url.toString()
-        val host = request.url.host?.lowercase() ?: return null
-        if (!url.startsWith("http")) return null
+        if (scheme != "http" && scheme != "https") return null
+        val h = host ?: return null
         val f = ready() ?: return null
-        if (!f.blocks(url, host, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) return null
+        val url = urlString?.invoke() ?: request.url.toString()
+        if (!f.blocks(url, h, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) return null
         return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 

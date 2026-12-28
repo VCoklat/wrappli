@@ -267,12 +267,17 @@ object WebPush {
 
     // ---- the page ----
 
+    @Volatile private var cachedConfig: ShellConfig? = null
+    @Volatile private var cachedOrigins: Set<String> = emptySet()
+
     /** The app's own origins (start address and scope). */
-    private fun origins(config: ShellConfig): Set<String> =
-        listOf(config.startUrl, config.scope).mapNotNull { u ->
-            val host = u.host ?: return@mapNotNull null
-            "${u.scheme}://$host${if (u.port != -1) ":${u.port}" else ""}"
-        }.toSet()
+    private fun origins(config: ShellConfig): Set<String> {
+        if (cachedConfig === config) return cachedOrigins
+        return listOf(config.startUrl, config.scope).mapNotNull { u ->
+            val host = u.host?.lowercase() ?: return@mapNotNull null
+            "${u.scheme?.lowercase()}://$host${if (u.port != -1) ":${u.port}" else ""}"
+        }.toSet().also { cachedOrigins = it; cachedConfig = config }
+    }
 
     fun supported(): Boolean =
         WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
@@ -337,15 +342,30 @@ object WebPush {
      * The app's answers to its site's service worker: our part in front of its script, and its
      * notifications. Null: the WebView does the request as usual.
      */
-    fun intercept(ctx: Context, config: ShellConfig, request: WebResourceRequest): WebResourceResponse? {
+    fun intercept(
+        ctx: Context,
+        config: ShellConfig,
+        request: WebResourceRequest,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+    ): WebResourceResponse? {
+        val isInternal = path.startsWith("/__wrappli__/")
+        val isScript = if (!isInternal && request.method == "GET") {
+            val h = request.requestHeaders
+            h != null && h.isNotEmpty() && h.entries.any { it.key.equals("Service-Worker", true) && it.value == "script" }
+        } else {
+            false
+        }
+        if (!isInternal && !isScript) return null
         val url = request.url
-        val origin = "${url.scheme}://${url.host}${if (url.port != -1) ":${url.port}" else ""}"
+        val reqHost = host ?: return null
+        val origin = "${url.scheme?.lowercase()}://$reqHost${if (url.port != -1) ":${url.port}" else ""}"
         if (origin !in origins(config)) return null
-        if (url.path == PUSH_PATH) {
+        if (path == PUSH_PATH) {
             val html = url.getQueryParameter("id")?.let { pushPages[it] } ?: return null
             return WebResourceResponse("text/html", "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(html.toByteArray()))
         }
-        if (url.path == OPEN_PATH) {
+        if (path == OPEN_PATH) {
             url.getQueryParameter("u")?.takeIf { u -> origins(config).any { u.startsWith("$it/") || u == it } }?.let { u ->
                 openWindow?.invoke(u) ?: runCatching {
                     ctx.startActivity(Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -353,21 +373,20 @@ object WebPush {
             }
             return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
-        if (url.path == NOTIFY_PATH) {
+        if (path == NOTIFY_PATH) {
             url.getQueryParameter("n")?.let { n -> runCatching { notify(ctx, config, Json.parseObject(n)) } }
             return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
-        if (url.path == LIST_PATH) {
+        if (path == LIST_PATH) {
             val list = Json.write(open(ctx, origin, url.getQueryParameter("tag").orEmpty()))
             return WebResourceResponse("application/json", "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(list.toByteArray()))
         }
-        if (url.path == CLOSE_PATH) {
+        if (path == CLOSE_PATH) {
             url.getQueryParameter("nid")?.let { close(ctx, origin, it) }
             return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
-        if (url.path == IMPORT_PATH) return imported(url.getQueryParameter("u"), request)
-        val isScript = request.requestHeaders.entries.any { it.key.equals("Service-Worker", true) && it.value == "script" }
-        if (!isScript || request.method != "GET") return null
+        if (path == IMPORT_PATH) return imported(url.getQueryParameter("u"), request)
+        if (!isScript) return null
         return runCatching {
             val conn = URL(url.toString()).openConnection() as HttpURLConnection
             conn.connectTimeout = 10_000; conn.readTimeout = 15_000

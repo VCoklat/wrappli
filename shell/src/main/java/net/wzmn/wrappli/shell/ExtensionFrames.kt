@@ -43,9 +43,16 @@ object ExtensionFrames {
         return true
     }
 
-    fun intercept(ctx: android.content.Context, request: WebResourceRequest, userAgent: String?): WebResourceResponse? {
-        if (!request.isForMainFrame || request.method != "GET" || request.url.scheme != "https") return null
-        if (request.url.host?.lowercase() !in hosts(ctx)) return null
+    fun intercept(
+        ctx: android.content.Context,
+        request: WebResourceRequest,
+        userAgent: String?,
+        host: String? = request.url.host?.lowercase(),
+        scheme: String? = request.url.scheme?.lowercase(),
+    ): WebResourceResponse? {
+        if (!Extensions.hasLoaded) return null
+        if (!request.isForMainFrame || request.method != "GET" || scheme != "https") return null
+        if (host !in hosts(ctx)) return null
         val origins = Extensions.frameOrigins().takeIf { it.isNotEmpty() } ?: return null
         val url = request.url.toString()
         return runCatching { fetch(ctx, request, userAgent, origins) }

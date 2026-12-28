@@ -11,7 +11,17 @@ shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$out/$1.p
 fail() { echo "FAILED: $1"; shot failed; top; adb logcat -b crash -d | tail -40; adb logcat -d -s Wrappli AndroidRuntime | tail -20; exit 1; }
 top() { adb shell dumpsys activity activities | grep -E "mResumedActivity|ResumedActivity:" | head -2; }
 crashed() { adb logcat -b crash -d | grep -q "Process: $pkg"; }
-covered() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -qi 'text="Unlock"'; }
+dump_ui() {
+  for _i in 1 2 3; do
+    if adb shell "rm -f /sdcard/ui.xml && uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; then
+      adb shell cat /sdcard/ui.xml && return 0
+    fi
+    sleep 1
+  done
+  echo "WARN: uiautomator dump failed" >&2
+  return 1
+}
+covered() { dump_ui | grep -qi 'text="Unlock"'; }
 # Waits until the screen in front is of package $1.
 front() {
   n=0

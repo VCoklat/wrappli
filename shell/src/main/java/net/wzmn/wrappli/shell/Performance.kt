@@ -77,20 +77,25 @@ object Performance {
     /** Icon fonts draw buttons; without them pages show empty boxes. */
     private val ICON_FONT = Regex("icon|awesome|material|symbol|glyph|fa-", RegexOption.IGNORE_CASE)
 
-    fun intercept(request: WebResourceRequest, pageHost: String?): WebResourceResponse? {
-        // A slow line spends seconds on a font, and until then its text is not seen.
-        val blockFonts = blockFonts || Efficiency.on && SlowLine.slow
-        if (request.isForMainFrame || (!blockFonts && !blockHeavy)) return null
-        val url = request.url
-        val host = url.host?.lowercase() ?: return null
-        val path = url.path ?: ""
-        if (blockFonts && !ICON_FONT.containsMatchIn(url.toString()) &&
-            (FONT_EXT.containsMatchIn(path) || (host in FONT_HOSTS && !path.contains("icon", true)))) return empty()
+    fun intercept(
+        request: WebResourceRequest,
+        pageHost: String?,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+        urlString: (() -> String)? = null,
+    ): WebResourceResponse? {
+        // A slow line spends seconds on a font, and until then its text is not seen; FB/IG text fonts also fall back cleanly to system Roboto.
+        val effFonts = blockFonts || (Efficiency.on && (SlowLine.slow || Efficiency.isDynamicSocial(pageHost)))
+        if (request.isForMainFrame || (!effFonts && !blockHeavy)) return null
+        val h = host ?: return null
+        if (effFonts && (FONT_EXT.containsMatchIn(path) || (h in FONT_HOSTS && !path.contains("icon", true))) &&
+            !ICON_FONT.containsMatchIn(urlString?.invoke() ?: request.url.toString())
+        ) return empty()
         if (blockHeavy) {
             // The short list first: whose page it is only matters for a file that is on it.
-            val hp = host + path
-            if (HEAVY.any { h -> if (h.contains('/')) hp.startsWith(h) else host == h || host.endsWith(".$h") } &&
-                (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))
+            val hp = h + path
+            if (HEAVY.any { entry -> if (entry.contains('/')) hp.startsWith(entry) else h == entry || h.endsWith(".$entry") } &&
+                (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(h))
             ) return empty()
         }
         return null
@@ -366,9 +371,9 @@ object OfflineStore {
         if (body.exists()) cache.put(k, CacheEntry.Hit(Copy(k, meta, body)))
     }
 
-    fun intercept(request: WebResourceRequest, online: Boolean): WebResourceResponse? {
+    fun intercept(request: WebResourceRequest, online: Boolean, urlString: String? = null): WebResourceResponse? {
         if (!on || request.method != "GET") return null
-        val url = request.url.toString()
+        val url = urlString ?: request.url.toString()
         if (!url.startsWith("http")) return null
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) }) return null

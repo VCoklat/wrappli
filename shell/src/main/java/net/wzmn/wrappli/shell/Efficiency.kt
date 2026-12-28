@@ -67,20 +67,66 @@ object Efficiency {
         }
     }
 
-    /** Call from `shouldInterceptRequest`: a tracker of another site is refused. */
-    fun intercept(request: android.webkit.WebResourceRequest, pageHost: String?): android.webkit.WebResourceResponse? {
+    fun matchesHost(host: String, domain: String) = host == domain || host.endsWith(".$domain")
+
+    /** Dynamic social hosts that should stay on Chromium's native HTTP/3 + QUIC + Brotli cache and block web text fonts when saver is on. */
+    fun isDynamicSocial(host: String?): Boolean {
+        if (host.isNullOrEmpty()) return false
+        val h = host.lowercase()
+        return matchesHost(h, "facebook.com") || matchesHost(h, "instagram.com")
+    }
+
+    private fun isMetaTelemetry(host: String, path: String): Boolean {
+        if (!matchesHost(host, "facebook.com") && !matchesHost(host, "instagram.com")) return false
+        return path.startsWith("/ajax/bz") ||
+            path.startsWith("/ajax/qm/") ||
+            path == "/tr" || path.startsWith("/tr/") ||
+            path.startsWith("/logging_client_events") ||
+            path.startsWith("/api/v1/logging/")
+    }
+
+    private fun emptyJsonForMeta(request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse {
+        val origin = request.requestHeaders?.entries?.firstOrNull { it.key.equals("Origin", true) }?.value
+        val headers = if (origin != null && origin.startsWith("https://") && isDynamicSocial(android.net.Uri.parse(origin).host)) {
+            mapOf("Access-Control-Allow-Origin" to origin, "Access-Control-Allow-Credentials" to "true")
+        } else {
+            emptyMap()
+        }
+        return android.webkit.WebResourceResponse("application/json", "utf-8", 200, "OK", headers, java.io.ByteArrayInputStream("{}".toByteArray()))
+    }
+
+    /** Call from `shouldInterceptRequest`: a tracker of another site (or Meta telemetry beacon) is refused. */
+    fun intercept(
+        request: android.webkit.WebResourceRequest,
+        pageHost: String?,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+    ): android.webkit.WebResourceResponse? {
         if (request.isForMainFrame) return null
-        val host = request.url.host?.lowercase() ?: return null
+        val h = host ?: return null
+        if (isMetaTelemetry(h, path)) return emptyJsonForMeta(request)
         // Nearly every file is no tracker: that is seen first, and whose page it is only for the rest.
-        if (!isTracker(host)) return null
-        if (pageHost != null && AdFilters.registrable(pageHost.lowercase()) == AdFilters.registrable(host)) return null
+        if (!isTracker(h)) return null
+        if (pageHost != null && AdFilters.registrable(pageHost.lowercase()) == AdFilters.registrable(h)) return null
         return android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
     }
 
-    /** The site's address looked up before the page asks for it: a faster first screen. */
+    private val FB_CDN = listOf("static.xx.fbcdn.net", "graph.facebook.com")
+    private val IG_CDN = listOf("static.cdninstagram.com", "i.instagram.com", "graph.instagram.com")
+
+    /** The site's address (and known Meta CDN hosts) looked up before the page asks for it: a faster first screen. */
     fun warmUp(host: String?) {
         if (host.isNullOrEmpty()) return
-        Thread { runCatching { java.net.InetAddress.getAllByName(host) } }.start()
+        val h = host.lowercase()
+        val extra = when {
+            matchesHost(h, "facebook.com") -> FB_CDN
+            matchesHost(h, "instagram.com") -> IG_CDN
+            else -> emptyList()
+        }
+        Thread {
+            runCatching { java.net.InetAddress.getAllByName(h) }
+            for (cdn in extra) runCatching { java.net.InetAddress.getAllByName(cdn) }
+        }.start()
     }
     private val YT = setOf("https://youtube.com", "https://*.youtube.com")
 

@@ -249,12 +249,40 @@ object SiteTweaks {
 """
 
     private const val INSTAGRAM = """
-  css('a[href="/reels/"],a[href^="/reels"],[role="dialog"]:has(a[href*="apps.apple.com"]),[role="dialog"]:has(a[href*="play.google.com"]),' +
-      'a[href*="play.google.com"]{display:none!important}' +
+  css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}' +
       '*{animation:none!important}');
+  var APP_LINK = 'a[href*="apps.apple.com"],a[href*="play.google.com"]';
+  function checkAppDialog(d){
+    if (!d || d.__wrDlg || !d.isConnected) return;
+    if (d.querySelector && d.querySelector(APP_LINK)) {
+      d.style.setProperty('display', 'none', 'important');
+      d.__wrDlg = true;
+    }
+  }
+  function hideAppDialogs(nodes){
+    if (!nodes) { document.querySelectorAll('[role="dialog"]').forEach(checkAppDialog); return; }
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!n.isConnected) continue;
+      if (n.matches && n.matches('[role="dialog"]')) { checkAppDialog(n); continue; }
+      if (n.closest) {
+        var parentDlg = n.closest('[role="dialog"]');
+        if (parentDlg && !parentDlg.__wrDlg && ((n.matches && n.matches(APP_LINK)) || (n.querySelector && n.querySelector(APP_LINK)))) {
+          parentDlg.style.setProperty('display', 'none', 'important');
+          parentDlg.__wrDlg = true;
+          continue;
+        }
+      }
+      if (n.querySelectorAll) {
+        var ds = n.querySelectorAll('[role="dialog"]');
+        for (var j = 0; j < ds.length; j++) checkAppDialog(ds[j]);
+      }
+    }
+  }
   noAutoplay();
   watch(function(nodes){
     unlockScroll();
+    hideAppDialogs(nodes);
     if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i, nodes);
   });
 """

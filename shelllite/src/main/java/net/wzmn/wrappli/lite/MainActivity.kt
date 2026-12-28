@@ -363,15 +363,21 @@ class MainActivity : Activity() {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }.isSuccess
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            val host = request.url.host
-            if (config.localFile && host == config.startUrl.host) return localPage(request)
+            val url = request.url
+            val host = url.host?.lowercase()
+            if (config.localFile && host == config.startUrl.host?.lowercase()) return localPage(request)
             // Android 5 and 6 do not enforce the manifest's ban on plain http for a WebView.
-            if (!request.isForMainFrame && request.url.scheme == "http" && !PlainHttp.allows(config.plainHttp, host)) {
+            if (!request.isForMainFrame && url.scheme?.lowercase() == "http" && !PlainHttp.allows(config.plainHttp, host)) {
                 return AdBlock.empty()
             }
+            val path = url.path.orEmpty()
             val pageHost = mainHost
-            if (config.blockAds && AdBlock.blocks(request, pageHost, config.isOwnHost(host))) return AdBlock.empty()
-            if (AdBlock.blocksExtra(request, pageHost, config.blockFonts, config.blockHeavyScripts)) return AdBlock.empty()
+            if (config.blockAds) {
+                AdBlock.metaTelemetryResponse(request, host = host, path = path)?.let { return it }
+                if (AdBlock.blocks(request, pageHost, config.isOwnHost(host), host = host, path = path)) return AdBlock.empty()
+            }
+            val effFonts = config.blockFonts || (config.saver && AdBlock.isDynamicSocial(pageHost))
+            if (AdBlock.blocksExtra(request, pageHost, effFonts, config.blockHeavyScripts, host = host, path = path)) return AdBlock.empty()
             return null
         }
 

@@ -68,6 +68,8 @@ object Extensions {
         WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
         WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
 
+    val hasLoaded: Boolean get() = !loaded.isNullOrEmpty()
+
     private fun all(): Map<String, Extension> = loaded.orEmpty()
 
     /**
@@ -179,10 +181,17 @@ object Extensions {
      * An extension that blocks requests (an ad blocker) decides about this one; null: it may go. Called on
      * the engine's thread, which waits for the answer, though never long: a request it did not get to goes through.
      */
-    fun filter(w: WebView, request: WebResourceRequest): WebResourceResponse? {
-        if (request.url.scheme?.startsWith("http") != true) return null
-        val url = request.url.toString()
-        val asking = all().values.filter { it.watches && it.mayTouch(url) }
+    fun filter(
+        w: WebView,
+        request: WebResourceRequest,
+        scheme: String? = request.url.scheme?.lowercase(),
+        urlString: (() -> String)? = null,
+    ): WebResourceResponse? {
+        val map = loaded
+        if (map.isNullOrEmpty()) return null
+        if (scheme != "http" && scheme != "https") return null
+        val url = urlString?.invoke() ?: request.url.toString()
+        val asking = map.values.filter { it.watches && it.mayTouch(url) }
         if (asking.isEmpty()) return null
         val tab = tabId(w)
         if (request.isForMainFrame) addresses[tab] = url
@@ -219,10 +228,17 @@ object Extensions {
      * tell which extensions are here, or show their windows inside its own page. [worker]: from a service
      * worker, an extension's own among them, whose script comes with no address it was asked from.
      */
-    fun forSite(request: WebResourceRequest, worker: Boolean = false, page: WebView? = null): WebResourceResponse? {
-        val host = request.url.host ?: return null
-        if (!host.endsWith(SUFFIX)) return null
-        val ext = all()[host.removeSuffix(SUFFIX)] ?: return response(404, "text/plain", ByteArray(0))
+    fun forSite(
+        request: WebResourceRequest,
+        worker: Boolean = false,
+        page: WebView? = null,
+        host: String? = request.url.host,
+    ): WebResourceResponse? {
+        val map = loaded
+        if (map.isNullOrEmpty()) return null
+        val h = host ?: return null
+        if (!h.endsWith(SUFFIX)) return null
+        val ext = map[h.removeSuffix(SUFFIX)] ?: return response(404, "text/plain", ByteArray(0))
         val from = request.requestHeaders.entries.firstOrNull { it.key.equals("Referer", true) }?.value
             // A site may send no address with its requests (Referrer-Policy): then the page's own.
             ?: page?.takeIf { !request.isForMainFrame }?.let { addresses[tabId(it)] }

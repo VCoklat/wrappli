@@ -19,10 +19,13 @@ object LocalNetwork {
     private val EMPTY = ByteArray(0)
 
     /** A refusal for http requests outside the home network; null = let it through. */
-    fun filter(request: WebResourceRequest): WebResourceResponse? {
-        val url = request.url
-        if (url.scheme?.lowercase() != "http") return null
-        if (isLocal(url.host)) return null
+    fun filter(
+        request: WebResourceRequest,
+        host: String? = request.url.host,
+        scheme: String? = request.url.scheme?.lowercase(),
+    ): WebResourceResponse? {
+        if (scheme != "http") return null
+        if (isLocal(host)) return null
         return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(EMPTY))
     }
 

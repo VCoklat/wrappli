@@ -391,7 +391,7 @@ open class MainActivity : Activity(), PageFeatures {
         Efficiency.manageCache = !config.offlineCopy && !config.offlineOnly
         SlowLine.recall(this)
         Performance.from(config)
-        OfflineStore.init(this, config.offlineMode && !config.incognito)
+        OfflineStore.init(this, config.offlineMode && !config.incognito && (config.offlineOnly || !Efficiency.isDynamicSocial(config.startUrl.host)))
         SiteTweaks.enabled = config.siteTweaks
         Efficiency.warmUp(config.startUrl.host)
         AdBlocker.choose(this, config)
@@ -733,17 +733,27 @@ open class MainActivity : Activity(), PageFeatures {
     override fun hideFullScreen() = fullscreen.hide()
 
     override fun intercept(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        LocalFile.serve(applicationContext, config, request)?.let { return it }
         val main = view === web
-        return LocalFile.serve(applicationContext, config, request)
-            ?: Extensions.forSite(request, page = view)
-            ?: (if (main) WebPush.intercept(this, config, request) else null)
-            ?: AdBlocker.intercept(request, if (main) pageHost ?: config.startUrl.host else null)
-            ?: (if (main) Performance.intercept(request, pageHost ?: config.startUrl.host) else null)
-            ?: Extensions.filter(view, request)
-            ?: ExtensionFrames.intercept(applicationContext, request, Identity.userAgent)
-            ?: (if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null)
+        val url = request.url
+        val host = url.host?.lowercase()
+        val path = url.path.orEmpty()
+        val scheme = url.scheme?.lowercase()
+        var fullUrl: String? = null
+        fun urlString(): String = fullUrl ?: url.toString().also { fullUrl = it }
+        val curHost = if (main) pageHost ?: config.startUrl.host else null
+        return Extensions.forSite(request, page = view, host = host)
+            ?: (if (main) WebPush.intercept(this, config, request, host = host, path = path) else null)
+            ?: AdBlocker.intercept(request, curHost, host = host, path = path, scheme = scheme, urlString = ::urlString)
+            ?: (if (main) Performance.intercept(request, curHost, host = host, path = path, urlString = ::urlString) else null)
+            ?: Extensions.filter(view, request, scheme = scheme, urlString = ::urlString)
+            ?: ExtensionFrames.intercept(applicationContext, request, Identity.userAgent, host = host, scheme = scheme)
+            ?: (if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request, host = host, scheme = scheme) else null)
             // Our offline mode's own store; "Offline only" must never reach the network.
-            ?: (if (main && OfflineStore.on && !config.offlineOnly) OfflineStore.intercept(request, Efficiency.onlineNow(this)) else null)
+            // Facebook and Instagram stay on Chromium's native HTTP/3 + QUIC + Brotli cache.
+            ?: (if (main && OfflineStore.on && !config.offlineOnly &&
+                    !Efficiency.isDynamicSocial(curHost) && !Efficiency.isDynamicSocial(host)
+                ) OfflineStore.intercept(request, Efficiency.onlineNow(this), urlString = urlString()) else null)
     }
 
     override fun pageShown(view: WebView) {

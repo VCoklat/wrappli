@@ -148,12 +148,52 @@ object AdBlock {
         }
     }
 
-    fun blocks(request: WebResourceRequest, pageHost: String?, ownHost: Boolean): Boolean {
+    fun isDynamicSocial(host: String?): Boolean {
+        if (host.isNullOrEmpty()) return false
+        val h = host.lowercase()
+        return h == "facebook.com" || h.endsWith(".facebook.com") || h == "instagram.com" || h.endsWith(".instagram.com")
+    }
+
+    private fun isMetaTelemetry(host: String, path: String): Boolean {
+        if (host != "facebook.com" && !host.endsWith(".facebook.com") &&
+            host != "instagram.com" && !host.endsWith(".instagram.com")
+        ) return false
+        return path.startsWith("/ajax/bz") ||
+            path.startsWith("/ajax/qm/") ||
+            path == "/tr" || path.startsWith("/tr/") ||
+            path.startsWith("/logging_client_events") ||
+            path.startsWith("/api/v1/logging/")
+    }
+
+    /** Returns an empty JSON 200 response for safe Meta telemetry endpoints, with matching FB/IG CORS headers if needed. */
+    fun metaTelemetryResponse(
+        request: WebResourceRequest,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+    ): WebResourceResponse? {
+        if (request.isForMainFrame || managerOff) return null
+        val h = host ?: return null
+        if (!isMetaTelemetry(h, path)) return null
+        val origin = request.requestHeaders?.entries?.firstOrNull { it.key.equals("Origin", true) }?.value
+        val headers = if (origin != null && origin.startsWith("https://") && isDynamicSocial(android.net.Uri.parse(origin).host)) {
+            mapOf("Access-Control-Allow-Origin" to origin, "Access-Control-Allow-Credentials" to "true")
+        } else {
+            emptyMap()
+        }
+        return WebResourceResponse("application/json", "utf-8", 200, "OK", headers, ByteArrayInputStream("{}".toByteArray()))
+    }
+
+    fun blocks(
+        request: WebResourceRequest,
+        pageHost: String?,
+        ownHost: Boolean,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+    ): Boolean {
         if (request.isForMainFrame) return false
         if (managerOff) return false
-        val host = request.url.host?.lowercase() ?: return false
-        if (host == "youtube.com" || host.endsWith(".youtube.com")) {
-            val path = request.url.path.orEmpty()
+        val h = host ?: return false
+        if (h == "youtube.com" || h.endsWith(".youtube.com")) {
             if (path.startsWith("/pagead/") || path.startsWith("/api/stats/ads") || path.startsWith("/ptracking") ||
                 path.contains("get_midroll_info") || path.startsWith("/youtubei/v1/log_event")
             ) return true
@@ -161,14 +201,14 @@ object AdBlock {
         val lists = managerLists
         if (lists != null) {
             val url = request.url.toString()
-            if (url.startsWith("http") && lists.blocks(url, host, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) {
+            if (url.startsWith("http") && lists.blocks(url, h, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) {
                 return true
             }
             // What the lists let through (an exception, a site of their own) stays let through.
             if (lists.complete) return false
         }
         if (ownHost) return false
-        var at = host
+        var at = h
         while (true) {
             if (at in HOSTS) return true
             val dot = at.indexOf('.')
@@ -178,19 +218,24 @@ object AdBlock {
     }
 
     /** Optional font and heavy third-party embed blocking (honors `blockFonts` and `blockHeavyScripts`). */
-    fun blocksExtra(request: WebResourceRequest, pageHost: String?, blockFonts: Boolean, blockHeavy: Boolean): Boolean {
+    fun blocksExtra(
+        request: WebResourceRequest,
+        pageHost: String?,
+        blockFonts: Boolean,
+        blockHeavy: Boolean,
+        host: String? = request.url.host?.lowercase(),
+        path: String = request.url.path.orEmpty(),
+    ): Boolean {
         if (request.isForMainFrame || (!blockFonts && !blockHeavy)) return false
-        val url = request.url
-        val host = url.host?.lowercase() ?: return false
-        val path = url.path.orEmpty()
-        if (blockFonts && !ICON_FONT.containsMatchIn(url.toString()) &&
-            (FONT_EXT.containsMatchIn(path) || (host in FONT_HOSTS && !path.contains("icon", true)))
+        val h = host ?: return false
+        if (blockFonts && (FONT_EXT.containsMatchIn(path) || (h in FONT_HOSTS && !path.contains("icon", true))) &&
+            !ICON_FONT.containsMatchIn(request.url.toString())
         ) return true
         if (blockHeavy) {
             // The short list first: whose page it is only matters for a file that is on it.
-            val hp = host + path
-            if (HEAVY_EMBEDS.any { h -> if ('/' in h) hp.startsWith(h) else host == h || host.endsWith(".$h") } &&
-                (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(host))
+            val hp = h + path
+            if (HEAVY_EMBEDS.any { entry -> if ('/' in entry) hp.startsWith(entry) else h == entry || h.endsWith(".$entry") } &&
+                (pageHost == null || AdFilters.registrable(pageHost.lowercase()) != AdFilters.registrable(h))
             ) return true
         }
         return false
@@ -645,8 +690,41 @@ object AdBlock {
 
     private const val TWEAK_INSTAGRAM = """
   css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}*{animation:none!important}');
+  var APP_LINK = 'a[href*="apps.apple.com"],a[href*="play.google.com"]';
+  function checkAppDialog(d){
+    if (!d || d.__wrDlg) return;
+    if (d.querySelector && d.querySelector(APP_LINK)) {
+      d.style.setProperty('display', 'none', 'important');
+      d.__wrDlg = true;
+    }
+  }
+  function hideAppDialogs(nodes){
+    var list;
+    if (!nodes) {
+      list = document.querySelectorAll('[role="dialog"]');
+      for (var k = 0; k < list.length; k++) checkAppDialog(list[k]);
+      return;
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.matches && n.matches('[role="dialog"]')) { checkAppDialog(n); continue; }
+      if (n.closest) {
+        var parentDlg = n.closest('[role="dialog"]');
+        if (parentDlg && !parentDlg.__wrDlg && ((n.matches && n.matches(APP_LINK)) || (n.querySelector && n.querySelector(APP_LINK)))) {
+          parentDlg.style.setProperty('display', 'none', 'important');
+          parentDlg.__wrDlg = true;
+          continue;
+        }
+      }
+      if (n.querySelectorAll) {
+        list = n.querySelectorAll('[role="dialog"]');
+        for (var j = 0; j < list.length; j++) checkAppDialog(list[j]);
+      }
+    }
+  }
   watch(function(nodes){
     unlockScroll();
+    hideAppDialogs(nodes);
     if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i, nodes);
   });
 """
