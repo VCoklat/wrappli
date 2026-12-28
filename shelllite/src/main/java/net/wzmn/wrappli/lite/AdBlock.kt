@@ -418,20 +418,43 @@ object AdBlock {
 """.trimIndent()
     }
 
-    /** ES5 480p streaming cap for non-YouTube sites on all networks when saver is enabled. */
-    const val CAP_480_SCRIPT = """
+    /** ES5 video guard (hardware VP9/AV1 only, no HDR/60fps, 480p cap, canPlayType) for non-YouTube sites on all networks. */
+    fun videoGuardScript(ctx: Context): String {
+        val chip = chipFormats(ctx)
+        val vp9 = "video/x-vnd.on2.vp9" in chip
+        val av1 = "video/av01" in chip
+        return """
 (function(){
   if (window.__wrappliCap || /(^|\.)youtube\.com$/.test(location.hostname)) return; window.__wrappliCap = true;
-  function big(t){ var h = /height=(\d+)/.exec(t || ''); return h && +h[1] > 480; }
+  var VP9 = $vp9, AV1 = $av1, MAX = 480;
+  function bad(t){
+    if (typeof t !== 'string') return false;
+    if (!VP9 && /vp0?9/i.test(t)) return true;
+    if (!AV1 && /av01|av1/i.test(t)) return true;
+    if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
+    var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
+    var h = /height=(\d+)/.exec(t); if (h && +h[1] > MAX) return true;
+    return false;
+  }
   var MS = window.MediaSource;
-  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported; MS.isTypeSupported = function(t){ return big(t) ? false : o.call(MS, t); }; }
+  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported; MS.isTypeSupported = function(t){ return bad(t) ? false : o.call(MS, t); }; }
+  if (window.HTMLMediaElement && HTMLMediaElement.prototype.canPlayType) {
+    var cp = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function(t){ return bad(t) ? '' : cp.call(this, t); };
+  }
   var mc = navigator.mediaCapabilities;
   if (mc && mc.decodingInfo) {
     var d = mc.decodingInfo;
-    mc.decodingInfo = function(c){ return (c && c.video && c.video.height > 480) ? Promise.resolve({ supported: false, smooth: false, powerEfficient: false }) : d.call(mc, c); };
+    mc.decodingInfo = function(c){
+      var v = c && c.video;
+      if (v && (bad(v.contentType) || v.framerate > 30 || v.height > MAX))
+        return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+      return d.call(mc, c);
+    };
   }
 })();
-"""
+""".trimIndent()
+    }
 
     /** Lightweight ES5 data/battery saver: lazy images on all networks, no autoplay video on metered networks. */
     fun saverScript(metered: Boolean) = """
@@ -495,33 +518,96 @@ object AdBlock {
 (function(){
   if (window.top !== window || window.__wrappliTweaks) return; window.__wrappliTweaks = true;
   var ADS = __ADS__;
+  var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1 };
   function css(t){ var s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).appendChild(s); }
   function watch(f){
-    var pending = false;
-    function run(){ pending = false; f(); }
-    f();
+    var pending = false, nodes = [];
+    function run(){ pending = false; var batch = nodes; nodes = []; f(batch); }
+    f(null);
     if (window.MutationObserver) {
-      new MutationObserver(function(){ if (pending) return; pending = true; setTimeout(run, 250); })
-        .observe(document.body || document.documentElement, { childList: true, subtree: true });
+      new MutationObserver(function(ms){
+        var hit = false;
+        for (var i = 0; i < ms.length; i++) {
+          var added = ms[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (n && n.nodeType === 1 && !SKIP[n.tagName] && (n.tagName === 'VIDEO' || n.childElementCount > 0)) {
+              nodes.push(n); hit = true;
+            }
+          }
+        }
+        if (hit && !pending) { pending = true; setTimeout(run, 250); }
+      }).observe(document.body || document.documentElement, { childList: true, subtree: true });
     }
   }
   function unlockScroll(){
     var els = [document.documentElement, document.body];
     for (var i = 0; i < els.length; i++) {
-      if (els[i]) { els[i].style.setProperty('overflow', 'auto', 'important'); els[i].style.removeProperty('position'); }
+      var e = els[i]; if (!e) continue;
+      var st = window.getComputedStyle ? getComputedStyle(e) : null;
+      if (st && (st.overflow === 'hidden' || st.overflowY === 'hidden')) e.style.setProperty('overflow', 'auto', 'important');
+      if (e.style.position === 'fixed' || (st && st.position === 'fixed')) e.style.removeProperty('position');
     }
   }
-  var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsoris\u00e9|Gesponsert|Promoted|Iklan)$/i;
-  function hidePosts(sel, extra){
-    var list = document.querySelectorAll(sel);
-    for (var k = 0; k < list.length; k++) {
-      var p = list[k]; if (p.__wrChecked) continue;
-      var spans = p.querySelectorAll('span, a, div[aria-label]');
-      for (var i = 0; i < spans.length && i < 80; i++) {
-        var t = (spans[i].textContent || spans[i].getAttribute('aria-label') || '').trim();
-        if (SPONSOR.test(t) || (extra && extra.test(t))) { p.style.setProperty('display', 'none', 'important'); break; }
+  function trimOffscreenVideos(){
+    if (!window.IntersectionObserver || !window.WeakSet) return;
+    var seenV = new WeakSet();
+    var io = new IntersectionObserver(function(es){
+      for (var i = 0; i < es.length; i++) {
+        var v = es[i].target;
+        if (!es[i].isIntersecting) {
+          if (document.fullscreenElement === v || (document.fullscreenElement && document.fullscreenElement.contains(v))) continue;
+          v.preload = 'none';
+          if (!v.paused) { try { v.pause(); } catch(e){} }
+        }
       }
-      p.__wrChecked = true;
+    }, { rootMargin: '400px 0px' });
+    function track(v){ if (!seenV.has(v)) { seenV.add(v); io.observe(v); } }
+    watch(function(nodes){
+      var list;
+      if (!nodes) {
+        list = document.querySelectorAll('video');
+        for (var a = 0; a < list.length; a++) track(list[a]);
+        return;
+      }
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n.tagName === 'VIDEO') { track(n); continue; }
+        if (n.querySelectorAll) {
+          list = n.querySelectorAll('video');
+          for (var j = 0; j < list.length; j++) track(list[j]);
+        }
+      }
+    });
+  }
+  var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsoris\u00e9|Gesponsert|Promoted|Iklan)$/i;
+  function checkPost(p, extra){
+    if (!p || p.__wrChecked) return;
+    var spans = p.querySelectorAll('span, a, div[aria-label]');
+    for (var i = 0; i < spans.length && i < 60; i++) {
+      var el = spans[i];
+      var t = el.getAttribute('aria-label');
+      if (!t && el.childElementCount === 0 && el.firstChild && el.firstChild.nodeType === 3) t = el.firstChild.nodeValue;
+      if (!t) continue;
+      t = t.trim();
+      if (t.length > 0 && t.length <= 40 && (SPONSOR.test(t) || (extra && extra.test(t)))) { p.style.setProperty('display', 'none', 'important'); break; }
+    }
+    p.__wrChecked = true;
+  }
+  function hidePosts(sel, extra, nodes){
+    var list;
+    if (!nodes) {
+      list = document.querySelectorAll(sel);
+      for (var k = 0; k < list.length; k++) checkPost(list[k], extra);
+      return;
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.matches && n.matches(sel)) checkPost(n, extra);
+      if (n.querySelectorAll) {
+        list = n.querySelectorAll(sel);
+        for (var j = 0; j < list.length; j++) checkPost(list[j], extra);
+      }
     }
   }
 """
@@ -538,8 +624,9 @@ object AdBlock {
 """
 
     private const val TWEAK_FACEBOOK = """
-  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}*{animation:none!important;transition:none!important}');
-  if (ADS) watch(function(){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i); });
+  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}*{animation:none!important}');
+  trimOffscreenVideos();
+  if (ADS) watch(function(nodes){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i, nodes); });
 """
 
     private const val TWEAK_REDDIT = """
@@ -557,10 +644,10 @@ object AdBlock {
 """
 
     private const val TWEAK_INSTAGRAM = """
-  css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}*{animation:none!important;transition:none!important}');
-  watch(function(){
+  css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}*{animation:none!important}');
+  watch(function(nodes){
     unlockScroll();
-    if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i);
+    if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i, nodes);
   });
 """
 }

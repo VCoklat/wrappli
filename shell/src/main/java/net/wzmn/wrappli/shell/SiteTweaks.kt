@@ -46,50 +46,131 @@ object SiteTweaks {
   var ADS = __ADS__;
   function css(t){ var s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).appendChild(s); }
   function onReady(f){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
-  // One observer for all. Work in batches: at most four times a second, also while a feed keeps changing;
-  // only what must be there before a video starts (soon) goes one frame after the change.
-  var slow = [], quick = [], slowSet = false, quickSet = false, observed = false;
-  function run(l){ l.forEach(function(f){ try { f(); } catch(e){} }); }
+  // One observer for all. Work in batches: only newly added containers go to slow/quick callbacks,
+  // avoiding full-document scans and forced reflows during SPA page transitions (e.g. Instagram).
+  var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1 };
+  var slow = [], quick = [], slowNodes = [], quickNodes = [], slowSet = false, quickSet = false, observed = false;
+  var hasSet = typeof Set === 'function', slowSeen = hasSet ? new Set() : null, quickSeen = hasSet ? new Set() : null;
+  function run(l, nodes){ l.forEach(function(f){ try { f(nodes); } catch(e){} }); }
   function watch(f, soon){
     (soon ? quick : slow).push(f);
     onReady(function(){
       if (!observed) {
         observed = true;
-        new MutationObserver(function(){
-          if (quick.length && !quickSet) { quickSet = true; requestAnimationFrame(function(){ quickSet = false; run(quick); }); }
-          if (slow.length && !slowSet) { slowSet = true; setTimeout(function(){ slowSet = false; run(slow); }, 250); }
+        new MutationObserver(function(ms){
+          var qHit = false, sHit = false;
+          for (var i = 0; i < ms.length; i++) {
+            var added = ms[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+              var n = added[j];
+              if (!n || n.nodeType !== 1 || SKIP[n.tagName]) continue;
+              if (quick.length && (n.tagName === 'VIDEO' || n.childElementCount > 0)) {
+                if (!quickSeen || !quickSeen.has(n)) { if (quickSeen) quickSeen.add(n); quickNodes.push(n); qHit = true; }
+              }
+              if (slow.length && n.childElementCount > 0) {
+                if (!slowSeen || !slowSeen.has(n)) { if (slowSeen) slowSeen.add(n); slowNodes.push(n); sHit = true; }
+              }
+            }
+          }
+          if (qHit && !quickSet) {
+            quickSet = true;
+            requestAnimationFrame(function(){
+              quickSet = false;
+              var batch = quickNodes; quickNodes = []; if (quickSeen) quickSeen.clear();
+              run(quick, batch);
+            });
+          }
+          if (sHit && !slowSet) {
+            slowSet = true;
+            setTimeout(function(){
+              slowSet = false;
+              var batch = slowNodes; slowNodes = []; if (slowSeen) slowSeen.clear();
+              run(slow, batch);
+            }, 250);
+          }
         }).observe(document.body || document.documentElement, { childList: true, subtree: true });
       }
-      f();
+      f(null);
     });
   }
   function unlockScroll(){
     [document.documentElement, document.body].forEach(function(e){
-      if (!e) return; e.style.setProperty('overflow', 'auto', 'important'); e.style.removeProperty('position');
+      if (!e) return;
+      var st = getComputedStyle(e);
+      if (st.overflow === 'hidden' || st.overflowY === 'hidden') e.style.setProperty('overflow', 'auto', 'important');
+      if (e.style.position === 'fixed' || st.position === 'fixed') e.style.removeProperty('position');
     });
   }
   // Videos start only after a tap, and load nothing before it.
   var touched = 0;
   ['touchstart','pointerdown','keydown','click'].forEach(function(t){ addEventListener(t, function(){ touched = Date.now(); }, true); });
+  function markVideo(v){
+    if (v.hasAttribute('data-wr')) return;
+    v.setAttribute('data-wr', ''); v.preload = 'none'; v.autoplay = false;
+  }
   function noAutoplay(){
     document.addEventListener('play', function(e){
       var v = e.target; if (!(v instanceof HTMLMediaElement)) return;
       if (Date.now() - touched > 1500 && !v.__wrappliOk) { v.pause(); } else v.__wrappliOk = true;
     }, true);
-    watch(function(){ document.querySelectorAll('video:not([data-wr])').forEach(function(v){ v.setAttribute('data-wr',''); v.preload = 'none'; v.autoplay = false; }); }, true);
+    watch(function(nodes){
+      if (!nodes) { document.querySelectorAll('video:not([data-wr])').forEach(markVideo); return; }
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (!n.isConnected) continue;
+        if (n.tagName === 'VIDEO') { markVideo(n); continue; }
+        if (n.querySelectorAll) n.querySelectorAll('video:not([data-wr])').forEach(markVideo);
+      }
+    }, true);
+  }
+  // Pause/stop preloading videos far off screen (e.g. Facebook Reels next/previous cards).
+  function trimOffscreenVideos(){
+    if (!window.IntersectionObserver) return;
+    var seenV = new WeakSet();
+    var io = new IntersectionObserver(function(es){
+      for (var i = 0; i < es.length; i++) {
+        var v = es[i].target;
+        if (!es[i].isIntersecting) {
+          if (document.fullscreenElement === v || (document.fullscreenElement && document.fullscreenElement.contains(v))) continue;
+          v.preload = 'none';
+          if (!v.paused) { try { v.pause(); } catch(e){} }
+        }
+      }
+    }, { rootMargin: '400px 0px' });
+    function track(v){ if (!seenV.has(v)) { seenV.add(v); io.observe(v); } }
+    watch(function(nodes){
+      if (!nodes) { document.querySelectorAll('video').forEach(track); return; }
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (!n.isConnected) continue;
+        if (n.tagName === 'VIDEO') { track(n); continue; }
+        if (n.querySelectorAll) n.querySelectorAll('video').forEach(track);
+      }
+    }, true);
   }
   // A post whose label says it is an ad, in the languages most used here.
   var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsorisé|Gesponsert|Реклама|Sponsorlu|Promoted|Iklan)$/i;
-  function hidePosts(sel, extra){
-    document.querySelectorAll(sel).forEach(function(p){
-      if (p.__wrChecked) return;
-      var spans = p.querySelectorAll('span, a, div[aria-label]');
-      for (var i = 0; i < spans.length && i < 80; i++) {
-        var t = (spans[i].textContent || spans[i].getAttribute('aria-label') || '').trim();
-        if (SPONSOR.test(t) || (extra && extra.test(t))) { p.style.setProperty('display', 'none', 'important'); break; }
-      }
-      p.__wrChecked = true;
-    });
+  function checkPost(p, extra){
+    if (!p || p.__wrChecked || !p.isConnected) return;
+    var spans = p.querySelectorAll('span, a, div[aria-label]');
+    for (var i = 0; i < spans.length && i < 60; i++) {
+      var el = spans[i];
+      var t = el.getAttribute('aria-label');
+      if (!t && el.childElementCount === 0 && el.firstChild && el.firstChild.nodeType === 3) t = el.firstChild.nodeValue;
+      if (!t) continue;
+      t = t.trim();
+      if (t.length > 0 && t.length <= 40 && (SPONSOR.test(t) || (extra && extra.test(t)))) { p.style.setProperty('display', 'none', 'important'); break; }
+    }
+    p.__wrChecked = true;
+  }
+  function hidePosts(sel, extra, nodes){
+    if (!nodes) { document.querySelectorAll(sel).forEach(function(p){ checkPost(p, extra); }); return; }
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!n.isConnected) continue;
+      if (n.matches && n.matches(sel)) checkPost(n, extra);
+      if (n.querySelectorAll) n.querySelectorAll(sel).forEach(function(p){ checkPost(p, extra); });
+    }
   }
 """
 
@@ -148,10 +229,11 @@ object SiteTweaks {
 """
 
     private const val FACEBOOK = """
-  // Videos and Reels stay as they are; only app banners go, and animations.
+  // Active Reels stay as they are; offscreen videos stop preloading, app banners and animations go.
   css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}' +
-      '*{animation:none!important;transition:none!important}');
-  if (ADS) watch(function(){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i); });
+      '*{animation:none!important}');
+  trimOffscreenVideos();
+  if (ADS) watch(function(nodes){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i, nodes); });
 """
 
     private const val REDDIT = """
@@ -169,11 +251,11 @@ object SiteTweaks {
     private const val INSTAGRAM = """
   css('a[href="/reels/"],a[href^="/reels"],[role="dialog"]:has(a[href*="apps.apple.com"]),[role="dialog"]:has(a[href*="play.google.com"]),' +
       'a[href*="play.google.com"]{display:none!important}' +
-      '*{animation:none!important;transition:none!important}');
+      '*{animation:none!important}');
   noAutoplay();
-  watch(function(){
+  watch(function(nodes){
     unlockScroll();
-    if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i);
+    if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i, nodes);
   });
 """
 }

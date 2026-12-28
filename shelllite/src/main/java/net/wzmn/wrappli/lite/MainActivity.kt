@@ -309,7 +309,7 @@ class MainActivity : Activity() {
         if (config.saver) {
             val isMetered = metered()
             if (isYouTube(url)) view.evaluateJavascript(AdBlock.youTubeSaverScript(this, isMetered), null)
-            else view.evaluateJavascript(AdBlock.CAP_480_SCRIPT, null)
+            else view.evaluateJavascript(AdBlock.videoGuardScript(this), null)
             view.evaluateJavascript(AdBlock.saverScript(isMetered), null)
         }
         if (config.darkenSites) {

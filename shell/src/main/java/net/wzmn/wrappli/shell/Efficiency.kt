@@ -115,9 +115,10 @@ object Efficiency {
             ytScripts.remove(w)?.remove()
             saverScripts.remove(w)?.remove()
             if (state.on) {
-                runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(state.light, chipFormats(ctx)), YT) }
-                // Other sites' streaming video too (those that ask the browser by size).
-                runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, CAP_480, setOf("*")) }
+                val chip = chipFormats(ctx)
+                runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(state.light, chip), YT) }
+                // Other sites' video too (Facebook Reels, Instagram, TikTok, etc.).
+                runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, videoGuard(chip), setOf("*")) }
             }
             saver2.remove(w)?.remove()
             if (state.powerSave) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
@@ -272,14 +273,34 @@ object Efficiency {
 })();
 """.trimIndent()
 
-    private val CAP_480 = """
+    private fun videoGuard(chip: Set<String>) = """
 (function(){
   if (window.__wrappliCap || /(^|\.)youtube\.com${'$'}/.test(location.hostname)) return; window.__wrappliCap = true;
-  function big(t){ var h = /height=(\d+)/.exec(t || ''); return h && +h[1] > 480; }
+  var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip}, MAX = 480;
+  function bad(t){
+    if (typeof t !== 'string') return false;
+    if (!VP9 && /vp0?9/i.test(t)) return true;
+    if (!AV1 && /av01|av1/i.test(t)) return true;
+    // HDR (10 bits a colour): bigger files, and many chips decode only the plain form.
+    if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
+    var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
+    var h = /height=(\d+)/.exec(t); if (h && +h[1] > MAX) return true;
+    return false;
+  }
   var MS = window.MediaSource;
-  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported.bind(MS); MS.isTypeSupported = function(t){ return big(t) ? false : o(t); }; }
+  if (MS && MS.isTypeSupported) { var o = MS.isTypeSupported.bind(MS); MS.isTypeSupported = function(t){ return bad(t) ? false : o(t); }; }
+  var cp = HTMLMediaElement.prototype.canPlayType;
+  HTMLMediaElement.prototype.canPlayType = function(t){ return bad(t) ? '' : cp.call(this, t); };
   var mc = navigator.mediaCapabilities;
-  if (mc && mc.decodingInfo) { var d = mc.decodingInfo.bind(mc); mc.decodingInfo = function(c){ return (c && c.video && c.video.height > 480) ? Promise.resolve({ supported: false, smooth: false, powerEfficient: false }) : d(c); }; }
+  if (mc && mc.decodingInfo) {
+    var d = mc.decodingInfo.bind(mc);
+    mc.decodingInfo = function(c){
+      var v = c && c.video;
+      if (v && (bad(v.contentType) || (v.framerate > 30) || (v.height > MAX)))
+        return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+      return d(c);
+    };
+  }
 })();
 """.trimIndent()
 
