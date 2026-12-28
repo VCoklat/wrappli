@@ -1,6 +1,8 @@
 package net.wzmn.wrappli.lite
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
@@ -394,36 +396,45 @@ object AdBlock {
         return (n.startsWith("OMX.") || n.startsWith("c2.")) && !n.startsWith("OMX.google.") && !n.startsWith("c2.android.") && !n.contains(".sw.")
     }
 
-    /** ES5 YouTube codec guard (hardware VP9/AV1 only), no HDR/60fps, 480p cap, and Ambient Mode hidden on all networks. */
+    /** API 21-safe Android TV check matching :shell's TvRemote.isTv. */
+    private fun isTv(ctx: Context): Boolean =
+        ctx.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION ||
+            ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
+    /** ES5 YouTube codec guard (hardware VP9/AV1 only), no HDR/60fps, 480p short-side cap except Android TV, and Ambient Mode hidden on all networks. */
     fun youTubeSaverScript(ctx: Context, metered: Boolean): String {
         val chip = chipFormats(ctx)
         val vp9 = "video/x-vnd.on2.vp9" in chip
         val av1 = "video/av01" in chip
+        val tv = isTv(ctx)
         return """
 (function(){
   if (window.__wrappliYtCodec) return; window.__wrappliYtCodec = true;
-  var METERED = $metered, MAX = 480;
+  var METERED = $metered, TV = $tv, MAX = TV ? 0 : 480;
   var VP9 = $vp9, AV1 = $av1;
   var ambCss = '#cinematics,#cinematics-container,ytd-watch-cinematics-renderer,.ytp-ambient-light,.html5-video-player .ytp-ambient-light,ytm-cinematic-watch-renderer,#ambient-light,cinematic-watch-effect{display:none!important;visibility:hidden!important}';
   if (!document.querySelector('style[data-wrappli-yt-eff]')) {
     var st = document.createElement('style'); st.setAttribute('data-wrappli-yt-eff',''); st.textContent = ambCss;
     (document.head || document.documentElement).appendChild(st);
   }
-  try {
-    var now = Date.now(), q = 360;
-    if (!METERED) {
-      var raw = localStorage.getItem('yt-player-quality');
-      var old = raw && JSON.parse(JSON.parse(raw).data || '{}');
-      var cur = old && +old.quality;
-      q = (cur > 0 && cur <= MAX) ? cur : MAX;
-    }
-    localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 2592000000, creation: now }));
-  } catch(e){}
+  if (!TV) {
+    try {
+      var now = Date.now(), q = 360;
+      if (!METERED) {
+        var raw = localStorage.getItem('yt-player-quality');
+        var old = raw && JSON.parse(JSON.parse(raw).data || '{}');
+        var cur = old && +old.quality;
+        q = (cur > 0 && cur <= MAX) ? cur : MAX;
+      }
+      localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 2592000000, creation: now }));
+    } catch(e){}
+  }
   var setFor = '';
   document.addEventListener('loadeddata', function(e){
     if (!(e.target && e.target.tagName === 'VIDEO')) return;
     var id = (location.search.match(/[?&]v=([^&]+)/) || location.pathname.match(/shorts\/([^/?]+)/) || [])[1] || location.href;
     if (id === setFor) return; setFor = id;
+    if (TV) return;
     var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
     try {
       if (METERED) {
@@ -440,7 +451,11 @@ object AdBlock {
     if (!AV1 && /av01|av1/i.test(t)) return true;
     if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
     var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
-    var h = /height=(\d+)/.exec(t); if (h && +h[1] > MAX) return true;
+    var h = /(?:^|[\s;,])height=(\d+)/.exec(t), w = /(?:^|[\s;,])width=(\d+)/.exec(t);
+    if (MAX && h) {
+      var hv = +h[1], wv = w ? +w[1] : 0;
+      if ((wv > 0 ? Math.min(wv, hv) : hv) > MAX) return true;
+    }
     return false;
   }
   var MS = window.MediaSource;
@@ -454,7 +469,8 @@ object AdBlock {
     var d = mc.decodingInfo;
     mc.decodingInfo = function(c){
       var v = c && c.video;
-      if (v && (bad(v.contentType) || v.framerate > 30 || v.height > MAX))
+      var shortSide = v && v.height ? (v.width > 0 ? Math.min(v.width, v.height) : v.height) : 0;
+      if (v && (bad(v.contentType) || v.framerate > 30 || (MAX && shortSide > MAX)))
         return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
       return d.call(mc, c);
     };
@@ -463,22 +479,27 @@ object AdBlock {
 """.trimIndent()
     }
 
-    /** ES5 video guard (hardware VP9/AV1 only, no HDR/60fps, 480p cap, canPlayType) for non-YouTube sites on all networks. */
+    /** ES5 video guard (hardware VP9/AV1 only, no HDR/60fps, 480p short-side cap except Android TV, canPlayType) for non-YouTube sites on all networks. */
     fun videoGuardScript(ctx: Context): String {
         val chip = chipFormats(ctx)
         val vp9 = "video/x-vnd.on2.vp9" in chip
         val av1 = "video/av01" in chip
+        val max = if (isTv(ctx)) 0 else 480
         return """
 (function(){
   if (window.__wrappliCap || /(^|\.)youtube\.com$/.test(location.hostname)) return; window.__wrappliCap = true;
-  var VP9 = $vp9, AV1 = $av1, MAX = 480;
+  var VP9 = $vp9, AV1 = $av1, MAX = $max;
   function bad(t){
     if (typeof t !== 'string') return false;
     if (!VP9 && /vp0?9/i.test(t)) return true;
     if (!AV1 && /av01|av1/i.test(t)) return true;
     if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
     var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
-    var h = /height=(\d+)/.exec(t); if (h && +h[1] > MAX) return true;
+    var h = /(?:^|[\s;,])height=(\d+)/.exec(t), w = /(?:^|[\s;,])width=(\d+)/.exec(t);
+    if (MAX && h) {
+      var hv = +h[1], wv = w ? +w[1] : 0;
+      if ((wv > 0 ? Math.min(wv, hv) : hv) > MAX) return true;
+    }
     return false;
   }
   var MS = window.MediaSource;
@@ -492,7 +513,8 @@ object AdBlock {
     var d = mc.decodingInfo;
     mc.decodingInfo = function(c){
       var v = c && c.video;
-      if (v && (bad(v.contentType) || v.framerate > 30 || v.height > MAX))
+      var shortSide = v && v.height ? (v.width > 0 ? Math.min(v.width, v.height) : v.height) : 0;
+      if (v && (bad(v.contentType) || v.framerate > 30 || (MAX && shortSide > MAX)))
         return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
       return d.call(mc, c);
     };

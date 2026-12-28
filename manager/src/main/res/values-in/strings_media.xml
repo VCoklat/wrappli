@@ -4,10 +4,10 @@
     <string name="media_note_62">Saat Anda keluar dari aplikasi ketika menonton video, video tetap berjalan di jendela kecil, juga tanpa layar penuh, dan hanya video yang tampil di dalamnya.</string>
     <string name="media_note_71">Video layar penuh berputar sesuai bentuknya (Shorts tetap tegak), ada tombol putar, dan orientasinya bisa dipilih di Media.</string>
     <string name="main_saver">Hemat data dan baterai</string>
-    <string name="main_saver_desc">YouTube memakai format yang diputar chip HP (VP9 atau AV1, selain itu H.264), 360p (maks. 480p) di data seluler dan jaringan lambat, gambar saat diminta di data seluler, halaman tanpa font bawaannya di jaringan lambat, lazy loading, halaman diam diistirahatkan di latar belakang</string>
+    <string name="main_saver_desc">Video memakai format yang diputar chip perangkat (VP9 atau AV1, selain itu H.264), maks. 480p dan 30 fps tanpa HDR di semua jaringan kecuali Android TV (mulai 360p di data seluler dan jaringan lambat), Ambient Mode YouTube mati, gambar saat diminta di data seluler, tanpa font web di jaringan lambat, Facebook, dan Instagram, lazy loading, halaman diam diistirahatkan di latar belakang</string>
     <string name="media_note_72">Hemat data dan baterai, di Media, bisa dimatikan per aplikasi.</string>
     <string name="perf_offline">Mode offline</string>
-    <string name="perf_offline_desc">Simpan halaman dan file situs agar aplikasi terbuka tanpa internet, dan saat online hanya mengunduh yang berubah</string>
+    <string name="perf_offline_desc">Simpan halaman dan file situs agar aplikasi terbuka tanpa internet, dan saat online hanya mengunduh yang berubah. Tidak dipakai untuk Facebook atau Instagram kecuali Hanya offline dinyalakan.</string>
     <string name="perf_instant">Buka instan</string>
     <string name="perf_instant_desc">Tampilkan layar terakhir seketika sambil halaman dimuat</string>
     <string name="perf_tweaks">Tweak situs</string>

@@ -4,10 +4,10 @@
     <string name="media_note_62">Leaving the app while watching a video: it goes on in a small window, also without full screen, and only the video is in it.</string>
     <string name="media_note_71">Full-screen video turns by its shape (Shorts stay upright), has a rotate button, and its orientation can be chosen in Media.</string>
     <string name="main_saver">Data and battery saver</string>
-    <string name="main_saver_desc">YouTube in the format the phone\'s chip plays (VP9 or AV1, else H.264), 360p (up to 480p) on mobile data and slow lines, pictures on demand on mobile data, pages without their own fonts on slow lines, lazy loading, idle pages rest in the background</string>
+    <string name="main_saver_desc">Videos in the format the device\'s chip plays (VP9 or AV1, else H.264), capped at 480p and 30 fps without HDR on all networks except Android TV (360p start on mobile data and slow lines), YouTube Ambient Mode off, pictures on demand on mobile data, pages without their own fonts on slow lines, Facebook and Instagram, lazy loading, idle pages rest in the background</string>
     <string name="media_note_72">Data and battery saver, in Media, can be turned off for each app.</string>
     <string name="perf_offline">Offline mode</string>
-    <string name="perf_offline_desc">Keep the site\'s pages and files so the app opens without a connection, and downloads only what changed with one</string>
+    <string name="perf_offline_desc">Keep the site\'s pages and files so the app opens without a connection, and downloads only what changed with one. Not used for Facebook or Instagram unless Offline only is on.</string>
     <string name="perf_instant">Instant start</string>
     <string name="perf_instant_desc">Show the last screen at once while the page loads</string>
     <string name="perf_tweaks">Site tweaks</string>

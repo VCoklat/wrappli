@@ -14,14 +14,21 @@ crashed() { adb logcat -b crash -d | grep -q "Process: $pkg"; }
 dump_ui() {
   for _i in 1 2 3; do
     if adb shell "rm -f /sdcard/ui.xml && uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; then
-      adb shell cat /sdcard/ui.xml && return 0
+      ui_xml=$(adb shell cat /sdcard/ui.xml 2>/dev/null)
+      case "$ui_xml" in
+        *'<hierarchy'*) printf '%s' "$ui_xml"; return 0 ;;
+      esac
     fi
     sleep 1
   done
   echo "WARN: uiautomator dump failed" >&2
   return 1
 }
-covered() { dump_ui | grep -qi 'text="Unlock"'; }
+# 0 = covered, 1 = not covered, 2 = screen could not be read
+lock_state() {
+  ui=$(dump_ui) || return 2
+  printf '%s' "$ui" | grep -qi 'text="Unlock"'
+}
 # Waits until the screen in front is of package $1.
 front() {
   n=0
@@ -37,12 +44,14 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 top | grep -q com.android.settings && adb shell input keyevent KEYCODE_BACK
 front $pkg; sleep 3
 top | grep -q $pkg || fail "asked again without being told to"
-n=0; until covered; do n=$((n + 1)); [ $n -gt 8 ] && fail "not covered after Back"; sleep 2; done
+n=0; until lock_state; do n=$((n + 1)); [ $n -gt 8 ] && fail "not covered after Back"; sleep 2; done
 shot covered
 adb shell am force-stop $pkg; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 front com.android.settings; sleep 1
 adb shell input text 1234; adb shell input keyevent KEYCODE_ENTER
 front $pkg; sleep 4; shot opened
-covered && fail "still covered after the PIN"
+lock_state; st=$?
+[ "$st" -eq 0 ] && fail "still covered after the PIN"
+[ "$st" -eq 2 ] && fail "could not read the screen after the PIN"
 crashed && fail "the app crashed"
 echo "App lock smoke test passed"

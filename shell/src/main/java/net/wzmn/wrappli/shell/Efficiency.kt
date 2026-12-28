@@ -23,14 +23,15 @@ import java.util.WeakHashMap
  *
  * - YouTube plays VP9 or AV1 (smaller files than H.264) where this phone decodes them on a chip of
  *   its own, and H.264 elsewhere: decoding on the CPU costs more battery than the smaller file
- *   saves. No 60 fps, no HDR, no Ambient Mode, and at most 480p on all networks.
+ *   saves. No 60 fps, no HDR, no Ambient Mode, and at most 480p (short side) on all networks
+ *   except Android TV.
  * - On mobile data (a metered network) and on a slow line ([SlowLine]) videos start at 360p.
  * - In Android's battery saver, pages run without animations and transitions.
  * - Without a connection, pages and their files come from the cache (whatever the site said
  *   about their age); with it back, from the network again.
  */
 object Efficiency {
-    private data class Installed(val on: Boolean, val light: Boolean, val powerSave: Boolean)
+    private data class Installed(val on: Boolean, val light: Boolean, val powerSave: Boolean, val tv: Boolean)
 
     private val installed = WeakHashMap<WebView, Installed>()
     private val ytScripts = WeakHashMap<WebView, ScriptHandler>()
@@ -156,15 +157,15 @@ object Efficiency {
     fun install(w: WebView) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val ctx = w.context
-        val state = Installed(on = on, light = light(ctx), powerSave = powerSave(ctx))
+        val state = Installed(on = on, light = light(ctx), powerSave = powerSave(ctx), tv = TvRemote.isTv(ctx))
         if (installed[w] != state) {
             ytScripts.remove(w)?.remove()
             saverScripts.remove(w)?.remove()
             if (state.on) {
                 val chip = chipFormats(ctx)
-                runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(state.light, chip), YT) }
+                runCatching { ytScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, youTube(state.light, chip, state.tv), YT) }
                 // Other sites' video too (Facebook Reels, Instagram, TikTok, etc.).
-                runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, videoGuard(chip), setOf("*")) }
+                runCatching { saverScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, videoGuard(chip, state.tv), setOf("*")) }
             }
             saver2.remove(w)?.remove()
             if (state.powerSave) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
@@ -235,10 +236,10 @@ object Efficiency {
         return (n.startsWith("OMX.") || n.startsWith("c2.")) && !n.startsWith("OMX.google.") && !n.startsWith("c2.android.") && !n.contains(".sw.")
     }
 
-    private fun youTube(metered: Boolean, chip: Set<String>) = """
+    private fun youTube(metered: Boolean, chip: Set<String>, tv: Boolean) = """
 (function(){
   if (window.__wrappliYtCodec) return; window.__wrappliYtCodec = true;
-  var METERED = $metered, MAX = 480;
+  var METERED = $metered, TV = $tv, MAX = TV ? 0 : 480;
   // What this phone's chip decodes; the CPU never does.
   var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip};
   // Hide YouTube Ambient Mode glow (extra blur compositing on every frame) on all networks.
@@ -251,17 +252,19 @@ object Efficiency {
   }
   hideAmbient();
   if (!document.querySelector('style[data-wrappli-yt-eff]')) document.addEventListener('DOMContentLoaded', hideAmbient, { once: true });
-  // Cap preferred quality at 480p on all networks (360p start on mobile data or a slow line).
-  try {
-    var now = Date.now(), q = 360;
-    if (!METERED) {
-      var raw = localStorage.getItem('yt-player-quality');
-      var old = raw && JSON.parse(JSON.parse(raw).data || '{}');
-      var cur = old && +old.quality;
-      q = (cur > 0 && cur <= MAX) ? cur : MAX;
-    }
-    localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 2592000000, creation: now }));
-  } catch(e){}
+  // Cap preferred quality at 480p on all networks except Android TV (360p start on mobile data or a slow line).
+  if (!TV) {
+    try {
+      var now = Date.now(), q = 360;
+      if (!METERED) {
+        var raw = localStorage.getItem('yt-player-quality');
+        var old = raw && JSON.parse(JSON.parse(raw).data || '{}');
+        var cur = old && +old.quality;
+        q = (cur > 0 && cur <= MAX) ? cur : MAX;
+      }
+      localStorage.setItem('yt-player-quality', JSON.stringify({ data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 2592000000, creation: now }));
+    } catch(e){}
+  }
   var setFor = '';
   function applyQuality(forceBg){
     var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
@@ -272,6 +275,7 @@ object Efficiency {
         if (p.setPlaybackQuality) p.setPlaybackQuality('tiny');
         return;
       }
+      if (TV) return;
       if (METERED) {
         if (p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large');
         if (p.setPlaybackQuality) p.setPlaybackQuality('medium');
@@ -299,7 +303,11 @@ object Efficiency {
     // HDR (10 bits a colour): bigger files, and many chips decode only the plain form.
     if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
     var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
-    var h = /height=(\d+)/.exec(t); if (MAX && h && +h[1] > MAX) return true;
+    var h = /(?:^|[\s;,])height=(\d+)/.exec(t), w = /(?:^|[\s;,])width=(\d+)/.exec(t);
+    if (MAX && h) {
+      var hv = +h[1], wv = w ? +w[1] : 0;
+      if ((wv > 0 ? Math.min(wv, hv) : hv) > MAX) return true;
+    }
     return false;
   }
   var MS = window.MediaSource;
@@ -311,7 +319,8 @@ object Efficiency {
     var d = mc.decodingInfo.bind(mc);
     mc.decodingInfo = function(c){
       var v = c && c.video;
-      if (v && (bad(v.contentType) || (v.framerate > 30) || (MAX && v.height > MAX)))
+      var shortSide = v && v.height ? (v.width > 0 ? Math.min(v.width, v.height) : v.height) : 0;
+      if (v && (bad(v.contentType) || (v.framerate > 30) || (MAX && shortSide > MAX)))
         return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
       return d(c);
     };
@@ -319,10 +328,10 @@ object Efficiency {
 })();
 """.trimIndent()
 
-    private fun videoGuard(chip: Set<String>) = """
+    private fun videoGuard(chip: Set<String>, tv: Boolean) = """
 (function(){
   if (window.__wrappliCap || /(^|\.)youtube\.com${'$'}/.test(location.hostname)) return; window.__wrappliCap = true;
-  var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip}, MAX = 480;
+  var VP9 = ${"video/x-vnd.on2.vp9" in chip}, AV1 = ${"video/av01" in chip}, MAX = ${if (tv) 0 else 480};
   function bad(t){
     if (typeof t !== 'string') return false;
     if (!VP9 && /vp0?9/i.test(t)) return true;
@@ -330,7 +339,11 @@ object Efficiency {
     // HDR (10 bits a colour): bigger files, and many chips decode only the plain form.
     if (/vp0?9\.0?2|av01\.\d\.\d\d[MH]\.10/i.test(t)) return true;
     var fr = /framerate=(\d+)/.exec(t); if (fr && +fr[1] > 30) return true;
-    var h = /height=(\d+)/.exec(t); if (h && +h[1] > MAX) return true;
+    var h = /(?:^|[\s;,])height=(\d+)/.exec(t), w = /(?:^|[\s;,])width=(\d+)/.exec(t);
+    if (MAX && h) {
+      var hv = +h[1], wv = w ? +w[1] : 0;
+      if ((wv > 0 ? Math.min(wv, hv) : hv) > MAX) return true;
+    }
     return false;
   }
   var MS = window.MediaSource;
@@ -342,7 +355,8 @@ object Efficiency {
     var d = mc.decodingInfo.bind(mc);
     mc.decodingInfo = function(c){
       var v = c && c.video;
-      if (v && (bad(v.contentType) || (v.framerate > 30) || (v.height > MAX)))
+      var shortSide = v && v.height ? (v.width > 0 ? Math.min(v.width, v.height) : v.height) : 0;
+      if (v && (bad(v.contentType) || (v.framerate > 30) || (MAX && shortSide > MAX)))
         return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
       return d(c);
     };
