@@ -148,8 +148,9 @@ private fun EngineTooOld() {
     val ctx = LocalContext.current
     val engine by produceState<Pair<String, String>?>(null) {
         value = withContext(Dispatchers.Default) {
-            val runs = listOf(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD, WebViewFeature.WEB_MESSAGE_LISTENER, WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
-                .all(WebViewFeature::isFeatureSupported)
+            // By name: the Android 5 build's older library does not know the first, and then says nothing about the engine.
+            val runs = listOf("JS_INJECTION_IN_FRAME_AND_WORLD", WebViewFeature.WEB_MESSAGE_LISTENER, WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
+                .all { runCatching { WebViewFeature.isFeatureSupported(it) }.getOrDefault(true) }
             val p = if (runs) null else WebView.getCurrentWebViewPackage()
             p?.let { (it.applicationInfo?.loadLabel(ctx.packageManager)?.toString() ?: it.packageName) to it.versionName.orEmpty().substringBefore('.') }
         }
