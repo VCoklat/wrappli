@@ -18,7 +18,7 @@ android {
         // 28 (Android 9) by default; -Pwrappli.minSdk=22 for the Android 5.1+ build.
         minSdk = managerMinSdk
         targetSdk = 36
-        versionCode = 53
+        versionCode = 55
         // Only for test builds: a newer number, so a launcher that keeps old icons draws them again.
         (findProperty("wrappli.versionCode") as String?)?.let { versionCode = it.toInt() }
         versionName = "0.1.14"
@@ -162,5 +162,6 @@ dependencies {
     implementation(libs.coroutines.android)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
+    implementation(libs.webkit)
     testImplementation(libs.junit)
 }

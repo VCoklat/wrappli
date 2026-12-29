@@ -144,7 +144,7 @@ open class MainActivity : Activity(), PageFeatures {
             val p = r?.trim('"')?.split('x')?.mapNotNull { it.toIntOrNull() }
             answer(if (p != null && p.size == 2) p[0] to p[1] else null)
         }
-    }) {
+    }, { popups.webView ?: web }) {
         updateBackCallback(); updatePip(); updateMenuTab()
         fullscreen.shown?.let { floating?.watch(it) }
         // Full screen began or ended inside the floating window: it shows the other view from now on.
@@ -1110,6 +1110,7 @@ open class MainActivity : Activity(), PageFeatures {
         }
         Appearance.applyTo(w, config)
         TextAndZoom.applyTo(w)
+        DownloadHooks.prepare(w)
         offline.attach(w)
         WorkerMessages.install(w)
         DisplayMode.install(w, config)
@@ -1625,6 +1626,7 @@ open class MainActivity : Activity(), PageFeatures {
         web.resumeTimers()
         // Mobile data or battery saver may have changed while away: for the next pages.
         Efficiency.install(web)
+        errors.onResume()
         Extensions.inFront(popups.webView ?: web); Passwords.inFront(this, popups.webView ?: web)
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
@@ -1681,6 +1683,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onPause() {
         autoRefresh.onPause()
         SlowLine.stop()
+        errors.onPause()
         twoTap?.reset()
         // With background play the page keeps running (and playing) when the app is left; in the
         // floating window it goes on too.

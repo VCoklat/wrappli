@@ -1,12 +1,12 @@
 package net.wzmn.wrappli.shell
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import java.io.File
 import android.app.Activity
 import android.content.ContentValues
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
@@ -18,11 +18,13 @@ import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebView
 import android.widget.Toast
-import net.wzmn.wrappli.webmanifest.Json
+import java.io.File
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
+import net.wzmn.wrappli.webmanifest.Json
 
 /**
  * Files the site offers for download, saved to the phone's Downloads folder.
@@ -30,7 +32,7 @@ import kotlin.concurrent.thread
  * The app downloads them itself, not through Android's DownloadManager: that runs in a system
  * process of its own, which does not go through this app's VPN tunnel (RethinkDNS routes per
  * app) and has none of its sign-ins. Here the request carries the app's cookies and leaves
- * through its own network. Saved through MediaStore, so no storage permission (only Android 9 needs it).
+ * through its own network. Saved through MediaStore, so no storage permission (Android 9 needs it: [Android9]).
  *
  * The WebView hands over only an address. Two kinds need the page's help ([DownloadHooks]):
  * - `blob:` (a file the page made itself) is valid only inside that page: the page reads it and
@@ -70,7 +72,10 @@ class Downloads(private val activity: Activity) {
             return
         }
         when {
-            url.startsWith("data:", ignoreCase = true) -> thread(name = "wrappli-download") { saveData(url, guessed, mimeType) }
+            url.startsWith("data:", ignoreCase = true) -> web.evaluateJavascript(DownloadHooks.query(url)) { result ->
+                val name = linkName(result)
+                thread(name = "wrappli-download") { saveData(url, name, mimeType) }
+            }
             url.startsWith("blob:", ignoreCase = true) -> fromBlob(web, url, mimeType)
             url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true) -> {
                 // The link's own file name, and the form behind the download if there was one.
@@ -90,14 +95,23 @@ class Downloads(private val activity: Activity) {
         }
     }
 
-    /** A `blob:` file, read by the page itself and sent over a message port in chunks. */
+    /** The name the link gives its file, from the answer to [DownloadHooks.query]; null: none. */
+    private fun linkName(answer: String?): String? =
+        runCatching { Json.parseObject(Json.parse(answer!!) as String)["name"] as? String }.getOrNull()?.takeIf { it.isNotBlank() }?.let(::safeName)
+
+    /** A name for a file that came without one, by its [type]. */
+    private fun nameFor(type: String?): String = URLUtil.guessFileName("https://x/download", null, type).let {
+        // Sound made by a page is mostly this, and older Androids know it by another type only.
+        if (it.endsWith(".bin") && type?.lowercase() in setOf("audio/wav", "audio/wave", "audio/x-wav", "audio/vnd.wave")) "download.wav" else it
+    }
+
+    /** A `blob:` file, read by the page itself (or the frame that made it) and sent over a message port in chunks. */
     private fun fromBlob(web: WebView, url: String, mimeType: String?) {
-        val origin = Uri.parse(url.removePrefix("blob:")).let { "${it.scheme}://${it.authority}" }
         val token = "wrappli-blob-" + java.util.UUID.randomUUID()
         val channel = web.createWebMessageChannel()
         val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
         var sink: PendingFile? = null
-        var name = URLUtil.guessFileName(url, null, mimeType)
+        var name = nameFor(mimeType)
         channel[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
                 val data = message.data ?: return
@@ -106,7 +120,7 @@ class Downloads(private val activity: Activity) {
                         val h = runCatching { Json.parseObject(data) }.getOrNull() ?: return
                         val type = (h["type"] as? String)?.ifEmpty { null } ?: mimeType
                         name = (h["name"] as? String)?.takeIf { it.isNotBlank() }?.let(::safeName)
-                            ?: URLUtil.guessFileName(url, null, type)
+                            ?: nameFor(type)
                         toast(activity.getString(R.string.download_started, name))
                         val n = name
                         sink = PendingFile(n, type)
@@ -133,7 +147,7 @@ class Downloads(private val activity: Activity) {
             }
         })
         web.evaluateJavascript(DownloadHooks.readBlob(url, token)) {
-            web.postWebMessage(WebMessage(token, arrayOf(channel[1])), Uri.parse(origin))
+            web.postWebMessage(WebMessage(token, arrayOf(channel[1])), Uri.EMPTY)
         }
     }
 
@@ -195,13 +209,13 @@ class Downloads(private val activity: Activity) {
         return bytes to header.substringBefore(';').ifEmpty { null }
     }
 
-    private fun saveData(url: String, name: String, mimeType: String?) {
+    private fun saveData(url: String, linkName: String?, mimeType: String?) {
         try {
             val (bytes, own) = dataOf(url)
             val type = own ?: mimeType
-            save(bytes.inputStream(), if (name.endsWith(".bin") && own != null) URLUtil.guessFileName("https://x/image", null, own) else name, type)
+            save(bytes.inputStream(), linkName ?: nameFor(type), type)
         } catch (_: Exception) {
-            toast(activity.getString(R.string.download_failed, name))
+            toast(activity.getString(R.string.download_failed, linkName ?: nameFor(mimeType)))
         }
     }
 
@@ -212,50 +226,56 @@ class Downloads(private val activity: Activity) {
     private inner class PendingFile(val name: String, private val type: String?) {
         @Volatile var failed = false
         private var item: Uri? = null
-        /** Android 9, which has no Downloads collection: the file itself. */
-        private var file: File? = null
-        var out: java.io.OutputStream? = null
-            private set
+        /** Android 9: the file itself, under a passing name. */
+        private var part: File? = null
+        private var out: OutputStream? = null
 
-        fun open() {
-            if (Build.VERSION.SDK_INT < 29) {
-                @Suppress("DEPRECATION") val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
-                val base = safeName(name)
-                var f = File(dir, base)
-                var n = 1
-                while (!f.createNewFile()) f = File(dir, "${base.substringBeforeLast('.')} (${n++})" + base.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" })
-                file = f
-                out = f.outputStream()
-                return
+        fun open(): OutputStream {
+            val to = if (Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    type?.let { put(MediaStore.Downloads.MIME_TYPE, it) }
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val i = activity.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("no Downloads")
+                item = i
+                activity.contentResolver.openOutputStream(i)!!
+            } else {
+                val f = File(folder().apply { mkdirs() }, ".wrappli-" + java.util.UUID.randomUUID())
+                part = f
+                f.outputStream()
             }
-            val resolver = activity.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                type?.let { put(MediaStore.Downloads.MIME_TYPE, it) }
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            item = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw Exception("no Downloads")
-            out = resolver.openOutputStream(item!!)
+            out = to
+            return to
         }
         fun write(b: ByteArray) { out!!.write(b) }
         fun finish() {
             out!!.close()
-            file?.let { android.media.MediaScannerConnection.scanFile(activity.applicationContext, arrayOf(it.path), arrayOf(type), null) }
-            item?.let { activity.contentResolver.update(it, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) }
+            item?.let { i -> activity.contentResolver.update(i, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) }
+            part?.let { p ->
+                // "name (1).pdf" next to one of the same name, as Android 10 does by itself.
+                val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+                val to = generateSequence(0) { it + 1 }.map { File(folder(), if (it == 0) name else name.take(dot) + " ($it)" + name.drop(dot)) }.first { !it.exists() }
+                if (!p.renameTo(to)) throw Exception("not renamed")
+                MediaScannerConnection.scanFile(activity.applicationContext, arrayOf(to.path), arrayOf(type), null)
+            }
         }
         fun abandon() {
             runCatching { out?.close() }
             file?.delete()
             item?.let { runCatching { activity.contentResolver.delete(it, null, null) } }
+            part?.delete()
         }
+
+        @Suppress("DEPRECATION") // the only way before Android 10
+        private fun folder() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     }
 
     private fun save(input: InputStream, name: String, mimeType: String?) {
         val f = PendingFile(name, mimeType)
         try {
-            f.open()
-            input.copyTo(f.out!!)
+            input.copyTo(f.open())
             f.finish()
         } catch (e: Exception) {
             f.abandon()

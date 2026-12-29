@@ -9,6 +9,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.WebChromeClient
+import android.webkit.WebView
 import android.widget.FrameLayout
 
 /**
@@ -30,6 +31,8 @@ class Fullscreen(
     private val turn: () -> String = { BY_VIDEO },
     /** Asks the page for the full-screen video's width and height (null: not known), where [onSize] is not told by itself. */
     private val videoSize: ((Pair<Int, Int>?) -> Unit) -> Unit = { it(null) },
+    /** The page the video is in. */
+    private val page: () -> WebView? = { null },
     private val onChange: () -> Unit,
 ) {
     private var rotate: android.widget.ImageButton? = null
@@ -59,9 +62,9 @@ class Fullscreen(
     private fun chooseOrientation() {
         byHand = false
         when (turn()) {
-            BY_TILT -> activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            BY_PHONE -> Unit
-            LANDSCAPE_ALWAYS -> activity.requestedOrientation = LANDSCAPE
+            BY_TILT -> { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR; view?.settle() }
+            BY_PHONE -> view?.settle()
+            LANDSCAPE_ALWAYS -> { if (isLandscapeNow()) view?.settle(); activity.requestedOrientation = LANDSCAPE }
             // The page tells the video's size in a moment ([onSize]). Not told: wide, as most are.
             else -> {
                 decor.postDelayed(unknown, NOT_TOLD_MS)
@@ -70,7 +73,8 @@ class Fullscreen(
             }
         }
     }
-    private var view: View? = null
+    private var view: Holder? = null
+    private var scroll: KeptScroll? = null
     private var callback: WebChromeClient.CustomViewCallback? = null
     private var orientationBefore = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
@@ -93,10 +97,54 @@ class Fullscreen(
             if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) showRotate()
             return false
         }
+
+        /**
+         * Black over the picture while full screen begins and whenever the screen turns: for some frames the engine
+         * still draws the page, or the video at its old size in the wrong place or cut (filmed 2026-12-27). The video
+         * comes in once it is drawn at its new size. Always laid out (never GONE), so it covers from the first frame.
+         */
+        private val cover = View(activity).apply { setBackgroundColor(0xff000000.toInt()) }
+        private var waits = 0
+        private val late = Runnable { uncover() }
+
+        fun begin() {
+            addView(cover, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            postDelayed(late, COVER_MAX_MS)
+        }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            if (oldw <= 0 || oldh <= 0 || (w > h) == (oldw > oldh)) return
+            cover.animate().cancel()
+            cover.alpha = 1f
+            removeCallbacks(late)
+            postDelayed(late, COVER_MAX_MS)
+            settle()
+        }
+
+        /** The picture has its final size: shown when the engine has drawn it. */
+        fun settle() {
+            val wait = ++waits
+            // After the layout under way, so the engine has been told the new size first.
+            post {
+                page()?.postVisualStateCallback(wait.toLong(), object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        postOnAnimation { postOnAnimation { if (wait == waits) uncover() } }
+                    }
+                })
+            }
+        }
+
+        private fun uncover() {
+            waits++
+            removeCallbacks(late)
+            cover.animate().alpha(0f).setDuration(UNCOVER_MS)
+        }
     }
 
     fun show(v: View, cb: WebChromeClient.CustomViewCallback) {
         if (view != null) { cb.onCustomViewHidden(); return }
+        scroll = page()?.let { KeptScroll(it) }
         val holder = Holder()
         holder.fitsSystemWindows = false
         // The activity handles orientation changes itself (configChanges), so the video's view is
@@ -108,6 +156,7 @@ class Fullscreen(
             }
         }
         holder.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        holder.begin()
         view = holder; callback = cb
         orientationBefore = activity.requestedOrientation
         chooseOrientation()
@@ -117,6 +166,8 @@ class Fullscreen(
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
+        // No turning picture of the old screen: black, then the video ([Holder]).
+        activity.window.attributes = activity.window.attributes.apply { rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT }
         holder.setBackgroundColor(0xff000000.toInt())
         decor.addView(holder, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val d = activity.resources.displayMetrics.density
@@ -142,7 +193,8 @@ class Fullscreen(
      * small, and the engine left full screen at once (2026-12-25). A square one stays as the phone is.
      */
     fun onSize(width: Int, height: Int) {
-        if (view == null || byHand || turn() != BY_VIDEO) return
+        val holder = view ?: return
+        if (byHand || turn() != BY_VIDEO) return
         if (width <= 0 || height <= 0) return
         decor.removeCallbacks(unknown)
         activity.requestedOrientation = when {
@@ -150,6 +202,9 @@ class Fullscreen(
             height > width * 1.05f -> UPRIGHT
             else -> orientationBefore
         }
+        // The screen is about to turn: [Holder.onSizeChanged] goes on from there.
+        val turns = if (width > height * 1.05f) holder.height > holder.width else height > width * 1.05f && holder.width > holder.height
+        if (!turns) holder.settle()
     }
 
     private val decor get() = activity.window.decorView as FrameLayout
@@ -165,6 +220,9 @@ class Fullscreen(
         private const val LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         private const val UPRIGHT = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         private const val NOT_TOLD_MS = 700L
+        /** Shown by then in any case. Longer than [NOT_TOLD_MS] and a turn. */
+        private const val COVER_MAX_MS = 1200L
+        private const val UNCOVER_MS = 120L
     }
 
     /** Leaves full screen, from Back or when the page asks. */
@@ -173,13 +231,16 @@ class Fullscreen(
         view = null
         rotate?.removeCallbacks(hideRotate); rotate = null
         (activity.window.decorView as FrameLayout).removeView(v)
-        (v as ViewGroup).removeAllViews()
+        v.removeAllViews()
+        activity.window.attributes = activity.window.attributes.apply { rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE }
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setBars(visible = !appFullScreen(), keepNavigation = appKeepsNavigation())
         decor.removeCallbacks(unknown)
         activity.requestedOrientation = orientationBefore
         callback?.onCustomViewHidden()
         callback = null
+        scroll?.restore()
+        scroll = null
         onChange()
     }
 

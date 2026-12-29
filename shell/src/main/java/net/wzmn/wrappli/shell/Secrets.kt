@@ -117,17 +117,16 @@ object Secrets {
             end(true, "the phone's key is gone")
         }
         val c = try { if (once) cipher() else null } catch (_: KeyPermanentlyInvalidatedException) { return lost() } catch (e: Exception) { return end(false, e.toString()) }
-        fun confirmed() {
+        fun confirmed(c: Cipher?) {
             if (question === q) tripOver()
             if (q.over) return
             try { use(c ?: cipher()); q.over = true } catch (_: KeyPermanentlyInvalidatedException) { lost() } catch (e: Exception) { end(false, e.toString()) }
         }
-        if (Build.VERSION.SDK_INT < 29) {
+        if (Android9.here) {
             expectTrip()
-            val asked = ScreenLock.ask(a, title, text) { ok ->
-                if (ok) confirmed() else { if (question === q) tripOver(); end(true, "not confirmed") }
+            Android9.confirm(a, title, text) { yes ->
+                if (yes == true) confirmed(null) else { if (question === q) tripOver(); end(true, "not confirmed") }
             }
-            if (!asked) { tripOver(); end(false, "no screen lock") }
             return
         }
         val b = BiometricPrompt.Builder(a).setTitle(title).setConfirmationRequired(confirm)
@@ -135,7 +134,7 @@ object Secrets {
         if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
         else @Suppress("DEPRECATION") b.setDeviceCredentialAllowed(true)
         val callback = object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = confirmed()
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = confirmed(c)
             override fun onAuthenticationError(code: Int, text: CharSequence) {
                 // A question that took this one's place has a trip of its own.
                 if (question === q) tripOver()

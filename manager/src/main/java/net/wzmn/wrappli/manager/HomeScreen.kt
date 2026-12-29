@@ -79,7 +79,7 @@ object HomeScreen {
 
     private fun iconBitmap(ctx: Context, r: AppRecord): Bitmap? {
         val png = AppStore.icon(ctx, r.packageName) ?: return null
-        val layers = Icons.launcherIcon(png, r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode) ?: return null
+        val layers = Icons.launcherIcon(png, r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode)?.let { ThemedIcon.shown(ctx, it, r.minimalLook) } ?: return null
         val bg = BitmapFactory.decodeByteArray(layers.backgroundPng, 0, layers.backgroundPng.size) ?: return null
         val fg = BitmapFactory.decodeByteArray(layers.foregroundPng, 0, layers.foregroundPng.size) ?: return null
         val out = Bitmap.createBitmap(bg.width, bg.height, Bitmap.Config.ARGB_8888)
