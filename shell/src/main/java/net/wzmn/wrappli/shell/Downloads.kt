@@ -263,7 +263,6 @@ class Downloads(private val activity: Activity) {
         }
         fun abandon() {
             runCatching { out?.close() }
-            file?.delete()
             item?.let { runCatching { activity.contentResolver.delete(it, null, null) } }
             part?.delete()
         }

@@ -162,6 +162,7 @@ dependencies {
     implementation(libs.coroutines.android)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
-    implementation(libs.webkit)
+    // The newer one needs Android 7.
+    implementation(if (managerMinSdk < 24) libs.webkit.legacy else libs.webkit)
     testImplementation(libs.junit)
 }
