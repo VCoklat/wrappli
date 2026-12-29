@@ -26,6 +26,10 @@ adb shell input keyevent KEYCODE_HOME; sleep 10; start; sleep 10; mem back; aliv
 adb shell am send-trim-memory $pkg RUNNING_CRITICAL; sleep 3; alive trimmed
 # As when memory runs out
 for n in 1 2 3; do for p in $(sandbox); do adb shell kill -9 $p; done; sleep 9; alive "engine stopped $n"; shot "3-stopped-$n"; done
+# The app itself crashes while in use: the next start offers a note of why
+adb shell am crash $pkg; sleep 4; start; sleep 8
+adb shell dumpsys notification --noredact | grep -A12 "id=22465" | grep -E "title|text" | head -4
+if adb logcat -d | grep -q "a note is offered"; then echo "$name note: offered"; else echo "$name note: none"; [ "$name" != now ] || bad=1; fi
 adb logcat -d > $out/$name.txt
 grep -E "FATAL EXCEPTION|Fatal signal|aw_browser_terminator|wasn't handled|lowmemorykiller.*wrappli|the page's process" $out/$name.txt | head -20
 grep -A25 "FATAL EXCEPTION" $out/$name.txt | head -60

@@ -1661,6 +1661,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStart() {
         super.onStart()
         started = true
+        CrashNote.shown(this, config.incognito)
         if (pageGone) web.post { makeAgain() }
         if (left) blankPage?.onStart()
         if (cardPlay) playFromCard(false)
@@ -1699,6 +1700,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStop() {
         if (!isChangingConfigurations && !isInPictureInPictureMode) instant?.keep(web)
         started = false
+        CrashNote.hidden(this)
         left = true
         blankPage?.stop()
         Passkeys.onLeft(this)
