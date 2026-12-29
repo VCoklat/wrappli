@@ -198,7 +198,7 @@ object IconSearch {
         val c = Canvas(b)
         c.scale(side / 24f, side / 24f)
         if (filled) { c.drawColor(color); c.scale(FILLED_SIZE, FILLED_SIZE, 12f, 12f) }
-        val ink = if (!filled) color else if (android.graphics.Color.luminance(color) > 0.6f) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        val ink = if (!filled) color else if (IconRules.luminance(color) > 0.6) android.graphics.Color.BLACK else android.graphics.Color.WHITE
         c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = ink })
         return java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }

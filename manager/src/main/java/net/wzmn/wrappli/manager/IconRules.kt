@@ -161,7 +161,7 @@ object IconRules {
         return 0xff000000.toInt() or (r shl 16) or (g shl 8) or b
     }
 
-    private fun luminance(c: Int): Double {
+    internal fun luminance(c: Int): Double {
         fun ch(v: Int): Double { val x = v / 255.0; return if (x <= 0.03928) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4) }
         return 0.2126 * ch((c shr 16) and 255) + 0.7152 * ch((c shr 8) and 255) + 0.0722 * ch(c and 255)
     }
