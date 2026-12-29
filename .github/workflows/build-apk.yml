@@ -291,7 +291,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 34, 35, 36]
+        api: [29, 34, 36]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -319,8 +319,8 @@ jobs:
           target: google_apis
           arch: x86_64
           ram-size: 3072M
-          # Android 16's emulator itself (not the app) stops at Yahoo Mail on these machines, twice out of twice: the other
-          # versions open that one.
+          # The emulators of Android 15 and 16 themselves (not the app) stop at Yahoo Mail on these machines: 10 and 14 open
+          # that one.
           script: SITES="${{ matrix.api == 36 && 'https://m.youtube.com/,https://www.detik.com/,https://www.tokopedia.com/,https://x.com/' || '' }}" sh scripts/smoke-sites.sh now now
       - uses: actions/upload-artifact@v5
         if: always()

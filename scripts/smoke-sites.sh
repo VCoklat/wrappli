@@ -6,6 +6,8 @@ from=$1; name=$2; out=sites-$name; mkdir -p "$out"
 manager=net.wzmn.wrappli
 sites=${SITES:-https://mail.yahoo.com/,https://m.youtube.com/,https://www.detik.com/,https://www.instagram.com/,https://m.facebook.com/,https://www.tokopedia.com/,https://x.com/,https://www.reddit.com/}
 bad=0
+# nothing waits for ever for an emulator that is gone
+adb() { timeout 300 adb "$@"; }
 adb logcat -G 16M; adb logcat -c; adb logcat -b crash -c
 for p in $(adb shell pm list packages | tr -d '\r' | sed -n 's/^package:\(net\.wzmn\.wrappli.*\)/\1/p'); do adb uninstall "$p" >/dev/null 2>&1; done
 adb install -r -t "$from/manager.apk" >/dev/null && adb install -r -t "$from/test.apk" >/dev/null || { echo "$name: cannot be installed"; exit 1; }
