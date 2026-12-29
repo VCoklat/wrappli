@@ -19,7 +19,7 @@ trap finish EXIT
 fail() {
   echo "FAILED: $1"
   adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png $out/failed.png >/dev/null
-  cat $out/server.txt; cat $out/ui.xml 2>/dev/null | head -c 4000; echo
+  cat $out/server.txt; grep -o '<node[^>]*EditText[^>]*>' $out/ui.xml 2>/dev/null; head -c 4000 $out/ui.xml 2>/dev/null; echo
   adb logcat -b crash -d | tail -40
   adb logcat -d -s Wrappli WrappliLite AndroidRuntime chromium | tail -40
   exit 1
@@ -55,7 +55,22 @@ await() {
   fail "\"$1\" did not show"
 }
 tap() { await "$1"; adb shell input tap $at; sleep 2; }
-type_in() { tap "field:0"; adb shell input text "$1"; tap "field:1"; adb shell input text "$2"; adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$out/$2.png" >/dev/null; tap "Sign in"; }
+# The keyboard moves the dialog up while it opens: a tap may still land on the field before.
+into() {
+  n=0
+  while [ $n -lt 6 ]; do
+    tap "field:$1"; where "field:$1" >/dev/null
+    python3 - "$1" $out/ui.xml <<'P' && return 0
+import sys, xml.etree.ElementTree as E
+try: l = [n for n in E.parse(sys.argv[2]).iter('node') if n.get('class') == 'android.widget.EditText']
+except Exception: sys.exit(1)
+i = int(sys.argv[1]); sys.exit(0 if len(l) > i and l[i].get('focused') == 'true' else 1)
+P
+    n=$((n + 1))
+  done
+  fail "field $1 does not take the focus"
+}
+type_in() { into 0; adb shell input text "$1"; into 1; adb shell input text "$2"; adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$out/$2.png" >/dev/null; tap "Sign in"; }
 
 adb logcat -c; adb logcat -b crash -c
 adb install -r "$apk" || exit 1

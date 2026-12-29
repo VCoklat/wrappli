@@ -1,6 +1,8 @@
 package net.wzmn.wrappli.shell
 
+import android.app.Activity
 import android.app.ActivityManager
+import android.app.AlertDialog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -29,13 +31,13 @@ internal object CrashNote {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("wrappli_closed", Context.MODE_PRIVATE)
 
     /** Call from `onStart`. */
-    fun shown(ctx: Context, private: Boolean) {
+    fun shown(ctx: Activity, private: Boolean) {
         val p = prefs(ctx)
         if (!looked) {
             looked = true
             val pid = p.getInt(KEY, 0)
             // In this same process the screen was only made again.
-            if (pid != 0 && pid != Process.myPid() && !private) thread(name = "closed") { runCatching { offer(ctx.applicationContext, pid) } }
+            if (pid != 0 && pid != Process.myPid() && !private) thread(name = "closed") { runCatching { offer(ctx, pid) } }
         }
         // Written at once: what comes next may be the end.
         p.edit().putInt(KEY, Process.myPid()).commit()
@@ -44,11 +46,11 @@ internal object CrashNote {
     /** Call from `onStop`: closed from here on, it was not in use. */
     fun hidden(ctx: Context) = prefs(ctx).edit().putInt(KEY, 0).apply()
 
-    private fun offer(ctx: Context, pid: Int) {
+    private fun offer(screen: Activity, pid: Int) {
+        val ctx: Context = screen.applicationContext
         val lines = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-b", "main,system,crash", "-t", "3000").redirectErrorStream(true).start()
             .inputStream.bufferedReader().use { it.readLines() }
         val text = note(ctx, pid, lines)
-        Log.i("Wrappli", "the app was closed while in use: a note is offered")
         val id = indonesian(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, if (id) "Aplikasi tertutup sendiri" else "App closed by itself", NotificationManager.IMPORTANCE_LOW))
@@ -56,6 +58,19 @@ internal object CrashNote {
             Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "VH Wrappli: ${ctx.packageName}").putExtra(Intent.EXTRA_TEXT, text),
             null,
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Android 13 and later show no notification that was never allowed: then it is asked on the screen, once.
+        if (!nm.areNotificationsEnabled() || nm.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
+            screen.runOnUiThread {
+                if (screen.isFinishing || screen.isDestroyed) return@runOnUiThread
+                AlertDialog.Builder(screen)
+                    .setMessage(if (id) "Aplikasi tadi tertutup sendiri. Bagikan catatan penyebabnya?" else "The app closed by itself. Share a note of why?")
+                    .setPositiveButton(if (id) "Bagikan" else "Share") { _, _ -> runCatching { screen.startActivity(share) } }
+                    .setNegativeButton(if (id) "Tutup" else "Close", null)
+                    .show()
+                Log.i("Wrappli", "the app was closed while in use: a note is offered on the screen")
+            }
+            return
+        }
         nm.notify(
             ID,
             Notification.Builder(ctx, CHANNEL)
@@ -66,6 +81,7 @@ internal object CrashNote {
                 .setAutoCancel(true)
                 .build(),
         )
+        Log.i("Wrappli", "the app was closed while in use: a note is offered as a notification")
     }
 
     private fun note(ctx: Context, pid: Int, lines: List<String>): String {
