@@ -18,6 +18,7 @@ rm -rf "$out/apks"; adb pull "/sdcard/Android/data/$manager/files/made" "$out/ap
 made=0
 for apk in "$out"/apks/*.apk; do
   [ -f "$apk" ] || continue
+  timeout 60 adb shell true || { echo "$name: the emulator itself is gone"; exit 1; }
   made=$((made + 1)); pkg=$(basename "$apk" .apk)
   adb install -r "$apk" >/dev/null || { echo "$name $pkg: cannot be installed"; bad=1; continue; }
   adb logcat -b crash -c

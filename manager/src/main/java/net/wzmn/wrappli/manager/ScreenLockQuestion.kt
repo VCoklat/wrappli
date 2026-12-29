@@ -15,7 +15,7 @@ class ScreenLockQuestion : Fragment() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        val i = if (confirmed == null) null else activity.getSystemService(KeyguardManager::class.java)
+        val i = if (confirmed == null) null else (activity.getSystemService(android.content.Context.KEYGUARD_SERVICE) as KeyguardManager?)
             ?.createConfirmDeviceCredentialIntent(arguments.getString("title"), arguments.getString("text"))
         // Made again by Android with its screen: nobody waits for this one any more.
         if (i == null || runCatching { startActivityForResult(i, 1) }.isFailure) leave()
