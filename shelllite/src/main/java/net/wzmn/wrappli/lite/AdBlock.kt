@@ -546,15 +546,22 @@ object AdBlock {
   if (window.__wrappliLiteSaver) return; window.__wrappliLiteSaver = true;
   var METERED = $metered;
   var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1, INPUT:1 };
+  function image(i){
+    if (!i.hasAttribute('loading')) i.setAttribute('loading', 'lazy');
+    if (!i.hasAttribute('decoding')) i.setAttribute('decoding', 'async');
+  }
+  function video(v){
+    if (v.hasAttribute('data-wr-s')) return;
+    v.setAttribute('data-wr-s', '1'); v.preload = 'none'; v.autoplay = false;
+  }
   function mark(root){
+    if (root.tagName === 'IMG') return image(root);
+    if (root.tagName === 'VIDEO') return METERED ? video(root) : undefined;
     var imgs = root.querySelectorAll('img:not([loading]),img:not([decoding])');
-    for (var i = 0; i < imgs.length; i++) {
-      if (!imgs[i].hasAttribute('loading')) imgs[i].setAttribute('loading', 'lazy');
-      if (!imgs[i].hasAttribute('decoding')) imgs[i].setAttribute('decoding', 'async');
-    }
+    for (var i = 0; i < imgs.length; i++) image(imgs[i]);
     if (METERED) {
       var vids = root.querySelectorAll('video:not([data-wr-s])');
-      for (var j = 0; j < vids.length; j++) { vids[j].setAttribute('data-wr-s', '1'); vids[j].preload = 'none'; vids[j].autoplay = false; }
+      for (var j = 0; j < vids.length; j++) video(vids[j]);
     }
   }
   // Sites that ask do not fetch the pages behind their links ahead of time.
@@ -564,20 +571,25 @@ object AdBlock {
   } catch (e) {}
   mark(document);
   if (window.MutationObserver) {
-    var pending = false;
+    // Only what was added, not the whole page again: in a long feed that is most of the work.
+    var pending = false, fresh = [];
     new MutationObserver(function(ms){
-      if (pending) return;
-      var hit = false;
-      for (var i = 0; i < ms.length && !hit; i++) {
+      for (var i = 0; i < ms.length; i++) {
         var added = ms[i].addedNodes;
         for (var j = 0; j < added.length; j++) {
           var n = added[j];
-          if (n && n.nodeType === 1 && !SKIP[n.tagName]) { hit = true; break; }
+          if (n && n.nodeType === 1 && !SKIP[n.tagName]) fresh.push(n);
         }
       }
-      if (!hit) return;
+      if (pending || !fresh.length) return;
       pending = true;
-      setTimeout(function(){ pending = false; mark(document); }, 250);
+      setTimeout(function(){
+        pending = false;
+        var l = fresh; fresh = [];
+        // so many at once: one look at the whole is less
+        if (l.length > 300) return mark(document);
+        for (var i = 0; i < l.length; i++) if (l[i].isConnected !== false) mark(l[i]);
+      }, 250);
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
 })();

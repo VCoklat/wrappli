@@ -120,7 +120,11 @@ object Performance {
   function schedule(){
     if (document.hidden || waiting || !queue.length) return;
     waiting = true;
-    rafId = raf(run);
+    // Straight to the timer: a frame asked for only to find that it is too early wakes the phone for nothing.
+    // 8 ms early, else the frame aimed at is missed and the next one is late.
+    var wait = last ? interval - (performance.now() - last) - 8 : 0;
+    if (wait > 2) timer = setTimeout(onTimer, Math.floor(wait));
+    else rafId = raf(run);
   }
   function onTimer(){
     timer = 0;

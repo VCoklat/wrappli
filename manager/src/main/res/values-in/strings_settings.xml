@@ -47,4 +47,6 @@
     <string name="set_note_115">Hemat data: situs diberi tahu bahwa Anda menghemat data, jadi banyak situs tidak lagi mengunduh halaman di balik tautan lebih dulu.</string>
     <string name="set_note_116">Facebook dan Instagram lebih ringan: tanpa efek geser dan blur, dan video baru dimuat saat lebih dekat ke layar.</string>
     <string name="set_note_117">Panggilan di situs bisa memakai pengeras suara HP, kalau situsnya punya tombolnya (VH Suite punya).</string>
+    <string name="set_note_118">Ente Auth (auth.ente.com) terbuka tanpa internet: kode tetap muncul setelah kata sandi dimasukkan, asal pernah dibuka sekali saat online.</string>
+    <string name="set_note_119">Batas frame rate membangunkan prosesor lebih jarang.</string>
 </resources>

@@ -395,7 +395,7 @@ open class MainActivity : Activity(), PageFeatures {
         Efficiency.manageCache = !config.offlineCopy && !config.offlineOnly
         SlowLine.recall(this)
         Performance.from(config)
-        OfflineStore.init(this, config.offlineMode && !config.incognito && (config.offlineOnly || !Efficiency.isDynamicSocial(config.startUrl.host)))
+        OfflineStore.init(this, (config.offlineMode || EnteAuth.isIt(config.startUrl.host)) && !config.incognito && (config.offlineOnly || !Efficiency.isDynamicSocial(config.startUrl.host)))
         SiteTweaks.enabled = config.siteTweaks
         Efficiency.warmUp(config.startUrl.host)
         AdBlocker.choose(this, config)
@@ -758,7 +758,7 @@ open class MainActivity : Activity(), PageFeatures {
             // Our offline mode's own store; "Offline only" must never reach the network.
             // Facebook and Instagram stay on Chromium's native HTTP/3 + QUIC + Brotli cache.
             ?: (if (main && OfflineStore.on && !config.offlineOnly &&
-                    !Efficiency.isDynamicSocial(curHost) && !Efficiency.isDynamicSocial(host)
+                    !Efficiency.isDynamicSocial(curHost) && !Efficiency.isDynamicSocial(host) && !EnteAuth.isServer(host)
                 ) OfflineStore.intercept(request, Efficiency.onlineNow(this), urlString = urlString()) else null)
     }
 
@@ -1122,6 +1122,7 @@ open class MainActivity : Activity(), PageFeatures {
         DisplayMode.install(w, config)
         files.install(w)
         CallSound.install(w, this, config)
+        EnteAuth.install(w, config)
         AdBlocker.install(w)
         Efficiency.install(w)
         Performance.install(w)
