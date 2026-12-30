@@ -266,7 +266,7 @@ object Passwords {
           // Signed in to with a QR code: no password there, and a page that changes all the time, looked through each time.
           if (/^web\.whatsapp\.com$/.test(location.hostname)) return;
           Object.defineProperty(window, '__wrappliPasswords', { value: true });
-          var secret = new WeakSet(), told = null, sent = '', timer = 0, doc = Math.random().toString(36).slice(2);
+          var secret = new WeakSet(), told = null, sent = '', timer = 0, doc = Math.random().toString(36).slice(2), due = 0, cost = 0, idle = 0;
           function send(o){ o.d = doc; port.postMessage(JSON.stringify(o)); }
           // Every field of the page, those inside components too (open shadow roots).
           function fields(){
@@ -300,10 +300,28 @@ object Passwords {
           // What the page has now: a password to give, a name to give, or neither.
           function tell(){
             timer = 0;
-            var l = look(), now = { k: 'form', p: l.p.length > 0, u: !!l.name, fill: !l.fresh && !!(l.p.length || l.name) }, s = JSON.stringify(now);
+            var from = performance.now(), l = look(); cost = performance.now() - from;
+            // A page that changes all the time and has no form: looked through less and less often, at most every 5 s.
+            idle = l.p.length || l.name ? 0 : idle + 1;
+            var now = { k: 'form', p: l.p.length > 0, u: !!l.name, fill: !l.fresh && !!(l.p.length || l.name) }, s = JSON.stringify(now);
             if (s !== told) { told = s; now.empty = !(l.p[0] && l.p[0].value); send(now); }
           }
-          function soon(ms){ if (!timer) timer = setTimeout(tell, ms); }
+          function soon(ms){
+            var at = Date.now() + ms;
+            if (timer) { if (at >= due) return; clearTimeout(timer); }
+            due = at; timer = setTimeout(tell, ms);
+          }
+          // Never more than a fiftieth of the time spent on it, however big the page.
+          function changed(){ if (!timer) soon(Math.min(5000, Math.max(400 * (1 + idle), cost * 50))); }
+          // A field that was just put in, or may just have been shown, is worth a look at once.
+          function added(ms){
+            for (var i = 0; i < ms.length; i++) {
+              var r = ms[i], t = r.target;
+              if (r.type === 'attributes') { if (t.tagName === 'INPUT' || (t.firstElementChild && t.getElementsByTagName('input').length)) return true; continue; }
+              for (var j = 0; j < r.addedNodes.length; j++) { var n = r.addedNodes[j]; if (n.nodeType === 1 && (n.tagName === 'INPUT' || (n.firstElementChild && n.getElementsByTagName('input').length))) return true; }
+            }
+            return false;
+          }
           // Sent (perhaps): what was typed. Whether the site took it shows in what comes next.
           function given(){
             var l = look(), full = l.p.filter(function(e){ return e.value; }), user = l.name ? l.name.value.trim() : '';
@@ -347,7 +365,7 @@ object Passwords {
             if (l.p[0] && m.password) put(l.p[0], m.password);
           };
           function start(){
-            new MutationObserver(function(){ soon(400); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'style', 'class', 'hidden', 'disabled'] });
+            new MutationObserver(function(ms){ if (timer && due - Date.now() <= 400) return; if (added(ms)) soon(Math.max(400, Math.min(1500, cost * 50))); else changed(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'style', 'class', 'hidden', 'disabled'] });
             soon(600);
           }
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
