@@ -35,6 +35,8 @@ object SiteTweaks {
         add(setOf("https://facebook.com", "https://*.facebook.com"), FACEBOOK)
         add(setOf("https://reddit.com", "https://*.reddit.com"), REDDIT)
         add(setOf("https://instagram.com", "https://*.instagram.com"), INSTAGRAM)
+        add(setOf("https://mangaread.org", "https://*.mangaread.org"), MANGA)
+        add(CALM, CALMER)
         runCatching { list += WebViewCompat.addDocumentStartJavaScript(w, RESUME, setOf("*")) }
         scripts[w] = list
     }
@@ -238,11 +240,20 @@ object SiteTweaks {
   if (ADS) watch(function(nodes){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i, nodes); });
 """
 
+    /** Sites of every day whose own parts are left as they are: only without slides and blur. */
+    private val CALM = listOf("mail.yahoo.com", "shopee.co.id", "weebcentral.com", "claude.ai").flatMap { listOf("https://$it", "https://*.$it") }.toSet()
+    private const val CALMER = "\n  css(QUIET);\n"
+
+    /** What is not on the screen is not drawn: the start page has a hundred covers. */
+    private const val MANGA = """
+  css('.page-item-detail,.wp-manga-chapter{content-visibility:auto;contain-intrinsic-size:auto 150px}.wp-manga-chapter{contain-intrinsic-size:auto 40px}' + QUIET);
+"""
+
     private const val REDDIT = """
   css('shreddit-ad-post,shreddit-comments-page-ad,[data-promoted="true"],.promotedlink,.promoted,ad-slot,faceplate-tracker[noun="ad"],' +
       'xpromo-nsfw-blocking-container,xpromo-app-selector,shreddit-async-loader[bundlename="app_selector"],[bundlename*="xpromo"],' +
       'shreddit-experience-tree,#xpromo-bottom-sheet,.XPromoPopup,.XPromoBottomBar{display:none!important}' +
-      'html,body{overflow:auto!important}');
+      'html,body{overflow:auto!important}' + QUIET);
   watch(function(){
     unlockScroll();
     document.querySelectorAll('[blurred],shreddit-blurred-container').forEach(function(e){ e.removeAttribute('blurred'); });

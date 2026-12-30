@@ -58,6 +58,7 @@ object Efficiency {
         "quantserve.com", "scorecardresearch.com", "chartbeat.com", "chartbeat.net", "criteo.com", "criteo.net",
         "taboola.com", "outbrain.com", "adnxs.com", "moatads.com", "branch.io", "app.link", "onesignal.com",
         "bat.bing.com", "ads-twitter.com", "static.ads-twitter.com", "analytics.tiktok.com", "snap.licdn.com", "sentry.io", "sentry-cdn.com",
+        "mc.yandex.ru", "mc.yandex.com",
     )
 
     private fun isTracker(host: String): Boolean {
@@ -108,11 +109,18 @@ object Efficiency {
         if (request.isForMainFrame) return null
         val h = host ?: return null
         if (isMetaTelemetry(h, path)) return emptyJsonForMeta(request)
+        if (isMovingBanner(h, path)) return nothing()
         // Nearly every file is no tracker: that is seen first, and whose page it is only for the rest.
         if (!isTracker(h)) return null
         if (pageHost != null && AdFilters.registrable(pageHost.lowercase()) == AdFilters.registrable(h)) return null
-        return android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+        return nothing()
     }
+
+    private fun nothing() = android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+
+    /** MangaRead's moving banners: 6 MB, fetched anew at every start and drawn without end. Its pages of manga are no GIFs. */
+    private fun isMovingBanner(host: String, path: String) =
+        matchesHost(host, "mangaread.org") && path.startsWith("/wp-content/uploads/") && path.endsWith(".gif", true)
 
     private val FB_CDN = listOf("static.xx.fbcdn.net", "graph.facebook.com")
     private val IG_CDN = listOf("static.cdninstagram.com", "i.instagram.com", "graph.instagram.com")
@@ -124,6 +132,10 @@ object Efficiency {
         val extra = when {
             matchesHost(h, "facebook.com") -> FB_CDN
             matchesHost(h, "instagram.com") -> IG_CDN
+            matchesHost(h, "reddit.com") -> listOf("www.redditstatic.com", "preview.redd.it")
+            matchesHost(h, "shopee.co.id") -> listOf("deo.shopeemobile.com", "down-id.img.susercontent.com")
+            matchesHost(h, "yahoo.com") -> listOf("s.yimg.com", "login.yahoo.com")
+            matchesHost(h, "antigravity.google.com") -> listOf("www.gstatic.com", "fonts.gstatic.com")
             else -> emptyList()
         }
         Thread {

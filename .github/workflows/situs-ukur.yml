@@ -1,10 +1,11 @@
 name: situs-ukur
+# (Claude, Weeb Central, Reddit and Shopee ask whether a person is there and are left alone.)
 # What the owner's daily sites cost in an app made by Wrappli: time, data, work. By hand, to compare builds.
 on:
   workflow_dispatch:
     inputs:
       refs: { description: "Builds, as a JSON list (now = this code)", default: '["now"]' }
-      sites: { description: "name=address, one space between", default: "yahoo=https://mail.yahoo.com/ reddit=https://www.reddit.com/ shopee=https://shopee.co.id/ mangaread=https://www.mangaread.org/ weebcentral=https://weebcentral.com/ claude=https://claude.ai/ antigravity=https://antigravity.google.com/remote/" }
+      sites: { description: "name=address, one space between", default: "yahoo=https://mail.yahoo.com/ mangaread=https://www.mangaread.org/ antigravity=https://antigravity.google.com/remote/" }
       rounds: { default: "3" }
       api: { default: "34" }
 permissions:

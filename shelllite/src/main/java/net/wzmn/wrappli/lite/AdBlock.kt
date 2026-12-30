@@ -195,6 +195,8 @@ object AdBlock {
         if (request.isForMainFrame) return false
         if (managerOff) return false
         val h = host ?: return false
+        // Moving banners of 6 MB, fetched anew at every start (Efficiency.kt in the other template).
+        if ((h == "mangaread.org" || h.endsWith(".mangaread.org")) && path.startsWith("/wp-content/uploads/") && path.endsWith(".gif", true)) return true
         if (h == "youtube.com" || h.endsWith(".youtube.com")) {
             if (path.startsWith("/pagead/") || path.startsWith("/api/stats/ads") || path.startsWith("/ptracking") ||
                 path.contains("get_midroll_info") || path.startsWith("/youtubei/v1/log_event")
@@ -276,6 +278,9 @@ object AdBlock {
 
     fun empty() = WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
+    /** Only without slides and blur; their own parts stay as they are. */
+    private val CALM = listOf("mail.yahoo.com", "shopee.co.id", "weebcentral.com", "claude.ai", "mangaread.org")
+
     /** ES5 site tweaks for TikTok, Facebook, Reddit, and Instagram (without CSS `:has`). */
     fun siteTweakScript(host: String?, ads: Boolean): String? {
         val h = host?.lowercase() ?: return null
@@ -284,6 +289,7 @@ object AdBlock {
             h == "facebook.com" || h.endsWith(".facebook.com") -> TWEAK_FACEBOOK
             h == "reddit.com" || h.endsWith(".reddit.com") -> TWEAK_REDDIT
             h == "instagram.com" || h.endsWith(".instagram.com") -> TWEAK_INSTAGRAM
+            CALM.any { h == it || h.endsWith(".$it") } -> "\n  css(QUIET);\n"
             else -> return null
         }
         return TWEAK_COMMON.replace("__ADS__", ads.toString()) + body + "\n})();"

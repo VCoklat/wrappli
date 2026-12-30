@@ -48,4 +48,5 @@
     <string name="set_note_117">Calls on a site can use the phone\'s loudspeaker, where the site offers a button for it (VH Suite does).</string>
     <string name="set_note_118">Ente Auth (auth.ente.com) opens without internet: the codes show after the password, once it has been opened online.</string>
     <string name="set_note_119">The frame rate limit wakes the processor less often.</string>
+    <string name="set_note_120">MangaRead no longer fetches moving banners at every start. Yahoo Mail, Reddit, Shopee, Weeb Central and Claude go without slides and blur.</string>
 </resources>
