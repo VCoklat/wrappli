@@ -19,7 +19,8 @@ await() {
   while [ $n -lt 30 ]; do ui | grep -qi "text=\"$1\"" && return 0; n=$((n + 1)); sleep 2; done
   fail "\"$1\" did not show ($2)"
 }
-open_app() { adb shell am force-stop $pkg; sleep 2; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
+# (closed from the home screen, as people do: else the app asks why it was closed)
+open_app() { adb shell input keyevent 3; sleep 3; adb shell am force-stop $pkg; sleep 2; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
 hash=$(openssl x509 -in "$keys/ca.pem" -noout -subject_hash_old)
