@@ -58,7 +58,7 @@ try:
                 time.sleep(4); g['data'].append((sent() - before) / 1000)
             time.sleep(3); g['busy'].append(rate(14))
             g['scroll'].append(rate(9, lambda: sh('input swipe 500 1500 500 500 250')))
-            _, ids = cpu(); pss = [l.split()[1] for p in ids for l in sh(f'cat /proc/{p}/smaps_rollup 2>/dev/null').splitlines() if l.startswith('Pss:')]
+            _, ids = cpu(); pss = [l.split()[1] for p in ids for l in sh(f'cat /proc/{p}/smaps_rollup 2>/dev/null || cat /proc/{p}/smaps 2>/dev/null').splitlines() if l.startswith('Pss:')]
             g['mem'].append(sum(map(int, pss)) / 1024)
             sh('input keyevent 3'); time.sleep(4); g['away'].append(rate(9))
             print(r + 1, n, {k: round(v[-1]) for k, v in g.items() if v}, flush=True)

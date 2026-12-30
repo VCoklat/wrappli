@@ -43,4 +43,5 @@
     <string name="set_note_112">\"Load images\" in the menu stays as you set it after the app is closed.</string>
     <string name="set_note_113">Icons, menus and other files of sites such as Instagram, Facebook and YouTube get more room on the phone, so they need not be fetched again so often.</string>
     <string name="set_note_114">Filling in passwords costs less battery on pages that change all the time.</string>
+    <string name="set_note_115">Saves data: sites are told that you save data, so many no longer fetch the pages behind links ahead of time.</string>
 </resources>

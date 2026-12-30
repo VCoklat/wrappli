@@ -44,4 +44,5 @@
     <string name="ext_title">Ekstensi</string>
     <string name="set_note_113">Ikon, menu, dan berkas lain dari situs seperti Instagram, Facebook, dan YouTube mendapat tempat simpan lebih besar, jadi tidak sering diunduh ulang.</string>
     <string name="set_note_114">Pengisi kata sandi lebih hemat baterai di halaman yang terus berubah.</string>
+    <string name="set_note_115">Hemat data: situs diberi tahu bahwa Anda menghemat data, jadi banyak situs tidak lagi mengunduh halaman di balik tautan lebih dulu.</string>
 </resources>
