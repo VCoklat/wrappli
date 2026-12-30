@@ -5,6 +5,7 @@ on:
     inputs:
       refs: { description: "Tags to compare, as a JSON list (now = this code)", default: '["android9-v0.1.13-beta.4-17", "android9-v0.1.13-beta.6-19", "android9-v0.1.13-beta.7-22", "android9-v0.1.13-beta.7-28", "android9-v0.1.13-beta.7-32", "android9-v0.1.14-beta.1-38", "v0.1.14-beta.1.42", "v0.1.14-beta.1.47", "v0.1.14-beta.1.54", "v0.1.14-beta.1.56", "v0.1.14-beta.1.58", "v0.1.14.60", "v0.1.14.63", "v0.1.14.67", "v0.1.14.77", "now"]' }
       rounds: { description: "More rounds tell smaller differences (even)", default: "4" }
+      api: { description: "Android: 28 is Android 9 with its first engine, 34 has one that takes all of Wrappli's scripts", default: "28" }
       change: { description: "now-changed is this code after this sed on Efficiency.kt; now-again is this code once more: how far apart the same can be", default: "" }
 permissions:
   contents: read
@@ -49,4 +50,4 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 29, target: google_apis, arch: x86_64, script: "python3 scripts/bench.py apks ${{ inputs.rounds || '4' }}" }
+        with: { api-level: "${{ inputs.api || '28' }}", target: google_apis, arch: x86_64, script: "python3 scripts/bench.py apks ${{ inputs.rounds || '4' }}" }

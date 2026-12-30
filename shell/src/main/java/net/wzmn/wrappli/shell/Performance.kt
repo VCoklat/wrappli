@@ -64,6 +64,11 @@ object Performance {
         scripts[w] = list
     }
 
+    /** Older engines (Android 9 as it was sold) take no script for a page's start: the limit comes when the page shows. */
+    fun late(w: WebView) {
+        if (fps in 1..59 && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) w.evaluateJavascript(FPS.replace("__FPS__", fps.toString()), null)
+    }
+
     /** Embeds of other sites that weigh most: comments, chat, social buttons and feeds, share bars. */
     private val HEAVY = listOf(
         "disqus.com", "disquscdn.com", "platform.twitter.com", "syndication.twitter.com", "connect.facebook.net",
@@ -110,7 +115,7 @@ object Performance {
   var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
   var caf = window.cancelAnimationFrame && window.cancelAnimationFrame.bind(window);
   if (!raf) return;
-  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = {}, waiting = false, timer = 0, rafId = 0;
+  var interval = 1000 / __FPS__, last = 0, queue = [], next = 1e9, all = {}, waiting = false, timer = 0, rafId = 0;
   function cancelPending(){
     if (timer) { clearTimeout(timer); timer = 0; }
     if (rafId && caf) caf(rafId);
@@ -152,7 +157,7 @@ object Performance {
     schedule();
     return e.id;
   };
-  window.cancelAnimationFrame = function(id){ var e = all[id]; if (e) { e.off = true; delete all[id]; } };
+  window.cancelAnimationFrame = function(id){ var e = all[id]; if (e) { e.off = true; delete all[id]; } else if (caf) caf(id); };
 })();
 """
 

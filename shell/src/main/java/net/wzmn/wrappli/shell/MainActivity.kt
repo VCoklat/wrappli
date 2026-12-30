@@ -159,7 +159,10 @@ open class MainActivity : Activity(), PageFeatures {
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
 
-    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Appearance.wrap(AppLanguage.wrap(base)))
+    override fun attachBaseContext(base: android.content.Context) {
+        EngineAhead.load(base)
+        super.attachBaseContext(Appearance.wrap(AppLanguage.wrap(base)))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -170,6 +173,8 @@ open class MainActivity : Activity(), PageFeatures {
         AppLanguage.apply(this, config)
         Appearance.applyTheme(this, config)
         title = config.name
+        // Read from the icon's picture for a site without a color: ready when it is asked for.
+        Thread({ appColor }, "wrappli-color").start()
         actions = SiteActions(applicationContext)
         // Long-press actions of earlier versions (copy, share, open in browser); only the site's own stay.
         getSystemService(android.content.pm.ShortcutManager::class.java)
@@ -189,16 +194,7 @@ open class MainActivity : Activity(), PageFeatures {
 
         PageMenu.localFile = config.localFile
         PageMenu.secrets = config.passkeys || config.passwords
-        web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
-        refresh = PageRefreshLayout(this, web).apply {
-            setOnRefreshListener {
-                if (pullAction() == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
-            }
-            // The arrow in the app's color, readable on the circle (light gray).
-            setColorSchemeColors(LineColor.readable(appColor, 0xfffafafa.toInt()))
-            isEnabled = pullAction() != ShellConfig.PULL_NONE
-        }
         // "Show address" moved to the settings screen; it stays in the menu only when Wrappli is
         // not there to open it.
         val localToggles = !link.isGenuine()
@@ -259,6 +255,16 @@ open class MainActivity : Activity(), PageFeatures {
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
         h.quick = ::quickShare
+        // As late as can be: what is above is made while the engine is still being read ([EngineAhead]).
+        web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
+        refresh = PageRefreshLayout(this, web).apply {
+            setOnRefreshListener {
+                if (pullAction() == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
+            }
+            // The arrow in the app's color, readable on the circle (light gray).
+            setColorSchemeColors(LineColor.readable(appColor, 0xfffafafa.toInt()))
+            isEnabled = pullAction() != ShellConfig.PULL_NONE
+        }
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
         val pageBox = FrameLayout(this)
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -770,6 +776,8 @@ open class MainActivity : Activity(), PageFeatures {
         }
         VideoPosters.install(view)
         DownloadHooks.install(view)
+        Performance.late(view)
+        Efficiency.late(view)
     }
 
     /**
@@ -834,7 +842,8 @@ open class MainActivity : Activity(), PageFeatures {
                 loading.progressTintList = android.content.res.ColorStateList.valueOf(LineColor.readable(app, under))
             }
         }
-        read()
+        // While the app opens there is only the cover under it, and reading the screen holds up the page's own first picture.
+        if (cover?.parent == null) read() else loading.progressTintList = android.content.res.ColorStateList.valueOf(app)
         web.removeCallbacks(tintAgain)
         tintAgain = Runnable { if (loading.visibility == android.view.View.VISIBLE) read() }
         web.postDelayed(tintAgain, 700)

@@ -319,10 +319,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: ${{ contains(github.event.head_commit.message, '[boros disetujui]') }}
         with:
-          api-level: 29
+          api-level: 28
           target: google_apis
           arch: x86_64
-          script: python3 scripts/bench.py apks 5 --gate last now
+          script: python3 scripts/bench.py apks 6 --gate last now
 
   # The strict test: apps that this very source makes (with the real ad lists), used on Yahoo Mail, YouTube and six other
   # sites as people do. An app that closes by itself stops the release; a site that is down does not.

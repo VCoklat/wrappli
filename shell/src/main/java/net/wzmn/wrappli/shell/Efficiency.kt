@@ -39,6 +39,7 @@ object Efficiency {
     private val saver2 = WeakHashMap<WebView, ScriptHandler>()
     private val lazyScripts = WeakHashMap<WebView, ScriptHandler>()
     private val chatScripts = WeakHashMap<WebView, ScriptHandler>()
+    private val dataScripts = WeakHashMap<WebView, ScriptHandler>()
 
     /** Pictures asked for from the menu on mobile data (kept until switched off there). */
     var imagesWanted = false
@@ -181,12 +182,19 @@ object Efficiency {
             if (state.powerSave) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
             lazyScripts.remove(w)?.remove()
             if (state.on) runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
+            dataScripts.remove(w)?.remove()
+            if (state.on) runCatching { dataScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVE_DATA, setOf("*")) }
             chatScripts.remove(w)?.remove()
             if (state.on) runCatching { chatScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LIGHT_CHAT, setOf("https://web.whatsapp.com")) }
             installed[w] = state
         }
         w.settings.loadsImagesAutomatically = !imagesOff(ctx)
         applyCacheMode(w, online(ctx))
+    }
+
+    /** For older engines, which take no script for a page's start: when the page shows, before it fetches ahead. */
+    fun late(w: WebView) {
+        if (on && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) w.evaluateJavascript(SAVE_DATA, null)
     }
 
     /** False while "Keep a copy for offline use" or "Offline only" is on: [Offline] sets the cache mode then. */
@@ -373,6 +381,19 @@ object Efficiency {
       return d(c);
     };
   }
+})();
+""".trimIndent()
+
+    /**
+     * What Chrome's own data saver told sites (`navigator.connection.saveData`): those that ask do not fetch the pages
+     * behind every link ahead of time (Next.js, Nuxt, Gatsby, quicklink).
+     */
+    private val SAVE_DATA = """
+(function(){
+  try {
+    var c = navigator.connection; if (!c || c.saveData === true) return;
+    Object.defineProperty(Object.getPrototypeOf(c), 'saveData', { get: function(){ return true; }, configurable: true, enumerable: true });
+  } catch (e) {}
 })();
 """.trimIndent()
 

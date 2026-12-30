@@ -6,9 +6,10 @@ in an order of chance and then the same backwards: every build is measured as ea
   busy    CPU ms a second with a page open that changes all the time (what a battery pays for)
   scroll  the same while scrolling
   away    the same with the app in the background
+  data    KB fetched from the site at a start, from the second on, and in the seconds after it
   mem     MB (PSS) of the app and its page
 --gate: fails when <new> is clearly less efficient than <old>."""
-import glob, json, os, random, statistics, subprocess, sys, tempfile, time
+import glob, json, os, random, statistics, subprocess, sys, tempfile, time, urllib.request
 PKG = 'net.wzmn.wrappli.demo'
 def adb(*a, t=60):
     try: return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout
@@ -30,9 +31,10 @@ folder, rounds = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv
 apks = sorted(glob.glob(folder + '/*.apk')); names = [os.path.basename(a)[:-4] for a in apks]
 mark = tempfile.mktemp()
 server = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(__file__), 'bench-server.py'), mark])
-got = {n: {k: [] for k in ('start', 'busy', 'scroll', 'away', 'mem')} for n in names}
+got = {n: {k: [] for k in ('start', 'busy', 'scroll', 'away', 'data', 'mem')} for n in names}
 adb('root'); time.sleep(3); adb('wait-for-device')
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
+def sent(): return int(urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:8090/sent').read())
 def shown():
     try: return [int(x) for x in open(mark).read().split()]
     except OSError: return []
@@ -51,9 +53,9 @@ try:
             if start() is None: print(n, 'did not show its page', out[-200:]); continue   # the first start sets things up
             time.sleep(3)
             for _ in range(3):
-                v = start()
+                before = sent(); v = start()
                 if v: g['start'].append(v)
-                time.sleep(1)
+                time.sleep(4); g['data'].append((sent() - before) / 1000)
             time.sleep(3); g['busy'].append(rate(14))
             g['scroll'].append(rate(9, lambda: sh('input swipe 500 1500 500 500 250')))
             _, ids = cpu(); pss = [l.split()[1] for p in ids for l in sh(f'cat /proc/{p}/smaps_rollup 2>/dev/null').splitlines() if l.startswith('Pss:')]
@@ -62,15 +64,15 @@ try:
             print(r + 1, n, {k: round(v[-1]) for k, v in g.items() if v}, flush=True)
 finally: server.kill()
 mid = {n: {k: statistics.median(v) for k, v in g.items()} for n, g in got.items() if all(g.values())}
-print('\n%-22s %8s %8s %8s %8s %8s' % ('MIDDLE', 'start', 'busy', 'scroll', 'away', 'mem'))
+print('\n%-22s %8s %8s %8s %8s %8s %8s' % ('MIDDLE', 'start', 'busy', 'scroll', 'away', 'data', 'mem'))
 for n in names:
-    if n in mid: print('%-22s' % n, *('%8.0f' % mid[n][k] for k in ('start', 'busy', 'scroll', 'away', 'mem')))
+    if n in mid: print('%-22s' % n, *('%8.0f' % mid[n][k] for k in ('start', 'busy', 'scroll', 'away', 'data', 'mem')))
 if '--gate' in sys.argv:
     old, new = sys.argv[sys.argv.index('--gate') + 1:][:2]
     if old not in mid or new not in mid: sys.exit('one of the two did not run')
     bad = 0
     # (how much more, in percent, and at least this much) is more than what two runs of one build differ
-    for k, pc, least in (('start', 15, 120), ('busy', 10, 15), ('scroll', 12, 25), ('away', 25, 15), ('mem', 10, 15)):
+    for k, pc, least in (('start', 15, 120), ('busy', 10, 15), ('scroll', 12, 25), ('away', 25, 15), ('data', 5, 10), ('mem', 10, 15)):
         a, b = mid[old][k], mid[new][k]; worse = b > a * (1 + pc / 100) and b - a > least; bad += worse
         print('%-7s %7.0f -> %7.0f  %+5.0f%%  %s' % (k, a, b, (b - a) / max(a, 1) * 100, 'LESS EFFICIENT' if worse else 'ok'))
     if bad: sys.exit('::error::less efficient than the last release: not published. Tell the owner first.')
