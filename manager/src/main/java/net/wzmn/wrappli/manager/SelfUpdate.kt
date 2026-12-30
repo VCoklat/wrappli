@@ -60,8 +60,8 @@ import kotlin.concurrent.thread
 /**
  * New versions of Wrappli itself: once a day (can be turned off) it reads the latest release on
  * GitHub, and tells about a newer one in a notification of its own channel and on the home screen.
- * Nothing is downloaded or installed until the user says so; Android then accepts the file only if
- * it is signed with the same key.
+ * Nothing is downloaded or installed until the user says so, for one version or for all to come ([automatic]);
+ * Android then accepts the file only if it is signed with the same key.
  */
 object SelfUpdate {
     private const val LATEST = "https://api.github.com/repos/VCoklat/wrappli/releases/latest"
@@ -114,6 +114,20 @@ object SelfUpdate {
     /** The release's file for this phone, never the other one: null when the release has none for it. */
     internal fun apkFor(names: List<String>, legacy: Boolean): String? =
         names.firstOrNull { it.endsWith(".apk") && it.contains("android5", ignoreCase = true) == legacy }
+
+    /** New versions are fetched on Wi-Fi and installed without a word, where Android lets us. Off until the user wants it. */
+    fun automatic(ctx: Context): Boolean = prefs(ctx).getBoolean("automatic", false)
+
+    fun setAutomatic(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("automatic", on).apply() }
+
+    /** Android 12 and later let an app renew itself without asking, if it was the one that installed what is there now. */
+    fun mayInstallSilently(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT >= 31 && installer(ctx) == ctx.packageName && ctx.packageManager.canRequestPackageInstalls()
+
+    private fun onScreen(): Boolean = android.app.ActivityManager.RunningAppProcessInfo().let {
+        android.app.ActivityManager.getMyMemoryState(it)
+        it.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+    }
 
     fun setPreReleases(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("preReleases", on).remove("latest").remove("told").apply()
@@ -174,11 +188,40 @@ object SelfUpdate {
         val r = runCatching { ask(ctx) }.onFailure { Log.i("Wrappli", "update check: $it") }.getOrElse { return false }
         load(ctx)
         // Once for each version.
-        if (r != null && newer(r.version, installedVersion(ctx)) && prefs(ctx).getString("told", null) != r.version) {
-            tell(ctx, r)
-            prefs(ctx).edit().putString("told", r.version).apply()
+        if (r != null && newer(r.version, installedVersion(ctx))) {
+            val ready = automatic(ctx) && fetchAlone(ctx, r)
+            if (ready && mayInstallSilently(ctx) && !onScreen() && installAlone(ctx, r)) return true
+            if (prefs(ctx).getString("told", null) != r.version) {
+                tell(ctx, r, ready)
+                prefs(ctx).edit().putString("told", r.version).apply()
+            }
         }
         return true
+    }
+
+    /** The file of [r] is here and good; fetched now if need be, but not over a line that costs money. */
+    private fun fetchAlone(ctx: Context, r: Release): Boolean = runCatching {
+        val file = fileOf(ctx, r)
+        if (file.exists() && sameFile(r, file)) return true
+        if (_state.value.busy || ApiCompat.service<android.net.ConnectivityManager>(ctx)?.isActiveNetworkMetered != false) return false
+        download(r, file) { }
+        isNewer(ctx, file).also { if (!it) file.delete() }
+    }.onFailure { Log.i("Wrappli", "update alone: $it"); fileOf(ctx, r).delete() }.getOrDefault(false)
+
+    /** Android ends Wrappli when it has installed it: who comes back from here was not renewed. */
+    private fun installAlone(ctx: Context, r: Release): Boolean = runCatching {
+        Installer.install(ctx, fileOf(ctx, r), ctx.packageName)
+        Thread.sleep(60_000)
+        false
+    }.onFailure { Log.w("Wrappli", "update alone: $it") }.getOrDefault(false)
+
+    // Kept until Wrappli is updated ([cleanUp]): a second try does not download it again.
+    private fun fileOf(ctx: Context, r: Release) = File(ctx.cacheDir, "wrappli-${r.version.replace(Regex("[^0-9A-Za-z.-]"), "_")}.apk")
+
+    private fun isNewer(ctx: Context, file: File): Boolean {
+        val got = ctx.packageManager.getPackageArchiveInfo(file.path, 0)
+        return got != null && got.packageName == ctx.packageName &&
+            ApiCompat.versionCode(got) > ApiCompat.versionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0))
     }
 
     private fun ask(ctx: Context): Release? {
@@ -217,14 +260,10 @@ object SelfUpdate {
         if (_state.value.busy) return
         _state.value = State(available = r, percent = 0)
         thread(name = "update-download") {
-            // Kept until Wrappli is updated ([cleanUp]): a second try does not download it again.
-            val file = File(app.cacheDir, "wrappli-${r.version.replace(Regex("[^0-9A-Za-z.-]"), "_")}.apk")
+            val file = fileOf(app, r)
             val error = runCatching {
                 if (!file.exists() || !sameFile(r, file)) download(r, file) { _state.value = State(available = r, percent = it) }
-                val got = app.packageManager.getPackageArchiveInfo(file.path, 0)
-                check(got != null && got.packageName == app.packageName && ApiCompat.versionCode(got) > ApiCompat.versionCode(app.packageManager.getPackageInfo(app.packageName, 0))) {
-                    strings(app).getString(R.string.upd_bad_file)
-                }
+                check(isNewer(app, file)) { strings(app).getString(R.string.upd_bad_file) }
                 Installer.install(app, file, app.packageName)
             }.exceptionOrNull()
             if (error != null) {
@@ -325,7 +364,7 @@ object SelfUpdate {
         ctx, CHANNEL, strings(ctx).getString(R.string.upd_channel), androidx.core.app.NotificationManagerCompat.IMPORTANCE_DEFAULT,
     )
 
-    private fun tell(ctx: Context, r: Release) {
+    private fun tell(ctx: Context, r: Release, ready: Boolean) {
         makeChannel(ctx)
         val s = strings(ctx)
         val open = PendingIntent.getActivity(
@@ -335,7 +374,7 @@ object SelfUpdate {
             NOTIFICATION,
             ApiCompat.notificationBuilder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_update)
                 .setContentTitle(s.getString(R.string.upd_available, r.version))
-                .setContentText(s.getString(R.string.upd_notif_text))
+                .setContentText(s.getString(if (ready) R.string.upd_notif_ready else R.string.upd_notif_text))
                 .setContentIntent(open).setAutoCancel(true).build(),
         )
     }
@@ -418,6 +457,10 @@ internal fun SelfUpdateScreen(onBack: () -> Unit) {
             }
             HorizontalDivider()
             SwitchRow(stringResource(R.string.upd_switch), stringResource(R.string.upd_switch_desc), on) { on = it; SelfUpdate.setEnabled(ctx, it); notify = SelfUpdate.mayNotify(ctx) }
+            if (on) {
+                var alone by remember { mutableStateOf(SelfUpdate.automatic(ctx)) }
+                SwitchRow(stringResource(R.string.upd_auto), stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.upd_auto_desc else R.string.upd_auto_desc_old), alone) { alone = it; SelfUpdate.setAutomatic(ctx, it) }
+            }
             var pre by remember { mutableStateOf(SelfUpdate.preReleases(ctx)) }
             SwitchRow(stringResource(R.string.upd_pre), stringResource(R.string.upd_pre_desc), pre) { pre = it; SelfUpdate.setPreReleases(ctx, it) }
             // A TV shows no notifications of apps; the home screen of Wrappli tells there.

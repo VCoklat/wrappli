@@ -19,4 +19,8 @@
     <string name="upd_pre">Include pre-releases</string>
     <string name="upd_pre_desc">Test versions, before everyone gets them. They may have bugs.</string>
     <string name="upd_waiting">Installing… Android may ask you to confirm.</string>
+    <string name="upd_auto">Download and install automatically</string>
+    <string name="upd_auto_desc">On Wi-Fi, once a day. The first time Android may still ask you to confirm; after that Wrappli renews itself while you are not using it.</string>
+    <string name="upd_auto_desc_old">Downloads by itself on Wi-Fi, once a day. This Android always asks before installing, so you tap once.</string>
+    <string name="upd_notif_ready">Downloaded. Tap to install</string>
 </resources>

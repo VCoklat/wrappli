@@ -19,4 +19,8 @@
     <string name="upd_pre">Sertakan pra-rilis</string>
     <string name="upd_pre_desc">Versi uji, sebelum semua orang mendapatkannya. Mungkin ada bug.</string>
     <string name="upd_waiting">Memasang… Android mungkin meminta konfirmasi.</string>
+    <string name="upd_auto">Unduh dan pasang otomatis</string>
+    <string name="upd_auto_desc">Lewat Wi-Fi, sekali sehari. Pertama kali Android mungkin masih meminta konfirmasi; setelah itu Wrappli memperbarui diri saat tidak sedang Anda pakai.</string>
+    <string name="upd_auto_desc_old">Terunduh sendiri lewat Wi-Fi, sekali sehari. Android versi ini selalu bertanya sebelum memasang, jadi Anda cukup mengetuk sekali.</string>
+    <string name="upd_notif_ready">Sudah diunduh. Ketuk untuk memasang</string>
 </resources>
