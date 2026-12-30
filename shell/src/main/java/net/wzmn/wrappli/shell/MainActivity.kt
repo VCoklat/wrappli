@@ -1121,6 +1121,7 @@ open class MainActivity : Activity(), PageFeatures {
         WorkerMessages.install(w)
         DisplayMode.install(w, config)
         files.install(w)
+        CallSound.install(w, this, config)
         AdBlocker.install(w)
         Efficiency.install(w)
         Performance.install(w)

@@ -557,6 +557,11 @@ object AdBlock {
       for (var j = 0; j < vids.length; j++) { vids[j].setAttribute('data-wr-s', '1'); vids[j].preload = 'none'; vids[j].autoplay = false; }
     }
   }
+  // Sites that ask do not fetch the pages behind their links ahead of time.
+  try {
+    var c = navigator.connection;
+    if (c && c.saveData !== true) Object.defineProperty(Object.getPrototypeOf(c), 'saveData', { get: function(){ return true; }, configurable: true, enumerable: true });
+  } catch (e) {}
   mark(document);
   if (window.MutationObserver) {
     var pending = false;
@@ -603,6 +608,7 @@ object AdBlock {
   if (window.top !== window || window.__wrappliTweaks) return; window.__wrappliTweaks = true;
   var ADS = __ADS__;
   var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1 };
+  var QUIET = '*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   function css(t){ var s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).appendChild(s); }
   function watch(f){
     var pending = false, nodes = [];
@@ -645,7 +651,7 @@ object AdBlock {
           if (!v.paused) { try { v.pause(); } catch(e){} }
         }
       }
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: '100px 0px' });
     function track(v){ if (!seenV.has(v)) { seenV.add(v); io.observe(v); } }
     watch(function(nodes){
       var list;
@@ -708,7 +714,7 @@ object AdBlock {
 """
 
     private const val TWEAK_FACEBOOK = """
-  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}*{animation:none!important}');
+  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}*{animation:none!important}' + QUIET);
   trimOffscreenVideos();
   if (ADS) watch(function(nodes){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i, nodes); });
 """
@@ -728,7 +734,7 @@ object AdBlock {
 """
 
     private const val TWEAK_INSTAGRAM = """
-  css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}*{animation:none!important}');
+  css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}*{animation:none!important}' + QUIET);
   var APP_LINK = 'a[href*="apps.apple.com"],a[href*="play.google.com"]';
   function checkAppDialog(d){
     if (!d || d.__wrDlg) return;

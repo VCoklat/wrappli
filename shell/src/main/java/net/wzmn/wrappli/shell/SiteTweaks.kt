@@ -45,6 +45,8 @@ object SiteTweaks {
   if (window.top !== window || window.__wrappliTweaks) return; window.__wrappliTweaks = true;
   var ADS = __ADS__;
   function css(t){ var s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).appendChild(s); }
+  // Slides, fades and blur cost a slow phone the most. Very short, not none: what waits for their end still hears of it.
+  var QUIET = '*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   function onReady(f){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   // One observer for all. Work in batches: only newly added containers go to slow/quick callbacks,
   // avoiding full-document scans and forced reflows during SPA page transitions (e.g. Instagram).
@@ -136,7 +138,7 @@ object SiteTweaks {
           if (!v.paused) { try { v.pause(); } catch(e){} }
         }
       }
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: '100px 0px' });
     function track(v){ if (!seenV.has(v)) { seenV.add(v); io.observe(v); } }
     watch(function(nodes){
       if (!nodes) { document.querySelectorAll('video').forEach(track); return; }
@@ -231,7 +233,7 @@ object SiteTweaks {
     private const val FACEBOOK = """
   // Active Reels stay as they are; offscreen videos stop preloading, app banners and animations go.
   css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}' +
-      '*{animation:none!important}');
+      '*{animation:none!important}' + QUIET);
   trimOffscreenVideos();
   if (ADS) watch(function(nodes){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i, nodes); });
 """
@@ -250,7 +252,7 @@ object SiteTweaks {
 
     private const val INSTAGRAM = """
   css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}' +
-      '*{animation:none!important}');
+      '*{animation:none!important}' + QUIET);
   var APP_LINK = 'a[href*="apps.apple.com"],a[href*="play.google.com"]';
   function checkAppDialog(d){
     if (!d || d.__wrDlg || !d.isConnected) return;

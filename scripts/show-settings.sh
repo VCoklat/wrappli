@@ -9,6 +9,9 @@ adb shell cmd locale set-app-locales "$pkg" --locales id
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 tap() { # by text or description; scrolls down to find it
   for i in 1 2 3 4 5 6 7; do
+    # Android's own "Pixel Launcher isn't responding" lies over everything
+    b=$(dump | tr '>' '\n' | grep -E 'resource-id="android:id/aerr_(wait|close)"' | tail -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    if [ -n "$b" ]; then echo "closing Android's own message"; w=$1; set -- $b; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); set -- "$w"; sleep 3; fi
     b=$(dump | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
     if [ -n "$b" ]; then set -- $b; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3; return 0; fi
     [ $i -lt 3 ] && sleep 2 || adb shell input swipe 540 1500 540 700 300
