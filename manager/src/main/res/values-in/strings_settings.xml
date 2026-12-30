@@ -36,7 +36,7 @@
     <string name="set_w_ads">Nyalakan atau matikan, pilih daftar filter, perbarui</string>
     <string name="set_w_links">Tautan yang menuju aplikasi lain di HP ini</string>
     <string name="set_w_order">Ubah urutan di layar utama</string>
-    <string name="set_w_backup">Simpan aplikasi dan pengaturannya ke file bersandi</string>
+    <string name="set_w_backup">Simpan aplikasi dan setelannya ke file bersandi</string>
     <string name="set_w_restore">Kembalikan aplikasi dari file cadangan</string>
     <string name="set_note_110">Identitas browser baru \"Chrome di komputer\", untuk situs yang hanya mau dibuka di sana. Goodnotes otomatis memakainya.</string>
     <string name="set_note_111">WhatsApp Web lebih ringan: tanpa animasi, blur, dan wallpaper, dan Wrappli tidak lagi mengawasi seluruh halaman.</string>

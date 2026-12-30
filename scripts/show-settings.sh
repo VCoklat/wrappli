@@ -20,8 +20,8 @@ import base64,io,sys
 from PIL import Image
 i=Image.open('$out/$1.png').convert('RGB'); i.thumbnail((540,1200)); b=io.BytesIO(); i.save(b,'JPEG',quality=70); print('SHOT $1',base64.b64encode(b.getvalue()).decode())"; }
 adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$pkg" | tail -1 | tr -d '\r')"; sleep 6
-tap "Pengaturan"; shot 1-wrappli
-tap "Default aplikasi" || tap "Pengaturan default"; shot 2-groups
+tap "Setelan"; shot 1-wrappli
+tap "Setelan default aplikasi"; shot 2-groups
 adb shell input swipe 540 1700 540 500 400; sleep 1; shot 3-groups-more
 tap "Browser dan salinan offline"; shot 4-browser; adb shell input keyevent 4; sleep 2
 adb shell input swipe 540 500 540 1900 300; sleep 1

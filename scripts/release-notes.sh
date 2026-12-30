@@ -8,7 +8,7 @@ if [ -s RELEASE_NOTES.md ] && { [ -z "$last" ] || ! git diff --quiet "$last" HEA
 else
   echo "### Perubahan"; echo
   if [ -n "$last" ]; then git log --no-merges --format='- %s' "$last..HEAD"; else git log --no-merges -20 --format='- %s'; fi |
-    grep -v '\[skip ci\]' | sed 's/ *\[no release\]//' | head -30
+    grep -v '\[skip ci\]' | sed 's/ *\[no release\]//' | head -30 | grep . || echo "- Hanya komponen di dalamnya yang diperbarui."
 fi
 echo
 [ -z "$last" ] || echo "Sejak $last."
