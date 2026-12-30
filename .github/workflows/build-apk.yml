@@ -313,7 +313,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default  # Google's services restart there by themselves, and take the app with them
           arch: x86_64
           script: sh scripts/smoke-ente.sh demo-ente.apk
       - uses: actions/upload-artifact@v5
@@ -345,7 +345,7 @@ jobs:
           WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8090/","scope":"http://10.0.2.2:8090/","plainHttp":"local"}'
         run: |
           mkdir apks
-          last=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-beta*' HEAD^); echo "last release: $last"
+          last=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-beta*' HEAD^); echo "last release: $last"; echo "LAST=$last" >> "$GITHUB_ENV"
           git worktree add -q ../lama "$last"
           make() { WRAPPLI_DEMO_OUT="$GITHUB_WORKSPACE/apks/$1.apk" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk; }
           (cd ../lama && make last)
@@ -362,6 +362,9 @@ jobs:
           target: google_apis
           arch: x86_64
           script: python3 scripts/bench.py apks 6 --gate last now
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: hemat, path: hemat.md, if-no-files-found: ignore }
 
   # The strict test: apps that this very source makes (with the real ad lists), used on Yahoo Mail, YouTube and six other
   # sites as people do. An app that closes by itself stops the release; a site that is down does not.
@@ -454,13 +457,19 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: wrappli-android5.1
+      # how it compares with the last one; without it the release goes out all the same
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with: { name: hemat }
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           NOTE: ${{ needs.build.outputs.signing_note }}
           TAG: ${{ needs.build.outputs.release_tag }}
         run: |
-          sh scripts/release-notes.sh "$NOTE" > notes.md; cat notes.md
+          sh scripts/release-notes.sh "$NOTE" > notes.md
+          if [ -s hemat.md ]; then echo >> notes.md; cat hemat.md >> notes.md; fi
+          cat notes.md
           gh release create "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$TAG" --notes-file notes.md \
             || gh release upload "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --clobber

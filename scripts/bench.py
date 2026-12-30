@@ -75,4 +75,18 @@ if '--gate' in sys.argv:
     for k, pc, least in (('start', 15, 120), ('busy', 10, 15), ('scroll', 12, 25), ('away', 25, 15), ('data', 5, 10), ('mem', 10, 15)):
         a, b = mid[old][k], mid[new][k]; worse = b > a * (1 + pc / 100) and b - a > least; bad += worse
         print('%-7s %7.0f -> %7.0f  %+5.0f%%  %s' % (k, a, b, (b - a) / max(a, 1) * 100, 'LESS EFFICIENT' if worse else 'ok'))
+    # for the release's own page
+    said = (('start', 'Waktu buka', 'ms'), ('busy', 'Kerja prosesor, halaman dibuka', 'ms per detik'), ('scroll', 'Kerja prosesor, menggulir', 'ms per detik'),
+            ('away', 'Kerja prosesor, di latar belakang', 'ms per detik'), ('data', 'Data sekali buka', 'KB'), ('mem', 'RAM', 'MB'))
+    rows = []
+    for k, title, unit in said:
+        a, b = mid[old][k], mid[new][k]; pc = (b - a) / max(a, 1) * 100
+        # what two runs of one and the same build differ
+        word = 'sama' if abs(pc) <= 5 or abs(b - a) < 3 else 'lebih ringan' if b < a else 'lebih berat'
+        if k == 'start' and word != 'sama': word = 'lebih cepat' if b < a else 'lebih lambat'
+        rows.append(f'| {title} | {a:.0f} {unit} | {b:.0f} {unit} | {pc:+.0f}% | {word} |')
+    with open('hemat.md', 'w') as f:
+        f.write('\n'.join(['### Dibanding rilis sebelumnya' + (f' ({os.environ["LAST"]})' if os.environ.get('LAST') else ''), '',
+                           '| | Sebelumnya | Rilis ini | Beda | |', '|---|---:|---:|---:|---|', *rows, '',
+                           f'Lebih kecil lebih baik. Nilai tengah dari {rounds} putaran bergantian di emulator Android 9 dengan halaman uji yang sama; di HP angkanya lain. Beda sampai 5% dianggap sama, karena build yang sama pun berbeda sebanyak itu.']) + '\n')
     if bad: sys.exit('::error::less efficient than the last release: not published. Tell the owner first.')
