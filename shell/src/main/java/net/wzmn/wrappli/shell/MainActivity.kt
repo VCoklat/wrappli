@@ -766,6 +766,7 @@ open class MainActivity : Activity(), PageFeatures {
         if (view === web) {
             installWindowClose(view)
             instant?.hide()
+            if (config.saver && !config.incognito) SiteFiles.makeRoom(this)
         }
         VideoPosters.install(view)
         DownloadHooks.install(view)

@@ -41,4 +41,6 @@
     <string name="set_note_110">New browser identity \"Chrome on a computer\", for sites that open only there. Goodnotes uses it by itself.</string>
     <string name="set_note_111">WhatsApp Web is lighter: no animations, blur or wallpaper, and Wrappli no longer watches the whole page.</string>
     <string name="set_note_112">\"Load images\" in the menu stays as you set it after the app is closed.</string>
+    <string name="set_note_113">Icons, menus and other files of sites such as Instagram, Facebook and YouTube get more room on the phone, so they need not be fetched again so often.</string>
+    <string name="set_note_114">Filling in passwords costs less battery on pages that change all the time.</string>
 </resources>
