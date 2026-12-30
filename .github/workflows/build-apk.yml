@@ -283,6 +283,47 @@ jobs:
             smoke-lock/
             smoke-offline/
 
+  # The owner's rule (2026-12-30): every build is at least as efficient as the last release. An app of the last release and
+  # one of this source take turns on one phone: start, processor time (battery) and memory. Clearly worse stops the release;
+  # after the owner has heard of it and agreed, "[boros disetujui]" in the commit message lets it through.
+  hemat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - name: An app of the last release, and one of this source
+        env:
+          WRAPPLI_DEMO_HOST: 10.0.2.2
+          WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8090/","scope":"http://10.0.2.2:8090/","plainHttp":"local"}'
+        run: |
+          mkdir apks
+          last=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-beta*' HEAD^); echo "last release: $last"
+          git worktree add -q ../lama "$last"
+          make() { WRAPPLI_DEMO_OUT="$GITHUB_WORKSPACE/apks/$1.apk" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk; }
+          (cd ../lama && make last)
+          make now
+          ls -la apks; test -s apks/last.apk; test -s apks/now.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Compare
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: ${{ contains(github.event.head_commit.message, '[boros disetujui]') }}
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          script: python3 scripts/bench.py apks 5 --gate last now
+
   # The strict test: apps that this very source makes (with the real ad lists), used on Yahoo Mail, YouTube and six other
   # sites as people do. An app that closes by itself stops the release; a site that is down does not.
   situs:
@@ -360,7 +401,7 @@ jobs:
           script: sh scripts/test-ads.sh
 
   release:
-    needs: [test, build, android5-lint, android5-smoke, android8-smoke, android9-smoke, situs]
+    needs: [test, build, android5-lint, android5-smoke, android8-smoke, android9-smoke, situs, hemat]
     # a change to the tests alone needs no new release
     if: (github.ref == 'refs/heads/master' && !contains(github.event.head_commit.message, '[no release]')) || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
