@@ -41,4 +41,5 @@
     <string name="set_note_110">Identitas browser baru \"Chrome di komputer\", untuk situs yang hanya mau dibuka di sana. Goodnotes otomatis memakainya.</string>
     <string name="set_note_111">WhatsApp Web lebih ringan: tanpa animasi, blur, dan wallpaper, dan Wrappli tidak lagi mengawasi seluruh halaman.</string>
     <string name="set_note_112">\"Muat gambar\" di menu tetap seperti pilihan Anda setelah aplikasi ditutup.</string>
+    <string name="ext_title">Ekstensi</string>
 </resources>
