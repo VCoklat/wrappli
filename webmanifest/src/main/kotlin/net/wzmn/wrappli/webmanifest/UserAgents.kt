@@ -15,8 +15,23 @@ object UserAgents {
     const val MODE_CHROME = "chrome"
     /** Android's WebView default, untouched (`; wv`, "Android WebView" brand). */
     const val MODE_WEBVIEW = "webview"
+    /** Chrome on a Windows computer, in every place a site looks: for sites that run in no other browser. */
+    const val MODE_COMPUTER = "computer"
     /** The user's own user agent string. */
     const val MODE_CUSTOM = "custom"
+
+    /** Sites that refuse Chrome on Android and Chromium, but open in Chrome on a computer (Goodnotes, 2026-12-30). */
+    private val COMPUTER_ONLY = listOf("goodnotes.com")
+
+    /** The mode an app of [host] uses: the user's own choice, except that plain Chrome becomes a computer's for [COMPUTER_ONLY]. */
+    fun modeFor(mode: String, host: String?): String {
+        val h = host?.lowercase() ?: return mode
+        return if (mode == MODE_CHROME && COMPUTER_ONLY.any { h == it || h.endsWith(".$it") }) MODE_COMPUTER else mode
+    }
+
+    /** Chrome on Windows, with the engine's own version. */
+    fun computerLike(webViewDefault: String): String =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${majorVersion(webViewDefault) ?: "140"}.0.0.0 Safari/537.36"
 
     /** The engine's major version in a WebView user agent, e.g. "143". */
     fun majorVersion(userAgent: String): String? = Regex("""Chrome/(\d+)""").find(userAgent)?.groupValues?.get(1)

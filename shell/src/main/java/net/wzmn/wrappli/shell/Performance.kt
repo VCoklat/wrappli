@@ -159,7 +159,7 @@ object Performance {
     /** Frames out of sight for a few seconds are emptied; back in sight, loaded again. */
     private const val FRAMES = """
 (function(){
-  if (window.top !== window || window.__wrappliFrames || !window.IntersectionObserver) return; window.__wrappliFrames = true;
+  if (window.top !== window || /^web\.whatsapp\.com$/.test(location.hostname) || window.__wrappliFrames || !window.IntersectionObserver) return; window.__wrappliFrames = true;
   var timers = new WeakMap();
   var io = new IntersectionObserver(function(es){
     es.forEach(function(e){

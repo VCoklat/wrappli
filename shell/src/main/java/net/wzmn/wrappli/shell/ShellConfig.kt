@@ -139,6 +139,9 @@ data class ShellConfig(
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
+    /** How this app presents itself: the user's choice, or what its site needs ([net.wzmn.wrappli.webmanifest.UserAgents.modeFor]). */
+    val identityMode: String get() = net.wzmn.wrappli.webmanifest.UserAgents.modeFor(userAgentMode, startUrl.host)
+
     /** Whether sites in this app may ask for this kind at all. */
     fun permissionAllowed(kind: String) = kind !in blockedPermissions
 

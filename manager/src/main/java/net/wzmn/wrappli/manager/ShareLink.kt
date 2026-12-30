@@ -143,7 +143,7 @@ object ShareLink {
             // Only other addresses of the same site: an app must not take another site's links as its own.
             userHosts = r.userHosts.filter { Regex("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)+").matches(it) && (it.removePrefix("*.") == home || it.endsWith(".$home")) }.take(50),
             iconShape = r.iconShape.takeIf { it in listOf(IconShape.FULL, IconShape.CIRCLE, IconShape.ROUNDED) } ?: d.iconShape,
-            userAgentMode = r.userAgentMode.takeIf { it in listOf(UserAgents.MODE_CHROME, UserAgents.MODE_WEBVIEW, UserAgents.MODE_CUSTOM) } ?: d.userAgentMode,
+            userAgentMode = r.userAgentMode.takeIf { it in listOf(UserAgents.MODE_CHROME, UserAgents.MODE_COMPUTER, UserAgents.MODE_WEBVIEW, UserAgents.MODE_CUSTOM) } ?: d.userAgentMode,
             plainHttp = if (origin.startsWith("http://")) (if (PlainHttp.isLocal(java.net.URI(origin).host)) PlainHttp.LOCAL else PlainHttp.ALL) else PlainHttp.OFF,
         )
     }.getOrNull()

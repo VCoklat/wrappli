@@ -38,7 +38,7 @@ object SettingVersions {
     )
 
     /** Since which note: values added to a setting later than the setting itself ("key:value"). */
-    val VALUE_SINCE = mapOf<String, Int>()
+    val VALUE_SINCE = mapOf("userAgentMode:computer" to 110)
 
     fun supported(notesSeen: Int, key: String, value: String? = null): Boolean {
         if (notesSeen < LIVE) return false

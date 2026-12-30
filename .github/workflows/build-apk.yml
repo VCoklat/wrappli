@@ -365,7 +365,9 @@ jobs:
     if: (github.ref == 'refs/heads/master' && !contains(github.event.head_commit.message, '[no release]')) || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
+      # with every tag: the notes tell what is new since the last release
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/download-artifact@v5
         with:
           name: wrappli-android9
@@ -378,6 +380,7 @@ jobs:
           NOTE: ${{ needs.build.outputs.signing_note }}
           TAG: ${{ needs.build.outputs.release_tag }}
         run: |
+          sh scripts/release-notes.sh "$NOTE" > notes.md; cat notes.md
           gh release create "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "$TAG" --notes "$NOTE" \
+            --title "$TAG" --notes-file notes.md \
             || gh release upload "$TAG" wrappli-android9.apk wrappli-android5.1.apk --repo "$GITHUB_REPOSITORY" --clobber

@@ -20,7 +20,7 @@ class LiteConfig(json: Map<*, *>) {
     val managerPackage: String? = (json["managerPackage"] as? String)?.takeIf { it.isNotBlank() }
     val managerCertSha256: String? = (json["managerCertSha256"] as? String)?.takeIf { it.isNotBlank() }
     val desktop = json["desktop"] == true
-    val userAgentMode = json["userAgentMode"] as? String ?: UserAgents.MODE_CHROME
+    val userAgentMode = UserAgents.modeFor(json["userAgentMode"] as? String ?: UserAgents.MODE_CHROME, (json["startUrl"] as? String)?.let { android.net.Uri.parse(it).host })
     val userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } }
     val plainHttp = PlainHttp.fromJson(json)
     val fullScreen = json["fullScreen"] == true

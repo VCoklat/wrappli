@@ -49,6 +49,8 @@ open class MainActivity : Activity(), PageFeatures {
         private const val CLOSE_SCHEME = "wrappli-close"
         private const val KEY_PULL_TO_REFRESH = "pullToRefresh"
         private const val KEY_HEADER = "headerShown"
+        /** "Load images" on mobile data, as last chosen in the menu. */
+        private const val KEY_IMAGES = "imagesWanted"
         private const val REQUEST_FILES = 41
         private const val REQUEST_READER = 42
         private const val REQUEST_SIGN_IN = 43
@@ -242,6 +244,7 @@ open class MainActivity : Activity(), PageFeatures {
         // Mobile data: pictures wait until asked for here.
         val imagesToggle = HeaderBar.Toggle(PageMenu.LOAD_IMAGES, { !Efficiency.imagesOff(this) }) { on ->
             Efficiency.imagesWanted = on
+            prefs.edit().putBoolean(KEY_IMAGES, on).apply()
             listOfNotNull(web, popups.webView).forEach { it.settings.loadsImagesAutomatically = !Efficiency.imagesOff(this) }
         }
         val refreshToggle = HeaderBar.Toggle(PageMenu.AUTO_REFRESH, { autoRefresh.isOn }) { on -> autoRefresh.setOn(on) }
@@ -388,6 +391,7 @@ open class MainActivity : Activity(), PageFeatures {
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
         Efficiency.on = config.saver
+        Efficiency.imagesWanted = prefs.getBoolean(KEY_IMAGES, false)
         Efficiency.manageCache = !config.offlineCopy && !config.offlineOnly
         SlowLine.recall(this)
         Performance.from(config)
@@ -1144,12 +1148,12 @@ open class MainActivity : Activity(), PageFeatures {
     /** Desktop site on or off: the user agent (as Chrome, not as an in-app WebView) and the page's width. */
     private fun applyDesktop(w: WebView) {
         // Android's own user agent: back to it, in case the desktop one was set before.
-        if (config.userAgentMode == net.wzmn.wrappli.webmanifest.UserAgents.MODE_WEBVIEW) w.settings.userAgentString = null
+        if (config.identityMode == net.wzmn.wrappli.webmanifest.UserAgents.MODE_WEBVIEW) w.settings.userAgentString = null
         Identity.apply(w, config)
         w.settings.apply {
             if (config.desktop) {
                 // The user's own string wins over the desktop one.
-                if (config.userAgentMode != net.wzmn.wrappli.webmanifest.UserAgents.MODE_CUSTOM) userAgentString = desktopUserAgent(WebSettings.getDefaultUserAgent(this@MainActivity))
+                if (config.identityMode != net.wzmn.wrappli.webmanifest.UserAgents.MODE_CUSTOM && config.identityMode != net.wzmn.wrappli.webmanifest.UserAgents.MODE_COMPUTER) userAgentString = desktopUserAgent(WebSettings.getDefaultUserAgent(this@MainActivity))
                 Identity.remember(w)
                 // Lay the page out at its desktop width and fit it to the screen; pinch to zoom.
                 useWideViewPort = true

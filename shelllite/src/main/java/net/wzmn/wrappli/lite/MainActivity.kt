@@ -217,6 +217,7 @@ class MainActivity : Activity() {
             val own = userAgentString
             userAgentString = when {
                 config.userAgentMode == UserAgents.MODE_WEBVIEW -> own
+                config.userAgentMode == UserAgents.MODE_COMPUTER -> UserAgents.computerLike(own)
                 config.userAgentMode == UserAgents.MODE_CUSTOM && config.userAgentCustom != null -> config.userAgentCustom
                 config.desktop -> UserAgents.desktopLike(own)
                 else -> UserAgents.chromeLike(own)
@@ -234,6 +235,7 @@ class MainActivity : Activity() {
         val own = WebSettings.getDefaultUserAgent(this)
         web.settings.userAgentString = when {
             config.userAgentMode == UserAgents.MODE_WEBVIEW -> own
+            config.userAgentMode == UserAgents.MODE_COMPUTER -> UserAgents.computerLike(own)
             config.userAgentMode == UserAgents.MODE_CUSTOM && config.userAgentCustom != null -> config.userAgentCustom
             config.desktop -> UserAgents.desktopLike(own)
             else -> UserAgents.chromeLike(own)

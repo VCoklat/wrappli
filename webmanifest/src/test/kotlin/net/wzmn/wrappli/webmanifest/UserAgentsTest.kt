@@ -10,6 +10,14 @@ class UserAgentsTest {
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
             UserAgents.chromeLike(wv),
         )
+        assertEquals("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36", UserAgents.computerLike(wv))
+    }
+
+    @Test fun goodnotesGetsAComputersChrome() {
+        assertEquals(UserAgents.MODE_COMPUTER, UserAgents.modeFor(UserAgents.MODE_CHROME, "web.goodnotes.com"))
+        assertEquals(UserAgents.MODE_CHROME, UserAgents.modeFor(UserAgents.MODE_CHROME, "notgoodnotes.com"))
+        assertEquals(UserAgents.MODE_CUSTOM, UserAgents.modeFor(UserAgents.MODE_CUSTOM, "web.goodnotes.com"))
+        assertEquals(UserAgents.MODE_CHROME, UserAgents.modeFor(UserAgents.MODE_CHROME, null))
     }
 }
 

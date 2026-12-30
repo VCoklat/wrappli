@@ -1321,11 +1321,9 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (more) {
-                val pages = listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)
+                val pages = listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PERFORMANCE, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)
                     .filter { !AppFactory.isLegacyDevice || it !in LEGACY_HIDDEN_PAGES }
-                for (p in pages) {
-                    NavRow(p.title, summary(p, d)) { draftPage = p }
-                }
+                PageList(pages, { summary(it, d) }) { draftPage = it }
             }
             if (d.scriptAddresses.isNotEmpty() && !AppFactory.isLegacyDevice) {
                 ScriptsCheck(d.addScripts, stringResource(R.string.share_add_scripts), stringResource(R.string.share_add_scripts_desc), d.scriptAddresses) { c.setSharedScripts(d, it) }
@@ -1346,12 +1344,100 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 
 /** The pages of an app's settings: the list, and one page per group. */
 internal enum class SettingsPage(@StringRes val titleRes: Int) {
-    MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), SCREEN(R.string.page_screen), LOOK(R.string.main_appearance),
-    MEDIA(R.string.main_page_media), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.main_page_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.main_page_link_handling),
+    MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.set_behavior), SCREEN(R.string.page_screen), LOOK(R.string.main_appearance),
+    MEDIA(R.string.main_page_media), PERFORMANCE(R.string.set_performance), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.set_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.set_links),
     USER_SCRIPTS(R.string.us_title), EXTENSIONS(R.string.ext_title), PASSWORDS(R.string.secrets_title), OPEN_FILES(R.string.files_title),
     ;
 
     val title: String @Composable get() = stringResource(titleRes)
+}
+
+/** The groups of the settings list, so that each page is looked for in one place only. */
+private val PAGE_GROUPS = listOf(
+    R.string.set_group_app to listOf(SettingsPage.DETAILS, SettingsPage.LOOK, SettingsPage.SCREEN),
+    R.string.set_group_use to listOf(SettingsPage.PERFORMANCE, SettingsPage.MEDIA, SettingsPage.BEHAVIOR, SettingsPage.NOTIFICATIONS),
+    R.string.set_group_safe to listOf(SettingsPage.PRIVACY, SettingsPage.PASSWORDS),
+    R.string.set_group_more to listOf(SettingsPage.OPEN_LINKS, SettingsPage.OPEN_FILES, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED),
+)
+
+private fun pageIcon(p: SettingsPage) = when (p) {
+    SettingsPage.DETAILS -> UiIcons.Edit
+    SettingsPage.LOOK -> UiIcons.Theme
+    SettingsPage.SCREEN -> UiIcons.Phone
+    SettingsPage.BEHAVIOR -> UiIcons.Refresh
+    SettingsPage.MEDIA -> UiIcons.Play
+    SettingsPage.PERFORMANCE -> UiIcons.Bolt
+    SettingsPage.NOTIFICATIONS -> UiIcons.Bell
+    SettingsPage.PRIVACY -> UiIcons.Shield
+    SettingsPage.PASSWORDS -> UiIcons.Key
+    SettingsPage.OPEN_LINKS -> UiIcons.Link
+    SettingsPage.OPEN_FILES -> UiIcons.File
+    SettingsPage.EXTENSIONS -> UiIcons.Extension
+    SettingsPage.USER_SCRIPTS -> UiIcons.Code
+    else -> UiIcons.Tune
+}
+
+/** What is on a page, in plain words. */
+@Composable
+private fun pageAbout(p: SettingsPage): String? = when (p) {
+    SettingsPage.DETAILS -> R.string.main_summary_details
+    SettingsPage.LOOK -> R.string.set_about_look
+    SettingsPage.SCREEN -> R.string.set_about_screen
+    SettingsPage.BEHAVIOR -> R.string.set_about_behavior
+    SettingsPage.MEDIA -> R.string.set_about_media
+    SettingsPage.PERFORMANCE -> R.string.set_about_performance
+    SettingsPage.NOTIFICATIONS -> R.string.set_about_notifications
+    SettingsPage.PRIVACY -> R.string.set_about_privacy
+    SettingsPage.PASSWORDS -> R.string.set_about_passwords
+    SettingsPage.OPEN_LINKS -> R.string.set_about_links
+    SettingsPage.OPEN_FILES -> R.string.set_about_files
+    SettingsPage.EXTENSIONS -> R.string.set_about_extensions
+    SettingsPage.USER_SCRIPTS -> R.string.set_about_scripts
+    SettingsPage.ADVANCED -> R.string.set_about_advanced
+    else -> null
+}?.let { stringResource(it) }
+
+/** The pages of an app's settings in their groups: what each is for, and in color how it is set now ([now], "" when that says nothing). */
+@Composable
+private fun PageList(pages: List<SettingsPage>, now: @Composable (SettingsPage) -> String, open: (SettingsPage) -> Unit) {
+    for ((title, all) in PAGE_GROUPS) {
+        val here = all.filter { it in pages }
+        if (here.isEmpty()) continue
+        SettingsCard(stringResource(title)) {
+            for (p in here) CardRow(pageIcon(p), p.title, pageAbout(p), now(p).ifEmpty { null }) { open(p) }
+        }
+    }
+}
+
+/** A titled group of settings on a card of its own. */
+@Composable
+internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
+        if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp))
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 4.dp), content = content)
+        }
+    }
+}
+
+/** A line of a [SettingsCard]: icon, name, what it is for and, in color, how it is set now. */
+@Composable
+internal fun CardRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, about: String?, now: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    val faint = if (enabled) 1f else .5f
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = faint), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = faint), modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = faint))
+            if (about != null) Text(about, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = faint))
+            if (now != null) Text(now, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary.copy(alpha = faint))
+        }
+        Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = faint))
+    }
 }
 
 /** Settings pages backed by Android 9+ `:shell` only, hidden when running natively on Android 5.1-8.1 (`:shelllite`). */
@@ -1390,6 +1476,14 @@ private val FINDABLE = listOf(
     Findable(R.string.main_bg_play, R.string.main_bg_play_desc, SettingsPage.MEDIA),
     Findable(R.string.main_floating_video, R.string.main_floating_video_desc, SettingsPage.MEDIA),
     Findable(R.string.video_turn, R.string.video_turn_video_desc, SettingsPage.MEDIA),
+    Findable(R.string.main_saver, R.string.set_saver_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_fonts, R.string.perf_fonts_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_scripts, R.string.perf_scripts_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_instant, R.string.perf_instant_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_offline, R.string.perf_offline_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_tweaks, R.string.perf_tweaks_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_frames, R.string.perf_frames_desc, SettingsPage.PERFORMANCE),
+    Findable(R.string.perf_fps, R.string.perf_fps_desc, SettingsPage.PERFORMANCE),
     Findable(R.string.main_notifications, null, SettingsPage.NOTIFICATIONS),
     Findable(R.string.notif_clear, R.string.notif_clear_desc, SettingsPage.NOTIFICATIONS),
     Findable(R.string.main_site_permissions, R.string.main_site_permissions_help, SettingsPage.PRIVACY),
@@ -1645,31 +1739,21 @@ private val PRIVACY_KINDS = PERMISSION_KINDS.filter { it.first != "notifications
 
 private fun contents(vararg parts: String) = parts.joinToString(" · ")
 
-/** What each group's line in the list says. */
+/** How a page is set now, where that can be said in a few words; what is on it is [pageAbout]. */
 @Composable
 private fun summary(page: SettingsPage, s: AppSettingsState): String {
     val legacy = AppFactory.isLegacyDevice
+    @Composable fun onOff(v: Boolean) = stringResource(if (v) R.string.def_on else R.string.def_off)
     return when (page) {
-        SettingsPage.DETAILS -> stringResource(R.string.main_summary_details)
         SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
         SettingsPage.OPEN_FILES -> filesSummary(s)
-        // What is inside: a few things that stand for the page, not all of it.
-        SettingsPage.BEHAVIOR -> if (legacy) stringResource(R.string.main_pull_gesture)
-            else contents(stringResource(if (Tv.isTv(LocalContext.current)) R.string.tv_links else R.string.main_pull_gesture), stringResource(R.string.reader_view), stringResource(R.string.refresh_auto))
-        SettingsPage.SCREEN -> if (legacy) stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s))
-            else contents(menuLabel(menuOf(s)), stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s)))
-        SettingsPage.LOOK -> if (legacy) contents(stringResource(R.string.main_app_color), stringResource(R.string.main_darken_sites))
-            else contents(stringResource(R.string.main_app_color), stringResource(R.string.main_theme), stringResource(R.string.lang_title))
-        SettingsPage.MEDIA -> if (legacy) contents(stringResource(R.string.video_turn), stringResource(R.string.main_saver), stringResource(R.string.perf_tweaks))
-            else contents(stringResource(R.string.main_bg_play), stringResource(R.string.main_floating_video), stringResource(R.string.video_turn))
-        SettingsPage.PRIVACY -> if (legacy) contents(stringResource(R.string.main_ads), stringResource(R.string.incognito_title), stringResource(R.string.main_connections))
-            else contents(stringResource(R.string.main_site_permissions), stringResource(R.string.main_ads), stringResource(R.string.lock_section))
-        SettingsPage.PASSWORDS -> contents(
-            stringResource(R.string.passwords_switch) + ": " + stringResource(if (s.passwords) R.string.def_on else R.string.def_off),
-            stringResource(R.string.passkeys_title) + ": " + stringResource(if (s.passkeys) R.string.def_on else R.string.def_off),
-        )
+        SettingsPage.SCREEN -> if (legacy) barsLabel(barsOf(s)) else contents(menuLabel(menuOf(s)), stringResource(R.string.bars_title) + ": " + barsLabel(barsOf(s)))
+        SettingsPage.PERFORMANCE -> stringResource(R.string.main_saver) + ": " + onOff(s.saver)
+        SettingsPage.MEDIA -> if (legacy) "" else stringResource(R.string.main_bg_play) + ": " + onOff(s.backgroundPlay)
+        SettingsPage.PRIVACY -> stringResource(R.string.main_block_ads) + ": " + onOff(s.blockAds)
+        SettingsPage.PASSWORDS -> contents(stringResource(R.string.passwords_switch) + ": " + onOff(s.passwords), stringResource(R.string.passkeys_title) + ": " + onOff(s.passkeys))
         SettingsPage.NOTIFICATIONS -> stringResource(if ("notifications" in s.blockedPermissions) R.string.main_summary_notif_off else R.string.main_summary_notif_on)
-        SettingsPage.ADVANCED -> stringResource(R.string.main_summary_advanced)
+        SettingsPage.ADVANCED -> if (s.desktop) stringResource(R.string.main_desktop_site) + ": " + onOff(true) else ""
         else -> ""
     }
 }
@@ -1695,6 +1779,7 @@ private fun SettingsGroup(
                 SwitchRow(stringResource(R.string.tv_links), stringResource(if (s.tvLinks) R.string.tv_links_on else R.string.tv_links_off), s.tvLinks) { s.tvLinks = it; changed("tvLinks") }
             }
             // No finger to pull with on a TV.
+            if (!Tv.isTv(LocalContext.current)) SectionLabel(stringResource(R.string.set_part_pull))
             if (!Tv.isTv(LocalContext.current)) Gated(g, "pullAction", stringResource(R.string.main_pull_gesture)) {
                 Column(Modifier.fillMaxWidth()) {
                     // A neutral name, and the choices always in view: named after one action, a
@@ -1730,6 +1815,7 @@ private fun SettingsGroup(
                 }
             }
             if (!legacy) {
+                SectionLabel(stringResource(R.string.reader_view))
                 Gated(g, "readerAlways", stringResource(R.string.reader_always)) {
                     SwitchRow(stringResource(R.string.reader_always), stringResource(R.string.reader_always_desc), s.readerAlways) { s.readerAlways = it; changed("readerAlways") }
                 }
@@ -1737,6 +1823,7 @@ private fun SettingsGroup(
                 if (!s.readerAlways) Gated(g, "readerLinks", stringResource(R.string.reader_links)) {
                     SwitchRow(stringResource(R.string.reader_links), stringResource(R.string.reader_links_desc), s.readerLinks) { s.readerLinks = it; changed("readerLinks") }
                 }
+                SectionLabel(stringResource(R.string.refresh_auto))
                 Gated(g, "autoRefresh", stringResource(R.string.refresh_auto)) { AutoRefreshRows(s, g, changed) }
             }
         }
@@ -1777,10 +1864,23 @@ private fun SettingsGroup(
                         else -> R.string.video_turn_video_desc
                     }) }) { s.videoTurn = it; changed("videoTurn") }
             }
+        }
+        SettingsPage.PERFORMANCE -> {
+            SectionLabel(stringResource(R.string.set_part_saver))
             Gated(g, "saver", stringResource(R.string.main_saver)) {
-                SwitchRow(stringResource(R.string.main_saver), stringResource(R.string.main_saver_desc), s.saver) { s.saver = it; changed("saver") }
+                SwitchRow(stringResource(R.string.main_saver), stringResource(R.string.set_saver_desc), s.saver) { s.saver = it; changed("saver") }
+            }
+            Gated(g, "blockFonts", stringResource(R.string.perf_fonts)) {
+                SwitchRow(stringResource(R.string.perf_fonts), stringResource(R.string.perf_fonts_desc), s.blockFonts) { s.blockFonts = it; changed("blockFonts") }
+            }
+            Gated(g, "blockHeavyScripts", stringResource(R.string.perf_scripts)) {
+                SwitchRow(stringResource(R.string.perf_scripts), stringResource(R.string.perf_scripts_desc), s.blockHeavyScripts) { s.blockHeavyScripts = it; changed("blockHeavyScripts") }
             }
             if (!legacy) {
+                SectionLabel(stringResource(R.string.set_part_start))
+                Gated(g, "instantStart", stringResource(R.string.perf_instant)) {
+                    SwitchRow(stringResource(R.string.perf_instant), stringResource(R.string.perf_instant_desc), s.instantStart) { s.instantStart = it; changed("instantStart") }
+                }
                 Gated(g, "offlineMode", stringResource(R.string.perf_offline)) {
                     val onOffline: (Boolean) -> Unit = { s.offlineMode = it; changed("offlineMode") }
                     // An installed app: tapping the row shows total offline storage (WebView + OfflineStore) and Clear.
@@ -1800,10 +1900,8 @@ private fun SettingsGroup(
                         if (info) OfflineCopyDialog(appId) { info = false }
                     }
                 }
-                Gated(g, "instantStart", stringResource(R.string.perf_instant)) {
-                    SwitchRow(stringResource(R.string.perf_instant), stringResource(R.string.perf_instant_desc), s.instantStart) { s.instantStart = it; changed("instantStart") }
-                }
             }
+            SectionLabel(stringResource(R.string.set_part_light))
             Gated(g, "siteTweaks", stringResource(R.string.perf_tweaks)) {
                 SwitchRow(stringResource(R.string.perf_tweaks), stringResource(R.string.perf_tweaks_desc), s.siteTweaks) { s.siteTweaks = it; changed("siteTweaks") }
             }
@@ -1812,12 +1910,6 @@ private fun SettingsGroup(
                     SwitchRow(stringResource(R.string.perf_frames), stringResource(R.string.perf_frames_desc), s.pauseHiddenFrames) { s.pauseHiddenFrames = it; changed("pauseHiddenFrames") }
                 }
                 Gated(g, "fpsLimit", stringResource(R.string.perf_fps)) { FpsRow(s, changed) }
-            }
-            Gated(g, "blockFonts", stringResource(R.string.perf_fonts)) {
-                SwitchRow(stringResource(R.string.perf_fonts), stringResource(R.string.perf_fonts_desc), s.blockFonts) { s.blockFonts = it; changed("blockFonts") }
-            }
-            Gated(g, "blockHeavyScripts", stringResource(R.string.perf_scripts)) {
-                SwitchRow(stringResource(R.string.perf_scripts), stringResource(R.string.perf_scripts_desc), s.blockHeavyScripts) { s.blockHeavyScripts = it; changed("blockHeavyScripts") }
             }
         }
         SettingsPage.NOTIFICATIONS -> {
@@ -1908,10 +2000,12 @@ private fun SettingsGroup(
             if (!defaults) PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
         }
         SettingsPage.ADVANCED -> {
+            SectionLabel(stringResource(R.string.set_part_browser))
             if (!forNewApp) Gated(g, "desktop", stringResource(R.string.main_desktop_site)) { DesktopSwitch(s.desktop) { s.desktop = it; changed("desktop") } }
             Gated(g, "userAgentMode", stringResource(R.string.main_user_agent)) {
-                UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it; changed("userAgentMode") }, { s.userAgentCustom = it; changed("userAgentCustom") })
+                UserAgentChoice(s.userAgentMode, s.userAgentCustom, g.supported("userAgentMode", UserAgents.MODE_COMPUTER), { s.userAgentMode = it; changed("userAgentMode") }, { s.userAgentCustom = it; changed("userAgentCustom") })
             }
+            SectionLabel(stringResource(R.string.set_part_offline))
             Gated(g, "offlineCopy", stringResource(R.string.offline_copy)) {
                 val onCopy: (Boolean) -> Unit = {
                     s.offlineCopy = it; changed("offlineCopy")
@@ -2331,7 +2425,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         }
                     }
                     // A copy not made yet has no scripts of its own.
-                    val pages = listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.OPEN_FILES, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)
+                    val pages = listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PERFORMANCE, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.OPEN_FILES, SettingsPage.EXTENSIONS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)
                         // Only for a site that opens files.
                         .filter { it != SettingsPage.OPEN_FILES || e.siteFiles.isNotEmpty() }
                         .filter { live || (it != SettingsPage.USER_SCRIPTS && it != SettingsPage.EXTENSIONS) }
@@ -2344,13 +2438,11 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         keyboardOptions = remoteKeyboard(KeyboardOptions(imeAction = ImeAction.Search)),
                     )
                     if (search.isNotBlank()) SettingsSearchResults(search, pages) { c.extensions.home(); search = ""; page = it }
-                    else for (p in pages) {
-                        NavRow(p.title, when (p) {
-                            SettingsPage.USER_SCRIPTS -> userScriptsSummary(c.userScripts, r.packageName)
-                            SettingsPage.EXTENSIONS -> extensionsSummary(c.extensions, r.packageName)
-                            else -> summary(p, e)
-                        }) { c.extensions.home(); page = p }
-                    }
+                    else PageList(pages, { p -> when (p) {
+                        SettingsPage.USER_SCRIPTS -> userScriptsSummary(c.userScripts, r.packageName)
+                        SettingsPage.EXTENSIONS -> extensionsSummary(c.extensions, r.packageName)
+                        else -> summary(p, e)
+                    } }) { p -> c.extensions.home(); page = p }
                     // Android's "Open by default" page is reached from Link handling.
                     if (installed && c.homeScreenSupported && search.isBlank()) {
                         SectionLabel(stringResource(R.string.main_on_this_phone))
@@ -2706,7 +2798,7 @@ private fun SiteIconRow(choices: SiteIconChoices, current: ByteArray?, badge: ((
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
 }
 
 /**
@@ -3502,20 +3594,21 @@ private fun SaverRefreshRow(s: AppSettingsState, changed: (String) -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UserAgentChoice(mode: String, custom: String, onMode: (String) -> Unit, onCustom: (String) -> Unit) {
+private fun UserAgentChoice(mode: String, custom: String, computer: Boolean, onMode: (String) -> Unit, onCustom: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.main_user_agent), style = MaterialTheme.typography.bodyLarge)
         Text(
             when (mode) {
                 UserAgents.MODE_WEBVIEW -> stringResource(R.string.main_ua_webview)
+                UserAgents.MODE_COMPUTER -> stringResource(R.string.set_ua_computer)
                 UserAgents.MODE_CUSTOM -> stringResource(R.string.main_ua_custom)
                 else -> stringResource(R.string.main_ua_chrome)
             },
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((v, label) in listOf(UserAgents.MODE_CHROME to stringResource(R.string.main_ua_label_chrome), UserAgents.MODE_WEBVIEW to stringResource(R.string.main_ua_label_webview), UserAgents.MODE_CUSTOM to stringResource(R.string.main_ua_label_custom))) {
-                FilterChip(selected = mode == v, onClick = { onMode(v) }, label = { Text(label) })
+            for ((v, label) in listOf(UserAgents.MODE_CHROME to stringResource(R.string.main_ua_label_chrome), UserAgents.MODE_COMPUTER to stringResource(R.string.set_ua_label_computer), UserAgents.MODE_WEBVIEW to stringResource(R.string.main_ua_label_webview), UserAgents.MODE_CUSTOM to stringResource(R.string.main_ua_label_custom))) {
+                FilterChip(selected = mode == v, enabled = computer || v != UserAgents.MODE_COMPUTER, onClick = { onMode(v) }, label = { Text(label) })
             }
         }
         if (mode == UserAgents.MODE_CUSTOM) {
@@ -3921,9 +4014,8 @@ internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
     }
     when (page) {
         SettingsPage.MAIN -> SettingsFrame(stringResource(R.string.def_title), onBack, note = stringResource(R.string.def_note), menu = menu, bottom = bar) {
-            for (p in DEFAULT_PAGES.filter { !AppFactory.isLegacyDevice || it !in LEGACY_HIDDEN_PAGES }) {
-                NavRow(p.title, if (p == SettingsPage.EXTENSIONS) stringResource(R.string.def_ext_summary, defaults.extensions.size) else summary(p, e)) { page = p }
-            }
+            PageList(DEFAULT_PAGES.filter { !AppFactory.isLegacyDevice || it !in LEGACY_HIDDEN_PAGES },
+                { p -> if (p == SettingsPage.EXTENSIONS) stringResource(R.string.def_ext_summary, defaults.extensions.size) else summary(p, e) }) { page = it }
         }
         SettingsPage.EXTENSIONS -> SettingsFrame(SettingsPage.EXTENSIONS.title, { page = SettingsPage.MAIN }, note = stringResource(R.string.def_ext_note), bottom = bar) {
             val list = remember { ExtensionStore.list(ctx) }
@@ -3940,7 +4032,7 @@ internal fun DefaultsScreen(c: ManagerController, onBack: () -> Unit) {
     }
 }
 
-private val DEFAULT_PAGES = listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.EXTENSIONS, SettingsPage.ADVANCED)
+private val DEFAULT_PAGES = listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PERFORMANCE, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.EXTENSIONS, SettingsPage.ADVANCED)
 
 /** One line of the changes: the setting's name. */
 @Composable

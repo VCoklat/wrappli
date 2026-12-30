@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_group_app">Aplikasi ini</string>
+    <string name="set_group_use">Saat dipakai</string>
+    <string name="set_group_safe">Privasi dan keamanan</string>
+    <string name="set_group_more">Tautan, file, dan lainnya</string>
+    <string name="set_behavior">Gestur dan penyegaran</string>
+    <string name="set_performance">Kecepatan dan hemat data</string>
+    <string name="set_links">Tautan</string>
+    <string name="set_advanced">Browser dan salinan offline</string>
+    <string name="set_about_look">Warna, tema, bahasa, ukuran teks, mode gelap untuk situs</string>
+    <string name="set_about_screen">Cara membuka menu, layar penuh, area kamera</string>
+    <string name="set_about_behavior">Fungsi tarik ke bawah, mode baca, segarkan otomatis</string>
+    <string name="set_about_media">Putar di latar belakang, video mengambang, rotasi layar</string>
+    <string name="set_about_performance">Meringankan halaman, membuka lebih cepat, menghemat kuota</string>
+    <string name="set_about_notifications">Boleh tidaknya situs ini mengirim notifikasi</string>
+    <string name="set_about_privacy">Kamera, mikrofon, dan lokasi, blokir iklan, kunci aplikasi, penyamaran</string>
+    <string name="set_about_passwords">Menyimpan data masuk dan mengisinya otomatis</string>
+    <string name="set_about_links">Tautan mana yang dibuka di sini, dan ke mana yang lain</string>
+    <string name="set_about_files">File yang boleh dibuka aplikasi ini</string>
+    <string name="set_about_extensions">Fitur tambahan dari ekstensi browser (eksperimental)</string>
+    <string name="set_about_scripts">Skrip Anda sendiri untuk mengubah situs</string>
+    <string name="set_about_advanced">Situs desktop, browser yang dilihat situs, membaca tanpa internet</string>
+    <string name="set_part_saver">Data dan baterai</string>
+    <string name="set_part_start">Saat membuka aplikasi</string>
+    <string name="set_part_light">Halaman lebih ringan</string>
+    <string name="set_part_pull">Tarik ke bawah</string>
+    <string name="set_part_browser">Cara situs melihat aplikasi ini</string>
+    <string name="set_part_offline">Membaca tanpa internet</string>
+    <string name="set_saver_desc">Video maksimal 480p dan 30 fps, halaman beristirahat saat tidak dipakai. Di data seluler, gambar menunggu sampai \"Muat gambar\" dinyalakan di menu aplikasi; pilihan itu diingat.</string>
+    <string name="set_ua_computer">Chrome di komputer Windows. Untuk situs yang menolak dibuka di tablet atau HP; Goodnotes otomatis memakai ini.</string>
+    <string name="set_ua_label_computer">Chrome di komputer</string>
+    <string name="set_w_apps">Aplikasi dan situs</string>
+    <string name="set_w_updates">Pembaruan</string>
+    <string name="set_w_notifications">Cara notifikasi situs sampai ke HP ini</string>
+    <string name="set_w_ads">Nyalakan atau matikan, pilih daftar filter, perbarui</string>
+    <string name="set_w_links">Tautan yang menuju aplikasi lain di HP ini</string>
+    <string name="set_w_order">Ubah urutan di layar utama</string>
+    <string name="set_w_backup">Simpan aplikasi dan pengaturannya ke file bersandi</string>
+    <string name="set_w_restore">Kembalikan aplikasi dari file cadangan</string>
+    <string name="set_note_110">Identitas browser baru \"Chrome di komputer\", untuk situs yang hanya mau dibuka di sana. Goodnotes otomatis memakainya.</string>
+    <string name="set_note_111">WhatsApp Web lebih ringan: tanpa animasi, blur, dan wallpaper, dan Wrappli tidak lagi mengawasi seluruh halaman.</string>
+    <string name="set_note_112">\"Muat gambar\" di menu tetap seperti pilihan Anda setelah aplikasi ditutup.</string>
+</resources>

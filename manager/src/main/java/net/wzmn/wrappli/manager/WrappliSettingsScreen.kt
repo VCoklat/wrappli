@@ -6,13 +6,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.OutlinedTextField
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,9 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -93,17 +87,17 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
                 Item(UiIcons.Language, stringResource(R.string.lang_title), if (tag.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(tag)) { languageDialog = true },
             ),
             listOfNotNull(
-                if (!legacy) Item(UiIcons.Bell, stringResource(R.string.main_notifications), more = more(R.string.scr_notif_listen, R.string.core_listen_title)) { c.showNotifications = true } else null,
-                Item(UiIcons.Shield, plain(stringResource(R.string.main_menu_ad_blocking)), more = more(R.string.scr_adblock_lists, R.string.scr_adblock_choose_title, R.string.scr_adblock_update_now)) { c.showAdBlock = true },
-                if (!legacy) Item(UiIcons.Extension, stringResource(R.string.ext_title), stringResource(R.string.ext_experimental), more = more(R.string.ext_find, R.string.ext_chrome_store, R.string.ext_firefox_store)) { c.extensions.home(); c.showExtensions = true } else null,
-                if (!legacy) Item(UiIcons.Link, stringResource(R.string.oal_title), more = more(R.string.oal_mode_ask)) { c.showOtherApps = true } else null,
-                if (c.apps.size > 1) Item(UiIcons.DragHandle, stringResource(R.string.main_reorder_apps)) { c.arrangeApps = true; onBack() } else null,
+                if (!legacy) Item(UiIcons.Bell, stringResource(R.string.main_notifications), stringResource(R.string.set_w_notifications), more = more(R.string.scr_notif_listen, R.string.core_listen_title)) { c.showNotifications = true } else null,
+                Item(UiIcons.Shield, plain(stringResource(R.string.main_menu_ad_blocking)), stringResource(R.string.set_w_ads), more = more(R.string.scr_adblock_lists, R.string.scr_adblock_choose_title, R.string.scr_adblock_update_now)) { c.showAdBlock = true },
+                if (!legacy) Item(UiIcons.Extension, stringResource(R.string.ext_title), stringResource(R.string.set_about_extensions), more = more(R.string.ext_find, R.string.ext_chrome_store, R.string.ext_firefox_store)) { c.extensions.home(); c.showExtensions = true } else null,
+                if (!legacy) Item(UiIcons.Link, stringResource(R.string.oal_title), stringResource(R.string.set_w_links), more = more(R.string.oal_mode_ask)) { c.showOtherApps = true } else null,
+                if (c.apps.size > 1) Item(UiIcons.DragHandle, stringResource(R.string.main_reorder_apps), stringResource(R.string.set_w_order)) { c.arrangeApps = true; onBack() } else null,
                 Item(UiIcons.Tune, stringResource(R.string.def_title), stringResource(R.string.def_summary),
                     more = more(R.string.screen_menu, R.string.bars_title, R.string.refresh_auto, R.string.main_block_ads)) { c.showDefaults = true },
             ),
             listOf(
-                Item(UiIcons.Save, plain(stringResource(R.string.main_menu_backup)), enabled = !c.busy) { askBackupPassword = true },
-                Item(UiIcons.Restore, plain(stringResource(R.string.main_menu_restore)), enabled = !c.busy) { openFrom.launch(arrayOf("*/*")) },
+                Item(UiIcons.Save, plain(stringResource(R.string.main_menu_backup)), stringResource(R.string.set_w_backup), enabled = !c.busy) { askBackupPassword = true },
+                Item(UiIcons.Restore, plain(stringResource(R.string.main_menu_restore)), stringResource(R.string.set_w_restore), enabled = !c.busy) { openFrom.launch(arrayOf("*/*")) },
             ),
             listOf(
                 Item(UiIcons.Download, stringResource(R.string.upd_menu),
@@ -121,8 +115,7 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
         )
         Column {
             if (search.isBlank()) groups.forEachIndexed { i, g ->
-                if (i > 0) HorizontalDivider()
-                g.forEach { Entry(it.icon, it.title, it.summary, it.enabled, it.onClick) }
+                SettingsCard(stringResource(GROUP_TITLES[i])) { g.forEach { CardRow(it.icon, it.title, it.summary, enabled = it.enabled, onClick = it.onClick) } }
             } else {
                 val words = search.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
                 fun has(t: String) = t.lowercase().let { l -> words.all { it in l } }
@@ -135,29 +128,17 @@ internal fun WrappliSettingsScreen(c: ManagerController, onBack: () -> Unit) {
                 }
                 if (found.isEmpty()) Text(stringResource(R.string.search_settings_none), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
-                found.forEach { Entry(it.icon, it.title, it.summary, it.enabled, it.onClick) }
+                if (found.isNotEmpty()) SettingsCard(null) { found.forEach { CardRow(it.icon, it.title, it.summary, enabled = it.enabled, onClick = it.onClick) } }
             }
         }
     }
 }
+
+/** One title for each of the groups above, in their order. */
+private val GROUP_TITLES = listOf(R.string.main_appearance, R.string.set_w_apps, R.string.main_backup, R.string.set_w_updates)
 
 private data class Item(val icon: ImageVector, val title: String, val summary: String? = null, val enabled: Boolean = true,
     val more: List<String> = emptyList(), val onClick: () -> Unit)
 
 /** A menu's name for something, without the "…" that fits a menu only. */
 private fun plain(menuText: String) = menuText.trimEnd('…', ' ', ' ')
-
-@Composable
-private fun Entry(icon: ImageVector, title: String, summary: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().wideRow().clickable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else .5f)
-            .heightIn(min = 60.dp).padding(horizontal = ROW_INSET, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f).padding(start = 20.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}

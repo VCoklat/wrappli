@@ -28,9 +28,14 @@ object Identity {
     /** After the desktop site's user agent is set on top. */
     fun remember(w: WebView) { userAgent = w.settings.userAgentString }
 
+    private val platformScripts = java.util.WeakHashMap<WebView, androidx.webkit.ScriptHandler>()
+
     private fun set(w: WebView, config: ShellConfig) {
-        val desktop = config.desktop
-        when (config.userAgentMode) {
+        val mode = config.identityMode
+        val computer = mode == UserAgents.MODE_COMPUTER
+        val desktop = config.desktop || computer
+        platformScripts.remove(w)?.remove()
+        when (mode) {
             // Android's own: nothing changes.
             UserAgents.MODE_WEBVIEW -> return
             UserAgents.MODE_CUSTOM -> {
@@ -39,7 +44,13 @@ object Identity {
             }
         }
         val default = WebSettings.getDefaultUserAgent(w.context)
-        if (!desktop) w.settings.userAgentString = UserAgents.chromeLike(default)
+        if (computer) {
+            w.settings.userAgentString = UserAgents.computerLike(default)
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) runCatching {
+                platformScripts[w] = androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w,
+                    "try{Object.defineProperty(Navigator.prototype,'platform',{get:function(){return 'Win32'},configurable:true,enumerable:true})}catch(e){}", setOf("*"))
+            }
+        } else if (!desktop) w.settings.userAgentString = UserAgents.chromeLike(default)
         // WebView adds `X-Requested-With: <package name>` to every request; Chrome never does.
         // It named the app to every site, and Gmail still served its basic version with it.
         val noHeader = WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)
@@ -52,7 +63,8 @@ object Identity {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
         try {
             val current = WebSettingsCompat.getUserAgentMetadata(w.settings)
-            val brands = listOf(
+            fun brand(name: String, m: String) = UserAgentMetadata.BrandVersion.Builder().setBrand(name).setMajorVersion(m).setFullVersion("$m.0.0.0").build()
+            val brands = if (computer) listOf(brand("Google Chrome", major), brand("Chromium", major), brand("Not A(Brand", "24")) else listOf(
                 UserAgentMetadata.BrandVersion.Builder().setBrand("Chromium").setMajorVersion(major).setFullVersion("$major.0.0.0").build(),
                 UserAgentMetadata.BrandVersion.Builder().setBrand("Not A(Brand").setMajorVersion("24").setFullVersion("24.0.0.0").build(),
             )
@@ -63,7 +75,8 @@ object Identity {
                     .setFullVersion("$major.0.0.0")
                     .setModel("")
                     .setMobile(!desktop)
-                    .setPlatform(if (desktop) "Linux" else "Android")
+                    .setPlatform(if (computer) "Windows" else if (desktop) "Linux" else "Android")
+                    .apply { if (computer) { setPlatformVersion("15.0.0"); setArchitecture("x86"); setBitness(64) } }
                     .build(),
             )
         } catch (_: Exception) {

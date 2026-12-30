@@ -263,6 +263,8 @@ object Passwords {
         (function(){
           var port = window.wrappliPasswords;
           if (window.top !== window || !port || window.__wrappliPasswords || !/^https?:$/.test(location.protocol)) return;
+          // Signed in to with a QR code: no password there, and a page that changes all the time, looked through each time.
+          if (/^web\.whatsapp\.com$/.test(location.hostname)) return;
           Object.defineProperty(window, '__wrappliPasswords', { value: true });
           var secret = new WeakSet(), told = null, sent = '', timer = 0, doc = Math.random().toString(36).slice(2);
           function send(o){ o.d = doc; port.postMessage(JSON.stringify(o)); }

@@ -38,8 +38,9 @@ object Efficiency {
     private val saverScripts = WeakHashMap<WebView, ScriptHandler>()
     private val saver2 = WeakHashMap<WebView, ScriptHandler>()
     private val lazyScripts = WeakHashMap<WebView, ScriptHandler>()
+    private val chatScripts = WeakHashMap<WebView, ScriptHandler>()
 
-    /** Pictures asked for from the menu on mobile data (until the app is closed). */
+    /** Pictures asked for from the menu on mobile data (kept until switched off there). */
     var imagesWanted = false
 
     /** The app's "Data and battery saver" setting. */
@@ -180,6 +181,8 @@ object Efficiency {
             if (state.powerSave) runCatching { saver2[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVER, setOf("*")) }
             lazyScripts.remove(w)?.remove()
             if (state.on) runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
+            chatScripts.remove(w)?.remove()
+            if (state.on) runCatching { chatScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LIGHT_CHAT, setOf("https://web.whatsapp.com")) }
             installed[w] = state
         }
         w.settings.loadsImagesAutomatically = !imagesOff(ctx)
@@ -376,7 +379,8 @@ object Efficiency {
     /** Pictures and frames far below the screen load when scrolled near. */
     private val LAZY = """
 (function(){
-  if (window.__wrappliLazy) return; window.__wrappliLazy = true;
+  // WhatsApp Web changes its page all the time and loads its pictures itself.
+  if (window.__wrappliLazy || /^web\.whatsapp\.com${'$'}/.test(location.hostname)) return; window.__wrappliLazy = true;
   var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, POLYLINE:1, POLYGON:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1, INPUT:1, TEXTAREA:1, OPTION:1 };
   function setImg(e){
     if (!e.hasAttribute('loading')) e.setAttribute('loading', 'lazy');
@@ -394,6 +398,21 @@ object Efficiency {
   }
   new MutationObserver(function(ms){ for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) mark(ms[i].addedNodes[j]); })
     .observe(document.documentElement, { childList: true, subtree: true });
+})();
+""".trimIndent()
+
+    /**
+     * WhatsApp Web without its slides, fades, blur and chat wallpaper: a slow phone drew those for every message and
+     * every opened chat. Very short rather than none, so what waits for their end still hears of it, and once, so a
+     * spinner does not turn for ever.
+     */
+    private val LIGHT_CHAT = """
+(function(){
+  if (window.__wrappliChat) return; window.__wrappliChat = true;
+  var sheet = new CSSStyleSheet();
+  sheet.replaceSync('*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
+    '[data-asset-chat-background-light],[data-asset-chat-background-dark]{background-image:none!important}');
+  document.adoptedStyleSheets = [].concat(Array.prototype.slice.call(document.adoptedStyleSheets), sheet);
 })();
 """.trimIndent()
 

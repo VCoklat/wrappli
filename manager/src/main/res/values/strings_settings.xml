@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_group_app">This app</string>
+    <string name="set_group_use">While using it</string>
+    <string name="set_group_safe">Privacy and security</string>
+    <string name="set_group_more">Links, files and more</string>
+    <string name="set_behavior">Gestures and refreshing</string>
+    <string name="set_performance">Speed and data saving</string>
+    <string name="set_links">Links</string>
+    <string name="set_advanced">Browser and offline copy</string>
+    <string name="set_about_look">Color, theme, language, text size, dark mode for sites</string>
+    <string name="set_about_screen">How the menu opens, full screen, camera space</string>
+    <string name="set_about_behavior">What pulling down does, reader view, refreshing by itself</string>
+    <string name="set_about_media">Play in the background, floating video, turning the screen</string>
+    <string name="set_about_performance">Make pages lighter, open faster, use less data</string>
+    <string name="set_about_notifications">Whether this site may send notifications</string>
+    <string name="set_about_privacy">Camera, microphone and location, ad blocking, app lock, incognito</string>
+    <string name="set_about_passwords">Saving sign-ins and filling them in</string>
+    <string name="set_about_links">Which links open in this app, and where the others go</string>
+    <string name="set_about_files">Files this app may open</string>
+    <string name="set_about_extensions">Extra features from browser extensions (experimental)</string>
+    <string name="set_about_scripts">Your own scripts that change the site</string>
+    <string name="set_about_advanced">Desktop site, which browser sites see, reading without internet</string>
+    <string name="set_part_saver">Data and battery</string>
+    <string name="set_part_start">Opening the app</string>
+    <string name="set_part_light">Lighter pages</string>
+    <string name="set_part_pull">Pulling down</string>
+    <string name="set_part_browser">How sites see this app</string>
+    <string name="set_part_offline">Reading without internet</string>
+    <string name="set_saver_desc">Videos up to 480p and 30 fps, pages rest while not in use. On mobile data, pictures wait until \"Load images\" is on in the app\'s menu; that choice is kept.</string>
+    <string name="set_ua_computer">Chrome on a Windows computer. For sites that refuse to open on a tablet or phone; Goodnotes gets this by itself.</string>
+    <string name="set_ua_label_computer">Chrome on a computer</string>
+    <string name="set_w_apps">Apps and sites</string>
+    <string name="set_w_updates">Updates</string>
+    <string name="set_w_notifications">How sites\' notifications reach this phone</string>
+    <string name="set_w_ads">Turn on or off, choose the filter lists, update them</string>
+    <string name="set_w_links">Links that lead to other apps on this phone</string>
+    <string name="set_w_order">Change the order on the home screen</string>
+    <string name="set_w_backup">Save your apps and their settings to a file with a password</string>
+    <string name="set_w_restore">Bring apps back from a backup file</string>
+    <string name="set_note_110">New browser identity \"Chrome on a computer\", for sites that open only there. Goodnotes uses it by itself.</string>
+    <string name="set_note_111">WhatsApp Web is lighter: no animations, blur or wallpaper, and Wrappli no longer watches the whole page.</string>
+    <string name="set_note_112">\"Load images\" in the menu stays as you set it after the app is closed.</string>
+</resources>
