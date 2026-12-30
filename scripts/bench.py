@@ -1,13 +1,14 @@
 """How much work an app made by each Wrappli build is for the phone, on the running emulator (adb root).
 Usage: bench.py <folder of <name>.apk> [rounds] [--gate old new]
-The builds take turns, so a busy machine is unfair to none; the middle value of the rounds counts.
+The emulator does less and less by itself as it runs, some hundred ms a second over an hour. So the rounds go in pairs, each
+in an order of chance and then the same backwards: every build is measured as early as it is late. The middle value counts.
   start   ms from the tap until the page is drawn
   busy    CPU ms a second with a page open that changes all the time (what a battery pays for)
   scroll  the same while scrolling
   away    the same with the app in the background
   mem     MB (PSS) of the app and its page
 --gate: fails when <new> is clearly less efficient than <old>."""
-import glob, json, os, statistics, subprocess, sys, tempfile, time
+import glob, json, os, random, statistics, subprocess, sys, tempfile, time
 PKG = 'net.wzmn.wrappli.demo'
 def adb(*a, t=60):
     try: return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=t).stdout
@@ -43,8 +44,9 @@ def start():
         time.sleep(.05)
     return None
 try:
-    for r in range(rounds):
-        for n, apk in (list(zip(names, apks)) if r % 2 == 0 else list(zip(names, apks))[::-1]):
+    for r in range(rounds + rounds % 2):
+        order = random.sample(list(zip(names, apks)), len(apks)) if r % 2 == 0 else order[::-1]
+        for n, apk in order:
             sh(f'pm uninstall {PKG}'); out = adb('install', '-g', apk, t=180); g = got[n]
             if start() is None: print(n, 'did not show its page', out[-200:]); continue   # the first start sets things up
             time.sleep(3)
