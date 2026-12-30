@@ -13,13 +13,13 @@ gone() { sudo pkill -f scripts/ente-server.py; sleep 1; }
 trap gone EXIT
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$out/$1.png" >/dev/null; }
 ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
-fail() { echo "FAILED: $1"; shot failed; cat $out/server.txt; ui | grep -oE 'text="[^"]+"'; adb logcat -d -s Wrappli AndroidRuntime chromium cr_X509Util | tail -40; exit 1; }
+fail() { echo "FAILED: $1"; shot failed; cat $out/server.txt; ui | grep -oE 'text="[^"]+"'; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE "wrappli|chromium|am_|ActivityManager.*Kill|ActivityTaskManager" | tail -60; exit 1; }
 await() {
   n=0
   while [ $n -lt 30 ]; do ui | grep -qi "text=\"$1\"" && return 0; n=$((n + 1)); sleep 2; done
   fail "\"$1\" did not show ($2)"
 }
-open_app() { adb shell am force-stop $pkg; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
+open_app() { adb shell am force-stop $pkg; sleep 2; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
 hash=$(openssl x509 -in "$keys/ca.pem" -noout -subject_hash_old)
