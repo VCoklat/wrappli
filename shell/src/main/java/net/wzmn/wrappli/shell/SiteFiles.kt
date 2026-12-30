@@ -30,12 +30,14 @@ internal object SiteFiles {
         Handler(Looper.getMainLooper()).postDelayed({
             // Throwable: an engine that says it can and cannot.
             runCatching {
-                if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) || !WebViewFeature.isFeatureSupported(WebViewFeature.HTTP_CACHE)) return@runCatching
+                if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) || !WebViewFeature.isFeatureSupported(WebViewFeature.HTTP_CACHE_MANAGER)) return@runCatching
                 val cache = ProfileStore.getInstance().getOrCreateProfile(Profile.DEFAULT_PROFILE_NAME).httpCache
                 val own = cache.defaultQuotaBytes
-                val want = if (app.cacheDir.usableSpace > FREE) maxOf(own, ROOM) else own
-                if (cache.quotaBytes != want) cache.setQuotaBytes(want)
-                Log.i("Wrappli", "room for site files: ${want / MB} MB (the engine's own measure: ${own / MB} MB)")
+                val more = own < ROOM && app.cacheDir.usableSpace > FREE
+                // Only when it changes: the engine works on the disk for it.
+                if (more && cache.isUsingDefaultQuota) cache.setQuotaBytes(ROOM)
+                else if (!more && !cache.isUsingDefaultQuota) cache.useDefaultQuota()
+                Log.i("Wrappli", "room for site files: ${cache.quotaBytes / MB} MB (the engine's own measure: ${own / MB} MB)")
             }.onFailure { Log.w("Wrappli", "room for site files: $it") }
         }, LATER_MS)
     }
