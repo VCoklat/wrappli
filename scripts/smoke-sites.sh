@@ -30,7 +30,12 @@ for apk in "$out"/apks/*.apk; do
   check() {
     now=$(pid)
     if [ -z "$now" ] || [ "$now" != "$first" ]; then
-      closed="$closed $1"; open_it; sleep 6; first=$(pid)
+      # Google Play services renew themselves soon after an emulator starts, and Android ends every app that has their
+      # fonts open right then (seen 31 December 2026). Only that, in Android's own words, is not the app's doing.
+      if adb logcat -b events -d | grep "am_kill" | grep ",$first,$pkg," | grep -q "depends on provider com.google.android.gms/"; then
+        echo "$name $pkg: ended with Google Play services ($1), not counted"
+      else closed="$closed $1"; fi
+      open_it; sleep 6; first=$(pid)
     fi
   }
   open_it; sleep 3; first=$(pid); sleep 17; check opened
