@@ -32,7 +32,7 @@ object StartUrls {
         if (q < 0 || !url.startsWith("http")) return url
         val hash = url.indexOf('#', q).let { if (it < 0) url.length else it }
         val all = url.substring(q + 1, hash).split('&')
-        val host = Urls.host(url).orEmpty()
+        val host = url.substringAfter("://").takeWhile { it !in "/?#:" }.lowercase()
         val kept = all.filterNot { p ->
             val name = p.substringBefore('=')
             isTracking(name) || SHARED[name.lowercase()]?.split('|')?.any { host == it || host.endsWith(".$it") } == true
