@@ -49,4 +49,5 @@
     <string name="set_note_118">Ente Auth (auth.ente.com) opens without internet: the codes show after the password, once it has been opened online.</string>
     <string name="set_note_119">The frame rate limit wakes the processor less often.</string>
     <string name="set_note_120">MangaRead no longer fetches moving banners at every start. Yahoo Mail, Reddit, Shopee, Weeb Central and Claude go without slides and blur.</string>
+    <string name="set_note_121">Instagram: posts no longer stay white, the Reels icon is back, the button to its own app at the top right is gone, and ads whose label comes late are hidden too.</string>
 </resources>

@@ -136,6 +136,7 @@ object TemplateNotes {
         Note(118, R.string.set_note_118),
         Note(119, R.string.set_note_119),
         Note(120, R.string.set_note_120),
+        Note(121, R.string.set_note_121),
     )
 
     val latest: Int get() = all.maxOf { it.number }

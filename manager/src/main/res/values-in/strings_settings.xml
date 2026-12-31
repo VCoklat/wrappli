@@ -50,4 +50,5 @@
     <string name="set_note_118">Ente Auth (auth.ente.com) terbuka tanpa internet: kode tetap muncul setelah kata sandi dimasukkan, asal pernah dibuka sekali saat online.</string>
     <string name="set_note_119">Batas frame rate membangunkan prosesor lebih jarang.</string>
     <string name="set_note_120">MangaRead tidak lagi mengunduh banner bergerak setiap kali dibuka. Yahoo Mail, Reddit, Shopee, Weeb Central, dan Claude tanpa efek geser dan blur.</string>
+    <string name="set_note_121">Instagram: postingan tidak lagi tertutup putih, ikon Reels kembali, tombol ke aplikasi di kanan atas hilang, dan iklan yang labelnya muncul belakangan ikut disembunyikan.</string>
 </resources>

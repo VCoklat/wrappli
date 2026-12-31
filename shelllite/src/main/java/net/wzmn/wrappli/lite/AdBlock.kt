@@ -688,19 +688,24 @@ object AdBlock {
       }
     });
   }
-  var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsoris\u00e9|Gesponsert|Promoted|Iklan)$/i;
+  var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsoris\u00e9|Gesponsert|Promoted|Iklan|Ad|Ads|Anuncio|An\u00fancio|Publicit\u00e9|Anzeige|Konten bersponsor|Paid partnership ad)$/i;
   function checkPost(p, extra){
     if (!p || p.__wrChecked) return;
     var spans = p.querySelectorAll('span, a, div[aria-label]');
+    // a site puts the frame of a post first and its label later: looked at again while it still grows
+    if (spans.length === p.__wrSize) return;
+    p.__wrSize = spans.length; p.__wrLooks = (p.__wrLooks || 0) + 1;
     for (var i = 0; i < spans.length && i < 60; i++) {
       var el = spans[i];
       var t = el.getAttribute('aria-label');
       if (!t && el.childElementCount === 0 && el.firstChild && el.firstChild.nodeType === 3) t = el.firstChild.nodeValue;
       if (!t) continue;
       t = t.trim();
-      if (t.length > 0 && t.length <= 40 && (SPONSOR.test(t) || (extra && extra.test(t)))) { p.style.setProperty('display', 'none', 'important'); break; }
+      if (t.length > 0 && t.length <= 40 && (SPONSOR.test(t) || (extra && extra.test(t)))) { p.style.setProperty('display', 'none', 'important'); p.__wrChecked = true; return; }
     }
-    p.__wrChecked = true;
+    // an ad's own way out goes through Meta's counter for ads
+    if (p.querySelector('a[href*="/ads/about"],a[href*="ad_id="],a[href*="utm_medium=paid"]')) { p.style.setProperty('display', 'none', 'important'); p.__wrChecked = true; return; }
+    if (p.__wrLooks > 8) p.__wrChecked = true;
   }
   function hidePosts(sel, extra, nodes){
     var list;
@@ -712,6 +717,7 @@ object AdBlock {
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
       if (n.matches && n.matches(sel)) checkPost(n, extra);
+      else if (n.closest) { var in_ = n.closest(sel); if (in_) checkPost(in_, extra); }
       if (n.querySelectorAll) {
         list = n.querySelectorAll(sel);
         for (var j = 0; j < list.length; j++) checkPost(list[j], extra);
@@ -732,7 +738,7 @@ object AdBlock {
 """
 
     private const val TWEAK_FACEBOOK = """
-  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}*{animation:none!important}' + QUIET);
+  css('[data-sigil="m-open-app-banner"],#header-notices,[data-testid="msite-open-app-banner"]{display:none!important}*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}' + QUIET);
   trimOffscreenVideos();
   if (ADS) watch(function(nodes){ hidePosts('article, div[data-tracking-duration-id], div[data-focusable="true"][role="article"]', /^(Suggested for you|Disarankan untuk Anda|Saran untuk Anda)$/i, nodes); });
 """
@@ -752,13 +758,56 @@ object AdBlock {
 """
 
     private const val TWEAK_INSTAGRAM = """
-  css('a[href="/reels/"],a[href^="/reels"],a[href*="play.google.com"]{display:none!important}*{animation:none!important}' + QUIET);
+  css('a[href*="play.google.com"]{display:none!important}*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}' + QUIET);
   var APP_LINK = 'a[href*="apps.apple.com"],a[href*="play.google.com"]';
+  // Its "open the app" question stands over a post that it blurs and fades. Answered with "not now" it clears that itself;
+  // only hidden, the post stayed white.
+  var NOT_NOW = /^(not now|close|dismiss|continue on web|stay on web|lain kali|nanti saja|jangan sekarang|tidak sekarang|tutup|lanjutkan di web|tetap di web)$/i;
+  function leaveAppDialog(d){
+    var l = d.querySelectorAll('button,[role="button"],a:not([href])');
+    for (var i = 0; i < l.length; i++) {
+      var icon = l[i].querySelector('[aria-label]');
+      var t = l[i].getAttribute('aria-label') || (l[i].textContent || '').trim() || (icon && icon.getAttribute('aria-label')) || '';
+      if (NOT_NOW.test(t)) { l[i].click(); break; }
+    }
+    setTimeout(clearPost, 300); setTimeout(clearPost, 1200);
+  }
+  // Only what holds a whole post, with its buttons: the cover over a sensitive picture has none, and stays.
+  function clearPost(){
+    var w = window.innerWidth, h = window.innerHeight, from = document.querySelectorAll('article header,article,main,main video,main header'), seen = [];
+    for (var i = 0; i < from.length && i < 12; i++) {
+      for (var e = from[i]; e && e !== document.documentElement; e = e.parentElement) {
+        if (seen.indexOf(e) >= 0) break;
+        seen.push(e);
+        var f = getComputedStyle(e).filter;
+        if (!f || f.indexOf('blur(') < 0 || f.indexOf('blur(0') >= 0) continue;
+        if (e.offsetWidth < w * 0.8 || e.offsetHeight < h * 0.4 || e.querySelectorAll('svg').length < 3) continue;
+        e.style.setProperty('filter', 'none', 'important');
+        e.style.setProperty('opacity', '1', 'important');
+        e.style.setProperty('pointer-events', 'auto', 'important');
+      }
+    }
+  }
+  addEventListener('click', function(){ setTimeout(clearPost, 900); }, true);
+  // The grey button at the top right that leads to Instagram's own app: only there, not a word in a post.
+  var TOP_APP = /^(worst|use app|use the app|open app|open in app|get app|get the app|buka aplikasi|gunakan aplikasi|pakai aplikasi)$/i;
+  function hideTopButton(nodes){
+    for (var i = 0; i < nodes.length; i++) {
+      var l = nodes[i] && nodes[i].querySelectorAll ? nodes[i].querySelectorAll('button,a,[role="button"]') : [];
+      for (var j = -1; j < l.length && j < 200; j++) {
+        var b = j < 0 ? nodes[i] : l[j];
+        if (!b || !b.matches || !b.matches('button,a,[role="button"]') || !TOP_APP.test((b.textContent || '').trim())) continue;
+        var r = b.getBoundingClientRect();
+        if (r.width && r.top < 90 && r.right > window.innerWidth * 0.75) b.style.setProperty('display', 'none', 'important');
+      }
+    }
+  }
   function checkAppDialog(d){
     if (!d || d.__wrDlg) return;
     if (d.querySelector && d.querySelector(APP_LINK)) {
       d.style.setProperty('display', 'none', 'important');
       d.__wrDlg = true;
+      leaveAppDialog(d);
     }
   }
   function hideAppDialogs(nodes){
@@ -776,6 +825,7 @@ object AdBlock {
         if (parentDlg && !parentDlg.__wrDlg && ((n.matches && n.matches(APP_LINK)) || (n.querySelector && n.querySelector(APP_LINK)))) {
           parentDlg.style.setProperty('display', 'none', 'important');
           parentDlg.__wrDlg = true;
+          leaveAppDialog(parentDlg);
           continue;
         }
       }
@@ -788,6 +838,8 @@ object AdBlock {
   watch(function(nodes){
     unlockScroll();
     hideAppDialogs(nodes);
+    clearPost();
+    hideTopButton(nodes || [document.body || document.documentElement]);
     if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i, nodes);
   });
 """
