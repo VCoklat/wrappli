@@ -120,7 +120,8 @@ object BackupFile {
     /** RFC 2898 PBKDF2-HMAC-SHA256 using JCA HmacSHA256 (identical to SecretKeyFactory PBKDF2WithHmacSHA256). */
     internal fun pbkdf2HmacSha256(password: ByteArray, salt: ByteArray, iterations: Int, dkLen: Int): ByteArray {
         val mac = javax.crypto.Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(password, "HmacSHA256"))
+        // Java refuses an empty key; HMAC fills a short one with zeros, so one zero is the same key.
+        mac.init(SecretKeySpec(if (password.isEmpty()) ByteArray(1) else password, "HmacSHA256"))
         val hLen = mac.macLength
         val blocks = (dkLen + hLen - 1) / hLen
         val out = ByteArray(blocks * hLen)
