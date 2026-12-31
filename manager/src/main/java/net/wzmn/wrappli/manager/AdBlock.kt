@@ -135,6 +135,44 @@ object AdBlock {
             p.edit().putBoolean("enabled", true).putBoolean("own", false).putBoolean("begun", true).apply()
             for (r in AppStore.all(app)) if (r.blockAds != true) AppStore.save(app, r.copy(blockAds = true))
         }
+        if (!isOn(app) || seedTime(app) <= p.getLong("updatedAt", 0) || p.getBoolean("own", false)) { goOn(app); return }
+        Thread {
+            runCatching { useSeed(app) }.onFailure { android.util.Log.w("Wrappli", "ad lists of the package: $it") }
+            goOn(app)
+        }.start()
+    }
+
+    /** When the lists that came along in Wrappli's package were made (scripts/seed-lists.sh); 0: there are none. */
+    private fun seedTime(ctx: Context): Long = seed(ctx)?.get(0) ?: 0
+
+    /** Their time, and how many hosts and rules they have. */
+    private fun seed(ctx: Context): List<Long>? = runCatching {
+        ctx.assets.open("adblock/seed.txt").use { it.readBytes().toString(Charsets.UTF_8) }.trim().split(' ').map(String::toLong).takeIf { it.size == 3 }
+    }.getOrNull()
+
+    /**
+     * The lists of the package, where they are newer than what there is: ads are refused from the first start on, also
+     * without a network, and an update of Wrappli saves the download of newer ones.
+     */
+    private fun useSeed(ctx: Context) {
+        val (time, hosts, rules) = seed(ctx) ?: return
+        if (_state.value.busy != null) return
+        val first = version(ctx) == 0L
+        dir(ctx).mkdirs()
+        val files = listOf("domains.bin" to domainsFile(ctx), "rules.bin" to rulesFile(ctx)).map { (name, to) ->
+            val tmp = File(dir(ctx), "$name.seed")
+            ctx.assets.open("adblock/$name").use { i -> tmp.outputStream().use { i.copyTo(it, 64 * 1024) } }
+            tmp to to
+        }
+        check(files.all { (tmp, to) -> tmp.renameTo(to) }) { ctx.getString(R.string.core_ab_cannot_save) }
+        prefs(ctx).edit().putLong("updatedAt", time).putLong("checkedAt", time).putInt("rulesBuilderVersion", BUILDER_VERSION)
+            .putInt("domains", hosts.toInt()).putInt("rules", rules.toInt()).putBoolean("stale", false).putBoolean("automaticBuilt", true).apply()
+        load(ctx)
+        if (first) tellApps(ctx)
+    }
+
+    private fun goOn(app: Context) {
+        val p = prefs(app)
         // Or the lists are weeks old (a phone that is never on Wi-Fi), or the builder format upgraded.
         val lastCheck = maxOf(p.getLong("checkedAt", 0), p.getLong("updatedAt", 0))
         val needsUpgrade = version(app) != 0L && p.getInt("rulesBuilderVersion", 0) < BUILDER_VERSION
