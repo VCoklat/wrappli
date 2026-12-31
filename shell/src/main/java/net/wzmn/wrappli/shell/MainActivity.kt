@@ -160,7 +160,18 @@ open class MainActivity : Activity(), PageFeatures {
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
 
-    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Appearance.wrap(AppLanguage.wrap(base)))
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(Appearance.wrap(AppLanguage.wrap(base)))
+        // The engine is loaded beside what this thread does until it needs it.
+        runCatching {
+            val work = java.util.concurrent.Executor { Thread(it, "wrappli-engine").start() }
+            androidx.webkit.WebViewCompat.startUpWebView(base.applicationContext ?: base,
+                androidx.webkit.WebViewStartUpConfig.Builder(work).setShouldRunUiThreadStartUpTasks(false).build(),
+                object : androidx.webkit.WebViewOutcomeReceiver<androidx.webkit.WebViewStartUpResult, androidx.webkit.WebViewStartupException> {
+                    override fun onResult(result: androidx.webkit.WebViewStartUpResult) {}
+                })
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
