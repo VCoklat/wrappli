@@ -16,16 +16,16 @@ return {article:b,of:document.querySelectorAll('article').length,videos:[...docu
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chromium')
     ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s.0.0.0 Safari/537.36' % b.version.split('.')[0]
-    c = b.new_context(viewport={'width': 393, 'height': 780}, has_touch=True, device_scale_factor=2, user_agent=ua, locale='id-ID')
-    if js: c.add_init_script(js)
+    c = b.new_context(viewport={'width': 393, 'height': 780}, has_touch=True, device_scale_factor=2, user_agent=ua)
+    # (the template's script runs once there is a document; here it comes a moment earlier)
+    if js: c.add_init_script('(function(){var f=function(){' + js + '};if(document.documentElement)f();else{var o=new MutationObserver(function(){if(document.documentElement){o.disconnect();f()}});o.observe(document,{childList:true})}})()')
     g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)[:200]))
     g.goto('https://www.tiktok.com/foryou', wait_until='domcontentloaded'); g.wait_for_timeout(12000)
     def look(n): print(f'PIC {n} ' + base64.b64encode(g.screenshot(type='jpeg', quality=45, scale='css')).decode())
     look(0)
-    # as a guest does, with the button of the page
-    skip = g.locator('#login-modal').get_by_text(re.compile('^(Lewati|Skip)$'))
-    if skip.count(): skip.first.click(); g.wait_for_timeout(2500); print('skipped the log-in'); look('tamu')
+    # its questions (log-in, birthday) are for a person: nothing is answered here
+    if g.evaluate(NOW)['dialogs']: print('it asks who is there: stopped'); b.close(); sys.exit()
     open(f'{out}/shape.txt', 'w').write(g.evaluate(SHAPE))
     print(json.dumps(g.evaluate(NOW)))
     cdp = c.new_cdp_session(g)
