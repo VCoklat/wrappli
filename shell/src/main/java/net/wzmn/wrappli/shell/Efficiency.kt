@@ -13,6 +13,7 @@ import android.os.PowerManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.ScriptHandler
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import net.wzmn.wrappli.webmanifest.AdFilters
@@ -158,6 +159,26 @@ object Efficiency {
         val m = android.app.ActivityManager.MemoryInfo()
         (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(m)
         (m.totalMem < 3_200_000_000L && !TvRemote.isTv(ctx)).also { little = it }
+    }
+
+    /**
+     * No icon fetched for every page: the app has its own, and nothing shows the site's. And where memory is plenty
+     * ([keepLast], 6 GB and more) the page before stays as it was for two minutes: going back shows it at once and fetches
+     * nothing.
+     */
+    fun pages(w: WebView, keepLast: Boolean) {
+        runCatching {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOWNLOAD_FAVICONS_ENABLED)) WebSettingsCompat.setDownloadFaviconsEnabled(w.settings, false)
+        }
+        if (!keepLast) return
+        runCatching {
+            val m = android.app.ActivityManager.MemoryInfo()
+            (w.context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(m)
+            if (m.totalMem < 5_300_000_000L) return
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE) || !WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE_SETTINGS)) return
+            WebSettingsCompat.getBackForwardCacheSettings(w.settings).run { maxPagesInCache = 1; timeoutSeconds = 120 }
+            WebSettingsCompat.setBackForwardCacheEnabled(w.settings, true)
+        }
     }
 
     fun powerSave(ctx: Context): Boolean =
@@ -416,7 +437,10 @@ object Efficiency {
   // WhatsApp Web changes its page all the time and loads its pictures itself.
   if (window.__wrappliLazy || /^web\.whatsapp\.com${'$'}/.test(location.hostname)) return; window.__wrappliLazy = true;
   var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, POLYLINE:1, POLYGON:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1, INPUT:1, TEXTAREA:1, OPTION:1 };
+  // The first two are most likely in sight at once: told to wait, they came after the page's first layout.
+  var early = 0;
   function setImg(e){
+    if (e.tagName === 'IMG' && early < 2 && document.readyState === 'loading' && !e.hasAttribute('loading')) { early++; e.setAttribute('loading', 'eager'); }
     if (!e.hasAttribute('loading')) e.setAttribute('loading', 'lazy');
     if (e.tagName === 'IMG' && !e.hasAttribute('decoding')) e.setAttribute('decoding', 'async');
   }

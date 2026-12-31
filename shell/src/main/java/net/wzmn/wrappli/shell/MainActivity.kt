@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.app.Activity
 import net.wzmn.wrappli.webmanifest.LinkHandler
 import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.webmanifest.StartUrls
 import android.app.assist.AssistContent
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -455,7 +456,7 @@ open class MainActivity : Activity(), PageFeatures {
         } else if (opened != null && otherAddresses.isOther(opened)) {
             otherAddresses.open(opened) { web.loadUrl(it.toString()) }
         } else if (opened != null) {
-            web.loadUrl(opened.toString())
+            web.loadUrl(StartUrls.withoutTracking(opened.toString()))
         } else {
             web.loadUrl(config.startUrl.toString())
         }
@@ -491,7 +492,7 @@ open class MainActivity : Activity(), PageFeatures {
     /** @return true if [action] was one of the page menu's actions. */
     private fun handlePageAction(action: String?): Boolean {
         if (action !in listOf(ACTION_COPY, ACTION_SHARE, ACTION_BROWSER)) return false
-        val url = currentUrl()?.takeIf { it.startsWith("https://") } ?: run {
+        val url = currentUrl()?.takeIf { it.startsWith("https://") }?.let(StartUrls::withoutTracking) ?: run {
             Toast.makeText(this, R.string.no_page, Toast.LENGTH_SHORT).show()
             return true
         }
@@ -521,7 +522,7 @@ open class MainActivity : Activity(), PageFeatures {
         return try {
             val info = packageManager.getActivityInfo(c, 0)
             PageMenu.Quick(info.loadIcon(packageManager), getString(R.string.share_to, info.loadLabel(packageManager))) {
-                val url = currentUrl()?.takeIf { it.startsWith("https://") }
+                val url = currentUrl()?.takeIf { it.startsWith("https://") }?.let(StartUrls::withoutTracking)
                 if (url == null) Toast.makeText(this, R.string.no_page, Toast.LENGTH_SHORT).show()
                 else try { startActivity(shareIntent(url).setComponent(c)) } catch (_: Exception) { handlePageAction(ACTION_SHARE) }
             }
@@ -600,7 +601,7 @@ open class MainActivity : Activity(), PageFeatures {
      */
     private fun openIncoming(url: Uri) {
         val now = web.url
-        val target = url.toString()
+        val target = StartUrls.withoutTracking(url.toString())
         if (now != null && now != target && now.substringBefore('#') == target.substringBefore('#')) {
             web.evaluateJavascript("history.replaceState(history.state, '', ${org.json.JSONObject.quote(target)}); location.reload();", null)
         } else {
@@ -1146,6 +1147,7 @@ open class MainActivity : Activity(), PageFeatures {
             javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = true
         }
+        Efficiency.pages(w, keepLast = w === web)
         applyDesktop(w)
     }
 
@@ -1615,13 +1617,15 @@ open class MainActivity : Activity(), PageFeatures {
         LongPressMenu(this, downloads, { openWindowScreen(it, anyHost = true) }, ::openExternally, ::copyText, ::shareText)
     }
 
+    private fun link(text: String) = if (text.none(Char::isWhitespace)) StartUrls.withoutTracking(text) else text
+
     private fun copyText(text: String) {
-        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(title, text))
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(title, link(text)))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun shareText(text: String) =
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link(text)), null))
 
     override fun onResume() {
         super.onResume()

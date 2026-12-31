@@ -8,4 +8,12 @@
 
 - **Tidak lagi berhenti setelah tiga video untuk meminta memasang aplikasi:** Wrappli sekarang membuka TikTok versi komputer, yang menyesuaikan diri dengan layar HP. TikTok masih bisa meminta masuk dengan akun atau menanyakan tanggal lahir; itu tidak dilewati.
 
+### Lebih ringan dan hemat data
+
+- **Membuat dan memperbarui aplikasi lebih cepat:** isi yang tidak berubah disalin langsung, tidak dibongkar lalu dikompres ulang.
+- **Prosesor lebih banyak istirahat:** Wrappli tidak lagi menanyai halaman 12 kali per detik saat memuat (kalau mesin web HP mendukung), dan tidak lagi memeriksa posisi gulir tiap 0,7 detik.
+- **Ikon situs tidak lagi diunduh di setiap halaman**, dan dua gambar teratas tampil lebih dulu.
+- **Kembali ke halaman sebelumnya langsung tampil tanpa mengunduh ulang**, di HP dengan RAM 6 GB ke atas. HP dengan RAM lebih kecil tidak dibebani.
+- **Tautan dibersihkan dari pelacak** (`utm_*`, `fbclid`, `gclid`, `igsh`) saat dibuka dari aplikasi lain, disalin, atau dibagikan. Halaman yang sama jadi tidak diunduh dua kali.
+
 Setelah memasang versi ini, perbarui juga aplikasi Instagram dan TikTok yang sudah dibuat di dalam Wrappli.

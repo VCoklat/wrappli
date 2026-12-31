@@ -16,6 +16,15 @@ class StartUrlsTest {
         assertEquals("https://example.com/app?x=1#top", StartUrls.clean("https://example.com/app?x=1&gclid=2#top"))
     }
 
+    @Test fun linksPassedOn() {
+        assertEquals("https://example.com/?lang=en", StartUrls.withoutTracking("https://example.com/?lang=en&fbclid=x"))
+        assertEquals("https://example.com/a#b", StartUrls.withoutTracking("https://example.com/a?utm_source=x&gclid=1#b"))
+        assertEquals("https://www.instagram.com/reel/x/", StartUrls.withoutTracking("https://www.instagram.com/reel/x/?igsh=abc"))
+        assertEquals("https://youtu.be/x?t=5", StartUrls.withoutTracking("https://youtu.be/x?si=abc&t=5"))
+        for (same in listOf("https://example.com/?si=1", "https://example.com/in?utm_source=mail&signature=1", "https://example.com/in?token=1&utm_id=2", "https://example.com/a?b=%20&&c", "intent://x?utm_id=1"))
+            assertEquals(same, StartUrls.withoutTracking(same))
+    }
+
     @Test fun nothingToClean() {
         assertEquals("https://example.com/", StartUrls.clean("https://example.com/"))
         assertEquals("https://example.com/mail/u/0", StartUrls.clean("https://example.com/mail/u/0"))

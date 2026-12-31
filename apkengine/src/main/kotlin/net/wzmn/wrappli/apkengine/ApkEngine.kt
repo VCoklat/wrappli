@@ -137,9 +137,14 @@ object ApkEngine {
                 replacements[TABLE_ENTRY] = table.bytes
             }
             out.outputStream().buffered().use { os ->
-                AlignedZipWriter(os).use { writer ->
+                PackedEntries(template).use { packed -> AlignedZipWriter(os).use { writer ->
                     for (entry in zip.entries().asSequence().sortedBy { it.name }) {
                         if (entry.isDirectory || isSignatureFile(entry.name)) continue
+                        // As the template has it (all of the program, most pictures): taken over packed.
+                        if (entry.method == ZipEntry.DEFLATED && entry.name != MANIFEST_ENTRY && entry.name != TABLE_ENTRY && entry.name !in replacements) {
+                            writer.addPacked(entry.name, packed.read(entry.name), entry.crc, entry.size.toInt())
+                            continue
+                        }
                         val data = when (entry.name) {
                             MANIFEST_ENTRY -> patchManifest(zip.getInputStream(entry).readBytes(), spec)
                             in replacements -> replacements.remove(entry.name)!!
@@ -150,7 +155,7 @@ object ApkEngine {
                     for ((name, data) in replacements.toSortedMap()) {
                         write(writer, name, data, stored = false)
                     }
-                }
+                } }
             }
         }
     }

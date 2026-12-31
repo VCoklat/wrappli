@@ -190,6 +190,19 @@ class ApkEngineTest {
         for ((name, offset) in offsets) assertEquals("$name at $offset", 0L, offset % 4)
     }
 
+    /** What is taken over packed is what the template has, and every entry is whole. */
+    @Test fun nothingIsLost() {
+        val apk = build()
+        ZipFile(template).use { t -> ZipFile(apk).use { z ->
+            for (e in z.entries()) assertEquals(e.name, e.size, z.getInputStream(e).readBytes().size.toLong())
+            assertArrayEquals(t.getInputStream(t.getEntry("classes.dex")).readBytes(), z.getInputStream(z.getEntry("classes.dex")).readBytes())
+        } }
+        // Also as a stream reads it, by the headers before each entry.
+        var n = 0
+        java.util.zip.ZipInputStream(apk.inputStream()).use { while (it.nextEntry != null) { it.readBytes(); n++ } }
+        assertEquals(ZipFile(apk).use { it.size() }, n)
+    }
+
     @Test fun unsignedOutputIsDeterministic() {
         val a = File(tmp, "a.apk").also { ApkEngine.writeUnsigned(template, spec, it) }
         val b = File(tmp, "b.apk").also { ApkEngine.writeUnsigned(template, spec, it) }

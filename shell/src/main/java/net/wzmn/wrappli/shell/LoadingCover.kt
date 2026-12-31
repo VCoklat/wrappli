@@ -17,6 +17,10 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.webkit.NavigationListener
+import androidx.webkit.Page
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * Over the page from the moment the app opens until the site has drawn something (its first text or
@@ -158,24 +162,39 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
             if (leaving) return
             val now = SystemClock.uptimeMillis()
             if (over() || now - shownAt > LONGEST_MS || (finishedAt != 0L && now - finishedAt > AFTER_FINISH_MS)) { leave(); return }
-            if (!asking) {
+            // The engine tells by itself where it can ([first]); asking the page is then only for one that it says nothing of.
+            if (!asking && (first == null || now - askedAt > ASK_ANYWAY_MS)) {
                 asking = true
+                askedAt = now
                 web.evaluateJavascript("performance.getEntriesByName('first-contentful-paint').length>0&&/^http/.test(location.protocol)") {
                     asking = false
                     if (it == "true") leave()
                 }
             }
-            postDelayed(this, LOOK_MS)
+            postDelayed(this, if (first == null) LOOK_MS else LOOK_TOLD_MS)
         }
     }
 
+    private var askedAt = shownAt
+    /** The engine's own word that something is drawn; null on engines before that. */
+    private val first: NavigationListener? = if (!WebViewFeature.isFeatureSupported(WebViewFeature.NAVIGATION_LISTENER)) null else runCatching {
+        object : NavigationListener {
+            override fun onFirstContentfulPaintMillis(page: Page, millis: Long) {
+                if (page.url.startsWith("http")) post { leave() }
+            }
+        }.also { WebViewCompat.addNavigationListener(web, it) }
+    }.getOrNull()
+
+    private fun deaf() { first?.let { runCatching { WebViewCompat.removeNavigationListener(web, it) } } }
+
     override fun onAttachedToWindow() { super.onAttachedToWindow(); post(look) }
-    override fun onDetachedFromWindow() { removeCallbacks(look); leaving = true; super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { removeCallbacks(look); if (!leaving) deaf(); leaving = true; super.onDetachedFromWindow() }
 
     /** Fades into the page, the icon growing a little on its way out. */
     private fun leave() {
         if (leaving) return
         leaving = true
+        deaf()
         removeCallbacks(look)
         isClickable = false
         getChildAt(0).animate().scaleX(1.25f).scaleY(1.25f).setDuration(LEAVE_MS)
@@ -326,6 +345,8 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         /** Between the icon and the ring. */
         const val GAP_DP = 10f
         const val LOOK_MS = 80L
+        const val LOOK_TOLD_MS = 500L
+        const val ASK_ANYWAY_MS = 2_000L
         const val LEAVE_MS = 260L
         const val AFTER_FINISH_MS = 2_500L
         /** A page that never comes nor fails: its own state, with the loading line, says more by then. */
