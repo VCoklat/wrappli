@@ -52,7 +52,15 @@ class Site(http.server.BaseHTTPRequestHandler):
         self.answer('text/plain', '', 404)
 
 
-server = http.server.ThreadingHTTPServer(('0.0.0.0', 443), Site)
+# (the machine itself now and then has the port for some seconds: seen on 31 December 2026)
+for left in range(30, -1, -1):
+    try:
+        server = http.server.ThreadingHTTPServer(('0.0.0.0', 443), Site)
+        break
+    except OSError:
+        if not left:
+            raise
+        time.sleep(1)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain(sys.argv[1], sys.argv[2])
 server.socket = context.wrap_socket(server.socket, server_side=True)

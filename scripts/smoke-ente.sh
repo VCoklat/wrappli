@@ -8,7 +8,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=Test CA" -keyout "
 openssl req -newkey rsa:2048 -nodes -subj "/CN=ente" -keyout "$keys/k.pem" -out "$keys/r.pem" 2>/dev/null
 printf 'subjectAltName=DNS:auth.ente.com,DNS:api.ente.io\nbasicConstraints=CA:FALSE\n' > "$keys/x"
 openssl x509 -req -in "$keys/r.pem" -CA "$keys/ca.pem" -CAkey "$keys/ca.key" -CAcreateserial -days 30 -extfile "$keys/x" -out "$keys/c.pem" 2>/dev/null
-serve() { sudo python3 "$PWD/scripts/ente-server.py" "$keys/c.pem" "$keys/k.pem" >> $out/server.txt 2>&1 & sleep 2; }
+serve() { sudo python3 "$PWD/scripts/ente-server.py" "$keys/c.pem" "$keys/k.pem" >> $out/server.txt 2>&1 & n=0; while [ $n -lt 40 ] && ! curl -sko /dev/null --noproxy 127.0.0.1 https://127.0.0.1/; do n=$((n + 1)); sleep 1; done; }
 gone() { sudo pkill -f scripts/ente-server.py; sleep 1; }
 trap gone EXIT
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$out/$1.png" >/dev/null; }

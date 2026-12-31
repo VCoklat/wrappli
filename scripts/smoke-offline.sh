@@ -58,4 +58,6 @@ for apk in "$@"; do
   echo "$apk: opens offline with the certificate installed"
 done
 echo "Offline smoke test passed"
-grep -m3 "packed.js" $out/server.txt || true
+grep "packed.js asked" $out/server.txt | sort | uniq -c
+# The second app keeps offline copies: it fetches scripts itself, packed with Brotli.
+[ -z "$2" ] || grep -q "asked for with br" $out/server.txt || fail "no script was asked for with Brotli"
