@@ -16,6 +16,9 @@ class LineMeter {
         const val FAST = 300_000
         private const val STEADY = 4
 
+        /** A line that goes up and down (mobile data, a relay) is told by twice as long a look. */
+        private const val LONG = 8
+
         /** Newer Androids give the same number for up to a second. */
         private const val SAME_MS = 1_200L
     }
@@ -33,9 +36,15 @@ class LineMeter {
         if (slow == false || nowMs <= before.first || bytes == before.second && nowMs - before.first < SAME_MS) return
         last = nowMs to bytes
         rates.addLast((bytes - before.second) * 1000.0 / (nowMs - before.first))
-        if (rates.size > STEADY) rates.removeFirst()
-        val most = rates.max()
-        if (most >= FAST) slow = false
-        else if (rates.size == STEADY && most < SLOW && most >= SLOW / 40 && rates.min() >= most * 0.6) slow = true
+        if (rates.size > LONG) rates.removeFirst()
+        if (rates.takeLast(STEADY).max() >= FAST) { slow = false; return }
+        fun slowly(n: Int, least: Double): Boolean {
+            if (rates.size < n) return false
+            val l = rates.takeLast(n)
+            val most = l.max()
+            return most < SLOW && most >= SLOW / 40 && l.min() >= most * least
+        }
+        // Up and down, but never a pause as a slow site makes them, and never more than a slow line gives.
+        if (slowly(STEADY, 0.6) || slowly(LONG, 0.25) && rates.average() >= rates.max() * 0.45) slow = true
     }
 }

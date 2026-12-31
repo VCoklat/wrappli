@@ -58,3 +58,4 @@ for apk in "$@"; do
   echo "$apk: opens offline with the certificate installed"
 done
 echo "Offline smoke test passed"
+grep -m3 "packed.js" $out/server.txt || true

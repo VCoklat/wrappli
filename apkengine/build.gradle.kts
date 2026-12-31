@@ -16,7 +16,6 @@ kotlin {
 dependencies {
     implementation(libs.arsclib)
     implementation(libs.apksig)
-    implementation(libs.bcpkix)
     testImplementation(libs.junit)
 }
 

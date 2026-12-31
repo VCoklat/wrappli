@@ -104,6 +104,8 @@ class PushDelivery(
         WebPush.installServiceWorkerClient(context, config)
         val w = WebView(context)
         web = w
+        // (stopped for all pages of the app when it was left: see [BackgroundRest])
+        w.resumeTimers()
         w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

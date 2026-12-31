@@ -55,21 +55,18 @@ class LoginWatch(private val activity: android.app.Activity) {
         val SCRIPT = """
             (function(){
               if (window.__wrappliLogin) return; window.__wrappliLogin = true;
-              var port = null, field = null, sent = false;
+              var port = null, field = null, sent = false, look = 0;
               function send(s){ if (port) port.postMessage(s); }
               window.addEventListener('message', function(e){
                 if (e.data === '$TOKEN' && e.ports && e.ports[0]) { port = e.ports[0]; e.stopImmediatePropagation(); if (field) send('typed'); }
               }, true);
-              function over(){ if (field && !sent) { sent = true; send('done'); } }
+              function over(){ clearInterval(look); look = 0; if (field && !sent) { sent = true; send('done'); } }
+              // Gone from the page or hidden: the site went on past its sign-in form. Looked at only after a password was typed.
+              function gone(){ if (!field.isConnected || !field.offsetParent) over(); }
               document.addEventListener('input', function(e){
                 var t = e.target;
-                if (t && t.tagName === 'INPUT' && t.type === 'password' && t.value) { field = t; sent = false; send('typed'); }
+                if (t && t.tagName === 'INPUT' && t.type === 'password' && t.value) { field = t; sent = false; send('typed'); if (!look) look = setInterval(gone, 1000); }
               }, true);
-              // Gone from the page or hidden: the site went on past its sign-in form.
-              setInterval(function(){
-                if (!field || sent) return;
-                if (!field.isConnected || !field.offsetParent) over();
-              }, 1000);
               window.addEventListener('pagehide', over, true);
             })();
         """.trimIndent()

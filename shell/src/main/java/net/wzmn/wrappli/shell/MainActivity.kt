@@ -1225,7 +1225,10 @@ open class MainActivity : Activity(), PageFeatures {
             AdBlocker.pageStarted(view, pageHost)
             if (view === web) loginWatch.onPageStarted()
             if (view === web) mediaWatch.onPageStarted(media)
-            if (view === web && config.saver) SlowLine.measure(this@MainActivity) { Efficiency.install(web) }
+            if (view === web && config.saver) {
+                OwnServer.tell(this@MainActivity, url)
+                SlowLine.measure(this@MainActivity) { Efficiency.install(web); OwnServer.tell(this@MainActivity, web.url) }
+            }
             // Back on this site: its next sign-in may be asked about again.
             if (signInHere != null && url?.let { leavesForOwn(Uri.parse(it)) } == true) signInHere = null
             errors.onPageStarted(url)
@@ -1675,6 +1678,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStart() {
         super.onStart()
         started = true
+        BackgroundRest.back(this, web)
         CrashNote.shown(this, config.incognito)
         if (pageGone) web.post { makeAgain() }
         if (left) blankPage?.onStart()
@@ -1715,6 +1719,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStop() {
         if (!isChangingConfigurations && !isInPictureInPictureMode) instant?.keep(web)
         started = false
+        BackgroundRest.left(this, web) { !started && media?.playing != true && !isInPictureInPictureMode && !isDestroyed }
         CrashNote.hidden(this)
         left = true
         blankPage?.stop()
@@ -1727,7 +1732,7 @@ open class MainActivity : Activity(), PageFeatures {
         } else {
             offerPlaying = null
             // Background play, but nothing is playing: the page rests (no timers, no drawing) until the app is back.
-            if (config.saver && media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); web.pauseTimers() }
+            if (config.saver && media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); if (BackgroundRest.alone) web.pauseTimers() }
             // YouTube heard in the background: the picture at its lowest, as good as sound only.
             else if (config.saver && media?.playing == true && !isInPictureInPictureMode && isYouTube()) {
                 bgTiny = true

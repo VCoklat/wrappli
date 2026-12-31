@@ -8,12 +8,12 @@ activityComposeLegacy = "1.11.0"
 coroutines = "1.11.0"
 arsclib = "1.4.0"
 apksig = "9.5.3"
-bouncycastle = "1.87"
 junit = "4.13.2"
 swiperefresh = "1.2.0"
 webkit = "1.18.0"
 webkitLegacy = "1.14.0"
 jsoup = "1.24.1"
+brotli = "0.1.2"
 androidxTestRunner = "1.6.2"
 androidxTestJunit = "1.2.1"
 desugarJdkLibs = "2.1.5"
@@ -32,11 +32,11 @@ activity-compose-legacy = { group = "androidx.activity", name = "activity-compos
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 arsclib = { group = "io.github.reandroid", name = "ARSCLib", version.ref = "arsclib" }
 apksig = { group = "com.android.tools.build", name = "apksig", version.ref = "apksig" }
-bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 swiperefresh = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefresh" }
 webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 webkit-legacy = { group = "androidx.webkit", name = "webkit", version.ref = "webkitLegacy" }
+brotli-dec = { group = "org.brotli", name = "dec", version.ref = "brotli" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 
 [plugins]

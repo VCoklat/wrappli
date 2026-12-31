@@ -1,12 +1,19 @@
-### Instagram
+### Lebih cepat di 1 Mbps
 
-- **Beranda tidak lagi tiba-tiba loncat ke atas.** Saat Instagram menampilkan ajakan memasang aplikasi atau membuka komentar, ia menahan halaman di tempatnya. Wrappli melepas tahanan itu tanpa mengembalikan posisinya. Sekarang Anda tetap di postingan yang sedang dilihat.
-- **Postingan biasa tidak ikut hilang** ketika Instagram memakai ulang bingkai bekas iklan.
+- **Koneksi lambat yang naik-turun sekarang dikenali.** Sebelumnya hanya jaringan yang lambatnya tetap yang dianggap lambat, sehingga di 1 Mbps data seluler mode hematnya sering tidak menyala.
+- **Mode offline mengunduh dengan Brotli** untuk skrip, gaya, dan sejenisnya. Situs yang mendukungnya mengirim lebih sedikit data daripada dengan gzip.
+- **VH Suite diberi tahu saat koneksi Anda berbayar atau lambat,** lalu mengecilkan gambar dan halaman manga. Tanda ini hanya dikirim ke alamat jaringan rumah dan Tailscale, tidak pernah ke situs lain. Perlu VH Suite 0.14.1.
 
-### TikTok
+### Lebih hemat baterai dan memori
 
-- **Geser ke atas atau bawah kini mengganti video.** Di versi komputer yang dibuka Wrappli, daftar videonya hanya bergerak dengan roda mouse, jadi jari tidak berpengaruh.
-- **Tampilannya seperti TikTok Lite:** video memenuhi layar, "Mengikuti" dan "Untuk Anda" di atas bersama tombol cari, tombol suka dan komentar di kanan, serta menu Beranda, Jelajah, Unggah, Kotak masuk, dan Profil di bawah.
-- **Jendela masuk TikTok tampil utuh.** Sebelumnya isinya ikut tersembunyi, sehingga jendela kosong bisa menahan video. TikTok menanyakan akun atau tanggal lahir sebelum video berikutnya bisa dibuka; setelah Anda jawab, jawabannya tidak lagi dihapus Wrappli.
+- **Halaman yang ditinggal berhenti bekerja setelah lima menit,** kecuali sedang memutar sesuatu. Saat aplikasinya dibuka lagi, halamannya langsung lanjut.
+- **Simpanan offline dibatasi 600 MB per aplikasi.** Yang paling lama tidak dibuka dihapus dulu, dan yang dipakai dalam seminggu terakhir tidak dihapus.
+- **Pemeriksa kata sandi** hanya bekerja setelah Anda mengetik kata sandi, tidak lagi setiap detik di semua halaman.
+- **Berkas sementara dari halaman** dilepas dari memori setelah 10 detik, sebelumnya satu menit.
+- **Mode baca dan gambar notifikasi** memakai lebih sedikit memori.
 
-Setelah memasang versi ini, perbarui juga aplikasi Instagram dan TikTok yang sudah dibuat di dalam Wrappli.
+### Ukuran
+
+- **APK Wrappli lebih kecil:** terjemahan dan sumber daya yang tidak dipakai dibuang, dan pustaka untuk membuat satu sertifikat diganti kode sendiri.
+
+Aplikasi yang sudah dibuat perlu diperbarui di dalam Wrappli supaya ikut mendapat perbaikan ini.

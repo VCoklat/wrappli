@@ -513,7 +513,13 @@ object WebPush {
                 val c = URL(icon).openConnection() as HttpURLConnection
                 c.connectTimeout = 5_000; c.readTimeout = 5_000
                 CookieManager.getInstance().getCookie(icon)?.let { c.setRequestProperty("Cookie", it) }
-                c.inputStream.use { BitmapFactory.decodeStream(it) }?.let(builder::setLargeIcon)
+                // A site may give a photo of 4000 dots here; the shade shows some 200.
+                val bytes = c.inputStream.use { it.readBytes() }
+                val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
+                var part = 1
+                while (minOf(size.outWidth, size.outHeight) / (part * 2) >= 256) part *= 2
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = part })?.let(builder::setLargeIcon)
             }
         }
         runCatching { nm.notify(tag.ifEmpty { null }, id, builder.build()); shown.incrementAndGet() }.onFailure { Log.w(TAG, "push: cannot notify", it) }

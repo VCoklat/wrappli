@@ -15,6 +15,8 @@ class LineMeterTest {
     @Test fun `a slow line gives little and always as much`() = assertEquals(true, after(3, 20, 60, 63, 58, 61))
     @Test fun `also a very slow one`() = assertEquals(true, after(9, 8, 9, 8))
     @Test fun `an Android that tells once a second`() = assertEquals(true, after(0, 120, 0, 125, 0, 118, 0, 122))
+    @Test fun `a slow line that goes up and down`() = assertEquals(true, after(62, 30, 71, 25, 58, 66, 28, 60))
+    @Test fun `up and down with pauses is the site`() = assertEquals(null, after(62, 5, 71, 25, 3, 66, 28, 60))
     @Test fun `too short to tell`() = assertEquals(null, after(60, 63, 58))
     @Test fun `a slow site says nothing about the line`() = assertEquals(null, after(5, 70, 0, 12, 90, 3, 40, 0, 0))
     @Test fun `next to nothing says nothing either`() = assertEquals(null, after(1, 1, 1, 1, 1))

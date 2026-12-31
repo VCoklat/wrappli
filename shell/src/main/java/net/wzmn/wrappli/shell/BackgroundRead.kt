@@ -37,6 +37,8 @@ class BackgroundRead(
         val reporter = MetadataReporter(context, config, SiteActions(context), ManagerLink(context, config)) {}
         val w = WebView(context)
         web = w
+        // (stopped for all pages of the app when it was left: see [BackgroundRest])
+        w.resumeTimers()
         CookieManager.getInstance().setAcceptCookie(true)
         w.settings.apply {
             javaScriptEnabled = true

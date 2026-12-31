@@ -42,7 +42,7 @@ object DownloadHooks {
           function key(u){ return u.length > $LONG ? u.length + ':' + u.slice(0, 200) + u.slice(-200) : u; }
           var create = URL.createObjectURL.bind(URL), revoke = URL.revokeObjectURL.bind(URL);
           URL.createObjectURL = function(o){ var u = create(o); if (o instanceof Blob) D.blobs.set(u, o); return u; };
-          URL.revokeObjectURL = function(u){ setTimeout(function(){ revoke(u); D.blobs.delete(String(u)); }, 60000); };
+          URL.revokeObjectURL = function(u){ setTimeout(function(){ revoke(u); D.blobs.delete(String(u)); }, 10000); };
           function note(a){ if (a && typeof a.href === 'string' && a.href) D.names[key(a.href)] = a.getAttribute('download') || ''; }
           document.addEventListener('click', function(e){
             var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; note(a);

@@ -156,6 +156,16 @@ open class ExtensionActivity : Activity() {
         super.finish()
     }
 
+    override fun onStart() {
+        super.onStart()
+        web?.let { BackgroundRest.back(this, it) }
+    }
+
+    override fun onStop() {
+        web?.let { BackgroundRest.left(this, it) { !isDestroyed } }
+        super.onStop()
+    }
+
     override fun onDestroy() {
         web?.let { Extensions.detachWindow(extension, it); (it.parent as? android.view.ViewGroup)?.removeView(it); it.destroy() }
         web = null

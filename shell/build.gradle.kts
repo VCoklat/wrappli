@@ -4,7 +4,11 @@ plugins {
 
 android {
     // Android 13+ lists the app's languages in its per-app language setting.
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries bring their texts in 80 languages; the app has these.
+        localeFilters += listOf("en", "ar", "de", "es", "fa", "fr", "hi", "in", "it", "iw", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "uk", "vi", "zh-rCN", "zh-rTW")
+    }
     // Class names live under this namespace and are never rewritten.
     namespace = "net.wzmn.wrappli.shell"
     compileSdk {
@@ -62,6 +66,8 @@ dependencies {
     implementation(libs.swiperefresh)
     // Client hints (navigator.userAgentData, Sec-CH-UA): the "Android WebView" brand -> Chromium.
     implementation(libs.webkit)
+    // Unpacks Brotli for the offline copies (Android itself knows only gzip).
+    implementation(libs.brotli.dec)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }

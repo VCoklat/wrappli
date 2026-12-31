@@ -235,9 +235,15 @@ object OfflineStore {
     private const val STREAM_THRESHOLD = 4 * 1024 * 1024
     /** Single-file cap (no per-app total cap so large offline apps like Office work completely). */
     private const val MAX_FILE = 256L * 1024 * 1024
+    /** Together at most so much; past it, what was not opened for the longest time goes first ... */
+    private const val MAX_TOTAL = 600L * 1024 * 1024
+    /** ... but nothing of the last week: an app that is itself larger (an office) stays whole. */
+    private const val KEEP_MS = 7 * 24 * 60 * 60 * 1000L
+    private const val DAY_MS = 24 * 60 * 60 * 1000L
     /** Keep at least 200 MB free on the device before writing new copies. */
     private const val MIN_FREE_BYTES = 200L * 1024 * 1024
     private const val MAX_CACHE_ENTRIES = 1024
+    private val PACKS = Regex("\\.(m?js|css|json|svg|wasm)$", RegexOption.IGNORE_CASE)
     private val CHARSET = Regex("charset=([^;]+)", RegexOption.IGNORE_CASE)
     private const val HEX = "0123456789abcdef"
 
@@ -267,7 +273,24 @@ object OfflineStore {
         cache.evictAll()
         bgExecutor.execute {
             runCatching { d.listFiles()?.forEach { if (it.name.endsWith(".tmp")) it.delete() } }
+            runCatching { tidy(d) }
         }
+    }
+
+    private fun tidy(d: File) {
+        val bodies = d.listFiles { f -> f.name.endsWith(".body") } ?: return
+        var sum = bodies.sumOf { it.length() }
+        if (sum <= MAX_TOTAL) return
+        val now = System.currentTimeMillis()
+        for ((used, body) in bodies.map { it.lastModified() to it }.sortedBy { it.first }) {
+            if (sum <= MAX_TOTAL * 8 / 10 || now - used < KEEP_MS) break
+            val k = body.name.removeSuffix(".body")
+            sum -= body.length()
+            cache.remove(k)
+            File(d, "$k.json").delete()
+            body.delete()
+        }
+        android.util.Log.i("Wrappli", "offline copies tidied: ${sum / 1024 / 1024} MB left")
     }
 
     /** Total bytes kept on disk by [OfflineStore] for this app. */
@@ -317,6 +340,9 @@ object OfflineStore {
 
         /** Null when the file is gone meanwhile (cleared): forgotten then, and the network is asked. */
         fun response(): WebResourceResponse? = runCatching {
+            // When it was last used, once a day: [tidy] goes by it.
+            val now = System.currentTimeMillis()
+            if (now - body.lastModified() > DAY_MS) body.setLastModified(now)
             WebResourceResponse(mime, enc, 200, "OK", headers, body.inputStream())
         }.onFailure { cache.remove(name) }.getOrNull()
 
@@ -451,6 +477,9 @@ object OfflineStore {
                 reqHeaders.forEach { (k, v) -> if (!k.equals("Accept-Encoding", true)) setRequestProperty(k, v) }
                 if (u.toString() == copy?.from) conditions.forEach { (k, v) -> setRequestProperty(k, v) }
                 cookies.getCookie(u.toString())?.let { setRequestProperty("Cookie", it) }
+                // Scripts, styles and the like come some 15-20% smaller this way. Pages do not ask for it: what a site sends
+                // bit by bit is to be shown so, and answers that go on for long (chats) are among the rest.
+                if (!isMainFrame && PACKS.containsMatchIn(u.path.orEmpty())) setRequestProperty("Accept-Encoding", "br, gzip")
             }
             c.headerFields.forEach { (k, v) -> if (k != null && k.equals("Set-Cookie", true)) v.forEach { cookies.setCookie(u.toString(), it) } }
             val rc = c.responseCode
@@ -505,10 +534,16 @@ object OfflineStore {
             }
             return WebResourceResponse(mime, enc, 200, "OK", headers, stream)
         }
-        val expectedLength = c.contentLengthLong
+        // Android unpacks only what it asked for itself. The length told is that of the packed file: its end is told by the packing.
+        val packing = c.contentEncoding?.trim()?.lowercase()?.takeIf { it == "br" || it == "gzip" }
+        val expectedLength = if (packing != null) -1L else c.contentLengthLong
         val http = answer(HTTP_HEADERS)
         val finalFrom = u.toString()
-        val input = c.inputStream
+        val input = when (packing) {
+            "br" -> org.brotli.dec.BrotliInputStream(c.inputStream)
+            "gzip" -> java.util.zip.GZIPInputStream(c.inputStream, 16 * 1024)
+            else -> c.inputStream
+        }
         fun streaming(prefix: ByteArray, length: Int) = StreamingCacheInputStream(
             prefix, length, input, c, k, url, finalFrom, mime, enc, expectedLength, headers, http, reqHeaders,
         )

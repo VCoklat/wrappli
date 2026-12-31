@@ -29,6 +29,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            // (Not in :shell: what the engine looks up by name in the template would go.)
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             vcsInfo.include = false
             // Release signing comes from keystore.properties (git-ignored), see docs/RELEASING.md.
@@ -52,16 +54,16 @@ android {
 
     buildFeatures { compose = true }
 
-    // The template is an APK already; compressing it again gains nothing.
     androidResources {
-        noCompress += "apk"
+        // The libraries bring their texts in 80 languages; the app has these.
+        localeFilters += listOf("en", "ar", "de", "es", "fa", "fr", "hi", "in", "it", "iw", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "uk", "vi", "zh-rCN", "zh-rTW")
         // Android 13+ lists the app's languages in its per-app language setting.
         generateLocaleConfig = true
     }
 
     packaging {
         resources {
-            // BouncyCastle jars each carry these; they are not needed at runtime.
+            // Several jars carry these; they are not needed at runtime.
             excludes += listOf(
                 "META-INF/versions/*/OSGI-INF/MANIFEST.MF", "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA",
                 // Duplicate license files of several jars. TODO: show third-party licenses in an About screen.

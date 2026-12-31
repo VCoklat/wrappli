@@ -1,9 +1,9 @@
 """A site with a service worker that keeps a page for when the server is gone, as HomeSuite's Office does."""
-import http.server, ssl, sys
+import base64, http.server, ssl, sys
 
 PAGES = {
-    '/': ('text/html', """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>start</title><h1 id=h>start</h1><script>
-function say(s){document.title=s;document.getElementById('h').textContent=s;}
+    '/': ('text/html', """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>start</title><h1 id=h>start</h1><script src=/packed.js></script><script>
+function say(s){if(!window.packed)s='packed script broken';document.title=s;document.getElementById('h').textContent=s;}
 navigator.serviceWorker.register('/sw.js').then(function(){return navigator.serviceWorker.ready;}).then(function(){say('worker ready');},function(e){say('worker refused');});
 </script>"""),
     '/copy': ('text/html', '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>offline copy</title><h1>offline copy</h1>'),
@@ -14,6 +14,9 @@ self.addEventListener('fetch',function(e){if(e.request.mode==='navigate')e.respo
 """),
 }
 
+# scripts/offline-server.py cannot pack Brotli itself: "window.packed = true", in a few words more, packed once
+PACKED = base64.b64decode('G5sAIIyULhfEgbgt1bXz9GNUHrS1gyjIDQU9Wcj99sZsusBGzUqlN3wetaAkDyJjxqw1ghmSkWHxKYj6WO/Wzs5u9GDnzISLf7CXLLqAUweyyUAIle/G6Oau5/cwjaIriDpaRQSgGA==')
+
 
 class Site(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -21,9 +24,15 @@ class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         kind, text = PAGES.get(self.path.split('?')[0], ('text/plain', None))
         body = (text or '').encode()
+        if self.path == '/packed.js':
+            br = 'br' in self.headers.get('Accept-Encoding', '')
+            print('packed.js asked for with', self.headers.get('Accept-Encoding'), flush=True)
+            kind, text, body = 'text/javascript', '', PACKED if br else b'window.packed = true;'
         self.send_response(404 if text is None else 200)
         self.send_header('Content-Type', kind)
         self.send_header('Cache-Control', 'no-cache')
+        if body is PACKED:
+            self.send_header('Content-Encoding', 'br')
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)

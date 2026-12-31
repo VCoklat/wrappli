@@ -301,6 +301,8 @@ class ReaderActivity : Activity() {
 
     override fun onDestroy() {
         if (isFinishing) article = null
+        // Its page and pictures go now, not when the memory is next tidied.
+        if (::web.isInitialized) { (web.parent as? android.view.ViewGroup)?.removeView(web); web.destroy() }
         super.onDestroy()
     }
 
