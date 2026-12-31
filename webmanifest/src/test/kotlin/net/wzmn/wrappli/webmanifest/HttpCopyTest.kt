@@ -127,4 +127,16 @@ class HttpCopyTest {
             .staleWhileRevalidate(at + 120_000, page = false, reload = false, request = none))
         assertFalse(copy.staleWhileRevalidate(at + 120_000, page = false, reload = false, request = mapOf("Authorization" to "Bearer x")))
     }
+
+    @Test fun oldPicturesOnASlowLine() {
+        val day = 86_400_000L
+        val copy = HttpCopy(mapOf("Cache-Control" to "public, max-age=60"), at)
+        assertTrue(copy.goodEnough(at + 3 * day, reload = false, request = none))
+        assertFalse(copy.goodEnough(at + 3 * day, reload = true, request = none))
+        assertFalse(copy.goodEnough(at + 31 * day, reload = false, request = none))
+        assertFalse(copy.goodEnough(at + day, reload = false, request = mapOf("Authorization" to "Bearer x")))
+        for (c in listOf("private, max-age=60", "no-cache", "no-store"))
+            assertFalse(HttpCopy(mapOf("Cache-Control" to c), at).goodEnough(at + day, reload = false, request = none))
+        assertFalse(HttpCopy(mapOf("Vary" to "Cookie"), at).goodEnough(at + day, reload = false, request = none))
+    }
 }

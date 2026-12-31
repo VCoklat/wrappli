@@ -68,6 +68,15 @@ class HttpCopy(headers: Map<String, String>, private val storedAt: Long, private
         return age >= life && age < life + swr * 1000
     }
 
+    /**
+     * On a slow line: an old copy of a picture or a font that is the same for everybody and at most a month old, shown
+     * while the site is asked about it.
+     */
+    fun goodEnough(now: Long, reload: Boolean, request: Map<String, String>): Boolean =
+        !reload && now >= storedAt && now - storedAt < 30 * DAY_MS &&
+            !has("no-store") && !has("no-cache") && !has("private") && matches(request) && !variesByUser() &&
+            request.none { (k, v) -> asksAnew(k.lowercase(), v.lowercase()) }
+
     /** Request headers that ask for the file only if it changed (answer 304 otherwise); empty when the copy cannot be asked about. */
     fun conditions(request: Map<String, String>): Map<String, String> {
         if (!matches(request)) return emptyMap()
