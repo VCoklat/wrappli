@@ -223,26 +223,17 @@ object SiteTweaks {
 """
 
     private const val TIKTOK = """
-  css('[class*="DivModalContainer"],[class*="ModalMask"],[id*="login-modal"],[class*="LoginModal"],[class*="DivLoginContainer"],' +
-      '[class*="AppDownload"],[class*="DivBottomBanner"],[class*="OpenAppButton"],[class*="DivGuideContainer"],[class*="DownloadBanner"],' +
+  css('[class*="AppDownload"],[class*="DivBottomBanner"],[class*="OpenAppButton"],[class*="DivGuideContainer"],[class*="DownloadBanner"],' +
       '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
       'html,body{overflow:auto!important}' +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
+  // Its log-in and its question for the birthday are for the person: they stay in sight as they are, with the page's own ways
+  // out. A window that has its own button to close it, and asks nothing, is closed with that.
   function asked(){ return /birth|ulang tahun|tanggal lahir/i.test([].map.call(document.querySelectorAll('[role="dialog"]'), function(e){ return e.textContent; }).join(' ')) || !!document.querySelector('[role="dialog"] input'); }
-  // Its question for the birthday, and the log-in that the person opened, are for the person: they stay in sight.
-  function mine(){
-    var d = document.querySelectorAll('[role="dialog"],[class*="DivModalContainer"],[class*="LoginModal"]'), seen = false;
-    for (var i = 0; i < d.length; i++) {
-      if (!d[i].querySelector('[role="combobox"],select,input,#loginContainer') && !/birth|ulang tahun|tanggal lahir/i.test(d[i].textContent || '')) continue;
-      seen = true;
-      for (var e = d[i]; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display === 'none') e.style.setProperty('display', 'block', 'important');
-    }
-    return seen;
-  }
   watch(function(){
     var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]');
-    if (mine() && !(close && !asked())) return;
-    if (close) close.click();
+    if (close && !asked()) close.click();
+    if (document.querySelector('[role="dialog"],[class*="DivModalContainer"]')) return;
     unlockScroll();
     document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
   });
@@ -255,13 +246,13 @@ object SiteTweaks {
         'html[data-w-phone] main{margin:0!important;min-width:0!important;width:100vw!important;max-width:100vw!important;padding-bottom:0!important}' +
         'html[data-w-phone]:not([data-w-feed]) main{padding-bottom:52px!important}' +
         'html[data-w-feed] main{position:fixed!important;top:0!important;left:0!important;height:calc(100% - 50px)!important;background:#000!important}' +
-        'html[data-w-feed] .anchoring-player-column,html[data-w-feed] main>div:first-child{padding:0!important;width:100%!important;height:100%!important;max-width:none!important}' +
+        'html[data-w-feed] [class*="anchoring-player-column"],html[data-w-feed] main>div:first-child{padding:0!important;width:100%!important;height:100%!important;max-width:none!important}' +
         'html[data-w-feed] #column-list-container{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important;touch-action:none!important}' +
         'html[data-w-feed] #column-list-container article,html[data-w-feed] #column-list-container article>div,html[data-w-feed] #column-list-container section{width:100%!important;max-width:none!important;border-radius:0!important}' +
         'html[data-w-feed] #column-list-container article{height:100%!important}' +
-        'html[data-w-feed] .anchoring-chrome-host{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important}' +
-        'html[data-w-feed] .anchoring-chrome-host [role="toolbar"]{display:none!important}' +
-        'html[data-w-feed] .anchoring-scroll-controls{opacity:0!important;pointer-events:none!important}' +
+        'html[data-w-feed] [class*="anchoring-chrome-host"]{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important}' +
+        'html[data-w-feed] [class*="anchoring-chrome-host"] [role="toolbar"]>*:first-child,html[data-w-feed] [class*="anchoring-chrome-host"] [role="toolbar"] button[aria-label^="Speed"],html[data-w-feed] [class*="anchoring-chrome-host"] [role="toolbar"] button[aria-label^="Kecepatan"],html[data-w-feed] [class*="anchoring-chrome-host"] [role="toolbar"] button[aria-label^="Caption"],html[data-w-feed] [class*="anchoring-chrome-host"] [role="toolbar"] button[aria-label^="Teks"]{visibility:hidden!important}' +
+        'html[data-w-feed] [class*="anchoring-scroll-controls"]{opacity:0!important;pointer-events:none!important}' +
         '#w-low,#w-top{all:initial;position:fixed;left:0;right:0;z-index:90;display:none;font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none}' +
         'html[data-w-phone] #w-low{display:flex;bottom:0;height:50px;background:#000;border-top:1px solid #222}' +
         'html[data-w-feed] #w-top{display:flex;top:0;height:48px;align-items:center;justify-content:center;background:linear-gradient(rgba(0,0,0,.45),transparent)}' +

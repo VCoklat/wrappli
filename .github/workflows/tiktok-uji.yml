@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ["scripts/tiktok-check.py", ".github/workflows/tiktok-uji.yml"]
+    paths: ["scripts/tiktok-check.py", "scripts/tiktok-page.py", "shell/src/main/java/net/wzmn/wrappli/shell/SiteTweaks.kt", "shelllite/src/main/java/net/wzmn/wrappli/lite/AdBlock.kt", ".github/workflows/tiktok-uji.yml"]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: pip install -q playwright --break-system-packages && python3 -m playwright install --with-deps chromium >/dev/null
+      - run: python3 scripts/tiktok-page.py
       - run: mkdir -p out/polos out/kini; for k in kini; do echo "== $k"; python3 scripts/tiktok-check.py out/$k $([ $k = polos ] && echo plain) || true; done; grep -v "nav-\|TUX\|DivBox\|eymx" out/kini/shape.txt | cut -c1-300 | head -90
       - uses: actions/upload-artifact@v6
         with: { name: tiktok, path: out, retention-days: 3 }
