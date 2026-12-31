@@ -45,6 +45,10 @@ for apk in "$out"/apks/*.apk; do
   if [ -n "$closed" ] || [ "$crash" -gt 0 ]; then
     bad=1; echo "$name $pkg: CLOSED BY ITSELF:$closed (crash lines: $crash)"
     adb logcat -b crash -d | cut -c1-220 | grep -vE "^--" | head -60
+    # who ended it, in Android's own words (the reasons since Android 11, the events before)
+    adb shell dumpsys activity exit-info "$pkg" 2>/dev/null | grep -E "timestamp|reason=|description=" | head -40 | cut -c1-260
+    adb logcat -b events -d | grep -E "am_kill|am_proc_died|am_crash|am_anr|am_low_memory" | grep -v "empty #" | tail -25 | cut -c1-220
+    adb logcat -d | grep -E "$pkg" | grep -iE "kill|died|depends|force stop|obsolete|process .* gone|has died" | tail -20 | cut -c1-260
   else echo "$name $pkg: open all the time"; fi
   adb uninstall "$pkg" >/dev/null 2>&1
 done
