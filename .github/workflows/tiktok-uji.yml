@@ -1,0 +1,19 @@
+# How TikTok looks and moves on a phone's screen with the template's script, when that changes.
+name: tiktok-uji
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ["scripts/tiktok-check.py", ".github/workflows/tiktok-uji.yml"]
+permissions:
+  contents: read
+jobs:
+  uji:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q playwright --break-system-packages && python3 -m playwright install --with-deps chromium >/dev/null
+      - run: mkdir -p out/polos out/kini; for k in polos kini; do echo "== $k"; python3 scripts/tiktok-check.py out/$k $([ $k = polos ] && echo plain) || true; done; sed -n 1,400p out/polos/shape.txt | cut -c1-330
+      - uses: actions/upload-artifact@v6
+        with: { name: tiktok, path: out, retention-days: 3 }
