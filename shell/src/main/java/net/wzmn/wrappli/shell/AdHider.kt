@@ -89,11 +89,19 @@ internal object AdHider {
     // So many new names and nothing among them: the page is left in peace.
     if (++vain > 60 && watcher) { watcher.disconnect(); names = classes = null; }
   }
-  function tell(){ if (fresh.length && !timer) timer = setTimeout(ask, document.readyState === 'loading' ? 0 : 150); }
+  function tell(){ if (fresh.length && !timer) timer = setTimeout(ask, document.readyState === 'loading' ? 0 : 50); }
+  var SKIP = {SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, path:1, use:1, g:1, OPTION:1, SOURCE:1}, waiting = [];
+  // While a page is read at once, so no ad shows first; later in a moment when nothing is drawn or scrolled.
   function changed(records){
+    if (document.readyState === 'loading' || !window.requestIdleCallback) return seen(records);
+    var had = waiting.length;
+    records.forEach(function(r){ if (r.addedNodes.length) waiting.push(r); });
+    if (!had && waiting.length) requestIdleCallback(function(){ var w = waiting; waiting = []; if (names) seen(w); }, {timeout: 150});
+  }
+  function seen(records){
     var done = new Set();
     records.forEach(function(r){ r.addedNodes.forEach(function(n){
-      if (n.nodeType !== 1) return;
+      if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
       // Its parent came too, and was looked through with all in it.
       if (!done.has(n.parentNode)) { look(n); n.querySelectorAll(PARTS).forEach(look); }
       done.add(n);

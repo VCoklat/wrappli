@@ -216,7 +216,7 @@ object Efficiency {
             lazyScripts.remove(w)?.remove()
             if (state.on) runCatching { lazyScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LAZY, setOf("*")) }
             dataScripts.remove(w)?.remove()
-            if (state.on) runCatching { dataScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, SAVE_DATA, setOf("*")) }
+            if (state.on) runCatching { dataScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, saveData(state.light), setOf("*")) }
             chatScripts.remove(w)?.remove()
             if (state.on) runCatching { chatScripts[w] = WebViewCompat.addDocumentStartJavaScript(w, LIGHT_CHAT, setOf("https://web.whatsapp.com")) }
             installed[w] = state
@@ -227,7 +227,7 @@ object Efficiency {
 
     /** For older engines, which take no script for a page's start: when the page shows, before it fetches ahead. */
     fun late(w: WebView) {
-        if (on && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) w.evaluateJavascript(SAVE_DATA, null)
+        if (on && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) w.evaluateJavascript(saveData(light(w.context)), null)
     }
 
     /** False while "Keep a copy for offline use" or "Offline only" is on: [Offline] sets the cache mode then. */
@@ -420,14 +420,24 @@ object Efficiency {
 
     /**
      * What Chrome's own data saver told sites (`navigator.connection.saveData`): those that ask do not fetch the pages
-     * behind every link ahead of time (Next.js, Nuxt, Gatsby, quicklink).
+     * behind every link ahead of time (Next.js, Nuxt, Gatsby, quicklink). On mobile data or a slow line ([light]) files
+     * for pages that are only guessed at are not fetched either. And a click is reported to nobody on the side (`ping`).
      */
-    private val SAVE_DATA = """
+    private fun saveData(light: Boolean) = """
 (function(){
   try {
     var c = navigator.connection; if (!c || c.saveData === true) return;
     Object.defineProperty(Object.getPrototypeOf(c), 'saveData', { get: function(){ return true; }, configurable: true, enumerable: true });
   } catch (e) {}
+})();
+(function(){
+  if (window.__wrappliAhead) return; window.__wrappliAhead = true;
+  addEventListener('click', function(e){
+    var a = e.target && e.target.closest && e.target.closest('a[ping]'); if (a) a.removeAttribute('ping');
+  }, true);
+  if (!$light) return;
+  var p = HTMLLinkElement.prototype, d = Object.getOwnPropertyDescriptor(p, 'rel');
+  if (d && d.set) Object.defineProperty(p, 'rel', { get: d.get, set: function(v){ d.set.call(this, /^(prefetch|prerender)$/i.test(v) ? 'later' : v); }, configurable: true, enumerable: true });
 })();
 """.trimIndent()
 
