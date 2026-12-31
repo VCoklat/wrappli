@@ -649,13 +649,21 @@ object AdBlock {
       }).observe(document.body || document.documentElement, { childList: true, subtree: true });
     }
   }
+  // A page that is held in place for a question keeps its place in "top": let go without that, it began again at the top.
+  function letGo(e, st){
+    var d = document.querySelectorAll('[role="dialog"]');
+    for (var i = 0; i < d.length; i++) if (d[i].offsetHeight > 0) return;
+    var y = -parseInt(e.style.top || st.top || '0', 10);
+    e.style.removeProperty('position');
+    if (y > 0) { e.style.removeProperty('top'); window.scrollTo(0, y); }
+  }
   function unlockScroll(){
     var els = [document.documentElement, document.body];
     for (var i = 0; i < els.length; i++) {
       var e = els[i]; if (!e) continue;
       var st = window.getComputedStyle ? getComputedStyle(e) : null;
       if (st && (st.overflow === 'hidden' || st.overflowY === 'hidden')) e.style.setProperty('overflow', 'auto', 'important');
-      if (e.style.position === 'fixed' || (st && st.position === 'fixed')) e.style.removeProperty('position');
+      if (st && (e.style.position === 'fixed' || st.position === 'fixed')) letGo(e, st);
     }
   }
   function trimOffscreenVideos(){
@@ -690,25 +698,40 @@ object AdBlock {
     });
   }
   var SPONSOR = /^(Sponsored|Bersponsor|Disponsori|Patrocinado|Sponsoris\u00e9|Gesponsert|Promoted|Iklan|Ad|Ads|Anuncio|An\u00fancio|Publicit\u00e9|Anzeige|Konten bersponsor|Paid partnership ad)$/i;
-  function checkPost(p, extra){
-    if (!p || p.__wrChecked) return;
-    var spans = p.querySelectorAll('span, a, div[aria-label]');
-    // a site puts the frame of a post first and its label later: looked at again while it still grows
-    if (spans.length === p.__wrSize) return;
-    p.__wrSize = spans.length; p.__wrLooks = (p.__wrLooks || 0) + 1;
+  function isAd(p, spans, extra){
     for (var i = 0; i < spans.length && i < 60; i++) {
       var el = spans[i];
       var t = el.getAttribute('aria-label');
       if (!t && el.childElementCount === 0 && el.firstChild && el.firstChild.nodeType === 3) t = el.firstChild.nodeValue;
       if (!t) continue;
       t = t.trim();
-      if (t.length > 0 && t.length <= 40 && (SPONSOR.test(t) || (extra && extra.test(t)))) { p.style.setProperty('display', 'none', 'important'); p.__wrChecked = true; return; }
+      if (t.length > 0 && t.length <= 40 && (SPONSOR.test(t) || (extra && extra.test(t)))) return true;
     }
     // an ad's own way out goes through Meta's counter for ads
-    if (p.querySelector('a[href*="/ads/about"],a[href*="ad_id="],a[href*="utm_medium=paid"]')) { p.style.setProperty('display', 'none', 'important'); p.__wrChecked = true; return; }
+    return !!p.querySelector('a[href*="/ads/about"],a[href*="ad_id="],a[href*="utm_medium=paid"]');
+  }
+  var gone = [];
+  function checkPost(p, extra){
+    if (!p || p.__wrChecked) return;
+    var spans = p.querySelectorAll('span, a, div[aria-label]');
+    // a site puts the frame of a post first and its label later: looked at again while it still grows
+    if (spans.length === p.__wrSize) return;
+    p.__wrSize = spans.length; p.__wrLooks = (p.__wrLooks || 0) + 1;
+    if (isAd(p, spans, extra)) { p.style.setProperty('display', 'none', 'important'); p.__wrChecked = true; gone.push(p); return; }
     if (p.__wrLooks > 8) p.__wrChecked = true;
   }
+  // The frame of an ad that the site uses again for another post is shown again.
+  function comeBack(extra){
+    gone = gone.filter(function(p){
+      if (p.isConnected === false) return false;
+      var spans = p.querySelectorAll('span, a, div[aria-label]');
+      if (!spans.length || isAd(p, spans, extra)) return true;
+      p.style.removeProperty('display'); p.__wrChecked = false; p.__wrSize = spans.length; p.__wrLooks = 0;
+      return false;
+    });
+  }
   function hidePosts(sel, extra, nodes){
+    comeBack(extra);
     var list;
     if (!nodes) {
       list = document.querySelectorAll(sel);
@@ -846,6 +869,18 @@ object AdBlock {
 """
 
     private const val TWEAK_INSTAGRAM = """
+  // The feed thrown to its beginning in one go, on the same page and without a tap: back to where the person was.
+  var wasY = 0, wasAt = '', tapped = 0, brought = 0;
+  addEventListener('click', function(){ tapped = Date.now(); }, true);
+  addEventListener('popstate', function(){ tapped = Date.now(); });
+  addEventListener('scroll', function(){
+    if (!document.body || getComputedStyle(document.body).position === 'fixed') return;
+    var y = window.pageYOffset, now = Date.now(), h = window.innerHeight;
+    if (y < 5 && wasY > h * 1.5 && wasAt === location.href && now - tapped > 1500 && now - brought > 2000 && document.documentElement.scrollHeight > wasY + h * 0.5) {
+      brought = now; window.scrollTo(0, wasY); return;
+    }
+    wasY = y; wasAt = location.href;
+  }, {passive: true});
   css('a[href*="play.google.com"]{display:none!important}*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}' + QUIET);
   var APP_LINK = 'a[href*="apps.apple.com"],a[href*="play.google.com"]';
   // Its "open the app" question stands over a post that it blurs and fades. Answered with "not now" it clears that itself;
@@ -858,7 +893,7 @@ object AdBlock {
       var t = l[i].getAttribute('aria-label') || (l[i].textContent || '').trim() || (icon && icon.getAttribute('aria-label')) || '';
       if (NOT_NOW.test(t)) { l[i].click(); break; }
     }
-    setTimeout(clearPost, 300); setTimeout(clearPost, 1200);
+    setTimeout(clearPost, 300); setTimeout(clearPost, 1200); setTimeout(unlockScroll, 1300);
   }
   // Only what holds a whole post, with its buttons: the cover over a sensitive picture has none, and stays.
   function clearPost(){
