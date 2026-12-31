@@ -257,12 +257,12 @@ object AdBlock {
      * Fetches [url] into a compressed local cache using `ETag` / `Last-Modified` when a cached copy exists.
      * Validators are saved only after the body finishes downloading and is atomically moved into place.
      */
-    private fun fetchCached(ctx: Context, url: String): FetchStatus {
+    private fun fetchCached(ctx: Context, url: String, from: String = url): FetchStatus {
         val p = prefs(ctx)
         val k = rawKey(url)
         val cached = rawFile(ctx, url)
         val hasCached = cached.isFile && cached.length() > 0L
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = URL(from).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.instanceFollowRedirects = true
@@ -277,7 +277,7 @@ object AdBlock {
         }
         if (code != 200) {
             c.disconnect()
-            error(ctx.getString(R.string.core_ab_answered, URL(url).host, code))
+            error(ctx.getString(R.string.core_ab_answered, URL(from).host, code))
         }
         val etag = c.getHeaderField("ETag")?.takeIf { it.isNotBlank() }
         val lastMod = c.getHeaderField("Last-Modified")?.takeIf { it.isNotBlank() }
@@ -298,7 +298,7 @@ object AdBlock {
                         if (n > 0) { gz.write(buf, 0, n); total += n }
                     }
                     if (expected >= 0L && total != expected) {
-                        error(ctx.getString(R.string.core_ab_answered, URL(url).host, code))
+                        error(ctx.getString(R.string.core_ab_answered, URL(from).host, code))
                     }
                 }
             }
@@ -336,7 +336,11 @@ object AdBlock {
                 url to pool.submit(java.util.concurrent.Callable {
                     val idx = doneCount.incrementAndGet()
                     busy(ctx.getString(R.string.core_ab_downloading, idx, total, name))
-                    runCatching { fetchCached(ctx, url) }
+                    val got = runCatching { fetchCached(ctx, url) }
+                    // The same list from another place, when its first one does not have it.
+                    if (got.isFailure && url == AdLists.HOSTS.url) {
+                        AdLists.HOSTS_ELSEWHERE.firstNotNullOfOrNull { from -> runCatching { fetchCached(ctx, url, from) }.takeIf { it.isSuccess } } ?: got
+                    } else got
                 })
             }
             futures.associate { (url, f) -> url to runCatching { f.get() }.fold(onSuccess = { it }, onFailure = { Result.failure(it) }) }

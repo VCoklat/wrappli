@@ -11,6 +11,7 @@
 ### Lebih ringan dan hemat data
 
 - **Pemblokir iklan langsung siap saat pertama dipasang**, juga tanpa internet: daftarnya sekarang ikut di dalam aplikasi. Ukuran unduhan Wrappli naik beberapa MB, tetapi HP tidak perlu mengunduh daftarnya terpisah, dan setiap pembaruan Wrappli membawa daftar yang lebih baru.
+- **Daftar iklan punya tempat cadangan:** kalau alamat utama daftar host sedang tidak bisa dibuka (terjadi pada 31 Desember 2026), Wrappli mengambilnya dari tempat resmi lain milik pembuatnya.
 - **Membuat dan memperbarui aplikasi lebih cepat:** isi yang tidak berubah disalin langsung, tidak dibongkar lalu dikompres ulang.
 - **Prosesor lebih banyak istirahat:** Wrappli tidak lagi menanyai halaman 12 kali per detik saat memuat (kalau mesin web HP mendukung), dan tidak lagi memeriksa posisi gulir tiap 0,7 detik.
 - **Ikon situs tidak lagi diunduh di setiap halaman**, dan dua gambar teratas tampil lebih dulu.

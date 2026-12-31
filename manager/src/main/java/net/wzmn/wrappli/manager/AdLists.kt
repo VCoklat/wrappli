@@ -20,6 +20,13 @@ internal object AdLists {
 
     val HOSTS = Source("HaGeZi Multi Pro", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.txt")
 
+    /** Its author's other places for [HOSTS], one after the other: on 31 December 2026 the first answered "not found". */
+    val HOSTS_ELSEWHERE = listOf(
+        "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro.txt",
+        "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/wildcard/pro.txt",
+        "https://codeberg.org/hagezi/mirror2/raw/branch/main/dns-blocklists/wildcard/pro.txt",
+    )
+
     val RULES = listOf(
         Source("EasyList", "https://easylist.to/easylist/easylist.txt", old = true),
         Source("EasyPrivacy", "https://easylist.to/easylist/easyprivacy.txt"),

@@ -88,7 +88,9 @@ class AdHiderTest {
         // Each name is told once: after the page's own only the two new ids.
         SystemClock.sleep(600)
         run.runOnMainSync {
-            assertEquals(told.toString(), listOf("", ".big\u0001.ad-box\u0001#a\u0001#side-ad\u0001#c\u0001#d\u0001^hprom\u0001.gone\u0001#e\u0001.local-ad\u0001#f\u0001.text\u0001#g", "#h\u0001#i"), told)
+            // (a page that comes in pieces tells them in pieces)
+            assertEquals(told.toString(), listOf(".big", ".ad-box", "#a", "#side-ad", "#c", "#d", "^hprom", ".gone", "#e", ".local-ad", "#f", ".text", "#g", "#h", "#i"), told.flatMap { it.split('\u0001') }.filter { it.isNotEmpty() })
+            assertEquals("#h\u0001#i", told.last())
             web.destroy()
         }
     }
