@@ -20,8 +20,12 @@ object UserAgents {
     /** The user's own user agent string. */
     const val MODE_CUSTOM = "custom"
 
-    /** Sites that refuse Chrome on Android and Chromium, but open in Chrome on a computer (Goodnotes, 2026-12-30). */
-    private val COMPUTER_ONLY = listOf("goodnotes.com")
+    /** Sites that open in Chrome on a computer, and not or only in part in Chrome on Android (2026-12-30). */
+    private val COMPUTER_ONLY = listOf(
+        "goodnotes.com",
+        // On a phone it stops after three videos and asks for its app; its page for a computer does not, and fits a narrow screen.
+        "tiktok.com",
+    )
 
     /** The mode an app of [host] uses: the user's own choice, except that plain Chrome becomes a computer's for [COMPUTER_ONLY]. */
     fun modeFor(mode: String, host: String?): String {

@@ -60,10 +60,13 @@ class ScrollWatch(private val onDirection: (up: Boolean) -> Unit) {
               // Back at the top without a scroll event (a single-page site swapped its scrolling
               // area, or jumped to the top of a new screen): the button would stay hidden, with
               // no way to scroll up to bring it back.
-              setInterval(function(){
+              // Looked at after what can cause that, not all the time: a page that is only read lets the phone sleep.
+              function atTop(){
                 if (sent !== 'down') return;
                 if (!cur || !cur.isConnected || cur.scrollTop <= 0 || cur.clientHeight < window.innerHeight * 0.5) { acc = 0; send('up'); }
-              }, 700);
+              }
+              function soon(){ if (sent === 'down') { setTimeout(atTop, 250); setTimeout(atTop, 1200); } }
+              ['click', 'popstate', 'hashchange'].forEach(function(t){ window.addEventListener(t, soon, true); });
               // A finger pulling the page down where it cannot scroll up any further.
               var ty = null;
               document.addEventListener('touchstart', function(e){ ty = e.touches.length === 1 ? e.touches[0].clientY : null; }, {capture: true, passive: true});

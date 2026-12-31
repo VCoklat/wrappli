@@ -15,6 +15,7 @@ class UserAgentsTest {
 
     @Test fun goodnotesGetsAComputersChrome() {
         assertEquals(UserAgents.MODE_COMPUTER, UserAgents.modeFor(UserAgents.MODE_CHROME, "web.goodnotes.com"))
+        assertEquals(UserAgents.MODE_COMPUTER, UserAgents.modeFor(UserAgents.MODE_CHROME, "www.tiktok.com"))
         assertEquals(UserAgents.MODE_CHROME, UserAgents.modeFor(UserAgents.MODE_CHROME, "notgoodnotes.com"))
         assertEquals(UserAgents.MODE_CUSTOM, UserAgents.modeFor(UserAgents.MODE_CUSTOM, "web.goodnotes.com"))
         assertEquals(UserAgents.MODE_CHROME, UserAgents.modeFor(UserAgents.MODE_CHROME, null))

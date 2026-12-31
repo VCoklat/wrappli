@@ -34,5 +34,20 @@ with sync_playwright() as p:
         r = g.evaluate("()=>Object.fromEntries(['w','t','mine','ad','ad2','r'].map(i=>[i,document.getElementById(i).offsetHeight>0]))")
         ok = r == {'w': False, 't': r['t'], 'mine': True, 'ad': False, 'ad2': False, 'r': True} and not err
         bad += not ok; print('ok ' if ok else 'BAD', name, 'feed', r, err)
+        # the quality switch over the heart, a sheet that asks for the app, and a friend's video beside a black bar
+        for how in ('div', 'shadow'):
+            g = b.new_page(viewport={'width': 393, 'height': 736}); err = []
+            g.on('pageerror', lambda e: err.append(str(e)))
+            html = '<!doctype html><script>' + js.replace('__ADS__', 'true') + """\n})();</script><style>body{margin:0;background:#000}</style><body>
+<button id=heart style="position:fixed;right:10px;top:12px;width:40px;height:40px;z-index:5" onclick="window.liked=1">h</button>
+<div id=view style="position:relative;width:356px;height:627px;overflow:hidden"><video id=v style="width:356px;height:627px;object-fit:contain"></video><button id=like style="position:absolute;left:340px;top:300px;width:40px">L</button></div><p id=said>Auto</p>"""
+            g.route('**/*', lambda r: r.fulfill(body=html, content_type='text/html')); g.goto('https://www.instagram.com/stories/x/'); g.wait_for_timeout(300)
+            g.evaluate("""how=>{var q=document.createElement('div');q.id='q';q.style.cssText='position:fixed;right:13px;top:9px;width:62px;height:28px;z-index:99';
+if(how=='shadow')q.attachShadow({mode:'open'}).innerHTML='<span>Auto</span>';else q.innerHTML='<span>Worst</span>';document.documentElement.append(q);
+var s=document.createElement('div');s.id='sheet';s.style.cssText='position:fixed;bottom:0;left:0;right:0;height:200px;background:#fff';s.innerHTML='<div><p>See more in the Instagram app</p><button>Not now</button></div>';s.querySelector('button').onclick=()=>s.remove();document.body.append(s)}""", how)
+            g.wait_for_timeout(1900); g.mouse.click(363, 32)
+            r = g.evaluate("()=>({q:q.offsetHeight>0,liked:window.liked||0,sheet:!!document.getElementById('sheet'),w:view.offsetWidth,vw:v.offsetWidth,said:said.offsetHeight>0})")
+            ok = r == {'q': False, 'liked': 1, 'sheet': False, 'w': 393, 'vw': 393, 'said': True} and not err
+            bad += not ok; print('ok ' if ok else 'BAD', name, 'viewer', how, r, err)
     b.close()
 sys.exit(bool(bad))

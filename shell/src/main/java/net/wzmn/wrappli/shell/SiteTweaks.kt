@@ -231,7 +231,18 @@ object SiteTweaks {
   // The counts TikTok keeps to decide when to stop the feed.
   try { Object.keys(localStorage).forEach(function(k){ if (/guest|login|swipe|watch_count|popup|teaser/i.test(k)) localStorage.removeItem(k); }); } catch(e){}
   try { Object.keys(sessionStorage).forEach(function(k){ if (/guest|login|swipe|watch_count|popup|teaser/i.test(k)) sessionStorage.removeItem(k); }); } catch(e){}
+  // Its question for the birthday, and the log-in that the person opened, are for the person: they stay in sight.
+  function mine(){
+    var d = document.querySelectorAll('[role="dialog"],[class*="DivModalContainer"],[class*="LoginModal"]'), seen = false;
+    for (var i = 0; i < d.length; i++) {
+      if (!d[i].querySelector('[role="combobox"],select,input') && !/birth|ulang tahun|tanggal lahir/i.test(d[i].textContent || '')) continue;
+      seen = true;
+      for (var e = d[i]; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display === 'none') e.style.setProperty('display', 'block', 'important');
+    }
+    return seen;
+  }
   watch(function(){
+    if (mine()) return;
     var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]'); if (close) close.click();
     unlockScroll();
     document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
@@ -313,6 +324,53 @@ object SiteTweaks {
       }
     }
   }
+  // The small "Auto" / "Worst" switch for the quality of videos lies over the heart at the top right, on every page and
+  // wherever it hangs in the document: looked for where it is seen. Wrappli keeps videos small itself.
+  function hideQuality(){
+    if (!document.elementsFromPoint) return;
+    [[0.94, 40], [0.86, 50], [0.86, 24]].forEach(function(p){
+      document.elementsFromPoint(window.innerWidth * p[0], p[1]).forEach(function(e){
+        if (e === document.body || e === document.documentElement) return;
+        if (!/^(auto|worst)$/i.test(((e.shadowRoot || e).textContent || '').trim())) return;
+        if (e.offsetWidth > window.innerWidth * 0.5 || e.offsetHeight > 100) return;
+        e.style.setProperty('display', 'none', 'important');
+      });
+    });
+  }
+  // The same question without a link to a store, in a sheet of its own: closed by its own button, or left alone.
+  var APP_TEXT = /(instagram app|aplikasi instagram|(in|on|use|open|get|install) the app|open in app|(di|buka|gunakan|dapatkan|instal) aplikasi)/i;
+  function leaveAppSheet(nodes){
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!n || !n.isConnected || !n.closest) continue;
+      var t = n.textContent || '';
+      if (t.length > 600 || !APP_TEXT.test(t) || n.querySelector('article,video,input,textarea')) continue;
+      for (var e = n; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+        if (e.__wrDlg) break;
+        if ((e.textContent || '').length > 600) break;
+        if (e.getAttribute('role') === 'dialog' || getComputedStyle(e).position === 'fixed') { e.__wrDlg = true; leaveAppDialog(e); break; }
+      }
+    }
+  }
+  // A story or a video that a friend sent stands in a frame as wide as 9/16 of its height: a black bar was left beside it,
+  // and its buttons, laid out for the whole screen, were cut off.
+  function fitViewer(){
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w > 600 || h < w || !document.elementsFromPoint) return;
+    var e = document.elementsFromPoint(w * 0.4, h * 0.45)[0];
+    for (; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      var r = e.getBoundingClientRect();
+      if (r.left > 2 || r.left < -2 || r.top > 60 || r.height < h * 0.6 || r.width < w * 0.7 || r.width > w * 0.985) continue;
+      e.style.setProperty('width', '100vw', 'important');
+      e.style.setProperty('max-width', 'none', 'important');
+      if (e.tagName === 'VIDEO' || e.tagName === 'IMG') e.style.setProperty('object-fit', 'cover', 'important');
+    }
+  }
+  function lookAgain(){ hideQuality(); fitViewer(); }
+  [400, 1500, 4000].forEach(function(t){ setTimeout(lookAgain, t); });
+  addEventListener('click', function(){ setTimeout(lookAgain, 400); setTimeout(lookAgain, 1500); }, true);
+  addEventListener('playing', function(){ setTimeout(lookAgain, 100); }, true);
+  addEventListener('resize', function(){ setTimeout(lookAgain, 300); });
   function checkAppDialog(d){
     if (!d || d.__wrDlg || !d.isConnected) return;
     if (d.querySelector && d.querySelector(APP_LINK)) {
@@ -348,6 +406,8 @@ object SiteTweaks {
     hideAppDialogs(nodes);
     clearPost();
     hideTopButton(nodes || [document.body || document.documentElement]);
+    if (nodes) leaveAppSheet(nodes);
+    lookAgain();
     if (ADS) hidePosts('article', /^(Suggested for you|Disarankan untuk Anda|Suggested posts|Postingan yang disarankan)$/i, nodes);
   });
 """
