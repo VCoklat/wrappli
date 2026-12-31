@@ -1,9 +1,9 @@
 """python3 tiktok-check.py <folder> [plain]: TikTok's page for a computer on a phone's screen, with the script of the template: how it
 looks, what it is made of, and whether a finger brings the next video. Needs playwright with chromium. It only looks: no log-in,
 and where TikTok asks for a human it stops."""
-import json, re, sys
+import base64, json, re, sys
 from playwright.sync_api import sync_playwright
-def part(f, name): return re.search(r'const val %s = """(.*?)"""' % name, open(f).read(), re.S).group(1)
+def part(f, name): return re.search(r'const val %s = """(.*?)"""' % name, open(f).read(), re.S).group(1).replace("${'$'}", '$')
 A = 'shell/src/main/java/net/wzmn/wrappli/shell/SiteTweaks.kt'
 out = sys.argv[1]
 js = '' if 'plain' in sys.argv else (part(A, 'COMMON') + part(A, 'TIKTOK')).replace('__ADS__', 'true') + '\n})();'
@@ -21,12 +21,24 @@ with sync_playwright() as p:
     g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)[:200]))
     g.goto('https://www.tiktok.com/foryou', wait_until='domcontentloaded'); g.wait_for_timeout(12000)
-    g.screenshot(path=f'{out}/0.png'); open(f'{out}/shape.txt', 'w').write(g.evaluate(SHAPE))
+    def look(n): print(f'PIC {n} ' + base64.b64encode(g.screenshot(type='jpeg', quality=45, scale='css')).decode())
+    look(0)
+    # as a guest does, with the button of the page
+    skip = g.locator('#login-modal').get_by_text(re.compile('^(Lewati|Skip)$'))
+    if skip.count(): skip.first.click(); g.wait_for_timeout(2500); print('skipped the log-in'); look('tamu')
+    open(f'{out}/shape.txt', 'w').write(g.evaluate(SHAPE))
     print(json.dumps(g.evaluate(NOW)))
     cdp = c.new_cdp_session(g)
     for i, way in enumerate([-1, -1, -1, -1, -1, 1], 1):
         if g.evaluate(NOW)['captcha']: print('it asks for a human: stopped'); break
         cdp.send('Input.synthesizeScrollGesture', {'x': 190, 'y': 560 if way < 0 else 220, 'yDistance': 340 * way, 'speed': 1600, 'gestureSourceType': 'touch'})
         g.wait_for_timeout(3500); print('up' if way < 0 else 'down', json.dumps(g.evaluate(NOW)))
-        g.screenshot(path=f'{out}/{i}.png')
+        if i < 3: look(i)
+    if js:
+        for n, sel in (('komentar', '[data-e2e="comment-icon"],button[aria-label*="omment"],button[aria-label*="omentar"]'), ('jelajah', '#w-low button:nth-child(2)'), ('profil', '#w-low button:nth-child(5)')):
+            try: g.locator(sel).first.click(timeout=3000)
+            except Exception as e: print(n, str(e)[:200])
+            g.wait_for_timeout(4000); print(n, g.url); look(n)
+            if n == 'komentar': print(g.evaluate(SHAPE.replace('d>16', 'd>7'))[:9000])
+            g.keyboard.press('Escape'); g.wait_for_timeout(600)
     print('errors of the page:', err[:4]); b.close()

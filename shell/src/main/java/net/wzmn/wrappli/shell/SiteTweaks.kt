@@ -247,6 +247,89 @@ object SiteTweaks {
     unlockScroll();
     document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
   });
+  // Its page for a computer, laid out as on a phone: the video fills the screen, tabs above, a menu below, and a finger brings
+  // the next one (the page itself listens only to a wheel and keys).
+  function phone(){
+    if (!('ontouchstart' in window) || Math.min(screen.width, screen.height) > 700) return;
+    css('html[data-w-phone] body{background:#000!important}' +
+        'html[data-w-phone] [data-w-nav]{display:none!important}' +
+        'html[data-w-phone] main{margin:0!important;min-width:0!important;width:100vw!important;max-width:100vw!important;padding-bottom:0!important}' +
+        'html[data-w-phone]:not([data-w-feed]) main{padding-bottom:52px!important}' +
+        'html[data-w-feed] main{position:fixed!important;top:0!important;left:0!important;height:calc(100% - 50px)!important;background:#000!important}' +
+        'html[data-w-feed] .anchoring-player-column,html[data-w-feed] main>div:first-child{padding:0!important;width:100%!important;height:100%!important;max-width:none!important}' +
+        'html[data-w-feed] #column-list-container{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important;touch-action:none!important}' +
+        'html[data-w-feed] #column-list-container article,html[data-w-feed] #column-list-container article>div,html[data-w-feed] #column-list-container section{width:100%!important;max-width:none!important;border-radius:0!important}' +
+        'html[data-w-feed] #column-list-container article{height:100%!important}' +
+        'html[data-w-feed] .anchoring-chrome-host{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important}' +
+        'html[data-w-feed] .anchoring-chrome-host [role="toolbar"]{display:none!important}' +
+        'html[data-w-feed] .anchoring-scroll-controls{opacity:0!important;pointer-events:none!important}' +
+        '#w-low,#w-top{all:initial;position:fixed;left:0;right:0;z-index:900;display:none;font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none}' +
+        'html[data-w-phone] #w-low{display:flex;bottom:0;height:50px;background:#000;border-top:1px solid #222}' +
+        'html[data-w-feed] #w-top{display:flex;top:0;height:48px;align-items:center;justify-content:center;background:linear-gradient(rgba(0,0,0,.45),transparent)}' +
+        '#w-low button,#w-top button{all:unset;box-sizing:border-box;cursor:pointer;color:#fff;text-align:center;opacity:.65}#w-low button{flex:1;font-size:10px;padding-top:6px}' +
+        '#w-top button{font-size:16px;font-weight:600;padding:12px 10px}#w-low button.on,#w-top button.on,#w-low .add,#w-top .find{opacity:1}#w-top button.on{text-decoration:underline;text-underline-offset:6px}' +
+        '#w-low svg,#w-top svg{display:block;width:24px;height:24px;margin:0 auto 1px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#w-low .on svg{fill:#fff}' +
+        '#w-low .add i{display:block;width:42px;height:28px;margin:3px auto 0;border-radius:8px;background:#fff;color:#000;font:bold 24px/27px sans-serif;box-shadow:-3px 0 #25f4ee,3px 0 #fe2c55}' +
+        '#w-top .find{position:absolute;right:4px;top:0}#w-top input{all:unset;box-sizing:border-box;width:calc(100% - 24px);height:38px;padding:0 14px;border-radius:19px;background:rgba(40,40,40,.95);color:#fff;font-size:16px;-webkit-user-select:text;user-select:text}');
+    var id = /^(id|ms|in)/i.test(navigator.language || ''), nav = function(n){ return document.querySelector('[data-e2e="nav-' + n + '"]'); };
+    var go = function(names, path){ for (var i = 0; i < names.length; i++) { var a = nav(names[i]); if (a) { a.click(); return; } } location.href = path; };
+    var pic = function(d){ return '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; };
+    var LOW = [
+      [id ? 'Beranda' : 'Home', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', ['foryou'], '/foryou', /^\/(foryou|[a-z]{2}(-[A-Z]{2})?)?\/?${'$'}|^\/following/],
+      [id ? 'Jelajah' : 'Explore', 'M12 2a10 10 0 100 20 10 10 0 000-20zM16 8l-2.5 5.5L8 16l2.5-5.5z', ['explore'], '/explore', /^\/explore/],
+      ['+', '', ['upload'], '/tiktokstudio/upload', /^\/tiktokstudio/],
+      [id ? 'Kotak masuk' : 'Inbox', 'M4 4h16v12H9l-5 4z', ['messages', 'activity'], '/messages', /^\/messages/],
+      [id ? 'Profil' : 'Profile', 'M12 3a4.500 4.500 0 100 9 4.500 4.500 0 000-9zM4 21c0-9 16-9 16 0z', ['profile'], '/@', /^\/@[^\/]*\/?${'$'}/]];
+    var low = document.createElement('div'), top = document.createElement('div'); low.id = 'w-low'; top.id = 'w-top';
+    LOW.forEach(function(b){
+      var e = document.createElement('button'); e.type = 'button'; e.setAttribute('aria-label', b[0] === '+' ? (id ? 'Unggah' : 'Upload') : b[0]);
+      if (b[0] === '+') { e.className = 'add'; e.innerHTML = '<i>+</i>'; } else e.innerHTML = pic(b[1]) + b[0];
+      e.onclick = function(){ go(b[2], b[3]); }; low.appendChild(e); b.push(e);
+    });
+    var tabs = [[id ? 'Mengikuti' : 'Following', 'following', '/following'], [id ? 'Untuk Anda' : 'For You', 'foryou', '/foryou']];
+    tabs.forEach(function(t){ var e = document.createElement('button'); e.type = 'button'; e.textContent = t[0]; e.onclick = function(){ go([t[1]], t[2]); }; top.appendChild(e); t.push(e); });
+    var find = document.createElement('button'); find.type = 'button'; find.className = 'find'; find.setAttribute('aria-label', id ? 'Cari' : 'Search'); find.innerHTML = pic('M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21');
+    find.onclick = function(){
+      var i = document.createElement('input'), kids = [].slice.call(top.childNodes); i.type = 'search'; i.placeholder = id ? 'Cari' : 'Search'; i.enterKeyHint = 'search';
+      var back = function(){ if (i.parentNode) top.removeChild(i); kids.forEach(function(k){ k.style.display = ''; }); };
+      kids.forEach(function(k){ k.style.display = 'none'; }); top.appendChild(i); i.focus(); i.onblur = function(){ setTimeout(back, 200); };
+      i.onkeydown = function(e){ e.stopPropagation(); if (e.key === 'Enter' && i.value.trim()) location.href = '/search?q=' + encodeURIComponent(i.value.trim()); };
+    };
+    top.appendChild(find);
+    var list = function(){ return document.getElementById('column-list-container'); };
+    var shape = function(){
+      if (!document.body) return;
+      var root = document.documentElement, a = nav('foryou') || nav('explore'), m = document.querySelector('main');
+      if (a && m) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== m && a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
+      if (low.parentNode !== document.body) { document.body.appendChild(low); document.body.appendChild(top); }
+      if (!root.hasAttribute('data-w-phone')) root.setAttribute('data-w-phone', '');
+      var l = list(); if (!!l !== root.hasAttribute('data-w-feed')) { if (l) root.setAttribute('data-w-feed', ''); else root.removeAttribute('data-w-feed'); window.dispatchEvent(new Event('resize')); }
+      LOW.forEach(function(b){ b[5].classList.toggle('on', b[4].test(location.pathname)); });
+      var f = /^\/following/.test(location.pathname); tabs[0][3].classList.toggle('on', f); tabs[1][3].classList.toggle('on', !f);
+    };
+    // a finger that goes up or down over the feed
+    var from = null;
+    var step = function(down){
+      var b = document.querySelector('[data-e2e="feed-navigation-' + (down ? 'next' : 'prev') + '"]'); if (b && b.tagName !== 'BUTTON') b = b.querySelector('button') || b;
+      if (b && !b.disabled) { b.click(); return; }
+      var k = down ? 'ArrowDown' : 'ArrowUp', e = new KeyboardEvent('keydown', {key: k, code: k, keyCode: down ? 40 : 38, which: down ? 40 : 38, bubbles: true, cancelable: true}); (document.activeElement || document.body).dispatchEvent(e);
+    };
+    document.addEventListener('touchstart', function(e){
+      var t = e.touches[0], n = e.target, l = list(); from = null;
+      if (!l || e.touches.length !== 1 || !n.closest || !n.closest('main') || n.closest('[role="slider"],input,textarea')) return;
+      // a comment list or a long caption scrolls by itself
+      for (var p = n; p && p !== l && p.tagName !== 'MAIN'; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return;
+      from = {x: t.clientX, y: t.clientY, at: Date.now()};
+    }, {capture: true, passive: true});
+    document.addEventListener('touchmove', function(e){ if (from && e.cancelable && Math.abs(e.touches[0].clientY - from.y) > 8) e.preventDefault(); }, {capture: true, passive: false});
+    document.addEventListener('touchend', function(e){
+      if (!from) return; var t = e.changedTouches[0], y = t.clientY - from.y, x = t.clientX - from.x, fast = Date.now() - from.at < 300; from = null;
+      if (Math.abs(y) < (fast ? 30 : 70) || Math.abs(y) < Math.abs(x) * 1.2) return;
+      step(y < 0);
+    }, {capture: true, passive: true});
+    shape(); watch(shape);
+  }
+  phone();
 """
 
     private const val FACEBOOK = """
