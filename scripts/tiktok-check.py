@@ -21,18 +21,19 @@ with sync_playwright() as p:
     if js: c.add_init_script('(function(){var f=function(){' + js + '};if(document.documentElement)f();else{var o=new MutationObserver(function(){if(document.documentElement){o.disconnect();f()}});o.observe(document,{childList:true})}})()')
     g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)[:200]))
-    g.goto('https://www.tiktok.com/foryou', wait_until='domcontentloaded'); g.wait_for_timeout(12000)
+    g.goto('https://www.tiktok.com/foryou', wait_until='domcontentloaded'); g.wait_for_selector('#column-list-container video', timeout=30000); g.wait_for_timeout(1500)
     def look(n): print(f'PIC {n} ' + base64.b64encode(g.screenshot(type='jpeg', quality=45, scale='css')).decode())
     look(0)
-    # its questions (log-in, birthday) are for a person: nothing is answered here
-    if g.evaluate(NOW)['dialogs']: print('it asks who is there: stopped'); b.close(); sys.exit()
+    print(g.evaluate(SHAPE.replace('see(document.body,0)', "see(document.querySelector('.anchoring-chrome-host')||document.body,0)"))[:14000])
     open(f'{out}/shape.txt', 'w').write(g.evaluate(SHAPE))
     print(json.dumps(g.evaluate(NOW)))
     cdp = c.new_cdp_session(g)
     for i, way in enumerate([-1, -1, -1, -1, -1, 1], 1):
-        if g.evaluate(NOW)['captcha']: print('it asks for a human: stopped'); break
+        # its questions (a human, log-in, birthday) are for a person: nothing is answered here
+        n = g.evaluate(NOW)
+        if n['captcha'] or n['dialogs']: print('it asks something: stopped', n['dialogs']); look('tanya'); break
         cdp.send('Input.synthesizeScrollGesture', {'x': 190, 'y': 560 if way < 0 else 220, 'yDistance': 340 * way, 'speed': 1600, 'gestureSourceType': 'touch'})
-        g.wait_for_timeout(3500); print('up' if way < 0 else 'down', json.dumps(g.evaluate(NOW)))
+        g.wait_for_timeout(1800); print('up' if way < 0 else 'down', json.dumps(g.evaluate(NOW)))
         if i < 3: look(i)
     if js:
         for n, sel in (('komentar', '[data-e2e="comment-icon"],button[aria-label*="omment"],button[aria-label*="omentar"]'), ('jelajah', '#w-low button:nth-child(2)'), ('profil', '#w-low button:nth-child(5)')):

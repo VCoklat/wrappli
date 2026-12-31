@@ -228,22 +228,21 @@ object SiteTweaks {
       '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
       'html,body{overflow:auto!important}' +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
-  // The counts TikTok keeps to decide when to stop the feed.
-  try { Object.keys(localStorage).forEach(function(k){ if (/guest|login|swipe|watch_count|popup|teaser/i.test(k)) localStorage.removeItem(k); }); } catch(e){}
-  try { Object.keys(sessionStorage).forEach(function(k){ if (/guest|login|swipe|watch_count|popup|teaser/i.test(k)) sessionStorage.removeItem(k); }); } catch(e){}
+  function asked(){ return /birth|ulang tahun|tanggal lahir/i.test([].map.call(document.querySelectorAll('[role="dialog"]'), function(e){ return e.textContent; }).join(' ')) || !!document.querySelector('[role="dialog"] input'); }
   // Its question for the birthday, and the log-in that the person opened, are for the person: they stay in sight.
   function mine(){
     var d = document.querySelectorAll('[role="dialog"],[class*="DivModalContainer"],[class*="LoginModal"]'), seen = false;
     for (var i = 0; i < d.length; i++) {
-      if (!d[i].querySelector('[role="combobox"],select,input') && !/birth|ulang tahun|tanggal lahir/i.test(d[i].textContent || '')) continue;
+      if (!d[i].querySelector('[role="combobox"],select,input,#loginContainer') && !/birth|ulang tahun|tanggal lahir/i.test(d[i].textContent || '')) continue;
       seen = true;
       for (var e = d[i]; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display === 'none') e.style.setProperty('display', 'block', 'important');
     }
     return seen;
   }
   watch(function(){
-    if (mine()) return;
-    var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]'); if (close) close.click();
+    var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]');
+    if (mine() && !(close && !asked())) return;
+    if (close) close.click();
     unlockScroll();
     document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
   });
@@ -263,7 +262,7 @@ object SiteTweaks {
         'html[data-w-feed] .anchoring-chrome-host{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important}' +
         'html[data-w-feed] .anchoring-chrome-host [role="toolbar"]{display:none!important}' +
         'html[data-w-feed] .anchoring-scroll-controls{opacity:0!important;pointer-events:none!important}' +
-        '#w-low,#w-top{all:initial;position:fixed;left:0;right:0;z-index:900;display:none;font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none}' +
+        '#w-low,#w-top{all:initial;position:fixed;left:0;right:0;z-index:90;display:none;font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none}' +
         'html[data-w-phone] #w-low{display:flex;bottom:0;height:50px;background:#000;border-top:1px solid #222}' +
         'html[data-w-feed] #w-top{display:flex;top:0;height:48px;align-items:center;justify-content:center;background:linear-gradient(rgba(0,0,0,.45),transparent)}' +
         '#w-low button,#w-top button{all:unset;box-sizing:border-box;cursor:pointer;color:#fff;text-align:center;opacity:.65}#w-low button{flex:1;font-size:10px;padding-top:6px}' +
