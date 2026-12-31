@@ -402,7 +402,7 @@ open class MainActivity : Activity(), PageFeatures {
         AdBlocker.choose(this, config)
         configureWebView()
         stopWatchingNetwork = Efficiency.watch(this, { web }, { failedOffline }) { failedOffline = false; offlineRetry = null; web.reload() }
-        AdBlocker.changed = { if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() } }
+        AdBlocker.changed = adsChanged
         AdBlocker.start(this, config, link) {
             AdBlocker.install(web)
             popups.webView?.let(AdBlocker::install)
@@ -1630,8 +1630,15 @@ open class MainActivity : Activity(), PageFeatures {
     private fun shareText(text: String) =
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link(text)), null))
 
+    /** This window's part in [AdBlocker.changed]: the window in front has it. */
+    private val adsChanged: () -> Unit = {
+        if (!isFinishing && !isDestroyed) AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
+    }
+    private var resumedBefore = false
+
     override fun onResume() {
         super.onResume()
+        AdBlocker.changed = adsChanged
         AfterUpdate.forget(this)
         Passwords.onBack(this)
         signInStart?.let { signInStart = null; AppLock.whenOpen(this, then = it) }
@@ -1654,9 +1661,14 @@ open class MainActivity : Activity(), PageFeatures {
         }
         autoRefresh.onResume()
         if (offerPlaying != null) AppLock.whenOpen(this, then = ::offerToKeepPlaying)
-        updates.check()
-        // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
-        AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
+        // Both wake Wrappli itself, and on a small phone that takes the memory of another app: not after each dialog.
+        val returned = BackgroundRest.returned()
+        if (returned || !resumedBefore) {
+            updates.check()
+            // Ad blocking may have been turned on or off in Wrappli meanwhile, or its lists updated.
+            AdBlocker.recheck(this, config, link) { AdBlocker.install(web); web.reload() }
+        }
+        resumedBefore = true
     }
 
     /** Between onStart and onStop. */
@@ -1890,7 +1902,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onDestroy() {
         httpSignIn.close()
         Passwords.closed(this)
-        AdBlocker.changed = null
+        if (AdBlocker.changed === adsChanged) AdBlocker.changed = null
         stopWatchingNetwork?.invoke(); stopWatchingNetwork = null
         if (::errors.isInitialized) errors.hide()
         offline.close()
@@ -1904,6 +1916,7 @@ open class MainActivity : Activity(), PageFeatures {
         AfterUpdate.closed(web)
         Extensions.closed(web)
         if (::autoRefresh.isInitialized) autoRefresh.closed()
+        (web.parent as? android.view.ViewGroup)?.removeView(web)
         web.destroy()
         super.onDestroy()
     }

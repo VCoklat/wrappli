@@ -38,6 +38,8 @@ jobs:
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :webmanifest:test
       - name: Unit tests (Android 9+)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 testDebugUnitTest
+      - name: Unit tests (the engine that builds the apps, with the real templates)
+        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test
       - name: Unit tests (Android 5.1+)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 :manager:testDebugUnitTest
       - name: Test report

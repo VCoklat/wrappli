@@ -233,6 +233,8 @@ object OfflineStore {
     private lateinit var dir: File
     /** Files up to 4 MB buffer in memory first so broken transfers fall back cleanly to any older copy. */
     private const val STREAM_THRESHOLD = 4 * 1024 * 1024
+    /** With an older copy to fall back to: so much has to come first, as a sign that the site and the line work. */
+    private const val BEGUN = 32 * 1024
     /** Single-file cap (no per-app total cap so large offline apps like Office work completely). */
     private const val MAX_FILE = 256L * 1024 * 1024
     /** Together at most so much; past it, what was not opened for the longest time goes first ... */
@@ -553,7 +555,9 @@ object OfflineStore {
         val initial = Buffer()
         var eof = false
         try {
-            while (initial.size() <= STREAM_THRESHOLD) {
+            // Someone waits for it: shown as it comes, not when all of it is there (8 seconds for 1 MB at 1 Mbit/s).
+            val enough = if (background) STREAM_THRESHOLD else BEGUN
+            while (initial.size() <= enough) {
                 val n = input.read(buf)
                 if (n < 0) { eof = true; break }
                 if (n > 0) initial.write(buf, 0, n)
@@ -574,7 +578,7 @@ object OfflineStore {
             }
             return if (background) null else WebResourceResponse(mime, enc, 200, "OK", headers, initial.stream())
         }
-        // Large response (> 4 MB): stream to disk incrementally so RAM stays bounded.
+        // More to come: stream to disk incrementally so RAM stays bounded.
         val stream = streaming(initial.bytes, length)
         if (background) {
             stream.use { s -> while (s.read(buf) >= 0) Unit }

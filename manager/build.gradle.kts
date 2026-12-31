@@ -68,6 +68,8 @@ android {
                 "META-INF/versions/*/OSGI-INF/MANIFEST.MF", "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA",
                 // Duplicate license files of several jars. TODO: show third-party licenses in an About screen.
                 "META-INF/LICENSE*", "META-INF/NOTICE*",
+                // ARSCLib's copies of Android's own resource tables, to look up names. The engine writes by number.
+                "frameworks/**", "arsclib.properties",
             )
         }
     }
