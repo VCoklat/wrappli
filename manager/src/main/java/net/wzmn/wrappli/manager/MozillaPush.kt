@@ -27,6 +27,11 @@ object MozillaPush {
     private const val SERVER = "wss://push.services.mozilla.com/"
     /** Keepalive: a VPN or a home router may drop a quiet connection without telling either side. */
     private const val PING_MS = 90_000L
+    /** On a network where every ping was answered they come less often, step by step up to this; back to the start after one
+     *  that was not. Kept for each kind of network: a home router and a mobile network forget at different times. */
+    private const val PING_MOST_MS = 300_000L
+    /** So many answers in a row before the next step. */
+    private const val PING_STEP_AFTER = 5
     /** No answer this long after a ping or a request: the connection is dead, connect again. */
     private const val ANSWER_MS = 30_000L
 
@@ -191,6 +196,7 @@ object MozillaPush {
     @Synchronized fun start(ctx: Context) {
         if (running) return
         running = true
+        offline = false
         val app = ctx.applicationContext
         connectionFlow.value = Connection.CONNECTING
         thread = Thread({ loop(app) }, "wrappli-push").apply { isDaemon = true; start() }
@@ -200,8 +206,15 @@ object MozillaPush {
         networkCallback = object : ConnectivityManager.NetworkCallback() {
             private var current: Network? = null
             override fun onAvailable(network: Network) {
-                if (current != null && current != network) reconnectNow()
+                val back = offline
+                offline = false
+                if (back || current != null && current != network) reconnectNow()
                 current = network
+            }
+            override fun onLost(network: Network) {
+                @Suppress("DEPRECATION")
+                val none = runCatching { cm?.activeNetworkInfo == null }.getOrDefault(false)
+                if (none) offline = true
             }
         }.also { cb ->
             if (cm != null) runCatching {
@@ -233,6 +246,14 @@ object MozillaPush {
         synchronized(wake) { wake.notifyAll() }
     }
 
+    /** No network at all: nothing is tried until Android says that there is one. */
+    @Volatile private var offline = false
+
+    private fun kind(ctx: Context): String {
+        val info = @Suppress("DEPRECATION") runCatching { ApiCompat.service<ConnectivityManager>(ctx)?.activeNetworkInfo }.getOrNull()
+        return "ping:" + (@Suppress("DEPRECATION") info?.type ?: -1)
+    }
+
     private fun loop(ctx: Context) {
         var backoff = 5_000L
         while (running) {
@@ -259,12 +280,28 @@ object MozillaPush {
                 backoff = 5_000L
                 registrations(ctx).filter { it.endpoint == null }.forEach { sendRegister(ws, it) }
                 var lastPing = System.currentTimeMillis()
+                val kind = kind(ctx)
+                var every = prefs(ctx).getLong(kind, PING_MS).coerceIn(PING_MS, PING_MOST_MS)
+                var answered = 0
                 while (running) {
-                    val text = try { ws.receive(10_000) } catch (_: java.net.SocketTimeoutException) { "" } ?: break
+                    // Asleep until there is something to do: a look every ten seconds woke the phone 8600 times a day.
+                    val since = expectingSince
+                    val until = minOf(lastPing + every, if (since != 0L) since + ANSWER_MS else Long.MAX_VALUE)
+                    val wait = (until - System.currentTimeMillis() + 50).coerceIn(1_000, PING_MOST_MS).toInt()
+                    val text = try { ws.receive(wait) } catch (_: java.net.SocketTimeoutException) { "" } ?: break
                     val now = System.currentTimeMillis()
-                    if (text.isNotEmpty()) expectingSince = 0L
-                    else if (expectingSince != 0L && now - expectingSince > ANSWER_MS) throw java.io.IOException(ctx.getString(R.string.core_push_no_answer))
-                    if (now - lastPing > PING_MS) { ws.send("{}"); lastPing = now; if (expectingSince == 0L) expectingSince = now }
+                    if (text.isNotEmpty()) {
+                        if (text == "{}" && ++answered >= PING_STEP_AFTER && every < PING_MOST_MS) {
+                            answered = 0
+                            every = (every * 3 / 2).coerceAtMost(PING_MOST_MS)
+                            prefs(ctx).edit().putLong(kind, every).apply()
+                        }
+                        expectingSince = 0L
+                    } else if (expectingSince != 0L && now - expectingSince > ANSWER_MS) {
+                        prefs(ctx).edit().remove(kind).apply()
+                        throw java.io.IOException(ctx.getString(R.string.core_push_no_answer))
+                    }
+                    if (now - lastPing >= every) { ws.send("{}"); lastPing = now; if (expectingSince == 0L) expectingSince = now }
                     if (text.isEmpty() || text == "{}") continue
                     handle(ctx, ws, Json.parseObject(text))
                 }
@@ -279,8 +316,9 @@ object MozillaPush {
             }
             if (!running) break
             connectionFlow.value = Connection.WAITING
-            synchronized(wake) { wake.wait(backoff) }
-            backoff = (backoff * 2).coerceAtMost(5 * 60_000L)
+            // Without a network until Android says that there is one; an hour, in case it forgets to.
+            synchronized(wake) { if (running) wake.wait(if (offline) 60 * 60_000L else backoff) }
+            backoff = if (offline) 5_000L else (backoff * 2).coerceAtMost(5 * 60_000L)
         }
         connectionFlow.value = Connection.OFF
     }

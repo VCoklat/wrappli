@@ -311,6 +311,10 @@ object OfflineStore {
         /** Copies from before this kept no date: never "still good", but asked for by their mark. */
         val http = HttpCopy(map("http").ifEmpty { headers }, meta.optLong("time"), map("vary"))
 
+        /** A picture or a font: on a slow line the kept one is shown at once and asked about afterwards. Not a script or a
+         *  style sheet: those of two versions of a page do not go together. */
+        val isLook = (mime.startsWith("image/") || mime.startsWith("font/") || mime.contains("font-")) && headers.keys.none { it.equals("cache-control", true) && headers[it].orEmpty().contains("no-store") }
+
         /** Null when the file is gone meanwhile (cleared): forgotten then, and the network is asked. */
         fun response(): WebResourceResponse? = runCatching {
             WebResourceResponse(mime, enc, 200, "OK", headers, body.inputStream())
@@ -395,7 +399,7 @@ object OfflineStore {
         // Stale-while-revalidate for assets only (never main pages, never private/authenticated requests).
         val stale = copy
         if (!request.isForMainFrame && stale != null && stale.from == url &&
-            stale.http.staleWhileRevalidate(now, request.isForMainFrame, reloading, headers)) {
+            (stale.http.staleWhileRevalidate(now, request.isForMainFrame, reloading, headers) || SlowLine.slow && !reloading && stale.isLook)) {
             val response = stale.response()
             if (response == null) {
                 copy = null

@@ -265,7 +265,8 @@ object Efficiency {
     private fun onChip(codec: MediaCodecInfo): Boolean {
         if (Build.VERSION.SDK_INT >= 29) return codec.isHardwareAccelerated
         val n = codec.name
-        return (n.startsWith("OMX.") || n.startsWith("c2.")) && !n.startsWith("OMX.google.") && !n.startsWith("c2.android.") && !n.contains(".sw.")
+        return (n.startsWith("OMX.") || n.startsWith("c2.")) && !n.startsWith("OMX.google.") && !n.startsWith("c2.android.") &&
+            !n.startsWith("OMX.ffmpeg.", true) && !n.contains(".sw.", true) && !n.endsWith(".sw", true)
     }
 
     private fun youTube(metered: Boolean, chip: Set<String>, tv: Boolean) = """
