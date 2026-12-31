@@ -6,7 +6,7 @@ on:
     inputs:
       before:
         description: "The commit to compare with"
-        default: "21e0a47"
+        default: "v0.1.14.111"
   push:
     branches: [master]
     paths: ["scripts/smoke-youtube.sh", ".github/workflows/youtube-uji.yml", "shell/src/main/java/net/wzmn/wrappli/shell/RendererGone.kt"]
@@ -42,7 +42,7 @@ jobs:
           pip install -q pillow --break-system-packages
           build() { (cd "$1" && WRAPPLI_DEMO_OUT="$2" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk >/tmp/b.txt 2>&1 || { tail -40 /tmp/b.txt; exit 1; }); test -s "$2"; }
           build . "$PWD/now.apk"
-          git worktree add -q ../before "${{ inputs.before || '21e0a47' }}"; build ../before "$PWD/before.apk"
+          git worktree add -q ../before "${{ inputs.before || 'v0.1.14.111' }}"; build ../before "$PWD/before.apk"
           git worktree add -q ../older af340e9; build ../older "$PWD/older.apk"
       - name: Enable KVM
         run: |

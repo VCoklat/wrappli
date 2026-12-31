@@ -1,10 +1,7 @@
-# By hand or when the settings screens change: how they look.
+# By hand: how they look.
 name: tampilan
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths: ["manager/src/main/java/net/wzmn/wrappli/manager/MainActivity.kt", "manager/src/main/java/net/wzmn/wrappli/manager/WrappliSettingsScreen.kt", "manager/src/main/res/values*/strings_settings.xml", "scripts/show-settings.sh", ".github/workflows/tampilan.yml"]
 permissions:
   contents: read
 jobs:

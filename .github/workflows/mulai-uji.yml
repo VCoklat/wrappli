@@ -1,10 +1,7 @@
-# By hand or when changed: where the time goes when an app opens on Android 9 (scripts/profile-start.py).
+# By hand: where the time goes when an app opens on Android 9 (scripts/profile-start.py).
 name: mulai-uji
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths: ["scripts/profile-start.py", ".github/workflows/mulai-uji.yml"]
 permissions:
   contents: read
 jobs:

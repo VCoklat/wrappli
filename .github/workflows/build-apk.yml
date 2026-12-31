@@ -8,14 +8,16 @@ on:
   push:
     branches: ["**"]
     tags: ["v*"]
+    # what goes into no app: the trials on pages of our own, and the workflows for them
+    paths-ignore: ["docs/**", "scripts/tiktok-*.py", "scripts/insta-*.py", "scripts/profile-start.py", "scripts/bench*.py", ".github/workflows/*-uji.yml", ".github/workflows/situs-ukur.yml", ".github/workflows/tampilan.yml"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# Never queue or cancel master/tag releases; cancel superseded runs on feature branches only.
+# Never queue or cancel what releases (master without "[no release]", tags); a newer push ends an older run that only tests.
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/master' || github.ref_type == 'tag') && github.run_id || github.ref }}
+  group: ${{ github.workflow }}-${{ ((github.ref == 'refs/heads/master' && !contains(github.event.head_commit.message, '[no release]')) || github.ref_type == 'tag') && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
