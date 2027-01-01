@@ -331,7 +331,7 @@ object Efficiency {
       }
       if (TV) return;
       if (METERED) {
-        if (p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large');
+        if (p.setPlaybackQualityRange) p.setPlaybackQualityRange('tiny', 'large');
         if (p.setPlaybackQuality) p.setPlaybackQuality('medium');
       } else if (p.setPlaybackQualityRange) {
         p.setPlaybackQualityRange('tiny', 'large');

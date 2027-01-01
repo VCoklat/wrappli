@@ -115,7 +115,7 @@ open class MainActivity : Activity(), PageFeatures {
     private var failedOffline = false
     private var instant: InstantStart? = null
     private fun isYouTube() = web.url?.let { android.net.Uri.parse(it).host }?.let { it == "youtube.com" || it.endsWith(".youtube.com") } == true
-    private val YT_QUALITY = "(function(){var p=document.getElementById('movie_player')||document.querySelector('.html5-video-player');try{if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange(Q);}catch(e){}})()"
+    private val YT_QUALITY = "(function(){var p=document.getElementById('movie_player')||document.querySelector('.html5-video-player');try{if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('tiny','large');}catch(e){}})()"
     private val VIDEO_SOURCE = """(function(){var vs=[].slice.call(document.querySelectorAll('video'));if(!vs.length)return '';var v=vs.filter(function(x){return !x.paused})[0]||vs.sort(function(a,b){return b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight})[0];var s=v.currentSrc||v.src;if(!s||s.indexOf('blob:')===0){var so=v.querySelector('source[src]');if(so)s=so.src;}return s||'';})()"""
     private var offlineRetry: android.net.Uri? = null
     private var stopWatchingNetwork: (() -> Unit)? = null
@@ -395,6 +395,7 @@ open class MainActivity : Activity(), PageFeatures {
         Efficiency.imagesWanted = prefs.getBoolean(KEY_IMAGES, false)
         Efficiency.manageCache = !config.offlineCopy && !config.offlineOnly
         SlowLine.recall(this)
+        OwnServer.recall(this)
         Performance.from(config)
         OfflineStore.init(this, (config.offlineMode || EnteAuth.isIt(config.startUrl.host)) && !config.incognito && (config.offlineOnly || !Efficiency.isDynamicSocial(config.startUrl.host)))
         SiteTweaks.enabled = config.siteTweaks
@@ -759,7 +760,8 @@ open class MainActivity : Activity(), PageFeatures {
             // Our offline mode's own store; "Offline only" must never reach the network.
             // Facebook and Instagram stay on Chromium's native HTTP/3 + QUIC + Brotli cache.
             ?: (if (main && OfflineStore.on && !config.offlineOnly &&
-                    !Efficiency.isDynamicSocial(curHost) && !Efficiency.isDynamicSocial(host) && !EnteAuth.isServer(host)
+                    !Efficiency.isDynamicSocial(curHost) && !Efficiency.isDynamicSocial(host) && !EnteAuth.isServer(host) &&
+                    !OwnServer.keepsItself(request.url, Efficiency.onlineNow(this))
                 ) OfflineStore.intercept(request, Efficiency.onlineNow(this), urlString = urlString()) else null)
     }
 
@@ -1304,6 +1306,7 @@ open class MainActivity : Activity(), PageFeatures {
             refresh.isRefreshing = false
             if (view === web) OfflineStore.reloading = false
             if (view === web) SlowLine.loaded()
+            if (view === web && OfflineStore.on) OwnServer.look(this@MainActivity, web)
             errors.onPageFinished(view, url)
             offline.onPageFinished(view, url)
             if (view === web) cover?.onPageFinished()
@@ -1325,6 +1328,7 @@ open class MainActivity : Activity(), PageFeatures {
             if (findOpen) find.onNavigated(view, url)
             if (url != null) Extensions.wentTo(view, url)
             updateBackCallback()
+            if (view === web && config.saver) SlowLine.again(this@MainActivity) { Efficiency.install(web); OwnServer.tell(this@MainActivity, web.url) }
             header?.setPageUrl(url, outsideScope = url != null && !config.inScope(Uri.parse(url)))
         }
     }
@@ -1701,7 +1705,7 @@ open class MainActivity : Activity(), PageFeatures {
         if (bgTiny) {
             bgTiny = false
             if (config.saver && isYouTube()) {
-                web.evaluateJavascript("window.__wrappliBgTiny=false;" + YT_QUALITY.replace("Q", if (Efficiency.light(this)) "'medium','large'" else "'tiny','large'"), null)
+                web.evaluateJavascript("window.__wrappliBgTiny=false;" + YT_QUALITY, null)
             } else {
                 web.evaluateJavascript("window.__wrappliBgTiny=false;", null)
             }

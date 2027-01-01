@@ -6,8 +6,10 @@ package net.wzmn.wrappli.webmanifest
  *
  * A slow line gives about the same, and little, every half second for a while. A slow site gives now and then;
  * that says nothing.
+ *
+ * [wasSlow]: the line was slow a moment ago. One quick half second then is not enough to call it fast, unless very quick.
  */
-class LineMeter {
+class LineMeter(private val wasSlow: Boolean = false) {
     companion object {
         const val EVERY_MS = 500L
 
@@ -37,7 +39,8 @@ class LineMeter {
         last = nowMs to bytes
         rates.addLast((bytes - before.second) * 1000.0 / (nowMs - before.first))
         if (rates.size > LONG) rates.removeFirst()
-        if (rates.takeLast(STEADY).max() >= FAST) { slow = false; return }
+        val quick = rates.takeLast(STEADY).filter { it >= FAST }
+        if (quick.size > 1 || quick.any { !wasSlow || it >= FAST * 2 }) { slow = false; return }
         fun slowly(n: Int, least: Double): Boolean {
             if (rates.size < n) return false
             val l = rates.takeLast(n)

@@ -462,7 +462,7 @@ object AdBlock {
     var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
     try {
       if (METERED) {
-        if (p && p.setPlaybackQualityRange) p.setPlaybackQualityRange('medium', 'large');
+        if (p && p.setPlaybackQualityRange) p.setPlaybackQualityRange('tiny', 'large');
         if (p && p.setPlaybackQuality) p.setPlaybackQuality('medium');
       } else if (p && p.setPlaybackQualityRange) {
         p.setPlaybackQualityRange('tiny', 'large');

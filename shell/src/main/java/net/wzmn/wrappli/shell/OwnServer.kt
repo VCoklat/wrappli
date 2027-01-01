@@ -1,7 +1,9 @@
 package net.wzmn.wrappli.shell
 
 import android.content.Context
+import android.net.Uri
 import android.webkit.CookieManager
+import android.webkit.WebView
 import java.net.URI
 
 /**
@@ -21,6 +23,31 @@ internal object OwnServer {
         if (wanted == had) return
         cookies.setCookie(url, if (wanted) "$COOKIE=1; Path=/; Max-Age=86400; SameSite=Lax" else "$COOKIE=; Path=/; Max-Age=0")
     }
+
+    /** The address whose pages are kept by a service worker of their own (Office, Chat, and others of VH Suite). */
+    @Volatile private var worker: String? = null
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+
+    fun recall(ctx: Context) { worker = prefs(ctx).getString("ownWorker", null) }
+
+    /** A page has loaded: does a worker look after it? Without one (a certificate that only this app accepts) it has not. */
+    fun look(ctx: Context, web: WebView) {
+        val at = web.url?.let(Uri::parse) ?: return
+        if (!own(at.host?.lowercase() ?: return)) return
+        web.evaluateJavascript("!!(navigator.serviceWorker&&navigator.serviceWorker.controller)") { said ->
+            val now = at.encodedAuthority.takeIf { said == "true" }
+            if (now == worker || now == null && worker != at.encodedAuthority) return@evaluateJavascript
+            worker = now
+            prefs(ctx).edit().apply { if (now == null) remove("ownWorker") else putString("ownWorker", now) }.apply()
+        }
+    }
+
+    /**
+     * Left to the browser engine: what such a page needs without a connection its worker keeps, so a second copy of it here
+     * would only cost space, and the engine asks for many files over one connection where we need several.
+     */
+    fun keepsItself(url: Uri, online: Boolean) = online && worker != null && worker == url.encodedAuthority
 
     private fun own(host: String): Boolean {
         if (host.endsWith(".ts.net") || host.endsWith(".local")) return true

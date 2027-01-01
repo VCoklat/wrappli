@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LineMeterTest {
     /** What the meter says after receiving [kb] each half second. */
-    private fun after(vararg kb: Int): Boolean? = LineMeter().run {
+    private fun after(vararg kb: Int, wasSlow: Boolean = false): Boolean? = LineMeter(wasSlow).run {
         var sum = 7_000_000L
         add(100, sum)
         kb.forEachIndexed { i, k -> sum += k * 1000L; add(100 + (i + 1) * LineMeter.EVERY_MS, sum) }
@@ -22,5 +22,8 @@ class LineMeterTest {
     @Test fun `next to nothing says nothing either`() = assertEquals(null, after(1, 1, 1, 1, 1))
     @Test fun `a fast second is enough`() = assertEquals(false, after(10, 170, 20, 20, 20, 20))
     @Test fun `a line that got fast after all`() = assertEquals(false, after(60, 60, 60, 60, 400))
+    @Test fun `one quick moment does not end a slow line`() = assertEquals(true, after(60, 170, 62, 61, 60, 63, wasSlow = true))
+    @Test fun `two do`() = assertEquals(false, after(60, 170, 62, 165, wasSlow = true))
+    @Test fun `so does a very quick one`() = assertEquals(false, after(60, 60, 400, wasSlow = true))
     @Test fun `neither slow nor fast`() = assertEquals(null, after(120, 125, 118, 122, 120))
 }

@@ -22,9 +22,12 @@ object SlowLine {
 
     /** Many pages go on loading after they say that they have. */
     private const val AFTER_MS = 4_000L
+    private const val AGAIN_MS = 60_000L
+    private const val AGAIN_FOR_MS = 8_000L
     private val main = Handler(Looper.getMainLooper())
     private var measuring: Runnable? = null
     private var until = 0L
+    private var begun = 0L
 
     @Volatile var slow = false
         private set
@@ -47,7 +50,8 @@ object SlowLine {
     /** A page begins to load. [changed]: the line turned out slow, or no longer so. */
     fun measure(ctx: Context, changed: () -> Unit) {
         stop()
-        val meter = LineMeter()
+        val meter = LineMeter(slow)
+        begun = SystemClock.uptimeMillis()
         until = SystemClock.uptimeMillis() + LONGEST_MS
         val uid = Process.myUid()
         val look = object : Runnable {
@@ -68,6 +72,16 @@ object SlowLine {
         }
         measuring = look
         look.run()
+    }
+
+    /**
+     * The page goes on to another address without loading anew, as most apps do all day: the line may be another one by now.
+     * Looked at again now and then, not at each step.
+     */
+    fun again(ctx: Context, changed: () -> Unit) {
+        if (measuring != null || SystemClock.uptimeMillis() - begun < AGAIN_MS) return
+        measure(ctx, changed)
+        until = begun + AGAIN_FOR_MS
     }
 
     /** The page says that it has loaded. */

@@ -460,6 +460,12 @@ object OfflineStore {
     /** What [HttpCopy] decides by. */
     private val HTTP_HEADERS = setOf("cache-control", "date", "expires", "age", "etag", "last-modified", "vary")
 
+    /** Done with an answer of which nothing more is read: the connection stays for the next request, a new one costs up to
+     *  three trips to the site. */
+    private fun letGo(c: HttpURLConnection) {
+        runCatching { (c.errorStream ?: c.inputStream)?.close() }.onFailure { c.disconnect() }
+    }
+
     private fun fetchAndKeep(
         k: String,
         url: String,
@@ -493,7 +499,7 @@ object OfflineStore {
                     val target = runCatching { URL(u, loc) }.getOrNull()
                     if (target != null && (target.protocol.equals("http", true) || target.protocol.equals("https", true))) {
                         cookies.flush()
-                        c.disconnect()
+                        letGo(c)
                         val resolved = target.toString()
                         val jsUrl = JSONObject.quote(resolved).replace("</", "<\\/")
                         val htmlUrl = resolved.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
@@ -502,7 +508,7 @@ object OfflineStore {
                     }
                 }
                 if (hops++ < 6 && !loc.isNullOrBlank()) {
-                    u = URL(u, loc); c.disconnect(); continue
+                    u = URL(u, loc); letGo(c); continue
                 }
             }
             break
@@ -512,20 +518,19 @@ object OfflineStore {
             c.headerFields.forEach { (k, v) -> if (k != null && k.lowercase() in names && v.isNotEmpty()) put(k.lowercase(), v.joinToString(", ")) }
         }
         if (code == 304 && copy != null && conditions.isNotEmpty()) {
-            c.disconnect()
+            letGo(c)
             runCatching { copy.stillGood(answer(HTTP_HEADERS)) }
             return if (background) null else copy.response()
         }
         // The site wants a name and password: only the engine's own request can ask for them ([HttpSignIn]).
-        if (code == 401 && c.getHeaderField("WWW-Authenticate") != null) { c.disconnect(); return null }
+        if (code == 401 && c.getHeaderField("WWW-Authenticate") != null) { letGo(c); return null }
         val type = c.contentType ?: "application/octet-stream"
         val mime = type.substringBefore(';').trim()
         val enc = CHARSET.find(type)?.groupValues?.get(1)?.trim()
         val headers = answer(KEEP_HEADERS)
         if (code != 200) {
-            if (background) { c.disconnect(); return null }
+            if (background) { letGo(c); return null }
             val body = (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() } ?: ByteArray(0)
-            c.disconnect()
             return WebResourceResponse(mime, enc, code, c.responseMessage?.ifBlank { null } ?: "Status", headers, ByteArrayInputStream(body))
         }
         if (mime.startsWith("video/") || mime.startsWith("audio/") || mime == "text/event-stream") {
@@ -570,7 +575,6 @@ object OfflineStore {
         val length = initial.size()
         if (eof) {
             runCatching { input.close() }
-            c.disconnect()
             val complete = expectedLength < 0L || length.toLong() == expectedLength
             if (complete && hasSpace(length.toLong())) runCatching {
                 replace("$k.body", initial.bytes, length)
@@ -707,7 +711,8 @@ object OfflineStore {
             prefix = null
             if (!eofReached) abortTmp()
             runCatching { upstream.close() }
-            runCatching { conn.disconnect() }
+            // Read to its end, the connection is used again for the next file; what was given up on is ended.
+            if (!eofReached && (expectedLength < 0L || written < expectedLength)) runCatching { conn.disconnect() }
         }
     }
 }

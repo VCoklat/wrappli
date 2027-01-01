@@ -19,7 +19,7 @@ Upstream `arikw/wrappli` targets newer phones (Android 9+ on trial, `-beta` pre-
 | **Social & YouTube optimizations** | Standard filter lists & basic YouTube script | Expanded YouTube ad blocker (`get_watch`, `resolve_url` prefetch, Shorts ads, `about:blank` iframe `JSON.parse`/XHR guards, single seek-to-end per ad, Lite support too); lighter **WhatsApp Web** (`LIGHT_CHAT`); **Facebook/Instagram** CDN warm-up, telemetry/font blocking, lean intercept path, and bypassing `OfflineStore` unless *Offline only* is on |
 | **Low-RAM stability & crash notes** | Closes app if renderer crashes twice in 30 s | **Stays open** ([`RendererGone.kt`](shell/src/main/java/net/wzmn/wrappli/shell/RendererGone.kt)): waits for tap instead of killing the app (verified on 2 GB RAM emulators), plus opt-in shareable **crash diagnostic notification** ([`CrashNote.kt`](shell/src/main/java/net/wzmn/wrappli/shell/CrashNote.kt), respects disabled notifications on Android 13+) |
 | **UI & localization** | Standard settings layout | Grouped settings with icons and explanations, consistent Indonesian terminology, persistent *Load images* option |
-| **CI quality gates** | Build + basic smoke tests | Parallel **API 21, 27, 28** smoke tests, `android5-lint`, Android 14 ad-blocking test, **real-site stability tests** on Android 10/14/16 (`situs-uji.yml`), **2 GB RAM YouTube test** (`youtube-uji.yml`), and **drift-free benchmark gate** (`hemat-uji.yml`, `scripts/bench.py --gate`) |
+| **CI quality gates** | Build + basic smoke tests | Parallel **API 21, 27, 28** smoke tests, `android5-lint`, Android 14 ad-blocking test, **real-site stability tests** on Android 10/14/16 (`situs-uji.yml`), **2 GB RAM YouTube test** (`youtube-uji.yml`), and **drift-free benchmark gate** (`build-apk.yml`, `hemat-uji.yml`, `scripts/bench.py --gate`) |
 
 *(Note: Upstream `v0.1.14-beta.4` is currently 5 commits ahead of the last sync at `2c6f278` and will be merged separately.)*
 
@@ -52,14 +52,14 @@ To Android, every app VH Wrappli creates is a different app. That is what makes 
 **Reading, browsing & efficiency**
 
 - **Layout**: a header bar, a floating menu button or no menu at all (two-finger tap or long pull down), with or without system bars
-- **Data & battery saver**: chip-decoded VP9/AV1 (else H.264), no HDR, max 30 fps, max 480p short side on all networks except Android TV (360p start on mobile data, slow lines, or ≤ 3 GB RAM phones), YouTube Ambient Mode off, `navigator.connection.saveData = true`, persistent *Load images* on mobile data, lazy loading, lighter WhatsApp Web, and Meta telemetry/font blocking
+- **Data & battery saver**: chip-decoded VP9/AV1 (else H.264), no HDR, max 30 fps, max 480p short side on all networks except Android TV (360p start on mobile data, slow lines, or ≤ 3 GB RAM phones), YouTube Ambient Mode off, `navigator.connection.saveData = true`, persistent *Load images* on mobile data, a slow line noticed while you browse (fonts left out, videos smaller), lazy loading, lighter WhatsApp Web, and Meta telemetry/font blocking
 - **Larger site cache**: up to 200 MB managed by the WebView itself when supported and > 2 GB free space is available ([`SiteFiles.kt`](shell/src/main/java/net/wzmn/wrappli/shell/SiteFiles.kt))
 - **Dark mode**: for each app, also on sites that don't have one
 - **Reader view**: only the article's text and pictures
 - **Zoom and text size**: pinch to zoom works on every site
 - **Find in page, Print/PDF, Downloads & uploads**: including `blob:` downloads, `FileSaver.js` filenames, and `showSaveFilePicker` fallback
 - **Desktop site & Auto refresh**: per app, including a computer Chrome profile option
-- **Offline mode**: pages you visited can open without a connection (skipped for Facebook and Instagram unless *Offline only* is enabled)
+- **Offline mode**: pages you visited can open without a connection (skipped for Facebook and Instagram unless *Offline only* is enabled, and for home-server pages that keep themselves with a service worker)
 
 **Ad blocking and add-ons**
 
