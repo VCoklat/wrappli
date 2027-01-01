@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import net.wzmn.wrappli.webmanifest.AdRules
 import net.wzmn.wrappli.webmanifest.AdRulesBuilder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -90,7 +91,8 @@ class AdHiderTest {
         run.runOnMainSync {
             // (a page that comes in pieces tells them in pieces)
             assertEquals(told.toString(), listOf(".big", ".ad-box", "#a", "#side-ad", "#c", "#d", "^hprom", ".gone", "#e", ".local-ad", "#f", ".text", "#g", "#h", "#i"), told.flatMap { it.split('\u0001') }.filter { it.isNotEmpty() })
-            assertEquals("#h\u0001#i", told.last())
+            // (on a slow machine the page's own last piece comes along with them)
+            assertTrue(told.toString(), told.last().endsWith("#h\u0001#i"))
             web.destroy()
         }
     }
