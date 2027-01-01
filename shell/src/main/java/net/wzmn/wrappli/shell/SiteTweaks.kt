@@ -252,6 +252,14 @@ object SiteTweaks {
       '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
       (PHONE ? '[data-e2e="fyp-launch-popup"]{display:none!important}' : 'html,body{overflow:auto!important}') +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
+  // After some videos a swipe is turned into a press on a hidden link to the store ("onelink"): the swipe stays a swipe.
+  function toStore(u){ return /^(https?:\/\/([\w-]+\.)*(onelink\.me|play\.google\.com|apps\.apple\.com)\/|intent:|market:|snssdk\d+:)/i.test(String(u || '')); }
+  if (PHONE) {
+    var press = HTMLAnchorElement.prototype.click, open_ = window.open;
+    HTMLAnchorElement.prototype.click = function(){ if (!toStore(this.href)) return press.apply(this, arguments); };
+    window.open = function(u){ return toStore(u) ? null : open_.apply(window, arguments); };
+    addEventListener('click', function(e){ var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && toStore(a.href)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
   // Its log-in and its question for the birthday are for the person: they stay in sight as they are, with the page's own ways
   // out. A window that has its own button to close it, and asks nothing, is closed with that.
   function asked(){ return /birth|ulang tahun|tanggal lahir/i.test([].map.call(document.querySelectorAll('[role="dialog"]'), function(e){ return e.textContent; }).join(' ')) || !!document.querySelector('[role="dialog"] input'); }

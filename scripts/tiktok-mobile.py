@@ -21,7 +21,7 @@ with sync_playwright() as p:
     def nav(r):
         u = r.request.url
         if r.request.is_navigation_request():
-            went.append(('main ' if r.request.frame == g.main_frame else 'frame ') + u[:220])
+            went.append(u[:160])
             if STORE.search(u): print('WANTS TO GO TO', u[:300]); return r.abort()
         r.continue_()
     c.route(re.compile(r'play\.google\.com|apple\.com|onelink|app\.link|tiktok\.com/(link|download|@|foryou|$)'), nav)
@@ -35,6 +35,7 @@ var k=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=functi
     def look(n): print(f'PIC {n} ' + base64.b64encode(g.screenshot(type='jpeg', quality=45, scale='css')).decode())
     look(0); cdp = c.new_cdp_session(g)
     POP = "document.querySelector('[data-e2e=\"fyp-launch-popup\"]')"
+    print('OPEN APP', g.evaluate("()=>[...document.querySelectorAll('body *')].filter(e=>/^(Open app|Buka aplikasi)$/i.test((e.textContent||'').trim())).map(e=>e.outerHTML.replace(/ (d|style|src)=\"[^\"]{60,}\"/g,'').slice(0,260)).slice(0,4)"))
     if plain:
         print('THE POPUP', re.sub(r'(d|src|style)="[^"]{70,}"', r'\1=..', g.evaluate("()=>{var p=%s;return p?p.outerHTML:''}" % POP))[:5000])
         # closed as a person would: with its own cross
@@ -52,4 +53,5 @@ var k=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=functi
         t('touchEnd'); g.wait_for_timeout(2600)
         if i in (1, 3, 5, 8, 11): look(i)
     open(f'{out}/halaman.html', 'w').write(g.content())
-    print('went', went[:12]); print('errors of the page:', err[:4]); b.close()
+    bad = [u for u in went if STORE.search(u)]; print('went', went[:12]); print('errors of the page:', err[:4]); b.close()
+    if js and bad: sys.exit('it still leaves for the store')
