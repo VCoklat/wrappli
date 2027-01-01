@@ -1,0 +1,17 @@
+# By hand: what keeps a site busy (scripts/profile-site.py). Not for sites that ask for a human.
+name: profil-uji
+on:
+  workflow_dispatch:
+    inputs:
+      urls: { default: "https://www.mangaread.org/" }
+permissions:
+  contents: read
+jobs:
+  profil:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q playwright --break-system-packages && python3 -m playwright install --with-deps chromium >/dev/null
+      - env: { URLS: "${{ inputs.urls }}" }
+        run: python3 scripts/profile-site.py $URLS
