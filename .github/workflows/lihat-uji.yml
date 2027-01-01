@@ -1,0 +1,39 @@
+# By hand: how one site looks and moves in an app made by Wrappli, on an emulator. Not for sites that ask for a human.
+name: lihat-uji
+on:
+  workflow_dispatch:
+    inputs:
+      url: { default: "https://www.tiktok.com/" }
+      more: { description: "More of the app's settings, as JSON fields", default: "" }
+      api: { default: "29" }
+      swipes: { default: "5" }
+permissions:
+  contents: read
+jobs:
+  lihat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools platforms;android-37.1 build-tools;36.0.0" }
+      - env: { URL: "${{ inputs.url }}", MORE: "${{ inputs.more }}" }
+        run: |
+          pip install -q pillow --break-system-packages
+          host=${URL#https://}; host=${host%%/*}
+          export WRAPPLI_DEMO_HOST=$host WRAPPLI_DEMO_CONFIG="{\"name\":\"Demo\",\"startUrl\":\"$URL\",\"scope\":\"https://$host/\"$MORE}" WRAPPLI_DEMO_OUT="$PWD/demo.apk"
+          ./gradlew --console=plain -q -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk
+          test -s demo.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          script: sh scripts/look-site.sh demo.apk ${{ inputs.swipes }}
