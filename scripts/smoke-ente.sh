@@ -36,7 +36,7 @@ adb shell ping -c 1 -W 2 auth.ente.com | grep -q "10.0.2.2" || fail "the name do
 
 serve
 adb uninstall $pkg >/dev/null 2>&1; adb install -r "$1" >/dev/null || fail "not installed"
-open_app; await "codes online" "first start"; sleep 12; shot online
+open_app; await "key made" "the key from the password, in the app"; adb logcat -d -s Wrappli | grep "key from" ; await "codes online" "first start"; sleep 12; shot online
 gone; open_app; await "codes kept" "server gone"; shot server-gone
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
 open_app; await "codes kept" "no network"; shot no-network

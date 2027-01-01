@@ -9,14 +9,22 @@ window.codes=function(){
   api('/authenticator/key').then(function(k){return api('/authenticator/entity/diff?sinceTime=0&limit=2500').then(function(d){
     if(!k.encryptedKey||d.diff.length!==1)return say('codes missing');
     if(!d.timestamp)return say('codes kept');
+    // the key from the password, as the site asks its worker for it, where the worker has too little memory (SlowKey.kt)
+    if(!window.keyed){window.keyed=1;return key();}
     say(Math.abs(Math.floor(d.timestamp/1e3)-Date.now())<9000?'codes online':'codes wrong');
   });}).catch(function(e){say('no codes');});
 };
+function key(){
+  var w=new Worker('/_next/static/worker.js'),c=new MessageChannel();w.postMessage(0,[c.port2]);
+  c.port1.addEventListener('message',function(e){if(e.data.id!=='q')return;say(e.data.value==='XqXcTkDFdJSIgTHZiNO2BLhs6hKtODUX6mjRFgynifA='?'key made':'no key');{setTimeout(window.codes,12000);}});c.port1.start();
+  c.port1.postMessage({id:'q',type:'APPLY',path:['deriveKey'],argumentList:['sandi \\u00e9','AAECAwQFBgcICQoLDA0ODw==',3,268435456].map(function(v){return{type:'RAW',value:v};})});
+}
 // As the site does: the part that asks for the password is only loaded at the next start.
 if(localStorage.getItem('user')){var s=document.createElement('script');s.src='/_next/static/credentials.js';s.onerror=function(){say('no password page');};document.head.appendChild(s);}
 else{localStorage.setItem('user','1');window.codes();}
 """
-FILES = {'/_next/static/main.js': MAIN, '/_next/static/credentials.js': 'window.codes&&window.codes();'}
+WORKER = "onmessage=function(e){var p=e.ports[0];p.onmessage=function(m){p.postMessage({id:m.data.id,type:'HANDLER',name:'throw',value:{isError:true,value:{message:'no memory',name:'Error'}}});};};"
+FILES = {'/_next/static/worker.js': WORKER, '/_next/static/main.js': MAIN, '/_next/static/credentials.js': 'window.codes&&window.codes();'}
 
 
 class Site(http.server.BaseHTTPRequestHandler):

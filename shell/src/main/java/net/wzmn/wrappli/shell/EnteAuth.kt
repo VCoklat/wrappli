@@ -23,7 +23,9 @@ internal object EnteAuth {
 
     fun install(w: WebView, config: ShellConfig) {
         if (!isIt(config.startUrl.host) || config.incognito || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        runCatching { WebViewCompat.addDocumentStartJavaScript(w, SCRIPT, HOSTS.map { "https://$it" }.toSet()) }
+        val origins = HOSTS.map { "https://$it" }.toSet()
+        SlowKey.install(w, origins)
+        runCatching { WebViewCompat.addDocumentStartJavaScript(w, SCRIPT + KEY_SCRIPT, origins) }
             .onFailure { Log.w("Wrappli", "codes offline: $it") }
     }
 
@@ -75,6 +77,39 @@ internal object EnteAuth {
       return Promise.all(Object.keys(files).map(function(f){ return was.call(window, f).then(function(r){ if (!r.ok) throw new Error(f); return r.arrayBuffer(); }); }));
     }).then(function(){ localStorage.setItem(mark, id); }).catch(function(){});
   }, 4000); });
+})();
+"""
+
+    /**
+     * The page asks a worker of its own ("comlink") for the key. That is asked first, as always; where it fails, the app works
+     * it out ([SlowKey]), and the page gets that as the worker's answer.
+     */
+    private const val KEY_SCRIPT = """
+(function(){
+  var app = window.${SlowKey.NAME};
+  if (window.top !== window || !app || window.__wrappliKey) return; window.__wrappliKey = true;
+  var waits = {}, n = 0, post = MessagePort.prototype.postMessage;
+  app.onmessage = function(e){ var m = JSON.parse(e.data), f = waits[m.n]; delete waits[m.n]; if (f) f(m.key); };
+  MessagePort.prototype.postMessage = function(d){
+    var port = this, a = d && d.argumentList;
+    if (!d || d.type !== 'APPLY' || !d.path || d.path[d.path.length - 1] !== 'deriveKey' || !a || a.length !== 4) return post.apply(port, arguments);
+    var v = a.map(function(x){ return x && x.value; });
+    if (typeof v[0] !== 'string' || typeof v[1] !== 'string' || typeof v[2] !== 'number' || typeof v[3] !== 'number') return post.apply(port, arguments);
+    var id = 'wrappli-' + d.id, mine = {};
+    for (var k in d) mine[k] = d[k];
+    mine.id = id;
+    function tell(x){ x.id = d.id; port.dispatchEvent(new MessageEvent('message', { data: x })); }
+    port.addEventListener('message', function on(e){
+      var r = e.data; if (!r || r.id !== id) return;
+      port.removeEventListener('message', on); e.stopImmediatePropagation();
+      var failed = r.type === 'HANDLER' && r.name === 'throw';
+      if (!failed) return tell(r);
+      var q = ++n;
+      waits[q] = function(key){ tell(key ? { type: 'RAW', value: key } : r); };
+      app.postMessage(JSON.stringify({ n: q, password: v[0], salt: v[1], passes: v[2], memory: v[3] }));
+    });
+    return post.call(port, mine);
+  };
 })();
 """
 }
