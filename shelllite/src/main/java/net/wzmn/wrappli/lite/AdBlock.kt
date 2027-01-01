@@ -895,20 +895,41 @@ object AdBlock {
     }
     setTimeout(clearPost, 300); setTimeout(clearPost, 1200); setTimeout(unlockScroll, 1300);
   }
-  // Only what holds a whole post, with its buttons: the cover over a sensitive picture has none, and stays.
-  function clearPost(){
-    var w = window.innerWidth, h = window.innerHeight, from = document.querySelectorAll('article header,article,main,main video,main header'), seen = [];
+  function clearEl(e){
+    var f = getComputedStyle(e).filter;
+    if (!f || f.indexOf('blur(') < 0 || f.indexOf('blur(0') >= 0) return;
+    e.style.setProperty('filter', 'none', 'important');
+    e.style.setProperty('opacity', '1', 'important');
+    e.style.setProperty('pointer-events', 'auto', 'important');
+  }
+  function clearPost(nodes){
+    var seen = typeof Set === 'function' ? new Set() : [];
+    function has(e){ return seen.has ? seen.has(e) : seen.indexOf(e) >= 0; }
+    function check(e){
+      if (!e || e.nodeType !== 1 || e === document.documentElement || has(e)) return;
+      if (seen.add) seen.add(e); else seen.push(e);
+      clearEl(e);
+    }
+    var from = document.querySelectorAll('article header,article,main,main video,main header');
     for (var i = 0; i < from.length && i < 12; i++) {
       for (var e = from[i]; e && e !== document.documentElement; e = e.parentElement) {
-        if (seen.indexOf(e) >= 0) break;
-        seen.push(e);
-        var f = getComputedStyle(e).filter;
-        if (!f || f.indexOf('blur(') < 0 || f.indexOf('blur(0') >= 0) continue;
-        if (e.offsetWidth < w * 0.8 || e.offsetHeight < h * 0.4 || e.querySelectorAll('svg').length < 3) continue;
-        e.style.setProperty('filter', 'none', 'important');
-        e.style.setProperty('opacity', '1', 'important');
-        e.style.setProperty('pointer-events', 'auto', 'important');
+        if (has(e)) break;
+        check(e);
       }
+    }
+    if (nodes) {
+      for (var k = 0; k < nodes.length; k++) {
+        var n = nodes[k];
+        if (!n || n.nodeType !== 1) continue;
+        check(n);
+        if (n.querySelectorAll) {
+          var sub = n.querySelectorAll('div,section,img,video');
+          for (var m = 0; m < sub.length && m < 300; m++) check(sub[m]);
+        }
+      }
+    } else {
+      var all = document.querySelectorAll('article div,article section,article img,article video,main img,main video,main [style*="blur"]');
+      for (var j = 0; j < all.length && j < 400; j++) check(all[j]);
     }
   }
   addEventListener('click', function(){ setTimeout(clearPost, 900); }, true);
@@ -1008,7 +1029,7 @@ object AdBlock {
   watch(function(nodes){
     unlockScroll();
     hideAppDialogs(nodes);
-    clearPost();
+    clearPost(nodes);
     hideTopButton(nodes || [document.body || document.documentElement]);
     if (nodes) leaveAppSheet(nodes);
     lookAgain();

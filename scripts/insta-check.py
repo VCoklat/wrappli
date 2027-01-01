@@ -23,7 +23,7 @@ with sync_playwright() as p:
             else: g.evaluate('c=>ask(c)', case == 'close')
             g.evaluate("p.className='a'"); g.wait_for_timeout(1900)
             r = g.evaluate("""()=>({f:getComputedStyle(m).filter,o:getComputedStyle(m).opacity,s:getComputedStyle(s).filter,ended,closed:window.answered||0,d:[...document.querySelectorAll('[role=dialog]')].filter(e=>e.offsetHeight).length})""")
-            ok = r['f'] == 'none' and r['o'] == '1' and 'blur' in r['s'] and r['ended'] >= 1 and not r['d'] and not err and (case != 'close' or r['closed'])
+            ok = r['f'] == 'none' and r['o'] == '1' and r['s'] == 'none' and r['ended'] >= 1 and not r['d'] and not err and (case != 'close' or r['closed'])
             bad += not ok; print('ok ' if ok else 'BAD', name, case, r, err)
         g = b.new_page(viewport={'width': 412, 'height': 820}); err = []
         g.on('pageerror', lambda e: err.append(str(e)))
