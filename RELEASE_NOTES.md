@@ -1,10 +1,11 @@
-### Lebih hemat data
+### Lebih baik di internet lambat
 
-- **Update Wrappli yang terputus dilanjutkan dari titik terakhir.** Sebelumnya sekitar 11 MB diunduh lagi dari nol setiap kali jaringan putus. Di 1 Mbps itu sekitar satu setengah menit. Sambungan yang putus juga dicoba lagi sendiri.
-- **APK lebih kecil sekitar 1 MB** karena daftar iklan bawaannya dipadatkan. Daftarnya dibuka sekali di latar belakang, pada start pertama sesudah update.
+- **YouTube boleh turun di bawah 360p kalau jaringan tidak kuat.** Di mode hemat data, batas bawahnya dulu 360p, sehingga video berhenti untuk memuat di jaringan yang sangat lambat. Video tetap mulai dari 360p dan paling tinggi 480p.
+- **Jaringan yang melambat dikenali saat Anda berpindah halaman.** Di situs yang tidak memuat ulang halamannya, kecepatan sebelumnya hanya diukur di awal. Sekarang diukur lagi saat berpindah halaman, paling sering sekali semenit. Satu lonjakan singkat juga tidak lagi dianggap jaringan cepat.
+- **Mode offline memakai ulang sambungan ke situs.** Sebelumnya sambungan ditutup setelah setiap file, jadi file berikutnya harus menyambung dari awal.
 
-### Lebih hemat baterai
+### VH Suite di dalam Wrappli
 
-- **Halaman yang Anda tinggalkan kembali diam sesudah notifikasi datang.** Sejak 0.1.14.123, pengatur waktunya dihentikan lima menit sesudah aplikasi ditinggalkan, tetapi satu notifikasi menyalakannya lagi untuk seterusnya.
+- **Aplikasi VH Suite yang sudah menyimpan dirinya sendiri untuk dipakai offline tidak disimpan dua kali.** Aplikasi yang belum bisa, misalnya karena sertifikatnya hanya diterima di Wrappli, tetap memakai penyimpanan offline Wrappli.
 
-Aplikasi yang sudah dibuat perlu diperbarui di dalam Wrappli supaya ikut mendapat perbaikan baterai ini.
+Aplikasi yang sudah dibuat perlu diperbarui di dalam Wrappli supaya ikut mendapat perbaikan ini.
