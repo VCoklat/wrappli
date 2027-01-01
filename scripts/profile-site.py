@@ -17,6 +17,7 @@ with sync_playwright() as p:
                 if not name: c.close(); continue
                 c.add_init_script(part(A, 'COMMON').replace('__ADS__', 'true') + part(A, name) + '\n})();')
                 if name == 'MANGA': c.route(re.compile(r'mangaread\.org/wp-content/uploads/.*\.gif'), lambda r: r.fulfill(status=204))
+                if name == 'MANGA': c.route(re.compile(r'(pubadx\.one|wpadmngr\.com|magsrv\.com|googletagmanager\.com|mc\.yandex\.)'), lambda r: r.fulfill(status=204))
             d = c.new_cdp_session(g); size, kind, at = collections.Counter(), {}, {}
             d.send('Network.enable'); d.send('Performance.enable'); d.send('Profiler.enable')
             d.on('Network.responseReceived', lambda e: (at.__setitem__(e['requestId'], e['response']['url']), kind.__setitem__(e['response']['url'], e['type'])))

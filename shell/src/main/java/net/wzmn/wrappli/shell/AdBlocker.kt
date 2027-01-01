@@ -214,6 +214,7 @@ internal object AdBlocker {
         return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 
+    private val HIJACKED = listOf("mangaread.org", "weebcentral.com")
     private var refused: String? = null
     private var refusedAt = 0L
 
@@ -224,6 +225,13 @@ internal object AdBlocker {
     fun refusesPage(ctx: Context, url: Uri, from: String?, tapped: () -> Boolean): Boolean {
         if (!siteOn || (url.scheme != "https" && url.scheme != "http")) return false
         val host = url.host?.lowercase() ?: return false
+        // Sites whose ads move the whole page by themselves, to one that offers an app to install (MangaRead, 2 January 2027, under
+        // addresses that no list knows): they are left by a link of theirs that was tapped, and by nothing else.
+        val page = from?.lowercase()
+        if (page != null && HIJACKED.any { Efficiency.matchesHost(page, it) } && AdFilters.registrable(page) != AdFilters.registrable(host) && !tapped()) {
+            Log.i(TAG, "ad blocking: $page is not left for $host by itself")
+            return true
+        }
         if (filters?.blocksPage(url.toString(), host, from) != true) return false
         if (tapped()) {
             val now = SystemClock.elapsedRealtime()

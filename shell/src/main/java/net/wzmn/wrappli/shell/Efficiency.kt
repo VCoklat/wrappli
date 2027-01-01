@@ -60,6 +60,8 @@ object Efficiency {
         "taboola.com", "outbrain.com", "adnxs.com", "moatads.com", "branch.io", "app.link", "onesignal.com",
         "bat.bing.com", "ads-twitter.com", "static.ads-twitter.com", "analytics.tiktok.com", "snap.licdn.com", "sentry.io", "sentry-cdn.com",
         "mc.yandex.ru", "mc.yandex.com",
+        // what MangaRead's ads come with, and what moves its page to an app to install
+        "pubadx.one", "wpadmngr.com", "magsrv.com",
     )
 
     private fun isTracker(host: String): Boolean {
