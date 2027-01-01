@@ -52,10 +52,11 @@ class Site(http.server.BaseHTTPRequestHandler):
         self.answer('text/plain', '', 404)
 
 
-# (the machine itself now and then has the port for some seconds: seen on 31 December 2026)
+# (not 443 itself: the machine now and then has that one for a while, seen on 31 December 2026 and 1 January 2027; smoke-ente.sh
+# leads it here)
 for left in range(30, -1, -1):
     try:
-        server = http.server.ThreadingHTTPServer(('0.0.0.0', 443), Site)
+        server = http.server.ThreadingHTTPServer(('0.0.0.0', 8446), Site)
         break
     except OSError:
         if not left:

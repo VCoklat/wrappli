@@ -1,9 +1,10 @@
 #!/bin/sh
 # Ente Auth without internet, in an app made for auth.ente.com: opened once online, then with its server gone and with no
 # network at all. The site is a stand-in on this computer (ente-server.py); nothing goes to the real one.
-# Usage: smoke-ente.sh demo.apk. Needs an emulator that allows adb root, and sudo here (port 443).
+# Usage: smoke-ente.sh demo.apk. Needs an emulator that allows adb root, and sudo here (port 443 goes to 8446).
 pkg=net.wzmn.wrappli.demo; out=smoke-ente; mkdir -p $out
 keys=$(mktemp -d)
+sudo iptables -t nat -A OUTPUT -o lo -p tcp --dport 443 -j REDIRECT --to-ports 8446
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=Test CA" -keyout "$keys/ca.key" -out "$keys/ca.pem" 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -subj "/CN=ente" -keyout "$keys/k.pem" -out "$keys/r.pem" 2>/dev/null
 printf 'subjectAltName=DNS:auth.ente.com,DNS:api.ente.io\nbasicConstraints=CA:FALSE\n' > "$keys/x"

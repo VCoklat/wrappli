@@ -307,7 +307,7 @@ object SelfUpdate {
      * What came of it before (`.part`) is kept, and GitHub asked for the rest: a line that breaks at 90% costs 10%, not all
      * of it again. Only where the release names its checksum, which says at the end that the two halves belong together.
      */
-    private fun download(r: Release, file: File, progress: (Int) -> Unit) {
+    internal fun download(r: Release, file: File, progress: (Int) -> Unit) {
         val part = File(file.path + ".part")
         if (r.sha256 == null) part.delete()
         var tries = 0

@@ -1,15 +1,10 @@
-### Lebih cepat
+### Lebih hemat data
 
-- **Mode offline menampilkan halaman sambil mengunduh.** Sebelumnya berkas yang sudah pernah disimpan ditahan sampai selesai diunduh, sekitar 8 detik untuk 1 MB di 1 Mbps, dan selama itu juga memakan memori.
-- **Aplikasi tidak lagi membangunkan Wrappli** setiap kali sebuah dialog ditutup, hanya kalau Anda benar-benar kembali dari luar. Di HP dengan RAM kecil, ini menjaga aplikasi lain tetap terbuka.
+- **Update Wrappli yang terputus dilanjutkan dari titik terakhir.** Sebelumnya sekitar 11 MB diunduh lagi dari nol setiap kali jaringan putus. Di 1 Mbps itu sekitar satu setengah menit. Sambungan yang putus juga dicoba lagi sendiri.
+- **APK lebih kecil sekitar 1 MB** karena daftar iklan bawaannya dipadatkan. Daftarnya dibuka sekali di latar belakang, pada start pertama sesudah update.
 
-### Diperbaiki
+### Lebih hemat baterai
 
-- **Pemblokir iklan tetap mendapat daftar baru** sesudah sebuah jendela tambahan ditutup. Sebelumnya jendela itu ikut memutus sambungannya untuk layar utama.
-- **Halaman yang ditutup** melepas memorinya dengan benar.
+- **Halaman yang Anda tinggalkan kembali diam sesudah notifikasi datang.** Sejak 0.1.14.123, pengatur waktunya dihentikan lima menit sesudah aplikasi ditinggalkan, tetapi satu notifikasi menyalakannya lagi untuk seterusnya.
 
-### Ukuran
-
-- **APK Wrappli berkurang sekitar 2,4 MB:** tabel Android yang tidak pernah dipakai dibuang.
-
-Aplikasi yang sudah dibuat perlu diperbarui di dalam Wrappli supaya ikut mendapat perbaikan ini.
+Aplikasi yang sudah dibuat perlu diperbarui di dalam Wrappli supaya ikut mendapat perbaikan baterai ini.
