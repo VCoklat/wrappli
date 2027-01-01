@@ -326,7 +326,9 @@ object SiteTweaks {
     var shape = function(){
       if (!document.body) return;
       var root = document.documentElement, a = nav('foryou') || nav('explore'), m = document.querySelector('main');
-      if (a && m) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== m && a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
+      if (a && m && !m.contains(a)) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
+      // (Explore has no "main": what is narrow, and holds the links, is the bar at the side)
+      else if (a && !m && !a.closest('[data-w-nav]')) { while (a.parentElement && a.parentElement !== document.body && a.parentElement.offsetWidth < window.innerWidth / 2) a = a.parentElement; if (a.offsetWidth && a.offsetWidth < window.innerWidth / 2) a.setAttribute('data-w-nav', ''); }
       if (low.parentNode !== document.body) { document.body.appendChild(low); document.body.appendChild(top); }
       if (!root.hasAttribute('data-w-phone')) root.setAttribute('data-w-phone', '');
       var l = list(); if (!!l !== root.hasAttribute('data-w-feed')) { if (l) root.setAttribute('data-w-feed', ''); else root.removeAttribute('data-w-feed'); window.dispatchEvent(new Event('resize')); }
@@ -355,7 +357,9 @@ object SiteTweaks {
     }, {capture: true, passive: true});
     shape(); watch(shape);
   }
-  phone();
+  // Its start page leads to Explore for who has no account: to the videos, as the app does.
+  if (!PHONE && location.pathname === '/' && 'ontouchstart' in window && Math.min(screen.width, screen.height) <= 700) location.replace('/foryou' + location.search);
+  else phone();
 """
 
     private const val FACEBOOK = """

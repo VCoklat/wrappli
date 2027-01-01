@@ -10,7 +10,7 @@ return {path:location.pathname,attr:[...document.documentElement.attributes].map
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chromium')
     ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s.0.0.0 Safari/537.36' % b.version.split('.')[0]
-    for url in ('/', '/explore', '/@tiktok', '/search?q=kucing'):
+    for url in ('/', '/explore'):
         c = b.new_context(viewport={'width': 393, 'height': 780}, screen={'width': 393, 'height': 780}, has_touch=True, device_scale_factor=2, user_agent=ua, locale='en-US')
         c.add_init_script('(function(){var f=function(){' + js + '};if(document.documentElement)f();else{var o=new MutationObserver(function(){if(document.documentElement){o.disconnect();f()}});o.observe(document,{childList:true})}})()')
         g = c.new_page(); g.goto('https://www.tiktok.com' + url, wait_until='domcontentloaded'); g.wait_for_timeout(8000)

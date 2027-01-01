@@ -751,22 +751,37 @@ object AdBlock {
 """
 
     private const val TWEAK_TIKTOK = """
+  // Its page for phones has a menu and a finger of its own; what follows for the other one would lie over them.
+  var PHONE = /\bMobile\b/.test(navigator.userAgent);
   css('[class*="AppDownload"],[class*="DivBottomBanner"],[class*="OpenAppButton"],[class*="DivGuideContainer"],[class*="DownloadBanner"],' +
-      '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}html,body{overflow:auto!important}' +
+      '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
+      (PHONE ? '[data-e2e="fyp-launch-popup"]{display:none!important}' : 'html,body{overflow:auto!important}') +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
+  // After some videos a swipe is turned into a press on a hidden link to the store ("onelink"): the swipe stays a swipe.
+  function toStore(u){ return /^(https?:\/\/([\w-]+\.)*(onelink\.me|play\.google\.com|apps\.apple\.com)\/|intent:|market:|snssdk\d+:)/i.test(String(u || '')); }
+  if (PHONE) {
+    var press = HTMLAnchorElement.prototype.click, open_ = window.open;
+    HTMLAnchorElement.prototype.click = function(){ if (!toStore(this.href)) return press.apply(this, arguments); };
+    window.open = function(u){ return toStore(u) ? null : open_.apply(window, arguments); };
+    addEventListener('click', function(e){ var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && toStore(a.href)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
   // Its log-in and its question for the birthday are for the person: they stay in sight as they are, with the page's own ways
   // out. A window that has its own button to close it, and asks nothing, is closed with that.
   function asked(){ return /birth|ulang tahun|tanggal lahir/i.test([].map.call(document.querySelectorAll('[role="dialog"]'), function(e){ return e.textContent; }).join(' ')) || !!document.querySelector('[role="dialog"] input'); }
   watch(function(){
     var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]');
     if (close && !asked()) close.click();
+    // "Get the full app experience" has its own "Not now".
+    var later = PHONE && document.querySelector('[data-e2e="fyp-launch-popup"] [data-e2e="bottom-cta-cancel-btn"]');
+    if (later) later.click();
     if (document.querySelector('[role="dialog"],[class*="DivModalContainer"]')) return;
-    unlockScroll();
+    if (!PHONE) unlockScroll();
+    document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
   });
   // Its page for a computer, laid out as on a phone: the video fills the screen, tabs above, a menu below, and a finger brings
   // the next one (the page itself listens only to a wheel and keys).
   function phone(){
-    if (!('ontouchstart' in window) || Math.min(screen.width, screen.height) > 700) return;
+    if (PHONE || !('ontouchstart' in window) || Math.min(screen.width, screen.height) > 700) return;
     css('html[data-w-phone] body{background:#000!important}' +
         'html[data-w-phone] [data-w-nav]{display:none!important}' +
         'html[data-w-phone] main{margin:0!important;min-width:0!important;width:100vw!important;max-width:100vw!important;padding-bottom:0!important}' +
@@ -816,7 +831,9 @@ object AdBlock {
     var shape = function(){
       if (!document.body) return;
       var root = document.documentElement, a = nav('foryou') || nav('explore'), m = document.querySelector('main');
-      if (a && m) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== m && a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
+      if (a && m && !m.contains(a)) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
+      // (Explore has no "main": what is narrow, and holds the links, is the bar at the side)
+      else if (a && !m && !a.closest('[data-w-nav]')) { while (a.parentElement && a.parentElement !== document.body && a.parentElement.offsetWidth < window.innerWidth / 2) a = a.parentElement; if (a.offsetWidth && a.offsetWidth < window.innerWidth / 2) a.setAttribute('data-w-nav', ''); }
       if (low.parentNode !== document.body) { document.body.appendChild(low); document.body.appendChild(top); }
       if (!root.hasAttribute('data-w-phone')) root.setAttribute('data-w-phone', '');
       var l = list(); if (!!l !== root.hasAttribute('data-w-feed')) { if (l) root.setAttribute('data-w-feed', ''); else root.removeAttribute('data-w-feed'); window.dispatchEvent(new Event('resize')); }
@@ -845,7 +862,9 @@ object AdBlock {
     }, {capture: true, passive: true});
     shape(); watch(shape);
   }
-  phone();
+  // Its start page leads to Explore for who has no account: to the videos, as the app does.
+  if (!PHONE && location.pathname === '/' && 'ontouchstart' in window && Math.min(screen.width, screen.height) <= 700) location.replace('/foryou' + location.search);
+  else phone();
 """
 
     private const val TWEAK_FACEBOOK = """

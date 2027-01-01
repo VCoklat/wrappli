@@ -37,6 +37,8 @@ with sync_playwright() as p:
         g.evaluate("ask('Kapan tanggal lahir Anda?', true)"); g.wait_for_timeout(900); say('birthday stays', g.locator('[role=dialog]').is_visible(), '')
         g = new(); g.evaluate("ask('Masuk ke TikTok <div id=loginContainer>QR</div><span>Lewati</span>', false)"); g.wait_for_timeout(900); say('log-in stays', g.locator('#loginContainer').is_visible(), '')
         g = new(); g.evaluate("ask('Get the app', true)"); g.wait_for_timeout(900); say('an offer is closed', g.locator('[role=dialog]').count() == 0, '')
+        g = new(); g.evaluate("()=>{document.documentElement.removeAttribute('data-w-feed');document.querySelectorAll('[data-w-nav]').forEach(e=>e.removeAttribute('data-w-nav'));var m=document.querySelector('main'),d=document.createElement('div');d.style.flex='1';d.innerHTML='<div id=more><b>explore</b></div>';m.replaceWith(d);document.body.append(Object.assign(document.createElement('div'),{innerHTML:'<p>x</p>'}))}"); g.wait_for_timeout(900)
+        say('Explore without "main"', g.evaluate("document.querySelector('.x-DivSide').offsetWidth===0&&document.getElementById('more').getBoundingClientRect().left===0"), g.err)
         g = new(1280, 800, False); say('a computer is left alone', g.evaluate("!document.getElementById('w-low')&&!document.documentElement.hasAttribute('data-w-phone')"), g.err)
     b.close()
 sys.exit(bool(bad))
