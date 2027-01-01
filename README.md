@@ -30,7 +30,7 @@ home-screen shortcut:
 - **Quick setup**: share a link, or type an address or a site's name, and the name, icon and colors are filled in
 - **HTML files**: make an app from an HTML file on your phone
 - **Multiple accounts**: each app has its own sign-ins and storage, and you can make copies of an app
-- **Icon editor**: one of the site's icons or your own picture, with background, size, shape and color
+- **Icon editor**: one of the site's icons, one you search for by name, or your own picture, with background, size, shape, color and style
 - **Default settings**: what new apps start with, also for the apps you already have
 - **Sharing**: send an app with its settings as a link
 - **Updates**: update all your apps at once and stay signed in
@@ -39,13 +39,13 @@ home-screen shortcut:
 
 **Reading and browsing**
 
-- **Layout**: a header bar, a floating menu button or no menu at all, with or without the system bars
+- **Layout**: a header bar, a floating menu button or no menu at all, with or without the system bars, in the screen orientation you choose
 - **Dark mode**: for each app, also on sites that don't have one
 - **Reader view**: only the article's text and pictures
 - **Zoom and text size**: pinch to zoom works on every site
 - **Find in page**: search for words on the page you're reading
 - **Print**: print a page or save it as a PDF
-- **Downloads and uploads**: save files, pictures and videos, and send files to sites
+- **Downloads and uploads**: save files, pictures and videos, with a question first and a progress bar, and send files to sites
 - **Desktop site**: see the version made for computers
 - **Auto refresh**: reloads the page at the interval you set
 - **Offline use (experimental)**: pages you visited can open without a connection
@@ -93,7 +93,7 @@ They are WebView apps, not full Progressive Web Apps:
   to it for all your apps, only if you allow a site to notify you. Each message is encrypted for the
   app on your phone.
 - Shared files are not passed to sites yet, only text and links.
-- Not yet: sites that ask for a password in a browser dialog (HTTP authentication).
+- Sites that ask for a password in a browser dialog (HTTP authentication) work only when the user name and password are in the app's address.
 - The floating video window does not work well with every site.
 
 ## Extensions
