@@ -1744,7 +1744,7 @@ open class MainActivity : Activity(), PageFeatures {
         } else {
             offerPlaying = null
             // Background play, but nothing is playing: the page rests (no timers, no drawing) until the app is back.
-            if (config.saver && media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); if (BackgroundRest.alone) web.pauseTimers() }
+            if (config.saver && media?.playing != true && !isInPictureInPictureMode && !isChangingConfigurations) { web.onPause(); if (BackgroundRest.alone) BackgroundRest.rest(web) }
             // YouTube heard in the background: the picture at its lowest, as good as sound only.
             else if (config.saver && media?.playing == true && !isInPictureInPictureMode && isYouTube()) {
                 bgTiny = true

@@ -161,7 +161,8 @@ object AdBlock {
         dir(ctx).mkdirs()
         val files = listOf("domains.bin" to domainsFile(ctx), "rules.bin" to rulesFile(ctx)).map { (name, to) ->
             val tmp = File(dir(ctx), "$name.seed")
-            ctx.assets.open("adblock/$name").use { i -> tmp.outputStream().use { i.copyTo(it, 64 * 1024) } }
+            // (packed with xz: a third less in the package than Android's own zip makes of them)
+            org.tukaani.xz.XZInputStream(ctx.assets.open("adblock/$name.xz").buffered(64 * 1024)).use { i -> tmp.outputStream().use { i.copyTo(it, 64 * 1024) } }
             tmp to to
         }
         check(files.all { (tmp, to) -> tmp.renameTo(to) }) { ctx.getString(R.string.core_ab_cannot_save) }

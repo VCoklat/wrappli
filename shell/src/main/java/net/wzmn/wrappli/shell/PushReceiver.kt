@@ -105,7 +105,7 @@ class PushDelivery(
         val w = WebView(context)
         web = w
         // (stopped for all pages of the app when it was left: see [BackgroundRest])
-        w.resumeTimers()
+        BackgroundRest.borrow(w)
         w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -188,7 +188,7 @@ class PushDelivery(
         if (finished) return
         finished = true
         page?.let { WebPush.pushPages.remove(it) }
-        web?.destroy()
+        web?.let { BackgroundRest.giveBack(it); it.destroy() }
         web = null
         onDone(problem)
     }

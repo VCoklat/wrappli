@@ -164,6 +164,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.profileinstaller)
     implementation(libs.coroutines.android)
+    implementation(libs.xz)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
     // The newer one needs Android 7.

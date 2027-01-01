@@ -38,7 +38,7 @@ class BackgroundRead(
         val w = WebView(context)
         web = w
         // (stopped for all pages of the app when it was left: see [BackgroundRest])
-        w.resumeTimers()
+        BackgroundRest.borrow(w)
         CookieManager.getInstance().setAcceptCookie(true)
         w.settings.apply {
             javaScriptEnabled = true
@@ -79,7 +79,7 @@ class BackgroundRead(
     private fun finish() {
         if (finished) return
         finished = true
-        web?.destroy()
+        web?.let { BackgroundRest.giveBack(it); it.destroy() }
         web = null
         onDone()
     }

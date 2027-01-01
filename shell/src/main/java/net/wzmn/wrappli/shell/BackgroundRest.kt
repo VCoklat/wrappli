@@ -23,6 +23,8 @@ internal object BackgroundRest {
     private var waiting: Runnable? = null
     private var leftAt = 0L
     private var came = false
+    private var resting = false
+    private var borrowed = 0
 
     /** No window of the app is in front. */
     val alone get() = shown.isEmpty()
@@ -33,7 +35,23 @@ internal object BackgroundRest {
         shown += a
         waiting?.let(main::removeCallbacks)
         waiting = null
+        resting = false
         web.resumeTimers()
+    }
+
+    /** All pages of the app rest now. */
+    fun rest(web: WebView) {
+        resting = true
+        if (borrowed == 0) web.pauseTimers()
+    }
+
+    /** A page that works unseen for a moment (a push message, an icon): its timers are everybody's, so they all go on … */
+    fun borrow(web: WebView) { borrowed++; web.resumeTimers() }
+
+    /** … until it is done. Call before the page is destroyed. */
+    fun giveBack(web: WebView) {
+        if (borrowed > 0) borrowed--
+        if (borrowed == 0 && resting && shown.isEmpty()) web.pauseTimers()
     }
 
     /** Whether one came back to the app from elsewhere since this was asked last: not from a dialog, or another window of it. */
@@ -47,7 +65,7 @@ internal object BackgroundRest {
         waiting?.let(main::removeCallbacks)
         waiting = Runnable {
             waiting = null
-            if (shown.isEmpty() && still()) web.pauseTimers()
+            if (shown.isEmpty() && still()) rest(web)
         }.also { main.postDelayed(it, AFTER_MS) }
     }
 }

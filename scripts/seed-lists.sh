@@ -16,4 +16,6 @@ for u in $(grep -oE 'Source\("[^"]+", "https://[^"]+"' "$src" | grep -oE 'https:
 done
 echo "$n lists"; [ $n -ge 8 ]
 WRAPPLI_SEED="$d" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :webmanifest:test --rerun --tests net.wzmn.wrappli.webmanifest.SeedLists -i | grep -E "seed:|FAILED|Exception" || true
-mkdir -p "$to"; cp "$d/domains.bin" "$d/rules.bin" "$d/seed.txt" "$to/"; ls -l "$to"
+mkdir -p "$to"; cp "$d/seed.txt" "$to/"
+# (8 MB: what the phone needs in memory to unpack them, once for each version of Wrappli)
+for f in domains rules; do xz -k --format=xz --check=crc32 --lzma2=preset=9e,dict=8MiB,lc=1,lp=2,pb=2 -c "$d/$f.bin" > "$to/$f.bin.xz"; xz -dc "$to/$f.bin.xz" | cmp - "$d/$f.bin"; done; ls -l "$to"

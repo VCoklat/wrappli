@@ -206,7 +206,7 @@ object SelfUpdate {
         if (_state.value.busy || ApiCompat.service<android.net.ConnectivityManager>(ctx)?.isActiveNetworkMetered != false) return false
         download(r, file) { }
         isNewer(ctx, file).also { if (!it) file.delete() }
-    }.onFailure { Log.i("Wrappli", "update alone: $it"); fileOf(ctx, r).delete() }.getOrDefault(false)
+    }.onFailure { Log.i("Wrappli", "update alone: $it") }.getOrDefault(false)
 
     /** Android ends Wrappli when it has installed it: who comes back from here was not renewed. */
     private fun installAlone(ctx: Context, r: Release): Boolean = runCatching {
@@ -290,6 +290,10 @@ object SelfUpdate {
     /** Downloaded versions that are no longer newer than the one installed. */
     private fun cleanUp(ctx: Context) {
         val mine = runCatching { ApiCompat.versionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)) }.getOrNull() ?: return
+        // (half a download of a version that nobody offers any more)
+        ctx.cacheDir.listFiles { f -> f.name.startsWith("wrappli-") && f.name.endsWith(".apk.part") }?.forEach { f ->
+            if (System.currentTimeMillis() - f.lastModified() > 14 * 24 * 3600_000L) f.delete()
+        }
         ctx.cacheDir.listFiles { f -> f.name.startsWith("wrappli-") && f.name.endsWith(".apk") }?.forEach { f ->
             val v = runCatching { ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.let(ApiCompat::versionCode) }.getOrNull()
             if (v == null || v <= mine) f.delete()
@@ -299,18 +303,42 @@ object SelfUpdate {
     /** Android did not install it ([InstallEvent.Failure]). */
     fun failed(message: String?) { _state.value = State(available = _state.value.available, error = message) }
 
-    private fun download(r: Release, file: File, progress: (Int) -> Unit) = open(r.url).use { c ->
-        val total = c.contentLengthLong
-        val sha = MessageDigest.getInstance("SHA-256")
-        var done = 0L
-        var shown = 0
+    /**
+     * What came of it before (`.part`) is kept, and GitHub asked for the rest: a line that breaks at 90% costs 10%, not all
+     * of it again. Only where the release names its checksum, which says at the end that the two halves belong together.
+     */
+    private fun download(r: Release, file: File, progress: (Int) -> Unit) {
+        val part = File(file.path + ".part")
+        if (r.sha256 == null) part.delete()
+        var tries = 0
+        while (true) {
+            val had = part.length()
+            val gone = runCatching { fetch(r.url, part, progress) }.exceptionOrNull() ?: break
+            if (r.sha256 == null || gone is IllegalStateException) { part.delete(); throw gone }
+            if (part.length() > had) tries = 0
+            if (++tries >= 4) throw gone
+            Thread.sleep(tries * 2000L)
+        }
+        if (!(r.sha256 == null || sameFile(r, part))) { part.delete(); error("damaged download") }
+        file.delete()
+        check(part.renameTo(file)) { "cannot be saved" }
+    }
+
+    /** Fetches [url] into [part], from where it stops now. */
+    private fun fetch(url: String, part: File, progress: (Int) -> Unit) = open(url, part.length()).use { c ->
+        // 416: all of it is here already. 200: the server gives the whole again.
+        if (c.code == 416) return@use
+        val goesOn = c.code == 206
+        var done = if (goesOn) part.length() else 0L
+        val total = c.contentLengthLong.let { if (it > 0) it + done else 0 }
+        var shown = -1
         c.inputStream.use { input ->
-            file.outputStream().use { out ->
+            java.io.FileOutputStream(part, goesOn).use { out ->
                 val buf = ByteArray(64 * 1024)
                 while (true) {
                     val n = input.read(buf)
                     if (n < 0) break
-                    out.write(buf, 0, n); sha.update(buf, 0, n)
+                    out.write(buf, 0, n)
                     done += n
                     check(done <= MAX_APK) { "too large" }
                     val p = if (total > 0) (done * 100 / total).toInt() else 0
@@ -318,24 +346,24 @@ object SelfUpdate {
                 }
             }
         }
-        val got = sha.digest().joinToString("") { "%02x".format(it) }
-        check(r.sha256 == null || r.sha256.equals(got, true)) { "damaged download" }
+        if (total > 0 && done < total) throw java.io.EOFException("$done of $total")
     }
 
-    private class Connection(val c: HttpURLConnection) : AutoCloseable {
+    private class Connection(val c: HttpURLConnection, val code: Int) : AutoCloseable {
         val inputStream get() = c.inputStream
         val contentLengthLong get() = ApiCompat.contentLengthLong(c)
         override fun close() = c.disconnect()
     }
 
-    private fun open(url: String): Connection {
+    private fun open(url: String, from: Long = 0): Connection {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000; c.readTimeout = 30_000
         // GitHub refuses requests without one.
         c.setRequestProperty("User-Agent", "Wrappli")
+        if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
         val code = c.responseCode
-        if (code != 200) { c.disconnect(); error("GitHub: $code") }
-        return Connection(c)
+        if (code != 200 && !(from > 0 && (code == 206 || code == 416))) { c.disconnect(); error("GitHub: $code") }
+        return Connection(c, code)
     }
 
     /**

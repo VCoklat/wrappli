@@ -36,6 +36,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 swiperefresh = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefresh" }
 webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 webkit-legacy = { group = "androidx.webkit", name = "webkit", version.ref = "webkitLegacy" }
+xz = { group = "org.tukaani", name = "xz", version = "1.10" }
 brotli-dec = { group = "org.brotli", name = "dec", version.ref = "brotli" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 

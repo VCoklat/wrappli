@@ -381,7 +381,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 34, 36]
+        # Two halves beside each other for 29 and 34: it was the longest wait of every release. The emulators of Android 15 and
+        # 16 themselves (not the app) stop at Yahoo Mail on these machines: 10 and 14 open that one.
+        include:
+          - { api: 29, half: a, sites: "https://mail.yahoo.com/,https://m.youtube.com/,https://www.detik.com/,https://www.instagram.com/" }
+          - { api: 29, half: b, sites: "https://m.facebook.com/,https://www.tokopedia.com/,https://x.com/,https://www.reddit.com/" }
+          - { api: 34, half: a, sites: "https://mail.yahoo.com/,https://m.youtube.com/,https://www.detik.com/,https://www.instagram.com/" }
+          - { api: 34, half: b, sites: "https://m.facebook.com/,https://www.tokopedia.com/,https://x.com/,https://www.reddit.com/" }
+          - { api: 36, half: a, sites: "https://m.youtube.com/,https://www.detik.com/,https://www.tokopedia.com/,https://x.com/" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -409,13 +416,11 @@ jobs:
           target: google_apis
           arch: x86_64
           ram-size: 3072M
-          # The emulators of Android 15 and 16 themselves (not the app) stop at Yahoo Mail on these machines: 10 and 14 open
-          # that one.
-          script: SITES="${{ matrix.api == 36 && 'https://m.youtube.com/,https://www.detik.com/,https://www.tokopedia.com/,https://x.com/' || '' }}" sh scripts/smoke-sites.sh now now
+          script: SITES="${{ matrix.sites }}" sh scripts/smoke-sites.sh now now
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: situs-${{ matrix.api }}
+          name: situs-${{ matrix.api }}${{ matrix.half }}
           path: sites-now/*.png
           if-no-files-found: ignore
 
