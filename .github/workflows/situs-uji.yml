@@ -10,6 +10,9 @@ on:
   push:
     branches: [master]
     paths: [".github/workflows/situs-uji.yml", "scripts/smoke-sites.sh", "manager/src/androidTest/java/net/wzmn/wrappli/manager/RealAppsTest.kt"]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

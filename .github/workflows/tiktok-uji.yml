@@ -5,6 +5,9 @@ on:
   push:
     branches: [master]
     paths: ["scripts/tiktok-check.py", "scripts/tiktok-mobile.py", "scripts/tiktok-pages.py", "scripts/tiktok-page.py", "scripts/insta-*.py", "shell/src/main/java/net/wzmn/wrappli/shell/SiteTweaks.kt", "shelllite/src/main/java/net/wzmn/wrappli/lite/AdBlock.kt", ".github/workflows/tiktok-uji.yml"]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -15,7 +18,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: pip install -q playwright --break-system-packages && python3 -m playwright install --with-deps chromium >/dev/null
       - run: python3 scripts/tiktok-page.py && python3 scripts/insta-check.py && python3 scripts/insta-scroll.py
-      - run: mkdir -p out/polos out/kini; for k in kini; do echo "== $k"; python3 scripts/tiktok-check.py out/$k $([ $k = polos ] && echo plain) || true; done; grep -v "nav-\|TUX\|DivBox\|eymx" out/kini/shape.txt | cut -c1-300 | head -90
+      - run: mkdir -p out/polos out/kini; for k in kini; do echo "== $k"; python3 scripts/tiktok-check.py out/$k || echo "::warning title=TikTok::Its page could not be looked at (see the log)"; done; grep -v "nav-\|TUX\|DivBox\|eymx" out/kini/shape.txt | cut -c1-300 | head -90
       - name: TikTok's own page for phones
         run: mkdir -p out/hp; python3 scripts/tiktok-mobile.py out/hp
       - name: Its other pages for a computer

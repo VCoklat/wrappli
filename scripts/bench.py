@@ -85,7 +85,11 @@ if '--gate' in sys.argv:
     bad = 0
     # (how much more, in percent, and at least this much) is more than what two runs of one build differ
     for k, pc, least in (('start', 15, 120), ('busy', 10, 15), ('scroll', 12, 25), ('away', 25, 15), ('data', 5, 10), ('mem', 10, 15)):
-        a, b = mid[old][k], mid[new][k]; worse = b > a * (1 + pc / 100) and b - a > least; bad += worse
+        a, b = mid[old][k], mid[new][k]
+        # Both took turns on one emulator: each time is compared with its neighbour there, not with another computer's.
+        x, y = got[old][k], got[new][k]
+        if len(x) == len(y): b = a + statistics.median(q - p for p, q in zip(x, y))
+        worse = b > a * (1 + pc / 100) and b - a > least; bad += worse
         print('%-7s %7.0f -> %7.0f  %+5.0f%%  %s' % (k, a, b, (b - a) / max(a, 1) * 100, 'LESS EFFICIENT' if worse else 'ok'))
     # for the release's own page
     said = (('start', 'Waktu buka', 'ms'), ('busy', 'Kerja prosesor, halaman dibuka', 'ms per detik'), ('scroll', 'Kerja prosesor, menggulir', 'ms per detik'),

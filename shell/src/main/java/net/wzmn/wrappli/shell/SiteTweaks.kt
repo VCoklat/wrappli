@@ -405,7 +405,7 @@ object SiteTweaks {
     private const val MANGA = """
   css('.page-item-detail,.wp-manga-chapter{content-visibility:auto;contain-intrinsic-size:auto 150px}.wp-manga-chapter{contain-intrinsic-size:auto 40px}' + QUIET);
   // The row at the top that turns by itself every few seconds: with a finger only.
-  addEventListener('load', function(){ setTimeout(function(){ try { var j = window.jQuery; if (j && j.fn.slick) j('.slick-initialized').slick('slickSetOption', 'autoplay', false).slick('slickPause'); } catch(e){} }, 1500); });
+  addEventListener('load', function(){ setTimeout(function(){ try { var j = window.jQuery; if (j && j.fn.slick) j('.slick-initialized').each(function(){ j(this).slick('slickPause'); this.slick.options.autoplay = false; }); } catch(e){} }, 1500); });
 """
 
     private const val REDDIT = """

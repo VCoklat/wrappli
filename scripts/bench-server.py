@@ -14,14 +14,19 @@ requestAnimationFrame(function(){setTimeout(function(){fetch('/ready');},0);});
 for(var j=0;j<12;j++){var m=new Image();m.src='/kept'+j+'.jpg';m.style.cssText='width:40px;height:40px';l.parentNode.insertBefore(m,l);}
 // As Next.js and others do: the pages behind the links, when the page has settled, unless the user saves data.
 addEventListener('load',function(){setTimeout(function(){var c=navigator.connection;if(c&&c.saveData)return;for(var j=0;j<5;j++)fetch('/ahead'+j+'.js?'+Math.random());},1500);});
+// for rest-check.py: a page that goes on asking its server, also when nobody sees it
+if(/tick/.test(location.search))setInterval(function(){fetch('/tick?'+Date.now());},1000);
 </script>"""
+ticks = 0
 class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p = self.path.split('?')[0]
         if p == '/ready':
             open(sys.argv[1], 'a').write('%d\n' % (time.time() * 1000))
-        global sent
-        if p == '/sent': body = b'%d' % sent
+        global sent, ticks
+        if p == '/tick': ticks += 1
+        if p == '/ticks': body = b'%d' % ticks
+        elif p == '/sent': body = b'%d' % sent
         else: body = PAGE if p == '/' else bytes(20000) if p.startswith(('/kept', '/ahead')) else b''; sent += len(body) + 200
         self.send_response(200 if body or p == '/ready' else 404)
         self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(body))); self.send_header('Cache-Control', 'max-age=86400' if p.startswith('/kept') else 'no-cache'); self.end_headers()

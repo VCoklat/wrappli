@@ -24,6 +24,7 @@ jobs:
   # The project's own unit tests, beside the build: a broken change shows here before it reaches a phone.
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -44,7 +45,7 @@ jobs:
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 :manager:testDebugUnitTest
       - name: Test report
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: test-report
           path: "**/build/reports/tests/"
@@ -52,6 +53,7 @@ jobs:
   # Both APKs at the same time, one machine each.
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       matrix:
         include:
@@ -126,7 +128,7 @@ jobs:
             :manager:assembleRelease
           cp manager/build/outputs/apk/release/manager-release.apk "$APK.apk"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.apk }}
           path: ${{ matrix.apk }}.apk
@@ -135,6 +137,7 @@ jobs:
   daftar-iklan:
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     strategy:
       matrix:
         include:
@@ -142,7 +145,7 @@ jobs:
           - { api: 22, apk: wrappli-android5.1, arch: x86_64 }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with: { name: "${{ matrix.apk }}" }
       - name: Enable KVM
         run: |
@@ -161,6 +164,7 @@ jobs:
   # used unguarded (also after an upstream merge).
   android5-lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -184,6 +188,7 @@ jobs:
   # An app made from that template, installed and opened on an Android 5.0 emulator.
   android5-smoke:
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -217,7 +222,7 @@ jobs:
             sh scripts/smoke-android5.sh demo-android5.apk
             adb uninstall net.wzmn.wrappli.demo
             sh scripts/smoke-signin.sh demo-android5.apk plain
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: android5-smoke
@@ -229,6 +234,7 @@ jobs:
   # Android 8.1 asks before the app saves files: two downloads started before the answer (parallel with Android 5.0).
   android8-smoke:
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -259,7 +265,7 @@ jobs:
           arch: x86
           sdcard-path-or-size: 100M
           script: sh scripts/smoke-signin.sh demo-android5.apk plain
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: android8-smoke
@@ -270,6 +276,7 @@ jobs:
   # An app made from the full template on Android 9, the oldest it runs on: a site with its own certificate and an HTTP sign-in.
   android9-smoke:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -307,7 +314,7 @@ jobs:
             sh scripts/smoke-signin.sh demo-android9.apk
             sh scripts/smoke-lock.sh demo-locked.apk
             sh scripts/smoke-offline.sh demo-android9.apk demo-offline.apk
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: android9-smoke
@@ -319,6 +326,7 @@ jobs:
   # Two-step codes without internet (EnteAuth.kt), on a newer Android: the script needs a newer engine than Android 9 comes with.
   ente:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -349,7 +357,7 @@ jobs:
           target: default  # Google's services restart there by themselves, and take the app with them
           arch: x86_64
           script: sh scripts/smoke-ente.sh demo-ente.apk
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ente-smoke
@@ -399,24 +407,46 @@ jobs:
           arch: x86_64
           script: python3 scripts/bench.py apks 4 --save ukur-${{ matrix.kali }}.json
       - run: echo "$LAST" > lalu.txt
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: ukur-${{ matrix.kali }}
           path: |
             ukur-${{ matrix.kali }}.json
             lalu.txt
 
+  # An app that was left rests after five minutes: no measurement of a few seconds sees that.
+  istirahat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools platforms;android-37.1 build-tools;36.0.0" }
+      - env:
+          WRAPPLI_DEMO_HOST: 10.0.2.2
+          WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8090/?tick","scope":"http://10.0.2.2:8090/","plainHttp":"local"}'
+        run: |
+          WRAPPLI_DEMO_OUT="$PWD/demo.apk" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk
+          test -s demo.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 29, target: google_apis, arch: x86_64, script: python3 scripts/rest-check.py demo.apk }
+
   hemat:
     needs: ukur
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with: { pattern: "ukur-*" }
       - name: Compare
         continue-on-error: ${{ contains(github.event.head_commit.message, '[boros disetujui]') }}
         run: LAST=$(cat ukur-1/lalu.txt) python3 scripts/bench.py --merge ukur-1/ukur-1.json ukur-2/ukur-2.json --gate last now
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: hemat, path: hemat.md, if-no-files-found: ignore }
 
@@ -464,7 +494,7 @@ jobs:
           arch: x86_64
           ram-size: 3072M
           script: SITES="${{ matrix.sites }}" sh scripts/smoke-sites.sh now now
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: situs-${{ matrix.api }}${{ matrix.half }}
@@ -502,7 +532,7 @@ jobs:
           script: sh scripts/test-ads.sh
 
   release:
-    needs: [test, build, daftar-iklan, android5-lint, android5-smoke, android8-smoke, android9-smoke, ente, situs, hemat]
+    needs: [test, build, daftar-iklan, android5-lint, android5-smoke, android8-smoke, android9-smoke, ente, situs, hemat, istirahat]
     # a change to the tests alone needs no new release
     if: (github.ref == 'refs/heads/master' && !contains(github.event.head_commit.message, '[no release]')) || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
@@ -510,14 +540,14 @@ jobs:
       # with every tag: the notes tell what is new since the last release
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: wrappli-android9
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: wrappli-android5.1
       # how it compares with the last one; without it the release goes out all the same
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         continue-on-error: true
         with: { name: hemat }
       - name: Publish release
