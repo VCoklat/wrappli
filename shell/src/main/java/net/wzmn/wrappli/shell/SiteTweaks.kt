@@ -258,6 +258,9 @@ object SiteTweaks {
   watch(function(){
     var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]');
     if (close && !asked()) close.click();
+    // "Get the full app experience" has its own "Not now".
+    var later = PHONE && document.querySelector('[data-e2e="fyp-launch-popup"] [data-e2e="bottom-cta-cancel-btn"]');
+    if (later) later.click();
     if (document.querySelector('[role="dialog"],[class*="DivModalContainer"]')) return;
     if (!PHONE) unlockScroll();
     document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
