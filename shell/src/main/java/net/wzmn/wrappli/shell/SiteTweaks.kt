@@ -246,9 +246,11 @@ object SiteTweaks {
 """
 
     private const val TIKTOK = """
+  // Its page for phones has a menu and a finger of its own; what follows for the other one would lie over them.
+  var PHONE = /\bMobile\b/.test(navigator.userAgent);
   css('[class*="AppDownload"],[class*="DivBottomBanner"],[class*="OpenAppButton"],[class*="DivGuideContainer"],[class*="DownloadBanner"],' +
       '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
-      'html,body{overflow:auto!important}' +
+      (PHONE ? '[data-e2e="fyp-launch-popup"]{display:none!important}' : 'html,body{overflow:auto!important}') +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
   // Its log-in and its question for the birthday are for the person: they stay in sight as they are, with the page's own ways
   // out. A window that has its own button to close it, and asks nothing, is closed with that.
@@ -257,13 +259,13 @@ object SiteTweaks {
     var close = document.querySelector('[data-e2e="modal-close-inner-button"],[data-e2e="modal-close-button"]');
     if (close && !asked()) close.click();
     if (document.querySelector('[role="dialog"],[class*="DivModalContainer"]')) return;
-    unlockScroll();
+    if (!PHONE) unlockScroll();
     document.querySelectorAll('[class*="DivVideoContainer"], [class*="DivItemContainer"]').forEach(function(e){ e.style.removeProperty('pointer-events'); });
   });
   // Its page for a computer, laid out as on a phone: the video fills the screen, tabs above, a menu below, and a finger brings
   // the next one (the page itself listens only to a wheel and keys).
   function phone(){
-    if (!('ontouchstart' in window) || Math.min(screen.width, screen.height) > 700) return;
+    if (PHONE || !('ontouchstart' in window) || Math.min(screen.width, screen.height) > 700) return;
     css('html[data-w-phone] body{background:#000!important}' +
         'html[data-w-phone] [data-w-nav]{display:none!important}' +
         'html[data-w-phone] main{margin:0!important;min-width:0!important;width:100vw!important;max-width:100vw!important;padding-bottom:0!important}' +

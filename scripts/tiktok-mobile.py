@@ -27,17 +27,27 @@ with sync_playwright() as p:
     c.route(re.compile(r'play\.google\.com|apple\.com|onelink|app\.link|tiktok\.com/(link|download|@|foryou|$)'), nav)
     g.on('framenavigated', lambda f: f == g.main_frame and print('AT', f.url[:160]))
     c.on('page', lambda x: print('NEW WINDOW', x.url[:200]))
+    c.add_init_script("""(function(){if(window.top!==window)return;var say=function(k,u){console.log('LEAVES '+k+' '+String(u).slice(0,200)+' | '+(new Error().stack||'').split('\\n').slice(2,7).map(function(x){return x.trim().slice(0,140)}).join(' < '))};
+if(window.navigation)navigation.addEventListener('navigate',function(e){if(!e.destination.sameDocument)say('navigate',e.destination.url)});var o=window.open;window.open=function(u){say('open',u);return o.apply(window,arguments)};
+var k=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){say('a.click',this.href);return k.apply(this,arguments)}})()""")
+    g.on('console', lambda m: m.text.startswith('LEAVES') and print(m.text[:900]))
     g.goto('https://www.tiktok.com/', wait_until='domcontentloaded'); g.wait_for_timeout(7000)
     def look(n): print(f'PIC {n} ' + base64.b64encode(g.screenshot(type='jpeg', quality=45, scale='css')).decode())
     look(0); cdp = c.new_cdp_session(g)
-    for i in range(1, 9):
+    POP = "document.querySelector('[data-e2e=\"fyp-launch-popup\"]')"
+    if plain:
+        print('THE POPUP', re.sub(r'(d|src|style)="[^"]{70,}"', r'\1=..', g.evaluate("()=>{var p=%s;return p?p.outerHTML:''}" % POP))[:5000])
+        # closed as a person would: with its own cross
+        r = g.evaluate("()=>{var p=%s;if(!p)return null;var e=document.elementFromPoint(38,38);return e?[e.outerHTML.slice(0,300),(e.closest('button,[role=button]')||{}).outerHTML||'',e.parentElement.outerHTML.slice(0,300)]:null}" % POP); print('ITS CROSS', r)
+        g.touchscreen.tap(38, 38); g.wait_for_timeout(1500); print('after the cross:', g.evaluate("()=>!!%s" % POP)); look('ditutup')
+    for i in range(1, 12):
         try: over = g.evaluate(OVER)
         except Exception as e: print('gone:', str(e)[:200]); break
         print('== video', i, json.dumps(g.evaluate("()=>({u:location.pathname,ov:[getComputedStyle(document.body).overflow,getComputedStyle(document.documentElement).overflow],captcha:!!document.querySelector('[id*=captcha],[class*=captcha]'),v:[...document.querySelectorAll('video')].map(v=>[Math.round(v.getBoundingClientRect().top),v.offsetWidth,v.offsetHeight,v.paused])})")))
-        for o in over: print('  ', json.dumps(o, ensure_ascii=False))
+        for o in [o for o in over if o['at'][1] < 780 and o['text']]: print('  ', json.dumps(o, ensure_ascii=False))
         if g.evaluate("!!document.querySelector('[id*=captcha],[class*=captcha]')"): print('it asks for a human: stopped'); look('tanya'); break
         cdp.send('Input.synthesizeScrollGesture', {'x': 190, 'y': 560, 'yDistance': -380, 'speed': 1800, 'gestureSourceType': 'touch'})
         g.wait_for_timeout(3000)
-        if i in (1, 3, 4, 6, 8): look(i)
+        if i in (1, 3, 5, 8, 11): look(i)
     open(f'{out}/halaman.html', 'w').write(g.content())
     print('went', went[:12]); print('errors of the page:', err[:4]); b.close()
