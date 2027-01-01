@@ -27,10 +27,18 @@ with sync_playwright() as p:
     c.route(re.compile(r'play\.google\.com|apple\.com|onelink|app\.link|tiktok\.com/(link|download|@|foryou|$)'), nav)
     g.on('framenavigated', lambda f: f == g.main_frame and print('AT', f.url[:160]))
     c.on('page', lambda x: print('NEW WINDOW', x.url[:200]))
-    c.add_init_script("""(function(){if(window.top!==window)return;var say=function(k,u){console.log('LEAVES '+k+' '+String(u).slice(0,200)+' | '+(new Error().stack||'').split('\\n').slice(2,7).map(function(x){return x.trim().slice(0,140)}).join(' < '))};
+    c.add_init_script("""(function(){if(window.top!==window)return;Error.stackTraceLimit=40;var say=function(k,u){console.log('LEAVES '+k+' '+String(u).slice(0,200)+' | '+(new Error().stack||'').split('\\n').slice(2,34).map(function(x){return (x.match(/[^\\/]+js:\\d+:\\d+/)||[x.trim().slice(0,60)])[0]}).join(' < '))};
 if(window.navigation)navigation.addEventListener('navigate',function(e){if(!e.destination.sameDocument)say('navigate',e.destination.url)});var o=window.open;window.open=function(u){say('open',u);return o.apply(window,arguments)};
 var k=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){say('a.click',this.href);return k.apply(this,arguments)}})()""")
-    g.on('console', lambda m: m.text.startswith('LEAVES') and print(m.text[:900]))
+    left, code = [], {}
+    def heard(m):
+        if m.text.startswith('LEAVES'): left.append(m.text); print(m.text[:2600])
+    g.on('console', heard)
+    def got(r):
+        if r.url.split('?')[0].endswith('.js') and 'tiktokcdn' in r.url and plain:
+            try: code[r.url] = r.text()
+            except Exception: pass
+    g.on('response', got)
     g.goto('https://www.tiktok.com/', wait_until='domcontentloaded'); g.wait_for_timeout(7000)
     def look(n): print(f'PIC {n} ' + base64.b64encode(g.screenshot(type='jpeg', quality=45, scale='css')).decode())
     look(0); cdp = c.new_cdp_session(g)
@@ -51,7 +59,18 @@ var k=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=functi
         t('touchStart', 600)
         for y in range(560, 180, -40): t('touchMove', y); g.wait_for_timeout(12)
         t('touchEnd'); g.wait_for_timeout(2600)
+        if plain: g.evaluate("()=>{var b=document.querySelector('[data-e2e=bottom-cta-cancel-btn]');if(b)b.click()}"); g.wait_for_timeout(500)
+        print('now', g.evaluate("()=>[...document.querySelectorAll('video')].map(v=>(v.currentSrc||'').slice(-60)).concat([...document.querySelectorAll('[data-e2e=video-desc],[class*=DivVideoDesc],[class*=DivDesc]')].map(e=>e.textContent.slice(0,40))).slice(0,4)"))
         if i in (1, 3, 5, 8, 11): look(i)
+    if plain:
+        seen = set()
+        for l in left[:2]:
+            for name, col in re.findall(r'([\w.-]+js):1:(\d+)', l):
+                col = int(col)
+                if (name, col // 1500) in seen or len(seen) > 14: continue
+                seen.add((name, col // 1500))
+                src = next((v for k, v in code.items() if k.split('?')[0].endswith(name)), '')
+                print('CODE', name, col, src[max(0, col - 900):col + 500].replace(chr(10), ' '))
     open(f'{out}/halaman.html', 'w').write(g.content())
     bad = [u for u in went if STORE.search(u)]; print('went', went[:12]); print('errors of the page:', err[:4]); b.close()
     if js and bad: sys.exit('it still leaves for the store')
