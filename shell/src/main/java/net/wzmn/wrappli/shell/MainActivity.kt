@@ -399,6 +399,7 @@ open class MainActivity : Activity(), PageFeatures {
         Performance.from(config)
         OfflineStore.init(this, (config.offlineMode || EnteAuth.isIt(config.startUrl.host)) && !config.incognito && (config.offlineOnly || !Efficiency.isDynamicSocial(config.startUrl.host)))
         SiteTweaks.enabled = config.siteTweaks
+        SiteTweaks.tapVideos = config.tapVideos
         Efficiency.warmUp(config.startUrl.host)
         AdBlocker.choose(this, config)
         configureWebView()
@@ -1244,6 +1245,7 @@ open class MainActivity : Activity(), PageFeatures {
             if (!request.isForMainFrame) return false
             val url = request.url
             if (AdBlocker.refusesPage(this@MainActivity, url, pageHost) { leadsTo(view, url) }) return true
+            if (config.siteTweaks && (IntentLinks.toStore(url, pageHost) || url.scheme.equals("intent", true) && IntentLinks.fallback(url)?.let { IntentLinks.toStore(Uri.parse(it), pageHost) } == true)) return true
             requestedHost = url.host
             when (url.scheme?.lowercase()) {
                 // Every web page stays in the app, as in an installed web app: sign-in through

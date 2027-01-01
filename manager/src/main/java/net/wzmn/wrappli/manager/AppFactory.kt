@@ -135,6 +135,7 @@ object AppFactory {
         "saver" to record.saver,
         "offlineMode" to record.offlineMode,
         "siteTweaks" to record.siteTweaks,
+        "tapVideos" to record.tapVideos,
         "instantStart" to record.instantStart,
         "blockFonts" to record.blockFonts,
         "blockHeavyScripts" to record.blockHeavyScripts,

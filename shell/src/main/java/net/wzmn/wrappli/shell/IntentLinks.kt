@@ -10,6 +10,16 @@ import android.net.Uri
  * itself is only read, never started.
  */
 object IntentLinks {
+    private val NAGGING = listOf("tiktok.com", "facebook.com", "instagram.com", "reddit.com", "shopee.co.id")
+
+    /** Sites that send people to the app store for their own app, also when they only swiped: who reads them here has chosen. */
+    fun toStore(url: Uri, pageHost: String?): Boolean {
+        val page = pageHost?.lowercase() ?: return false
+        if (NAGGING.none { Efficiency.matchesHost(page, it) }) return false
+        val host = url.host?.lowercase().orEmpty()
+        return url.scheme.equals("market", true) || host == "play.google.com" || host == "apps.apple.com" || Efficiency.matchesHost(host, "onelink.me")
+    }
+
     fun fallback(url: Uri): String? = try {
         Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url")
             ?.takeIf { it.startsWith("https://", ignoreCase = true) }

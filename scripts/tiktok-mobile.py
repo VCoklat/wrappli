@@ -45,7 +45,7 @@ var k=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=functi
         try: over = g.evaluate(OVER)
         except Exception as e: print('gone:', str(e)[:200]); break
         print('== video', i, json.dumps(g.evaluate("()=>({u:location.pathname,ov:[getComputedStyle(document.body).overflow,getComputedStyle(document.documentElement).overflow],who:[...document.querySelectorAll('[data-e2e=video-author-uniqueid],[data-e2e*=author]')].map(e=>e.textContent.slice(0,24)).slice(0,3),v:[...document.querySelectorAll('video')].map(v=>[Math.round(v.getBoundingClientRect().top),v.offsetWidth,v.offsetHeight,v.paused])})")))
-        for o in [o for o in over if o['at'][1] < 780 and o['text']]: print('  ', json.dumps(o, ensure_ascii=False))
+        for o in [o for o in over if o['at'][1] < 780 and o['text']]: print('  ', json.dumps(o))
         if g.evaluate("!!document.querySelector('[id*=captcha],[class*=captcha]')"): print('it asks for a human: stopped'); look('tanya'); break
         t = lambda k, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': 190, 'y': y}]})
         t('touchStart', 600)

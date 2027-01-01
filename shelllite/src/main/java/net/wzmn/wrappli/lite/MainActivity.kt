@@ -311,6 +311,9 @@ class MainActivity : Activity() {
 
     private fun injectPageScripts(view: WebView, url: String) {
         val host = Uri.parse(url).host
+        // Since WebView 131 a picture held long is dragged, and letting it go freezes the whole phone on Android 8, for which no
+        // newer engine comes (chromium; found by EinkBro, issue 629): there it is not dragged.
+        if (Build.VERSION.SDK_INT in 26..27) view.evaluateJavascript("window.__wrNoDrag||(window.__wrNoDrag=1,addEventListener('dragstart',function(e){e.preventDefault()},true))", null)
         if (config.blockAds) {
             if (isYouTube(url)) view.evaluateJavascript(AdBlock.YOUTUBE_SCRIPT, null)
             AdBlock.hideScript(host)?.let { view.evaluateJavascript(it, null) }

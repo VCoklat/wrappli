@@ -755,7 +755,7 @@ object AdBlock {
   var PHONE = /\bMobile\b/.test(navigator.userAgent);
   css('[class*="AppDownload"],[class*="DivBottomBanner"],[class*="OpenAppButton"],[class*="DivGuideContainer"],[class*="DownloadBanner"],' +
       '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
-      (PHONE ? '[data-e2e="fyp-launch-popup"]{display:none!important}' : 'html,body{overflow:auto!important}') +
+      (PHONE ? '[data-e2e="fyp-launch-popup"],[class*="DivOpenTikTokButton"]{display:none!important}' : 'html,body{overflow:auto!important}') +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
   // After some videos a swipe is turned into a press on a hidden link to the store ("onelink"): the swipe stays a swipe.
   function toStore(u){ return /^(https?:\/\/([\w-]+\.)*(onelink\.me|play\.google\.com|apps\.apple\.com)\/|intent:|market:|snssdk\d+:)/i.test(String(u || '')); }
@@ -833,7 +833,7 @@ object AdBlock {
       var root = document.documentElement, a = nav('foryou') || nav('explore'), m = document.querySelector('main');
       if (a && m && !m.contains(a)) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
       // (Explore has no "main": what is narrow, and holds the links, is the bar at the side)
-      else if (a && !m && !a.closest('[data-w-nav]')) { while (a.parentElement && a.parentElement !== document.body && a.parentElement.offsetWidth < window.innerWidth / 2) a = a.parentElement; if (a.offsetWidth && a.offsetWidth < window.innerWidth / 2) a.setAttribute('data-w-nav', ''); }
+      else if (a && !m && a.closest && !a.closest('[data-w-nav]')) { while (a.parentElement && a.parentElement !== document.body && a.parentElement.offsetWidth < window.innerWidth / 2) a = a.parentElement; if (a.offsetWidth && a.offsetWidth < window.innerWidth / 2) a.setAttribute('data-w-nav', ''); }
       if (low.parentNode !== document.body) { document.body.appendChild(low); document.body.appendChild(top); }
       if (!root.hasAttribute('data-w-phone')) root.setAttribute('data-w-phone', '');
       var l = list(); if (!!l !== root.hasAttribute('data-w-feed')) { if (l) root.setAttribute('data-w-feed', ''); else root.removeAttribute('data-w-feed'); window.dispatchEvent(new Event('resize')); }

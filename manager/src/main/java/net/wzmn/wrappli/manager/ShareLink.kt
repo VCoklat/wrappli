@@ -56,7 +56,7 @@ object ShareLink {
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode", "iconWallpaper", "iconPlate", "iconInk", "iconFlat",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
         "backgroundPlay", "pictureInPicture", "videoTurn", "fullScreen", "safeBrowsing", "keepNavigationBar",
-        "videoOrientation", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "screen2",
+        "videoOrientation", "saver", "offlineMode", "siteTweaks", "tapVideos", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "screen2",
         "cameraSpace", "cameraSpaceTall", "headerShown", "showAddress", "pullAction", "pullOn", "blockAds",
         "userHosts",
     )
@@ -166,7 +166,7 @@ object ShareLink {
         d.blockedPermissions = r.blockedPermissions
         d.theme = r.theme; d.darkenSites = r.darkenSites
         d.backgroundPlay = r.backgroundPlay; d.pictureInPicture = r.pictureInPicture; d.videoTurn = r.videoTurn
-        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.saver = r.saver; d.offlineMode = r.offlineMode; d.siteTweaks = r.siteTweaks; d.instantStart = r.instantStart; d.blockFonts = r.blockFonts; d.blockHeavyScripts = r.blockHeavyScripts; d.fpsLimit = r.fpsLimit; d.pauseHiddenFrames = r.pauseHiddenFrames
+        d.fullScreen = r.fullScreen; d.safeBrowsing = r.safeBrowsing; d.keepNavigationBar = r.keepNavigationBar; d.saver = r.saver; d.offlineMode = r.offlineMode; d.siteTweaks = r.siteTweaks; d.tapVideos = r.tapVideos; d.instantStart = r.instantStart; d.blockFonts = r.blockFonts; d.blockHeavyScripts = r.blockHeavyScripts; d.fpsLimit = r.fpsLimit; d.pauseHiddenFrames = r.pauseHiddenFrames
         d.readerAlways = r.readerAlways; d.readerLinks = r.readerLinks; d.tvLinks = r.tvLinks
         d.clearOnOpen = r.clearOnOpen
         d.otherSitesBrowser = r.otherSitesBrowser; d.otherSubdomains = r.otherSubdomains; d.linkExceptions = r.linkExceptions; d.incognito = r.incognito

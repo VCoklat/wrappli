@@ -62,6 +62,7 @@ interface AppSettingsState {
     var saver: Boolean
     var offlineMode: Boolean
     var siteTweaks: Boolean
+    var tapVideos: Boolean
     var instantStart: Boolean
     var blockFonts: Boolean
     var blockHeavyScripts: Boolean
@@ -204,6 +205,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var saver by mutableStateOf(true)
     override var offlineMode by mutableStateOf(false)
     override var siteTweaks by mutableStateOf(true)
+    override var tapVideos by mutableStateOf(false)
     override var instantStart by mutableStateOf(true)
     override var blockFonts by mutableStateOf(false)
     override var blockHeavyScripts by mutableStateOf(false)
@@ -290,6 +292,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var saver by mutableStateOf(record.saver)
     override var offlineMode by mutableStateOf(record.offlineMode)
     override var siteTweaks by mutableStateOf(record.siteTweaks)
+    override var tapVideos by mutableStateOf(record.tapVideos)
     override var instantStart by mutableStateOf(record.instantStart)
     override var blockFonts by mutableStateOf(record.blockFonts)
     override var blockHeavyScripts by mutableStateOf(record.blockHeavyScripts)
@@ -918,6 +921,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             saver = d.saver,
             offlineMode = d.offlineMode,
             siteTweaks = d.siteTweaks,
+            tapVideos = d.tapVideos,
             instantStart = d.instantStart,
             blockFonts = d.blockFonts,
             blockHeavyScripts = d.blockHeavyScripts,
@@ -1401,6 +1405,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             saver = e.saver,
             offlineMode = e.offlineMode,
             siteTweaks = e.siteTweaks,
+            tapVideos = e.tapVideos,
             instantStart = e.instantStart,
             blockFonts = e.blockFonts,
             blockHeavyScripts = e.blockHeavyScripts,
@@ -1531,6 +1536,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             saver = e.saver,
             offlineMode = e.offlineMode,
             siteTweaks = e.siteTweaks,
+            tapVideos = e.tapVideos,
             instantStart = e.instantStart,
             blockFonts = e.blockFonts,
             blockHeavyScripts = e.blockHeavyScripts,

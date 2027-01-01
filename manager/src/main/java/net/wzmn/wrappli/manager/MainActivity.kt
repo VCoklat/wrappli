@@ -1906,6 +1906,9 @@ private fun SettingsGroup(
                 SwitchRow(stringResource(R.string.perf_tweaks), stringResource(R.string.perf_tweaks_desc), s.siteTweaks) { s.siteTweaks = it; changed("siteTweaks") }
             }
             if (!legacy) {
+                Gated(g, "tapVideos", stringResource(R.string.perf_tap)) {
+                    SwitchRow(stringResource(R.string.perf_tap), stringResource(R.string.perf_tap_desc), s.tapVideos) { s.tapVideos = it; changed("tapVideos") }
+                }
                 Gated(g, "pauseHiddenFrames", stringResource(R.string.perf_frames)) {
                     SwitchRow(stringResource(R.string.perf_frames), stringResource(R.string.perf_frames_desc), s.pauseHiddenFrames) { s.pauseHiddenFrames = it; changed("pauseHiddenFrames") }
                 }
@@ -4069,6 +4072,7 @@ private fun defaultsLineName(line: String, extNames: Map<String, String>): Strin
         "offlineMode" -> R.string.perf_offline
         "instantStart" -> R.string.perf_instant
         "siteTweaks" -> R.string.perf_tweaks
+        "tapVideos" -> R.string.perf_tap
         "pauseHiddenFrames" -> R.string.perf_frames
         "fpsLimit" -> R.string.perf_fps
         "blockFonts" -> R.string.perf_fonts
@@ -4113,6 +4117,7 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "offlineMode" -> onOff(s.offlineMode)
         "instantStart" -> onOff(s.instantStart)
         "siteTweaks" -> onOff(s.siteTweaks)
+        "tapVideos" -> onOff(s.tapVideos)
         "pauseHiddenFrames" -> onOff(s.pauseHiddenFrames)
         "fpsLimit" -> if (s.fpsLimit > 0) "${s.fpsLimit} fps" else onOff(false)
         "blockFonts" -> onOff(s.blockFonts)

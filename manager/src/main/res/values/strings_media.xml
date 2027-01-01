@@ -12,6 +12,8 @@
     <string name="perf_instant_desc">Show the last screen at once while the page loads</string>
     <string name="perf_tweaks">Site tweaks</string>
     <string name="perf_tweaks_desc">Lighter TikTok, Facebook, Reddit and Instagram, without app walls</string>
+    <string name="perf_tap">Videos play when tapped</string>
+    <string name="perf_tap_desc">Muted videos that a site starts by itself (Facebook, Reels, TikTok) wait for your tap: less data and battery</string>
     <string name="perf_frames">Pause hidden frames</string>
     <string name="perf_frames_desc">Embedded frames out of sight (ads, videos) stop until scrolled back</string>
     <string name="perf_fps">Limit animation frame rate</string>

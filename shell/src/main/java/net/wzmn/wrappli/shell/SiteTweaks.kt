@@ -23,11 +23,17 @@ object SiteTweaks {
     /** The app's "Site tweaks" setting. */
     var enabled = true
 
+    /** The app's "Videos play when tapped". */
+    var tapVideos = false
+
     fun install(w: WebView, ads: Boolean) {
         scripts.remove(w)?.forEach { it.remove() }
-        if (!enabled) return
+        if (!enabled && !tapVideos) return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val list = mutableListOf<ScriptHandler>()
+        scripts[w] = list
+        if (tapVideos) runCatching { list += WebViewCompat.addDocumentStartJavaScript(w, TAP, setOf("*")) }
+        if (!enabled) return
         fun add(origins: Set<String>, body: String) {
             runCatching { list += WebViewCompat.addDocumentStartJavaScript(w, COMMON.replace("__ADS__", ads.toString()) + body + "\n})();", origins) }
         }
@@ -38,7 +44,6 @@ object SiteTweaks {
         add(setOf("https://mangaread.org", "https://*.mangaread.org"), MANGA)
         add(CALM, CALMER)
         runCatching { list += WebViewCompat.addDocumentStartJavaScript(w, RESUME, setOf("*")) }
-        scripts[w] = list
     }
 
     /** Shared helpers; each site's part follows, and the whole is closed after it. */
@@ -208,6 +213,28 @@ object SiteTweaks {
 """
 
     /**
+     * What a site plays by itself without sound when it is scrolled into sight (Android's own rule only holds what has sound)
+     * waits for a tap. A swipe is no tap. Once started it may go on, also after it ran out of data or the site paused it.
+     */
+    private const val TAP = """
+(function(){
+  if (window.__wrappliTap) return; window.__wrappliTap = true;
+  var at = -1e9, may = new WeakSet(), play = HTMLMediaElement.prototype.play;
+  function tapped(){ return performance.now() - at < 1500; }
+  addEventListener('click', function(e){ if (e.isTrusted) at = performance.now(); }, true);
+  addEventListener('keydown', function(e){ if (e.isTrusted && (e.key === ' ' || e.key === 'Enter')) at = performance.now(); }, true);
+  function ok(v){ if (tapped()) may.add(v); return may.has(v) || !(v.muted || v.volume === 0); }
+  HTMLMediaElement.prototype.play = function(){
+    if (ok(this)) return play.apply(this, arguments);
+    this.autoplay = false;
+    return Promise.reject(new DOMException('play() needs a tap', 'NotAllowedError'));
+  };
+  // (the "autoplay" in the page itself, which calls nothing)
+  document.addEventListener('play', function(e){ var v = e.target; if (v instanceof HTMLMediaElement && !ok(v)) { v.autoplay = false; v.pause(); } }, true);
+})();
+"""
+
+    /**
      * Videos longer than two minutes go on where they were left, on this site, kept in the page's
      * own storage (not for live streams; not in the last ten seconds).
      */
@@ -250,7 +277,7 @@ object SiteTweaks {
   var PHONE = /\bMobile\b/.test(navigator.userAgent);
   css('[class*="AppDownload"],[class*="DivBottomBanner"],[class*="OpenAppButton"],[class*="DivGuideContainer"],[class*="DownloadBanner"],' +
       '[data-e2e="launch-popup"],[data-e2e="bottom-login"],tiktok-cookie-banner{display:none!important}' +
-      (PHONE ? '[data-e2e="fyp-launch-popup"]{display:none!important}' : 'html,body{overflow:auto!important}') +
+      (PHONE ? '[data-e2e="fyp-launch-popup"],[class*="DivOpenTikTokButton"]{display:none!important}' : 'html,body{overflow:auto!important}') +
       (ADS ? '[class*="DivAdBanner"],[data-e2e*="ad-"],div[class*="Sponsored"]{display:none!important}' : ''));
   // After some videos a swipe is turned into a press on a hidden link to the store ("onelink"): the swipe stays a swipe.
   function toStore(u){ return /^(https?:\/\/([\w-]+\.)*(onelink\.me|play\.google\.com|apps\.apple\.com)\/|intent:|market:|snssdk\d+:)/i.test(String(u || '')); }
@@ -328,7 +355,7 @@ object SiteTweaks {
       var root = document.documentElement, a = nav('foryou') || nav('explore'), m = document.querySelector('main');
       if (a && m && !m.contains(a)) { while (a.parentElement && !a.parentElement.contains(m)) a = a.parentElement; if (a !== document.body && !a.hasAttribute('data-w-nav')) a.setAttribute('data-w-nav', ''); }
       // (Explore has no "main": what is narrow, and holds the links, is the bar at the side)
-      else if (a && !m && !a.closest('[data-w-nav]')) { while (a.parentElement && a.parentElement !== document.body && a.parentElement.offsetWidth < window.innerWidth / 2) a = a.parentElement; if (a.offsetWidth && a.offsetWidth < window.innerWidth / 2) a.setAttribute('data-w-nav', ''); }
+      else if (a && !m && a.closest && !a.closest('[data-w-nav]')) { while (a.parentElement && a.parentElement !== document.body && a.parentElement.offsetWidth < window.innerWidth / 2) a = a.parentElement; if (a.offsetWidth && a.offsetWidth < window.innerWidth / 2) a.setAttribute('data-w-nav', ''); }
       if (low.parentNode !== document.body) { document.body.appendChild(low); document.body.appendChild(top); }
       if (!root.hasAttribute('data-w-phone')) root.setAttribute('data-w-phone', '');
       var l = list(); if (!!l !== root.hasAttribute('data-w-feed')) { if (l) root.setAttribute('data-w-feed', ''); else root.removeAttribute('data-w-feed'); window.dispatchEvent(new Event('resize')); }

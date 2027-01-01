@@ -58,6 +58,7 @@ object AppDefaults {
         "offlineMode" to listOf("offlineMode"),
         "instantStart" to listOf("instantStart"),
         "siteTweaks" to listOf("siteTweaks"),
+        "tapVideos" to listOf("tapVideos"),
         "pauseHiddenFrames" to listOf("pauseHiddenFrames"),
         "fpsLimit" to listOf("fpsLimit"),
         "blockFonts" to listOf("blockFonts"),
@@ -158,7 +159,7 @@ object AppDefaults {
         s.readerAlways = r.readerAlways; s.readerLinks = r.readerLinks; s.tvLinks = r.tvLinks; s.clearOnOpen = r.clearOnOpen
         s.otherSitesBrowser = r.otherSitesBrowser; s.otherSubdomains = r.otherSubdomains; s.incognito = r.incognito; s.passkeys = r.passkeys; s.passwords = r.passwords; s.passwordsAuto = r.passwordsAuto
         s.saver = r.saver; s.offlineMode = r.offlineMode; s.instantStart = r.instantStart
-        s.siteTweaks = r.siteTweaks; s.pauseHiddenFrames = r.pauseHiddenFrames; s.fpsLimit = r.fpsLimit
+        s.siteTweaks = r.siteTweaks; s.tapVideos = r.tapVideos; s.pauseHiddenFrames = r.pauseHiddenFrames; s.fpsLimit = r.fpsLimit
         s.blockFonts = r.blockFonts; s.blockHeavyScripts = r.blockHeavyScripts
         s.autoRefresh = r.autoRefresh; s.autoRefreshEvery = r.autoRefreshEvery; s.autoRefreshBackground = r.autoRefreshBackground
         s.autoRefreshHidden = r.autoRefreshHidden; s.autoRefreshSaver = r.autoRefreshSaver; s.headerTap = r.headerTap; s.headerPull = r.headerPull; s.menuHidden = r.menuHidden
@@ -190,7 +191,7 @@ internal fun AppRecord.withSettings(s: AppSettingsState): AppRecord = copy(
     readerAlways = s.readerAlways, readerLinks = s.readerLinks, tvLinks = s.tvLinks, clearOnOpen = s.clearOnOpen,
     otherSitesBrowser = s.otherSitesBrowser, otherSubdomains = s.otherSubdomains, incognito = s.incognito, passkeys = s.passkeys, passwords = s.passwords, passwordsAuto = s.passwordsAuto,
     saver = s.saver, offlineMode = s.offlineMode, instantStart = s.instantStart,
-    siteTweaks = s.siteTweaks, pauseHiddenFrames = s.pauseHiddenFrames, fpsLimit = s.fpsLimit,
+    siteTweaks = s.siteTweaks, tapVideos = s.tapVideos, pauseHiddenFrames = s.pauseHiddenFrames, fpsLimit = s.fpsLimit,
     blockFonts = s.blockFonts, blockHeavyScripts = s.blockHeavyScripts,
     autoRefresh = s.autoRefresh, autoRefreshEvery = s.autoRefreshEvery, autoRefreshBackground = s.autoRefreshBackground,
     autoRefreshHidden = s.autoRefreshHidden, autoRefreshSaver = s.autoRefreshSaver, headerTap = s.headerTap, headerPull = s.headerPull, menuHidden = s.menuHidden,

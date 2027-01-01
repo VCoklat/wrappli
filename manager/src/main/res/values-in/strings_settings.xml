@@ -51,4 +51,7 @@
     <string name="set_note_119">Batas frame rate membangunkan prosesor lebih jarang.</string>
     <string name="set_note_120">MangaRead tidak lagi mengunduh banner bergerak setiap kali dibuka. Yahoo Mail, Reddit, Shopee, Weeb Central, dan Claude tanpa efek geser dan blur.</string>
     <string name="set_note_121">Instagram: postingan tidak lagi tertutup putih, ikon Reels kembali, tombol ke aplikasi di kanan atas hilang, dan iklan yang labelnya muncul belakangan ikut disembunyikan.</string>
+    <string name="set_note_122">Saklar baru, awalnya mati: video yang dimulai sendiri oleh situs menunggu ketukan Anda.</string>
+    <string name="set_note_123">TikTok: tanpa jendela \"buka aplikasi\" dan tanpa pindah ke Google Play; Jelajah pas di layar HP, dan aplikasi langsung membuka video.</string>
+    <string name="set_note_124">Ente Auth: masuk juga berhasil di HP yang mesin browsernya kekurangan memori.</string>
 </resources>

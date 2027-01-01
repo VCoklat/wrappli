@@ -12,6 +12,8 @@
     <string name="perf_instant_desc">Tampilkan layar terakhir seketika sambil halaman dimuat</string>
     <string name="perf_tweaks">Tweak situs</string>
     <string name="perf_tweaks_desc">TikTok, Facebook, Reddit dan Instagram lebih ringan, tanpa dinding aplikasi</string>
+    <string name="perf_tap">Video diputar saat diketuk</string>
+    <string name="perf_tap_desc">Video tanpa suara yang dimulai sendiri oleh situs (Facebook, Reels, TikTok) menunggu ketukan Anda: hemat kuota dan baterai</string>
     <string name="perf_frames">Hentikan frame tersembunyi</string>
     <string name="perf_frames_desc">Frame tersemat di luar layar (iklan, video) berhenti sampai di-scroll kembali</string>
     <string name="perf_fps">Batasi frame rate animasi</string>

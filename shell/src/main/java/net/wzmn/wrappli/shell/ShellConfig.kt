@@ -52,6 +52,8 @@ data class ShellConfig(
     val saver: Boolean = true,
     val offlineMode: Boolean = false,
     val siteTweaks: Boolean = true,
+    /** Videos that a site starts by itself without sound wait for a tap. */
+    val tapVideos: Boolean = false,
     val instantStart: Boolean = true,
     val blockFonts: Boolean = false,
     val blockHeavyScripts: Boolean = false,
@@ -182,7 +184,7 @@ data class ShellConfig(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "videoTurn", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-            "fullScreen", "safeBrowsing", "keepNavigationBar", "saver", "offlineMode", "siteTweaks", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
+            "fullScreen", "safeBrowsing", "keepNavigationBar", "saver", "offlineMode", "siteTweaks", "tapVideos", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
             "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto",
         )
 
@@ -274,6 +276,7 @@ data class ShellConfig(
                 saver = json["saver"] != false,
                 offlineMode = json["offlineMode"] == true,
                 siteTweaks = json["siteTweaks"] != false,
+                tapVideos = json["tapVideos"] == true,
                 instantStart = json["instantStart"] != false,
                 blockFonts = json["blockFonts"] == true,
                 blockHeavyScripts = json["blockHeavyScripts"] == true,
