@@ -90,6 +90,9 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 23 ]; then
   adb shell dumpsys activity $pkg | grep -m1 "mStopped="
   adb shell dumpsys activity $pkg | grep -q "mStopped=true" && fail "the app counts as left while Android asks"
   tap "Allow"
+  sleep 3
+  # The full template then asks whether they are wanted, once for both.
+  [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 28 ] && tap "Download"
   sleep 5
   # Two downloads started before the answer: both are kept.
   for f in smoke-file smoke-second; do

@@ -62,4 +62,13 @@ class SelfUpdateTest {
         assertTrue(SelfUpdate.isPreRelease("0.1.14-beta.1.42"))
         assertFalse(SelfUpdate.isPreRelease("0.1.14.41"))
     }
+
+    @Test fun onlyFDroidUsersAreAsked() {
+        assertTrue(SelfUpdate.isFDroid("org.fdroid.fdroid"))
+        assertTrue(SelfUpdate.isFDroid("org.fdroid.basic"))
+        assertTrue(SelfUpdate.isFDroid("com.looker.droidify"))
+        assertFalse(SelfUpdate.isFDroid("dev.imranr.obtainium"))
+        assertFalse(SelfUpdate.isFDroid("com.android.packageinstaller"))
+        assertFalse(SelfUpdate.isFDroid(null))
+    }
 }

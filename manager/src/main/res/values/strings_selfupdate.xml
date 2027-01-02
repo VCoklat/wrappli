@@ -23,4 +23,8 @@
     <string name="upd_auto_desc">On Wi-Fi, once a day. The first time Android may still ask you to confirm; after that Wrappli renews itself while you are not using it.</string>
     <string name="upd_auto_desc_old">Downloads by itself on Wi-Fi, once a day. This Android always asks before installing, so you tap once.</string>
     <string name="upd_notif_ready">Downloaded. Tap to install</string>
+    <string name="upd_ask_title">Check for new versions of Wrappli?</string>
+    <string name="upd_ask_text">Once a day, Wrappli will look for a new version on GitHub. Nothing about you or your apps is sent. GitHub sees your IP address, as every site does.\n\nYou can change this later in the settings.</string>
+    <string name="upd_ask_yes">Turn on</string>
+    <string name="upd_ask_no">No thanks</string>
 </resources>

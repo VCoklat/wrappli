@@ -2,15 +2,18 @@
 <resources>
     <string name="share_menu">Bagikan</string>
     <string name="share_title">Bagikan %1$s</string>
-    <string name="share_text">Siapa pun yang menerima tautan dapat membuat aplikasi ini di Wrappli miliknya dengan setelan Anda. Tautan berisi nama, alamat, dan setelan, bukan login Anda. Siapa pun yang memiliki tautan dapat melihat alamat ini:</string>
-    <string name="share_icon">Ikon pilihan Anda tidak dikirim; mereka mendapat ikon situs.</string>
+    <string name="share_text">Tautan berisi nama, alamat, dan setelan, bukan login Anda.</string>
+    <string name="share_icon">Ikon pilihan Anda tidak dikirim.</string>
     <string name="share_from">Seseorang membagikan aplikasi ini kepada Anda. Pastikan ini situs yang Anda harapkan: %1$s</string>
     <string name="share_bad">Tautan ini terpotong atau bukan tautan Wrappli</string>
     <string name="share_scripts">Kirim juga skrip pengguna</string>
-    <string name="share_scripts_desc">Hanya alamatnya yang dikirim: ponsel lain mengunduhnya setelah bertanya. Skrip yang ditambahkan dari file tidak dikirim.</string>
+    <string name="share_scripts_desc">Skrip yang ditambahkan dari file tidak dikirim.</string>
     <string name="share_add_scripts">Tambahkan juga skrip pengguna dari tautan</string>
     <string name="share_add_scripts_desc">Skrip dapat membaca dan mengubah semuanya di situs ini, juga saat Anda login. Aktifkan hanya jika Anda memercayai pengirim tautan.</string>
     <string name="a5_menu">Simpan APK untuk Android 5</string>
     <string name="a5_saved">APK Android 5 untuk %1$s tersimpan. Tanpa kunci aplikasi, kata sandi, passkey, dan ekstensi.</string>
     <string name="a5_lite_note">Di Android 5.1–8.1, aplikasi menggunakan templat ringan. Fitur khusus Android 9+ (kunci aplikasi, notifikasi push, mode baca, muat ulang otomatis, kata sandi, ekstensi, skrip pengguna) disembunyikan di sini.</string>
+    <string name="share_login">Kirim juga nama pengguna dan sandi</string>
+    <string name="share_login_desc">Siapa pun yang memiliki link dapat membacanya.</string>
+    <string name="login_note_108">Nama pengguna dan sandi di alamat aplikasi: bagian situs seperti itu yang tadinya tidak dimuat kini berfungsi, dan sandi hanya dikirim ke situs tersebut.</string>
 </resources>

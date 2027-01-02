@@ -17,6 +17,8 @@ internal class GoesOn(first: HttpURLConnection, private val again: (from: Long, 
     private var input = first.inputStream
     private var at = 0L
     private var tries = 0
+    /** The user does not want it any more, perhaps while it waits for the line. */
+    @Volatile private var closed = false
 
     override fun read(): Int { val b = ByteArray(1); return if (read(b, 0, 1) < 0) -1 else b[0].toInt() and 0xff }
 
@@ -35,10 +37,11 @@ internal class GoesOn(first: HttpURLConnection, private val again: (from: Long, 
     private fun goOn(why: IOException) {
         if (!can) throw why
         while (true) {
-            if (++tries > TRIES) throw why
+            if (++tries > TRIES || closed) throw why
             runCatching { input.close() }
             conn.disconnect()
-            Thread.sleep(minOf(1L shl tries, 30L) * 1000)
+            val until = System.currentTimeMillis() + minOf(1L shl tries, 30L) * 1000
+            while (System.currentTimeMillis() < until) { if (closed) throw why; Thread.sleep(200) }
             try {
                 val c = again(at, mark!!)
                 conn = c
@@ -53,7 +56,7 @@ internal class GoesOn(first: HttpURLConnection, private val again: (from: Long, 
         }
     }
 
-    override fun close() { runCatching { input.close() }; conn.disconnect() }
+    override fun close() { closed = true; runCatching { input.close() }; conn.disconnect() }
 
     private class Changed(why: IOException) : IOException("it cannot go on", why)
 

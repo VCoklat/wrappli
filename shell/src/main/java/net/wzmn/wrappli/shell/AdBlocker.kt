@@ -211,7 +211,10 @@ internal object AdBlocker {
         if (OwnServer.own(h)) return null
         val f = ready() ?: return null
         val url = urlString?.invoke() ?: request.url.toString()
-        if (!f.blocks(url, h, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) return null
+        // Whatever goes wrong with the lists, the page still loads.
+        val ad = runCatching { f.blocks(url, h, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept"))) }
+            .onFailure { Log.w(TAG, "ad blocking: a request could not be checked", it) }.getOrDefault(false)
+        if (!ad) return null
         return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 

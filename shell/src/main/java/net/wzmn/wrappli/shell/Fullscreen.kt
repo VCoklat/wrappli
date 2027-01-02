@@ -63,7 +63,8 @@ class Fullscreen(
         byHand = false
         when (turn()) {
             BY_TILT -> { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR; view?.settle() }
-            BY_PHONE -> view?.settle()
+            // Also in an app kept one way.
+            BY_PHONE -> { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; view?.settle() }
             LANDSCAPE_ALWAYS -> { if (isLandscapeNow()) view?.settle(); activity.requestedOrientation = LANDSCAPE }
             // The page tells the video's size in a moment ([onSize]). Not told: wide, as most are.
             else -> {
@@ -191,9 +192,16 @@ class Fullscreen(
     /**
      * The size of the video in full screen; 0: not known yet. A tall video stays upright: turned to landscape it was
      * small, and the engine left full screen at once (2026-12-25). A square one stays as the phone is.
+     * Negative: no video at all (a game's own full screen): the app's own orientation.
      */
     fun onSize(width: Int, height: Int) {
         val holder = view ?: return
+        if (width < 0) {
+            decor.removeCallbacks(unknown)
+            activity.requestedOrientation = orientationBefore
+            holder.settle()
+            return
+        }
         if (byHand || turn() != BY_VIDEO) return
         if (width <= 0 || height <= 0) return
         decor.removeCallbacks(unknown)
@@ -206,6 +214,9 @@ class Fullscreen(
         val turns = if (width > height * 1.05f) holder.height > holder.width else height > width * 1.05f && holder.width > holder.height
         if (!turns) holder.settle()
     }
+
+    /** What the screen goes back to when full screen ends. */
+    fun turnAfter(orientation: Int) { orientationBefore = orientation }
 
     private val decor get() = activity.window.decorView as FrameLayout
     private val unknown = Runnable { if (view != null) activity.requestedOrientation = LANDSCAPE }

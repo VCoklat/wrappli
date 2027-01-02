@@ -3,6 +3,7 @@ package net.wzmn.wrappli.shell
 import android.content.Context
 import android.net.Uri
 import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.webmanifest.SiteLogin
 import net.wzmn.wrappli.webmanifest.CssColor
 import net.wzmn.wrappli.webmanifest.Json
 import net.wzmn.wrappli.webmanifest.LinkHandler
@@ -14,6 +15,7 @@ import net.wzmn.wrappli.webmanifest.LinkHandler
  */
 data class ShellConfig(
     val name: String,
+    /** Without the login it may have been written with: that is [login]. */
     val startUrl: Uri,
     val scope: Uri,
     val themeColor: Int?,
@@ -44,6 +46,10 @@ data class ShellConfig(
     val pictureInPicture: Boolean = true,
     /** How the screen turns for a video in full screen: one of [Fullscreen.TURNS]. */
     val videoTurn: String = Fullscreen.BY_VIDEO,
+    /** [ScreenTurn]: by the site, by the phone's auto-rotate, or always one way. */
+    val screenOrientation: String = ScreenTurn.SITE,
+    /** The manifest's `orientation` when the app was made; the app's own later reading comes before it. */
+    val siteOrientation: String? = null,
     /** The app covers the whole screen: Android's bars hidden, the floating menu button instead of the header bar. */
     val fullScreen: Boolean = false,
     /** In full screen, keep Android's navigation bar (only the status bar is hidden). */
@@ -101,6 +107,8 @@ data class ShellConfig(
     /** Reader view by itself ([AutoReader]): on every page; on pages reached from a link in it. */
     val readerAlways: Boolean = false,
     val readerLinks: Boolean = true,
+    /** [Downloads]: asks before a file the site offers is downloaded. */
+    val askDownload: Boolean = true,
     /** [TvRemote]: the arrows jump between links, or move a pointer. */
     val tvLinks: Boolean = true,
     /** Opening the app from its icon takes its notifications away ([WebPush.clearShown]). */
@@ -138,6 +146,8 @@ data class ShellConfig(
     val userScripts: String = "",
     /** The app's extensions ([Extensions]): `id:sha256` of each package, `id:` for one turned off, separated by commas. */
     val extensions: String = "",
+    /** The user name and password written in the app's address, for when the site asks ([PageClient]). */
+    val login: SiteLogin? = null,
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
@@ -183,9 +193,9 @@ data class ShellConfig(
         val LIVE_KEYS = setOf(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-            "backgroundPlay", "pictureInPicture", "videoTurn", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
+            "backgroundPlay", "pictureInPicture", "videoTurn", "screenOrientation", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "saver", "offlineMode", "siteTweaks", "tapVideos", "instantStart", "blockFonts", "blockHeavyScripts", "fpsLimit", "pauseHiddenFrames", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto",
+            "userScripts", "readerAlways", "readerLinks", "askDownload", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -232,12 +242,14 @@ data class ShellConfig(
                     json[k] = v
                 }
             }
-            val start = Uri.parse(json["startUrl"] as String)
+            val (address, login) = SiteLogin.split(json["startUrl"] as String)
+            val start = Uri.parse(address)
             val scope = (json["scope"] as? String)?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
                 ?: start.buildUpon().path("/").clearQuery().fragment(null).build()
             return ShellConfig(
                 name = json["name"] as? String ?: "",
                 startUrl = start,
+                login = login,
                 scope = scope,
                 themeColor = CssColor.parse(json["themeColor"] as? String),
                 backgroundColor = CssColor.parse(json["backgroundColor"] as? String),
@@ -257,6 +269,8 @@ data class ShellConfig(
                 backgroundPlay = json["backgroundPlay"] == true,
                 pictureInPicture = json["pictureInPicture"] != false,
                 videoTurn = (json["videoTurn"] as? String)?.takeIf { it in Fullscreen.TURNS } ?: Fullscreen.BY_VIDEO,
+                screenOrientation = (json["screenOrientation"] as? String)?.takeIf { it in listOf(ScreenTurn.SYSTEM, ScreenTurn.PORTRAIT, ScreenTurn.LANDSCAPE) } ?: ScreenTurn.SITE,
+                siteOrientation = json["siteOrientation"] as? String,
                 blockedPermissions = (json["blockedPermissions"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
                 userAgentMode = json["userAgentMode"] as? String ?: net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
                 userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },
@@ -293,6 +307,7 @@ data class ShellConfig(
                 blockAds = json["blockAds"] as? Boolean,
                 readerAlways = json["readerAlways"] == true,
                 readerLinks = json["readerLinks"] != false,
+                askDownload = json["askDownload"] != false,
                 tvLinks = json["tvLinks"] != false,
                 clearOnOpen = json["clearOnOpen"] == true,
                 otherSitesBrowser = json["otherSitesBrowser"] == true,

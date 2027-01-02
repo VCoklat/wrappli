@@ -5,6 +5,13 @@
 - **YouTube di latar belakang tetap di kualitas terendah** saat videonya berganti. Sebelumnya kualitasnya bisa naik lagi padahal layar mati.
 - **Halaman VH Suite Anda sendiri tidak lagi diperiksa pemblokir iklan.**
 
+### Baru, dari Wrappli asli (0.1.14)
+
+- **Aplikasi bertanya dulu sebelum mengunduh berkas**, jadi situs tidak bisa diam-diam menaruh berkas di HP. Bisa dimatikan di pengaturan tiap aplikasi.
+- **Kemajuan unduhan terlihat di bawah layar**, dengan tombol Batal, lalu Buka dan Folder unduhan.
+- **Arah layar bisa diatur per aplikasi:** mengikuti situsnya, mengikuti HP, selalu tegak, atau selalu mendatar.
+- **Nama pengguna dan kata sandi di alamat aplikasi** hanya diberikan ke situs itu sendiri, dan tidak ikut saat aplikasi dibagikan kecuali Anda pilih.
+
 ### Diperbaiki
 
 - **Unduhan yang putus dilanjutkan**, tidak mengulang dari nol, kalau situsnya mendukung. Berguna di sinyal yang sering hilang.

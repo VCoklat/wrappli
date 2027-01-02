@@ -23,4 +23,8 @@
     <string name="upd_auto_desc">Lewat Wi-Fi, sekali sehari. Pertama kali Android mungkin masih meminta konfirmasi; setelah itu Wrappli memperbarui diri saat tidak sedang Anda pakai.</string>
     <string name="upd_auto_desc_old">Terunduh sendiri lewat Wi-Fi, sekali sehari. Android versi ini selalu bertanya sebelum memasang, jadi Anda cukup mengetuk sekali.</string>
     <string name="upd_notif_ready">Sudah diunduh. Ketuk untuk memasang</string>
+    <string name="upd_ask_title">Periksa versi baru Wrappli?</string>
+    <string name="upd_ask_text">Sekali sehari, Wrappli akan mencari versi baru di GitHub. Tidak ada informasi tentang Anda atau aplikasi Anda yang dikirim. GitHub melihat alamat IP Anda, seperti situs lainnya.\n\nAnda dapat mengubahnya nanti di setelan.</string>
+    <string name="upd_ask_yes">Aktifkan</string>
+    <string name="upd_ask_no">Tidak, terima kasih</string>
 </resources>
