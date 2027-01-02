@@ -172,6 +172,10 @@ object AdBlock {
         if (first) tellApps(ctx)
     }
 
+    /** There are lists, looked after in the last three days. */
+    fun isFresh(ctx: Context): Boolean = version(ctx) != 0L && !waiting(ctx) &&
+        prefs(ctx).run { System.currentTimeMillis() - maxOf(getLong("checkedAt", 0), getLong("updatedAt", 0)) } in 0 until 3 * 24 * 60 * 60 * 1000L
+
     private fun goOn(app: Context) {
         val p = prefs(app)
         // Or the lists are weeks old (a phone that is never on Wi-Fi), or the builder format upgraded.

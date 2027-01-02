@@ -40,7 +40,7 @@ internal object AdLists {
 
     val names: List<String> get() = listOf(HOSTS.name) + RULES.map { it.name }
 
-    private const val WEEKLY = 7420
+    internal const val WEEKLY = 7420
     private const val FIRST = 7421
     const val WEEK_MS = 7 * 24 * 60 * 60 * 1000L
 
@@ -69,6 +69,9 @@ internal object AdLists {
 /** Downloads the ad blocking lists again ([AdLists.schedule]). */
 class AdListsJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
+        // Android runs a weekly job for the first time at once: the lists that Wrappli itself has just brought along would be
+        // downloaded again.
+        if (params.jobId == AdLists.WEEKLY && AdBlock.isFresh(applicationContext)) return false
         AdBlock.update(applicationContext) { ok -> jobFinished(params, !ok) }
         return true
     }

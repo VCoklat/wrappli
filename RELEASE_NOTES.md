@@ -13,6 +13,7 @@
 ### Lebih hemat
 
 - **MangaRead:** skrip iklannya tidak dimuat, dan gambar di bagian atas tidak lagi bergeser sendiri.
+- **Daftar iklan tidak lagi diunduh dua kali.** Sesudah Wrappli dipasang atau diperbarui, daftar yang sudah ada di paketnya dulu langsung diunduh lagi.
 - **Pilihan baru: Video diputar saat diketuk.** Video tanpa suara yang dimulai sendiri oleh situs, seperti di Facebook, Reels, dan TikTok, menunggu ketukan Anda. Awalnya mati.
 
 Sesudah memperbarui Wrappli, perbarui juga aplikasi yang sudah dibuat di dalamnya supaya ikut mendapat perbaikan ini.
