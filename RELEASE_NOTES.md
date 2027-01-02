@@ -1,23 +1,17 @@
-### Lebih hemat baterai dan data
-
-- **Aplikasi yang Anda tinggalkan beristirahat sesudah sekitar 1 menit**, dulu 5 menit. Kalau sedang mengunggah berkas, ditunggu sampai 5 menit. Kalau sedang memutar media, tetap berjalan. Aplikasi untuk Android versi lama sekarang ikut beristirahat.
-- **Notifikasi lebih jarang membangunkan HP.** Server Mozilla sudah memeriksa sambungan tiap 5 menit, jadi Wrappli tidak lagi memeriksa sendiri di waktu yang berdekatan.
-- **YouTube di latar belakang tetap di kualitas terendah** saat videonya berganti. Sebelumnya kualitasnya bisa naik lagi padahal layar mati.
-- **Halaman VH Suite Anda sendiri tidak lagi diperiksa pemblokir iklan.**
-
-### Baru, dari Wrappli asli (0.1.14)
-
-- **Aplikasi bertanya dulu sebelum mengunduh berkas**, jadi situs tidak bisa diam-diam menaruh berkas di HP. Bisa dimatikan di pengaturan tiap aplikasi.
-- **Kemajuan unduhan terlihat di bawah layar**, dengan tombol Batal, lalu Buka dan Folder unduhan.
-- **Arah layar bisa diatur per aplikasi:** mengikuti situsnya, mengikuti HP, selalu tegak, atau selalu mendatar.
-- **Nama pengguna dan kata sandi di alamat aplikasi** hanya diberikan ke situs itu sendiri, dan tidak ikut saat aplikasi dibagikan kecuali Anda pilih.
-
-### Diperbaiki
-
-- **Unduhan yang putus dilanjutkan**, tidak mengulang dari nol, kalau situsnya mendukung. Berguna di sinyal yang sering hilang.
-
 ### Lebih aman
 
-- **Data masuk tidak ikut terkirim ke situs lain** saat sebuah situs mengalihkan permintaannya ke sana.
+- **Sambungan notifikasi memeriksa nama server** di sertifikatnya. Sebelumnya hanya diperiksa bahwa sertifikatnya sah, belum bahwa itu milik server notifikasi Mozilla.
+
+### Lebih hemat baterai
+
+- **Pemblokir iklan berhenti bekerja terus-menerus** di halaman yang hanya menambah isi sejenis, seperti feed dan chat. Begitu ada yang baru, ia kembali cepat.
+- **Menggulir lebih ringan:** pemeriksaan arah gulir, video, dan dialog Instagram hanya jalan kalau ada yang memakainya.
+- **Aplikasi yang ditinggal benar-benar diam sesudah satu menit**, juga kalau "putar di latar belakang" menyala dan mode hemat mati, selama tidak ada yang diputar.
+
+### Lebih cepat dan lebih hemat data
+
+- **Aplikasi lebih cepat terbuka:** pengaturannya dibaca sekali, dulu sampai lima kali.
+- **Keterangan dan ikon situs diperiksa sekali sehari**, dulu tiap 10 menit, dan tidak lagi diunduh dua kali.
+- **Memori dilepas** saat HP kekurangan RAM, dan gambar pembuka dilepas sesudah halaman tampil.
 
 Sesudah memperbarui Wrappli, perbarui juga aplikasi yang sudah dibuat di dalamnya supaya ikut mendapat perbaikan ini.

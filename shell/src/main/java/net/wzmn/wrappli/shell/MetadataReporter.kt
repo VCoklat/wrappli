@@ -148,11 +148,13 @@ class MetadataReporter(
     /** False when the site's files are behind a login that has ended, or its manifest did not load: nothing is reported then, rather than half of it. */
     private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String): Boolean {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
-        if (page.manifestUrl?.let { leadsToSignIn(it, userAgent, manifest = true) } == true) return false
+        var signIn = false
+        val asked = page.manifestUrl?.let { fetch(it, userAgent, MAX_MANIFEST_BYTES, manifest = true) { signIn = true } }
+        if (signIn) return false
         val manifest = page.manifestUrl?.let { url ->
             // A bot manager may refuse the plain request (its TLS handshake is not a browser's)
             // but not the page itself, which has passed the check: ask the page (yad2, 2026-11-29).
-            (fetch(url, userAgent, MAX_MANIFEST_BYTES, manifest = true) ?: fetchInPage(web, url, MAX_MANIFEST_BYTES))?.let { bytes ->
+            (asked ?: fetchInPage(web, url, MAX_MANIFEST_BYTES))?.let { bytes ->
                 try {
                     WebManifestParser.parse(bytes.decodeToString(), url, page.url)
                 } catch (_: Exception) {
@@ -178,8 +180,9 @@ class MetadataReporter(
             if (othersFavicon(icon, meta.icons, userAgent)) continue
             // Android cannot decode SVG, and some icons need the page's own session: then let the
             // WebView draw the icon into a canvas inside the page.
-            val native = if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES)?.let(::normalizeIcon) else null
-            if (native == null && leadsToSignIn(icon.url, userAgent)) {
+            var away = false
+            val native = if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES) { away = true }?.let(::normalizeIcon) else null
+            if (away || native == null && !icon.decodable && leadsToSignIn(icon.url, userAgent)) {
                 // The site's own file: its login has ended. A picture kept elsewhere is just not there.
                 if (sameHost(URL(icon.url).host, Uri.parse(page.url).host)) return false
                 continue
@@ -256,7 +259,7 @@ class MetadataReporter(
     }
 
     /** GET over https with the app's own cookies for that URL, so pages behind a login work. */
-    private fun fetch(url: String, userAgent: String, maxBytes: Int, manifest: Boolean = false): ByteArray? {
+    private fun fetch(url: String, userAgent: String, maxBytes: Int, manifest: Boolean = false, toSignIn: () -> Unit = {}): ByteArray? {
         if (!url.startsWith("https://", ignoreCase = true)) return null
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -267,6 +270,7 @@ class MetadataReporter(
             if (manifest) asManifest(conn)
             try {
                 val code = conn.responseCode
+                if (away(conn, url)) { toSignIn(); return null }
                 if (code !in 200..299 || !conn.url.protocol.equals("https", true)) {
                     if (manifest) Log.i(TAG, "manifest $url: HTTP $code at ${conn.url}")
                     return null
@@ -300,7 +304,7 @@ class MetadataReporter(
      * of the sign-in the user is in the middle of, and the login server then refuses the user's
      * (oauth2-proxy: 403). This request keeps no cookies, so it changes nothing.
      */
-    private fun leadsToSignIn(url: String, userAgent: String, manifest: Boolean = false): Boolean {
+    private fun leadsToSignIn(url: String, userAgent: String): Boolean {
         if (!url.startsWith("https://", ignoreCase = true)) return false
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -308,18 +312,21 @@ class MetadataReporter(
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
             CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
-            if (manifest) asManifest(conn)
             try {
                 conn.responseCode
-                val away = !sameHost(conn.url.host, URL(url).host) && !BOT_CHECK.containsMatchIn(conn.url.host) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
-                if (away) Log.i(TAG, "$url leads to a page of ${conn.url.host}: not asked from the page")
-                away
+                away(conn, url)
             } finally {
                 conn.disconnect()
             }
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun away(conn: HttpURLConnection, url: String): Boolean {
+        val away = !sameHost(conn.url.host, URL(url).host) && !BOT_CHECK.containsMatchIn(conn.url.host) && conn.contentType.orEmpty().startsWith("text/html", ignoreCase = true)
+        if (away) Log.i(TAG, "$url leads to a page of ${conn.url.host}: not asked from the page")
+        return away
     }
 
     /**
@@ -385,7 +392,7 @@ class MetadataReporter(
         private val BOT_CHECK = Regex("perfdrive|captcha|challenge", RegexOption.IGNORE_CASE)
         private const val KEY_LAST = "lastMetadataReport"
         /** Not again within this time, even if the app is opened again (it is cheap, not free). */
-        private const val INTERVAL_MS = 10L * 60 * 1000
+        private const val INTERVAL_MS = 24L * 3600 * 1000
         private const val MAX_MANIFEST_BYTES = 256 * 1024
         private const val MAX_ICON_BYTES = 2 * 1024 * 1024
         private const val MAX_ICON_TRIES = 4

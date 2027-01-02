@@ -52,6 +52,8 @@ internal object OwnServer {
     /** At home, or on the person's own VPN: no list knows it, and there is no ad to look for. */
     fun own(host: String): Boolean {
         if (host.endsWith(".ts.net") || host.endsWith(".local")) return true
+        // (asked for every file of a page: a name is told from a number without taking it apart)
+        if (host.isEmpty() || !host[host.length - 1].isDigit()) return false
         val p = host.split('.').map { it.toIntOrNull() ?: return false }
         if (p.size != 4) return false
         return p[0] == 10 || p[0] == 192 && p[1] == 168 || p[0] == 172 && p[1] in 16..31 || p[0] == 100 && p[1] in 64..127

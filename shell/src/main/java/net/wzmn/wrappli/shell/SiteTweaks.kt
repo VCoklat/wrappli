@@ -426,8 +426,10 @@ object SiteTweaks {
   addEventListener('click', function(){ tapped = Date.now(); }, true);
   addEventListener('popstate', function(){ tapped = Date.now(); });
   addEventListener('scroll', function(){
-    if (!document.body || getComputedStyle(document.body).position === 'fixed') return;
-    var y = window.pageYOffset, now = Date.now(), h = window.innerHeight;
+    var y = window.pageYOffset;
+    // (a page held still under a dialog stands at its top)
+    if (!document.body || y < 5 && getComputedStyle(document.body).position === 'fixed') return;
+    var now = Date.now(), h = window.innerHeight;
     if (y < 5 && wasY > h * 1.5 && wasAt === location.href && now - tapped > 1500 && now - brought > 2000 && document.documentElement.scrollHeight > wasY + h * 0.5) {
       brought = now; window.scrollTo(0, wasY); return;
     }

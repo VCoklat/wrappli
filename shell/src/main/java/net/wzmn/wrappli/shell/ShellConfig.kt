@@ -198,6 +198,11 @@ data class ShellConfig(
             "userScripts", "readerAlways", "readerLinks", "askDownload", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto",
         )
 
+        /** When this APK was installed: a newer one begins with a new process. */
+        @Volatile private var installed: Long? = null
+        /** What was read last, and the time and size of the live settings then. */
+        @Volatile private var read: Pair<Pair<Long, Long>, ShellConfig>? = null
+
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
 
         /**
@@ -207,7 +212,7 @@ data class ShellConfig(
         fun liveText(context: Context): String = runCatching {
             val f = liveFile(context).takeIf { it.isFile } ?: return@runCatching null
             @Suppress("DEPRECATION")
-            val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+            val installed = installed ?: context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.also { installed = it }
             if (f.lastModified() < installed) null else f.readText()
         }.getOrNull().orEmpty()
 
@@ -220,7 +225,7 @@ data class ShellConfig(
             val f = liveFile(context)
             val tmp = java.io.File(f.path + ".tmp")
             tmp.writeText(text)
-            return tmp.renameTo(f)
+            return tmp.renameTo(f).also { read = null }
         }
 
         /** [text]'s settings are those the APK already has. */
@@ -229,7 +234,14 @@ data class ShellConfig(
             Json.parseObject(text).all { (k, v) -> k !in LIVE_KEYS || base[k] == v }
         }.getOrDefault(false)
 
+        /** (asked several times while the app opens: the same settings are read once) */
         fun load(context: Context): ShellConfig {
+            val now = liveFile(context).let { it.lastModified() to it.length() }
+            read?.takeIf { it.first == now }?.let { return it.second }
+            return readAll(context).also { read = now to it }
+        }
+
+        private fun readAll(context: Context): ShellConfig {
             val base = context.assets.open(ASSET).use { Json.parseObject(it.readBytes().decodeToString()) }
             val liveText = liveText(context)
             val json = base.toMutableMap()

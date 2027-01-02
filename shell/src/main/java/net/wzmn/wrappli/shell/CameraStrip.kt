@@ -18,7 +18,7 @@ import android.view.View
 class CameraStrip(private val activity: Activity, private val root: View, private val config: ShellConfig, private val appColor: Int) {
     private val main = Handler(Looper.getMainLooper())
     private val on get() = config.fullScreen && config.cameraSpace.isNotEmpty()
-    private val followsPage get() = on && config.cameraSpace == PAGE
+    val followsPage get() = on && config.cameraSpace == PAGE
     private var shown: Int? = null
 
     /** The strip's color before anything is read. */

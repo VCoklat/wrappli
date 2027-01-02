@@ -57,7 +57,7 @@ open class PageClient(private val f: PageFeatures) : WebViewClient() {
     protected val gate = LoginGate()
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-        gate.request(request.url.toString(), request.isForMainFrame, request.method)
+        if (f.login != null) gate.request(request.url.toString(), request.isForMainFrame, request.method)
         return f.intercept(view, request)
     }
 

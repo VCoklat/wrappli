@@ -452,6 +452,7 @@ object Efficiency {
   var SKIP = { SVG:1, PATH:1, G:1, CIRCLE:1, RECT:1, LINE:1, POLYLINE:1, POLYGON:1, SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, HR:1, INPUT:1, TEXTAREA:1, OPTION:1 };
   // The first two are most likely in sight at once: told to wait, they came after the page's first layout.
   var early = 0;
+  var imgs = document.getElementsByTagName('img'), frames = document.getElementsByTagName('iframe');
   function setImg(e){
     if (e.tagName === 'IMG' && early < 2 && document.readyState === 'loading' && !e.hasAttribute('loading')) { early++; e.setAttribute('loading', 'eager'); }
     if (!e.hasAttribute('loading')) e.setAttribute('loading', 'lazy');
@@ -463,11 +464,11 @@ object Efficiency {
     if (SKIP[tag]) return;
     if (tag === 'IMG' || tag === 'IFRAME') { setImg(n); return; }
     if (n.childElementCount > 0 && n.querySelectorAll) {
-      var list = n.querySelectorAll('img:not([loading]),img:not([decoding]),iframe:not([loading])');
+      var list = n.querySelectorAll(frames.length ? 'img,iframe' : 'img');
       for (var k = 0; k < list.length; k++) setImg(list[k]);
     }
   }
-  new MutationObserver(function(ms){ for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) mark(ms[i].addedNodes[j]); })
+  new MutationObserver(function(ms){ if (!imgs.length && !frames.length) return; for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) mark(ms[i].addedNodes[j]); })
     .observe(document.documentElement, { childList: true, subtree: true });
 })();
 """.trimIndent()

@@ -283,6 +283,7 @@ open class MainActivity : Activity(), PageFeatures {
         // covered it in the site's color until the page drew again.
         if (savedInstanceState == null) {
             cover = LoadingCover(this, web, config, withIcon = !isWindow, appColor) { errors.isShown || popups.isOpen || findOpen }
+            cover?.gone = { cover = null }
             pageBox.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         // Opened from Wrappli's list: Android lets only the home screen choose how another app opens, but an app may choose
@@ -1039,6 +1040,7 @@ open class MainActivity : Activity(), PageFeatures {
         headerOut = false
         header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
+        watchScroll(web)
     }
 
     /** Full screen turned on or off from the menu: the bars, the header bar and the menu button follow at once. */
@@ -1325,7 +1327,7 @@ open class MainActivity : Activity(), PageFeatures {
             super.onPageFinished(view, url)
             // A new page starts at its top: the button shows until the user scrolls down.
             tab?.onScroll(up = true)
-            scrollWatch?.attach(view)
+            watchScroll(view)
             if (view === web) loginWatch.attach(view)
             mediaWatch.attach(view)
             if (view === web) cameraStrip.sampleSoon()
@@ -1747,7 +1749,10 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStop() {
         if (!isChangingConfigurations && !isInPictureInPictureMode) instant?.keep(web)
         started = false
-        BackgroundRest.left(this, web) { !started && media?.playing != true && !isInPictureInPictureMode && !isDestroyed }
+        BackgroundRest.left(this, web) {
+            // (with "efficient" off as well: a page that plays nothing is not drawn for hours)
+            (!started && media?.playing != true && !isInPictureInPictureMode && !isDestroyed).also { if (it) web.onPause() }
+        }
         CrashNote.hidden(this)
         left = true
         blankPage?.stop()
@@ -1899,6 +1904,9 @@ open class MainActivity : Activity(), PageFeatures {
         }
     }
 
+    /** Which way the page is scrolled is only asked where it changes something: the menu button, or the strip's color. */
+    private fun watchScroll(view: WebView) { if (!showHeader || cameraStrip.followsPage) scrollWatch?.attach(view) }
+
     /** The floating menu button: only without the header bar, and never over a full-screen video or in the small window. */
     private fun updateMenuTab() {
         tab?.setActive(!showHeader && !overlayHeader && !fullscreen.isOn && !isInPictureInPictureMode)
@@ -1913,6 +1921,11 @@ open class MainActivity : Activity(), PageFeatures {
         float(isInPictureInPictureMode)
         if (!isInPictureInPictureMode) window.decorView.requestApplyInsets()
         updateMenuTab()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) OfflineStore.forget()
     }
 
     override fun onDestroy() {

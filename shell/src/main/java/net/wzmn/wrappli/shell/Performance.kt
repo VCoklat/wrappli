@@ -110,7 +110,7 @@ object Performance {
   var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
   var caf = window.cancelAnimationFrame && window.cancelAnimationFrame.bind(window);
   if (!raf) return;
-  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = {}, waiting = false, timer = 0, rafId = 0;
+  var interval = 1000 / __FPS__, last = 0, queue = [], next = 0, all = new Map(), waiting = false, timer = 0, rafId = 0;
   function cancelPending(){
     if (timer) { clearTimeout(timer); timer = 0; }
     if (rafId && caf) caf(rafId);
@@ -142,7 +142,7 @@ object Performance {
     last = t; waiting = false;
     var q = queue; queue = [];
     for (var i = 0; i < q.length; i++) {
-      var e = q[i]; delete all[e.id];
+      var e = q[i]; all.delete(e.id);
       if (e.off) continue;
       try { e.f(t); } catch (x) { setTimeout(function(){ throw x; }); }
     }
@@ -152,11 +152,11 @@ object Performance {
     else schedule();
   });
   window.requestAnimationFrame = function(f){
-    var e = { id: ++next, f: f, off: false }; all[e.id] = e; queue.push(e);
+    var e = { id: ++next, f: f, off: false }; all.set(e.id, e); queue.push(e);
     schedule();
     return e.id;
   };
-  window.cancelAnimationFrame = function(id){ var e = all[id]; if (e) { e.off = true; delete all[id]; } };
+  window.cancelAnimationFrame = function(id){ var e = all.get(id); if (e) { e.off = true; all.delete(id); } };
 })();
 """
 
@@ -201,7 +201,9 @@ object Performance {
     if (seen) seen.clear();
     for (var i = 0; i < batch.length; i++) watch(batch[i]);
   }
+  var frames = document.getElementsByTagName('iframe');
   new MutationObserver(function(ms){
+    if (!frames.length) return;
     for (var i = 0; i < ms.length; i++) {
       var added = ms[i].addedNodes;
       for (var j = 0; j < added.length; j++) {
@@ -294,6 +296,9 @@ object OfflineStore {
         }
         android.util.Log.i("Wrappli", "offline copies tidied: ${sum / 1024 / 1024} MB left")
     }
+
+    /** Memory runs low: what was read is read from the disk again. */
+    fun forget() = cache.evictAll()
 
     /** Total bytes kept on disk by [OfflineStore] for this app. */
     fun totalSize(ctx: Context): Long =

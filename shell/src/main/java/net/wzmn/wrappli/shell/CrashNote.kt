@@ -27,6 +27,8 @@ internal object CrashNote {
     private const val CHANNEL = "closed"
     private const val ID = 0x57c1
     private var looked = false
+    /** One after the other: "in use" is never written after "left". */
+    private val disk by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "wrappli-in-use").apply { isDaemon = true } } }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("wrappli_closed", Context.MODE_PRIVATE)
 
@@ -39,12 +41,12 @@ internal object CrashNote {
             // In this same process the screen was only made again.
             if (pid != 0 && pid != Process.myPid() && !private) thread(name = "closed") { runCatching { offer(ctx, pid) } }
         }
-        // Written at once: what comes next may be the end.
-        p.edit().putInt(KEY, Process.myPid()).commit()
+        // Written at once, what comes next may be the end; and not while the first picture waits for the disk.
+        disk.execute { p.edit().putInt(KEY, Process.myPid()).commit() }
     }
 
     /** Call from `onStop`: closed from here on, it was not in use. */
-    fun hidden(ctx: Context) = prefs(ctx).edit().putInt(KEY, 0).apply()
+    fun hidden(ctx: Context) { val p = prefs(ctx); disk.execute { p.edit().putInt(KEY, 0).commit() } }
 
     private fun offer(screen: Activity, pid: Int) {
         val ctx: Context = screen.applicationContext

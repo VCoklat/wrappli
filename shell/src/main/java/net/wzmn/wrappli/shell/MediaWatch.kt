@@ -246,7 +246,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                 // is laid out: a feed that drops what is far from sight, or loads by it, never sees it at the top.
                 // ([KeptScroll] is for what this misses.)
                 M.at = [0, 0];
-                window.addEventListener('scroll', function(){ if (!document.fullscreenElement) M.at = [window.scrollX, window.scrollY]; }, {capture: true, passive: true});
+                window.addEventListener('scroll', function(){ if (!document.fullscreenElement) { M.at[0] = window.scrollX; M.at[1] = window.scrollY; } }, {capture: true, passive: true});
                 document.addEventListener('fullscreenchange', function(){
                   if (document.fullscreenElement && window.scrollY === 0 && M.at[1] > 0) window.scrollTo({left: M.at[0], top: M.at[1], behavior: 'instant'});
                 }, true);
@@ -335,7 +335,7 @@ class MediaWatch(private val onFloat: (RectF, mainFrame: Boolean) -> Unit, priva
                   M.eye.observe(v);
                 };
                 var moved = 0;
-                addEventListener('scroll', function(){ clearTimeout(moved); moved = setTimeout(function(){ if (M.state === 'playing' && M.el.tagName === 'VIDEO') M.soon(); }, 300); }, true);
+                addEventListener('scroll', function(){ if (M.state !== 'playing') return; clearTimeout(moved); moved = setTimeout(function(){ if (M.state === 'playing' && M.el.tagName === 'VIDEO') M.soon(); }, 300); }, {capture: true, passive: true});
                 // A frame taken out of the page while it plays: its player ends with no event.
                 addEventListener('pagehide', function(){ if (M.state === 'playing') M.send('paused'); });
                 // The floating window: the video's pictures alone, on a layer of ours over everything. The

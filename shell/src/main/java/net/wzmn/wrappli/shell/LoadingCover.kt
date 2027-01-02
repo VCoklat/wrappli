@@ -32,6 +32,8 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
     private val shownAt = SystemClock.uptimeMillis()
     private val status = TextView(context)
     private var asking = false
+    /** It is gone for good: nobody needs to hold on to its pictures. */
+    var gone: () -> Unit = {}
     private var finishedAt = 0L
     private var leaving = false
 
@@ -198,7 +200,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         removeCallbacks(look)
         isClickable = false
         getChildAt(0).animate().scaleX(1.25f).scaleY(1.25f).setDuration(LEAVE_MS)
-        animate().alpha(0f).setDuration(LEAVE_MS).withEndAction { visibility = GONE; post { (parent as? android.view.ViewGroup)?.removeView(this) } }
+        animate().alpha(0f).setDuration(LEAVE_MS).withEndAction { visibility = GONE; post { (parent as? android.view.ViewGroup)?.removeView(this); gone() } }
     }
 
     /**

@@ -24,7 +24,9 @@ object DownloadHooks {
     }
 
     /** Once the page is there, for a WebView without scripts from the start: the page itself only. */
-    fun install(view: WebView) = view.evaluateJavascript(SCRIPT, null)
+    fun install(view: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) view.evaluateJavascript(SCRIPT, null)
+    }
 
     /** How long an address is still its own key; a file inside the address (`data:`) can be megabytes. */
     private const val LONG = 2000

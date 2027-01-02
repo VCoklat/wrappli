@@ -105,7 +105,7 @@ class HeaderBar(
         }
     }
 
-    fun setPageTitle(t: String?) { pageTitle = t; refreshSubtitle() }
+    fun setPageTitle(t: String?) { if (t != pageTitle) { pageTitle = t; refreshSubtitle() } }
 
     /** @param outsideScope the page is on another site: its address is shown whatever the setting. */
     fun setPageUrl(u: String?, outsideScope: Boolean) { pageUrl = u; this.outsideScope = outsideScope; refreshSubtitle() }

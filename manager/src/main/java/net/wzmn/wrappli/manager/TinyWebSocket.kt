@@ -9,6 +9,8 @@ import java.net.InetSocketAddress
 import java.net.URI
 import java.security.SecureRandom
 import java.util.Base64
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
@@ -86,6 +88,11 @@ class TinyWebSocket private constructor(private val socket: SSLSocket) {
             socket.connect(InetSocketAddress(host, port), timeoutMs)
             socket.soTimeout = timeoutMs
             socket.startHandshake()
+            // The handshake only sees that somebody trusted signed the certificate, not for whom: another site's would do.
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, socket.session)) {
+                runCatching { socket.close() }
+                throw SSLPeerUnverifiedException("the certificate is not for $host")
+            }
             val key = Base64.getEncoder().encodeToString(ByteArray(16).also { SecureRandom().nextBytes(it) })
             val path = (uri.rawPath ?: "").ifEmpty { "/" } + (uri.rawQuery?.let { "?$it" } ?: "")
             val request = buildString {

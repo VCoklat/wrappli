@@ -35,12 +35,9 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
-      - name: Unit tests (shared code)
-        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :webmanifest:test
-      - name: Unit tests (Android 9+)
-        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 testDebugUnitTest
-      - name: Unit tests (the engine that builds the apps, with the real templates)
-        run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test
+      # (together: each start of Gradle costs half a minute)
+      - name: Unit tests (shared code, Android 9+, and the engine that builds the apps, with the real templates)
+        run: ./gradlew --console=plain --no-daemon --continue -Pwrappli.minSdk=28 :webmanifest:test testDebugUnitTest :apkengine:test
       - name: Unit tests (Android 5.1+)
         run: ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=22 :manager:testDebugUnitTest
       - name: Test report
@@ -367,12 +364,10 @@ jobs:
   # one of this source take turns on one phone: start, processor time (battery) and memory. Clearly worse stops the release;
   # after the owner has heard of it and agreed, "[boros disetujui]" in the commit message lets it through.
   # Two emulators measure four rounds each, beside each other; `hemat` takes them as one.
-  ukur:
+  # What the emulators beside each other use is built once.
+  apk-ukur:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      matrix:
-        kali: [1, 2]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
@@ -390,12 +385,48 @@ jobs:
           WRAPPLI_DEMO_CONFIG: '{"name":"Demo","startUrl":"http://10.0.2.2:8090/","scope":"http://10.0.2.2:8090/","plainHttp":"local"}'
         run: |
           mkdir apks
-          last=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-beta*' HEAD^); echo "last release: $last"; echo "LAST=$last" >> "$GITHUB_ENV"
+          last=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-beta*' HEAD^); echo "last release: $last"; echo "$last" > apks/lalu.txt
           git worktree add -q ../lama "$last"
           make() { WRAPPLI_DEMO_OUT="$GITHUB_WORKSPACE/apks/$1.apk" ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :apkengine:test --rerun --tests net.wzmn.wrappli.apkengine.DemoApk; }
           (cd ../lama && make last)
           make now
           ls -la apks; test -s apks/last.apk; test -s apks/now.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: apk-ukur, path: apks, retention-days: 3 }
+
+  apk-manager:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
+      - run: |
+          ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleDebug :manager:assembleDebugAndroidTest
+          mkdir now; cp manager/build/outputs/apk/debug/*.apk now/manager.apk; cp manager/build/outputs/apk/androidTest/debug/*.apk now/test.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: apk-manager, path: now, retention-days: 3 }
+
+  ukur:
+    needs: apk-ukur
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        # (a pair of rounds on each: the same eight rounds as before, in half the time)
+        kali: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with: { name: apk-ukur, path: apks }
+      - name: Enable KVM
+        run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -405,8 +436,8 @@ jobs:
           api-level: 28
           target: google_apis
           arch: x86_64
-          script: python3 scripts/bench.py apks 4 --save ukur-${{ matrix.kali }}.json
-      - run: echo "$LAST" > lalu.txt
+          script: python3 scripts/bench.py apks 2 --save ukur-${{ matrix.kali }}.json
+      - run: mv apks/lalu.txt .
       - uses: actions/upload-artifact@v6
         with:
           name: ukur-${{ matrix.kali }}
@@ -445,7 +476,7 @@ jobs:
         with: { pattern: "ukur-*" }
       - name: Compare
         continue-on-error: ${{ contains(github.event.head_commit.message, '[boros disetujui]') }}
-        run: LAST=$(cat ukur-1/lalu.txt) python3 scripts/bench.py --merge ukur-1/ukur-1.json ukur-2/ukur-2.json --gate last now
+        run: LAST=$(cat ukur-1/lalu.txt) python3 scripts/bench.py --merge ukur-*/ukur-*.json --gate last now
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: hemat, path: hemat.md, if-no-files-found: ignore }
@@ -453,6 +484,7 @@ jobs:
   # The strict test: apps that this very source makes (with the real ad lists), used on Yahoo Mail, YouTube and six other
   # sites as people do. An app that closes by itself stops the release; a site that is down does not.
   situs:
+    needs: apk-manager
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -468,19 +500,9 @@ jobs:
           - { api: 36, half: a, sites: "https://m.youtube.com/,https://www.detik.com/,https://www.tokopedia.com/,https://x.com/" }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-37.1 build-tools;36.0.0"
-      - name: Build
-        run: |
-          pip install -q pillow --break-system-packages
-          ./gradlew --console=plain --no-daemon -Pwrappli.minSdk=28 :manager:assembleDebug :manager:assembleDebugAndroidTest
-          mkdir now; cp manager/build/outputs/apk/debug/*.apk now/manager.apk; cp manager/build/outputs/apk/androidTest/debug/*.apk now/test.apk
+      - uses: actions/download-artifact@v7
+        with: { name: apk-manager, path: now }
+      - run: pip install -q pillow --break-system-packages
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

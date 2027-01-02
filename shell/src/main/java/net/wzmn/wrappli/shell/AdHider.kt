@@ -66,7 +66,7 @@ internal object AdHider {
   try { delete window.$BRIDGE; } catch (e) {}
   if (!app || window.top !== window || !/^https?:$/.test(location.protocol)) return;
   var NONE = '{display:none!important}', PARTS = '[class],[id],[title],[href],[alt]';
-  var sheet = new CSSStyleSheet(), names = new Set(), classes = new Set(), fresh = [], vain = 0, timer = 0, watcher = null;
+  var sheet = new CSSStyleSheet(), names = new Set(), classes = new Set(), fresh = [], vain = 0, quiet = 0, timer = 0, watcher = null;
   function put(rule){ sheet.insertRule(rule, sheet.cssRules.length); }
   // One bad selector spoils its whole group: one by one then.
   function hide(group){
@@ -92,20 +92,24 @@ internal object AdHider {
   function tell(){ if (fresh.length && !timer) timer = setTimeout(ask, document.readyState === 'loading' ? 0 : 50); }
   var SKIP = {SCRIPT:1, STYLE:1, LINK:1, META:1, BR:1, path:1, use:1, g:1, OPTION:1, SOURCE:1}, waiting = [];
   // While a page is read at once, so no ad shows first; later in a moment when nothing is drawn or scrolled.
+  // A feed that only brings more of the same is looked at every two seconds, all at once, until something new comes.
   function changed(records){
     if (document.readyState === 'loading' || !window.requestIdleCallback) return seen(records);
     var had = waiting.length;
     records.forEach(function(r){ if (r.addedNodes.length) waiting.push(r); });
-    if (!had && waiting.length) requestIdleCallback(function(){ var w = waiting; waiting = []; if (names) seen(w); }, {timeout: 150});
+    if (had || !waiting.length) return;
+    var go = function(){ var w = waiting; waiting = []; if (names) seen(w); };
+    if (quiet > 40) setTimeout(function(){ requestIdleCallback(go, {timeout: 150}); }, 2000); else requestIdleCallback(go, {timeout: 150});
   }
   function seen(records){
-    var done = new Set();
+    var done = new Set(), loaded = document.readyState !== 'loading', had = fresh.length;
     records.forEach(function(r){ r.addedNodes.forEach(function(n){
-      if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+      if (n.nodeType !== 1 || SKIP[n.nodeName] || (loaded && !n.isConnected)) return;
       // Its parent came too, and was looked through with all in it.
       if (!done.has(n.parentNode)) { look(n); n.querySelectorAll(PARTS).forEach(look); }
       done.add(n);
     }); });
+    quiet = fresh.length > had ? 0 : quiet + 1;
     tell();
   }
   app.onmessage = function(e){
