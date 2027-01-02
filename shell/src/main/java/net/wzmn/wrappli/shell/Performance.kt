@@ -482,7 +482,10 @@ object OfflineStore {
         while (true) {
             c = (u.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000; readTimeout = 30000; instanceFollowRedirects = false
-                reqHeaders.forEach { (k, v) -> if (!k.equals("Accept-Encoding", true)) setRequestProperty(k, v) }
+                // (a name and password or a key are for the site that was asked, not for one that it sends on to)
+                val first = URL(url)
+                val same = u.host.equals(first.host, true) && u.protocol.equals(first.protocol, true)
+                reqHeaders.forEach { (k, v) -> if (!k.equals("Accept-Encoding", true) && (same || !k.equals("Authorization", true))) setRequestProperty(k, v) }
                 if (u.toString() == copy?.from) conditions.forEach { (k, v) -> setRequestProperty(k, v) }
                 cookies.getCookie(u.toString())?.let { setRequestProperty("Cookie", it) }
                 // Scripts, styles and the like come some 15-20% smaller this way. Pages do not ask for it: what a site sends

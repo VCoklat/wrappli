@@ -781,7 +781,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!webGone) web.onResume()
+        main.removeCallbacks(rest)
+        if (!webGone) { web.resumeTimers(); web.onResume() }
         refreshFromManager()
     }
 
@@ -818,6 +819,25 @@ class MainActivity : Activity() {
         }, "wrappli-lite-config").apply { isDaemon = true; start() }
     }
 
+    /** A minute after the app was left its page stops asking for news; later while a file is on its way up. */
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var sent = 0L
+    private var rests = 0
+    private val rest = object : Runnable {
+        override fun run() {
+            val now = android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid())
+            if (now - sent > 200_000 && ++rests < 5) { sent = now; main.postDelayed(this, 60_000) }
+            else if (!webGone && !isDestroyed) web.pauseTimers()
+        }
+    }
+
+    override fun onStop() {
+        sent = android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid()); rests = 0
+        main.removeCallbacks(rest)
+        if (!isChangingConfigurations) main.postDelayed(rest, 60_000)
+        super.onStop()
+    }
+
     override fun onPause() {
         if (!webGone) web.onPause()
         CookieManager.getInstance().flush()
@@ -834,6 +854,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(rest)
         httpSignIn.close()
         networkCallback?.let {
             (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it)

@@ -54,4 +54,5 @@
     <string name="set_note_122">Saklar baru, awalnya mati: video yang dimulai sendiri oleh situs menunggu ketukan Anda.</string>
     <string name="set_note_123">TikTok: tanpa jendela \"buka aplikasi\" dan tanpa pindah ke Google Play; Jelajah pas di layar HP, dan aplikasi langsung membuka video.</string>
     <string name="set_note_124">Ente Auth: masuk juga berhasil di HP yang mesin browsernya kekurangan memori.</string>
+    <string name="set_note_125">Saat ditinggalkan, aplikasi lebih cepat beristirahat. Unduhan yang putus dilanjutkan, dan YouTube di latar belakang tetap di kualitas terendah.</string>
 </resources>

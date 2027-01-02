@@ -208,6 +208,7 @@ internal object AdBlocker {
         if (!siteOn || request.isForMainFrame) return null
         if (scheme != "http" && scheme != "https") return null
         val h = host ?: return null
+        if (OwnServer.own(h)) return null
         val f = ready() ?: return null
         val url = urlString?.invoke() ?: request.url.toString()
         if (!f.blocks(url, h, pageHost, AdRules.kindsOf(request.requestHeaders?.get("Accept")))) return null
@@ -257,7 +258,7 @@ internal object AdBlocker {
 
     /** A page on [host] tells what it has ([AdHider]): answered with what of it to hide, once the lists are there. */
     private fun ask(host: String?, told: String, reply: JavaScriptReplyProxy) {
-        if (!siteOn || host.isNullOrEmpty()) return
+        if (!siteOn || host.isNullOrEmpty() || OwnServer.own(host)) return
         // The lists are there before "loading" ends.
         val f = filters ?: if (loading != null) { asked += { ask(host, told, reply) }; return } else filters ?: return
         val answer = f.rules?.let { AdHider.answer(it, host, told) } ?: if (f.rules == null) f.filters?.let { AdHider.answer(it, host, told) } else null

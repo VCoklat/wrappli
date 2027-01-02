@@ -22,12 +22,17 @@ class TinyWebSocket private constructor(private val socket: SSLSocket) {
     private val output: OutputStream = socket.outputStream
     private val random = SecureRandom()
 
+    /** When the other side last sent anything, its own pings too: the connection lived then. */
+    @Volatile var heardAt = System.currentTimeMillis()
+        private set
+
     /** The next text message; null when the server closed. [soTimeoutMs] 0 = wait forever. */
     fun receive(soTimeoutMs: Int): String? {
         socket.soTimeout = soTimeoutMs
         val text = ByteArrayOutputStream()
         while (true) {
             val b0 = input.readUnsignedByte()
+            heardAt = System.currentTimeMillis()
             val b1 = input.readUnsignedByte()
             val fin = b0 and 0x80 != 0
             val opcode = b0 and 0x0f

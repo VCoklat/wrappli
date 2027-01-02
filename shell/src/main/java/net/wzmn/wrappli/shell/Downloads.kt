@@ -153,12 +153,15 @@ class Downloads(private val activity: Activity) {
 
     private fun fetch(url: String, userAgent: String?, guessed: String, mimeType: String?, referer: String?) {
         try {
-            val conn = URL(url).openConnection() as HttpURLConnection
-            conn.connectTimeout = 20_000
-            conn.readTimeout = 60_000
-            userAgent?.let { conn.setRequestProperty("User-Agent", it) }
-            CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
-            referer?.let { conn.setRequestProperty("Referer", it) }
+            fun connect(also: HttpURLConnection.() -> Unit) = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20_000
+                readTimeout = 60_000
+                userAgent?.let { setRequestProperty("User-Agent", it) }
+                CookieManager.getInstance().getCookie(url)?.let { setRequestProperty("Cookie", it) }
+                referer?.let { setRequestProperty("Referer", it) }
+                also()
+            }
+            val conn = connect {}
             try {
                 if (conn.responseCode !in 200..299) throw Exception("HTTP ${conn.responseCode}")
                 // The server's own name and type, when it gives them after redirects.
@@ -167,7 +170,7 @@ class Downloads(private val activity: Activity) {
                     // An address without a file name in it (most pictures): named after what the server sent.
                     ?: if (guessed.endsWith(".bin")) URLUtil.guessFileName(conn.url.toString(), null, conn.contentType?.substringBefore(';')?.trim()) else guessed
                 val type = conn.contentType?.substringBefore(';')?.trim()?.takeIf { it.isNotEmpty() } ?: mimeType
-                conn.inputStream.use { save(it, name, type) }
+                GoesOn(conn) { from, mark -> connect { setRequestProperty("Accept-Encoding", "identity"); setRequestProperty("Range", "bytes=$from-"); setRequestProperty("If-Range", mark) } }.use { save(it, name, type) }
             } finally {
                 conn.disconnect()
             }

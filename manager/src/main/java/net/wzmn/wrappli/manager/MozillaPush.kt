@@ -28,8 +28,10 @@ object MozillaPush {
     /** Keepalive: a VPN or a home router may drop a quiet connection without telling either side. */
     private const val PING_MS = 90_000L
     /** On a network where every ping was answered they come less often, step by step up to this; back to the start after one
-     *  that was not. Kept for each kind of network: a home router and a mobile network forget at different times. */
-    private const val PING_MOST_MS = 300_000L
+     *  that was not. Kept for each kind of network: a home router and a mobile network forget at different times.
+     *  Mozilla's server pings every 300 seconds by itself: with a little more than that ours are not needed at all, each
+     *  of which wakes the phone's radio once more. */
+    private const val PING_MOST_MS = 330_000L
     /** So many answers in a row before the next step. */
     private const val PING_STEP_AFTER = 5
     /** No answer this long after a ping or a request: the connection is dead, connect again. */
@@ -286,7 +288,7 @@ object MozillaPush {
                 while (running) {
                     // Asleep until there is something to do: a look every ten seconds woke the phone 8600 times a day.
                     val since = expectingSince
-                    val until = minOf(lastPing + every, if (since != 0L) since + ANSWER_MS else Long.MAX_VALUE)
+                    val until = minOf(maxOf(lastPing, ws.heardAt) + every, if (since != 0L) since + ANSWER_MS else Long.MAX_VALUE)
                     val wait = (until - System.currentTimeMillis() + 50).coerceIn(1_000, PING_MOST_MS).toInt()
                     val text = try { ws.receive(wait) } catch (_: java.net.SocketTimeoutException) { "" } ?: break
                     val now = System.currentTimeMillis()
@@ -297,11 +299,13 @@ object MozillaPush {
                             prefs(ctx).edit().putLong(kind, every).apply()
                         }
                         expectingSince = 0L
+                    } else if (expectingSince != 0L && ws.heardAt > expectingSince) {
+                        expectingSince = 0L
                     } else if (expectingSince != 0L && now - expectingSince > ANSWER_MS) {
                         prefs(ctx).edit().remove(kind).apply()
                         throw java.io.IOException(ctx.getString(R.string.core_push_no_answer))
                     }
-                    if (now - lastPing >= every) { ws.send("{}"); lastPing = now; if (expectingSince == 0L) expectingSince = now }
+                    if (now - maxOf(lastPing, ws.heardAt) >= every) { ws.send("{}"); lastPing = now; if (expectingSince == 0L) expectingSince = now }
                     if (text.isEmpty() || text == "{}") continue
                     handle(ctx, ws, Json.parseObject(text))
                 }

@@ -326,7 +326,7 @@ object Efficiency {
     var p = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
     if (!p) return;
     try {
-      if (forceBg || (document.hidden && window.__wrappliBgTiny)) {
+      if (forceBg || window.__wrappliBgTiny) {
         if (p.setPlaybackQualityRange) p.setPlaybackQualityRange('tiny', 'tiny');
         if (p.setPlaybackQuality) p.setPlaybackQuality('tiny');
         return;
@@ -342,7 +342,8 @@ object Efficiency {
   }
   function onVideo(e){
     if (!(e.target instanceof HTMLVideoElement)) return;
-    var bg = document.hidden && window.__wrappliBgTiny;
+    // (the app says so: with background play the page always counts as seen)
+    var bg = !!window.__wrappliBgTiny;
     var id = (location.search.match(/[?&]v=([^&]+)/) || location.pathname.match(/shorts\/([^/?]+)/) || [])[1] || location.href;
     if (!bg && id === setFor) return;
     setFor = id;
@@ -350,8 +351,8 @@ object Efficiency {
   }
   document.addEventListener('loadeddata', onVideo, true);
   document.addEventListener('play', onVideo, true);
-  document.addEventListener('yt-navigate-finish', function(){ if (document.hidden && window.__wrappliBgTiny) applyQuality(true); });
-  document.addEventListener('state-navigateend', function(){ if (document.hidden && window.__wrappliBgTiny) applyQuality(true); });
+  document.addEventListener('yt-navigate-finish', function(){ if (window.__wrappliBgTiny) applyQuality(true); });
+  document.addEventListener('state-navigateend', function(){ if (window.__wrappliBgTiny) applyQuality(true); });
   function bad(t){
     if (typeof t !== 'string') return false;
     if (!VP9 && /vp0?9/i.test(t)) return true;

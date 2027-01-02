@@ -49,7 +49,8 @@ internal object OwnServer {
      */
     fun keepsItself(url: Uri, online: Boolean) = online && worker != null && worker == url.encodedAuthority
 
-    private fun own(host: String): Boolean {
+    /** At home, or on the person's own VPN: no list knows it, and there is no ad to look for. */
+    fun own(host: String): Boolean {
         if (host.endsWith(".ts.net") || host.endsWith(".local")) return true
         val p = host.split('.').map { it.toIntOrNull() ?: return false }
         if (p.size != 4) return false

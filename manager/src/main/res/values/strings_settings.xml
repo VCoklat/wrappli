@@ -53,4 +53,5 @@
     <string name="set_note_122">A new switch, off at first: videos that a site starts by itself wait for your tap.</string>
     <string name="set_note_123">TikTok: no \"get the app\" window and no jump to Google Play; Explore fits the phone, and the app begins with the videos.</string>
     <string name="set_note_124">Ente Auth: signing in also works where the browser engine has too little memory for it.</string>
+    <string name="set_note_125">An app that was left rests sooner. Downloads that break off go on, and YouTube in the background stays at its lowest quality.</string>
 </resources>
