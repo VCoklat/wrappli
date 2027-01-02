@@ -196,8 +196,8 @@ class PopupHost(
                 } else sslError(view, handler, error, requested?.host)
             }
 
-            override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String?, realm: String?) =
-                signIn(view, handler, host, realm, listOf(requested?.host, view.url?.let { Uri.parse(it).host }))
+            override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String, realm: String?) =
+                if (gate.gives(features.login, handler, host)) Unit else signIn(view, handler, host, realm, listOf(requested?.host, view.url?.let { Uri.parse(it).host }))
 
             /** The https try of a plain-http address failed: close and say why, as the main page does. */
             fun upgradeFailed(url: Uri) {

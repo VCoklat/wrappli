@@ -82,6 +82,12 @@ open class PageClient(private val f: PageFeatures) : WebViewClient() {
 }
 
 internal fun LoginGate.answer(login: SiteLogin?, handler: HttpAuthHandler, host: String) {
-    val given = answer(login, host)
-    if (given != null && handler.useHttpAuthUsernamePassword()) handler.proceed(given.user, given.password) else handler.cancel()
+    if (!gives(login, handler, host)) handler.cancel()
+}
+
+/** Gives the login of the app's address, where it may; else nothing is answered yet, and the user can be asked ([HttpSignIn]). */
+internal fun LoginGate.gives(login: SiteLogin?, handler: HttpAuthHandler, host: String): Boolean {
+    val given = answer(login, host)?.takeIf { handler.useHttpAuthUsernamePassword() } ?: return false
+    handler.proceed(given.user, given.password)
+    return true
 }

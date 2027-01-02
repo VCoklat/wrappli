@@ -1228,8 +1228,8 @@ open class MainActivity : Activity(), PageFeatures {
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
             problems.onSslError(view, handler, error, pageHost, requestedHost)
 
-        override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String?, realm: String?) =
-            httpSignIn.ask(view, handler, host, realm, listOf(pageHost, requestedHost))
+        override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String, realm: String?) =
+            if (gate.gives(config.login, handler, host)) Unit else httpSignIn.ask(view, handler, host, realm, listOf(pageHost, requestedHost))
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             super.onPageStarted(view, url, favicon)
