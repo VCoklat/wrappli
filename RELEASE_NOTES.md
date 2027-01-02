@@ -1,11 +1,18 @@
-### Lebih baik di internet lambat
+### Diperbaiki
 
-- **YouTube boleh turun di bawah 360p kalau jaringan tidak kuat.** Di mode hemat data, batas bawahnya dulu 360p, sehingga video berhenti untuk memuat di jaringan yang sangat lambat. Video tetap mulai dari 360p dan paling tinggi 480p.
-- **Jaringan yang melambat dikenali saat Anda berpindah halaman.** Di situs yang tidak memuat ulang halamannya, kecepatan sebelumnya hanya diukur di awal. Sekarang diukur lagi saat berpindah halaman, paling sering sekali semenit. Satu lonjakan singkat juga tidak lagi dianggap jaringan cepat.
-- **Mode offline memakai ulang sambungan ke situs.** Sebelumnya sambungan ditutup setelah setiap file, jadi file berikutnya harus menyambung dari awal.
+- **Ente Auth bisa masuk di HP yang browsernya kekurangan memori.** Ente butuh sampai 1 GB memori sekaligus untuk memproses kata sandi. Kalau browser gagal, muncul pesan "not powerful enough". Sekarang Wrappli menghitungnya sendiri di HP Anda, dan tidak menyimpan kata sandinya. HP dengan RAM 2 GB masih bisa lambat atau gagal.
+- **TikTok tidak lagi pindah sendiri ke Google Play**, dan jendela "Get the full app experience" tidak muncul lagi.
+- **TikTok: halaman Jelajah pas di layar HP.** Bilah samping yang menutupi menu sudah hilang, dan aplikasi langsung membuka video. Pakai User agent **Chrome** (Lanjutan → User agent). Dengan pilihan lain, TikTok sendiri menghentikan video sesudah beberapa kali geser.
+- **Facebook, Instagram, Reddit, dan Shopee** tidak bisa lagi memindahkan halaman ke toko aplikasi.
+- **Android 8 tidak lagi beku** saat sebuah gambar ditekan lama lalu dilepas.
 
-### VH Suite di dalam Wrappli
+### Lebih aman
 
-- **Aplikasi VH Suite yang sudah menyimpan dirinya sendiri untuk dipakai offline tidak disimpan dua kali.** Aplikasi yang belum bisa, misalnya karena sertifikatnya hanya diterima di Wrappli, tetap memakai penyimpanan offline Wrappli.
+- **Iklan di MangaRead dan Weeb Central tidak bisa memindahkan halaman.** Di MangaRead, iklan terbukti membawa halaman ke situs lain yang menawarkan unduhan aplikasi. Sekarang halaman hanya berpindah kalau Anda mengetuk tautannya.
 
-Aplikasi yang sudah dibuat perlu diperbarui di dalam Wrappli supaya ikut mendapat perbaikan ini.
+### Lebih hemat
+
+- **MangaRead:** skrip iklannya tidak dimuat, dan gambar di bagian atas tidak lagi bergeser sendiri.
+- **Pilihan baru: Video diputar saat diketuk.** Video tanpa suara yang dimulai sendiri oleh situs, seperti di Facebook, Reels, dan TikTok, menunggu ketukan Anda. Awalnya mati.
+
+Sesudah memperbarui Wrappli, perbarui juga aplikasi yang sudah dibuat di dalamnya supaya ikut mendapat perbaikan ini.
